@@ -34,7 +34,9 @@ RUN IT CBB
   slate date. A bare `"11:00 AM"` is refused because it can't prove the game hasn't started. `kickoff_ct`
   is optional and, if given, must match. Each market needs its line and both prices.
   Props (`pass_yds`, `rush_yds`, `rec_yds`) need away/home matching an accepted game, a player name,
-  a numeric `line` and a numeric `overOdds`; anything else is excluded with a reason.
+  the player's team as `teamAbbr` (e.g. `"BYU"`; same-name players on both teams stay separate),
+  a numeric `line` and a numeric `overOdds`; anything else is excluded with a reason, the rest still runs.
+  Props without a readable team are excluded (`PROP_TEAM_IDENTITY`) rather than guessed.
 - CBB milestone props: only the families the runner prices (`PLAYER_POINTS/REBOUNDS/ASSISTS/THREES/
   PRA/PR/PA_AT_LEAST`). `SPREAD`/`TOTAL`/`ML` hold ONE main line per event: a newer capture of a moved
   line replaces the old line; `ALT_*`, `TT_*` and milestones are ladders and keep every line.
@@ -55,7 +57,10 @@ BLOCKED, say so; never substitute hand analysis.
   anything missed, stalled (>30 min with no result) or dropped from the Actions queue.
 - Failed runs retry automatically up to 3 attempts; then a final FAILED. Unfinished requests
   older than 6 h end as EXPIRED. Every request gets exactly one terminal reply.
-- Long cards are split across several comments marked `card part i/n · attempt k`. Use only the
+- Lines are plain decimals in whole or half points (`137.5`, not `1.375e2`); values outside a
+  plausible range for the market are refused, never rewritten. Prices may be `170` or `+170`.
+- Long cards are split across several comments: parts 1..n-1 are headed **PARTIAL**, only the final
+  part says **DONE** and carries the terminal marker. Each part is marked `card part i/n · attempt k`. Use only the
   chunks whose attempt matches the `card_chunks` manifest in the terminal comment (it lists each
   chunk's sha256); chunks from an interrupted earlier attempt are leftovers.
 - A malformed request (bad JSON, NFL, unknown fields…) gets one `BLOCKED` receipt naming its comment ID.

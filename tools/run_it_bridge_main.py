@@ -232,9 +232,16 @@ def result_comments(acc, attempt, card, codes, model_sha, run_id, final):
     n = len(parts)
     out = []
     for i, chunk in enumerate(parts, 1):
-        label = f"\n_card part {i}/{n} · attempt {attempt}_\n\n" if n > 1 else ""
-        body = (head if i == 1 else f"## RUN IT {acc['sport']} — request `{rid}` — card part {i}/{n} · attempt {attempt}\n\n") \
-            + label + chunk + f"\n<!-- run-it:chunk:{rid}:{attempt}:{i}/{n} -->"
+        if n == 1:
+            top = head
+        elif i < n:
+            # Never say DONE before the terminal manifest exists: a reader that sees only
+            # these parts must treat the card as incomplete.
+            top = (f"## RUN IT {acc['sport']} — request `{rid}` — PARTIAL card part {i}/{n} · attempt {attempt}\n"
+                   "Incomplete until the final part with the `card_chunks` manifest is posted.\n\n")
+        else:
+            top = head.replace("— DONE\n", f"— DONE (final part {n}/{n} · attempt {attempt})\n", 1)
+        body = top + chunk + f"\n<!-- run-it:chunk:{rid}:{attempt}:{i}/{n} -->"
         if i == n:
             body += tail + f"<!-- run-it:terminal:{rid} -->"
         out.append(body)
@@ -298,6 +305,13 @@ def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=Fa
     post(f"RUN IT bridge: request `{rid}` ACCEPTED (attempt {attempt}). {acc['sport']} run `{run_id}`; "
          f"rows in {c['rows_in']}, kept {c['rows_kept']}, excluded {c['rows_excluded']}. Card follows here.\n"
          f"<!-- run-it:accepted:{rid}:{attempt} -->")
+    # Final freshness gate at the actual launch instant (after the ACCEPTED network post).
+    status, fresh = prepare(parts, B.now_utc())
+    if status != "ok" or fresh["normalized_input_sha256"] != acc["normalized_input_sha256"]:
+        code = fresh if status == "blocked" else "BLOCK_INPUT_CHANGED_AT_LAUNCH"
+        post(f"RUN IT bridge: request `{rid}` **BLOCKED** `{code}` at launch. Nothing was run.\n"
+             f"<!-- run-it:terminal:{rid} -->")
+        return "BLOCKED"
     with tempfile.TemporaryDirectory() as d:
         card, codes = run_model(acc, Path(d), repo)
     final = card is not None or attempt >= MAX_ATTEMPTS or any(
@@ -342,8 +356,8 @@ def main(argv):
     else:
         done = receipts(comments)
         for c, code in malformed_in(comments):
-            if int(c["id"]) not in done and now - ts(c["created_at"]) <= EXPIRE:
-                post(blocked_receipt(c, code))
+            if int(c["id"]) not in done:
+                post(blocked_receipt(c, code if now - ts(c["created_at"]) <= EXPIRE else f"EXPIRED_{code}"))
         rids = sorted(reqs, key=lambda r: min(c["created_at"] for c, _ in reqs[r]))
     for rid in rids:
         parts = reqs.get(rid, [])

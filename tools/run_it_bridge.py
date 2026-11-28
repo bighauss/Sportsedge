@@ -20,6 +20,7 @@ import io
 import json
 import math
 import re
+from decimal import Decimal
 from datetime import datetime, timedelta, timezone
 
 SCHEMA = "sportsedge-run-it-v1"
@@ -91,18 +92,50 @@ def finite_number(v):
 
 
 def canon_line(v):
-    """'4.50', '+4.5' and '4.5' are the same line; '-0' is 0."""
+    """Exact decimal canonical form: '4.50', '+4.5', '4.5' -> '4.5'; '-0' -> '0'; never rounds."""
     if v in ("", None):
         return ""
-    x = float(v)
-    return "0" if x == 0 else repr(x).rstrip("0").rstrip(".") if "." in repr(x) else repr(x)
+    d = Decimal(str(v).strip())
+    if d == 0:
+        return "0"
+    out = format(d.normalize(), "f")
+    return out
+
+
+def canon_price(v):
+    """'170', '+170', '+0170' -> '+170'; '-205' -> '-205'."""
+    return f"{int(v):+d}"
+
+
+# Plausible DK line ranges per market family; outside -> refused, never "fixed".
+CBB_LINE_BOUNDS = {"SPREAD": (-60, 60), "ALT_SPREAD": (-60, 60), "TOTAL": (80, 250), "ALT_TOTAL": (80, 250),
+                   "TT_HOME": (20, 150), "TT_AWAY": (20, 150), "BOTH_TEAM_TOTAL": (20, 150)}
+MILESTONE_BOUNDS = (0.5, 100)
+
+
+def _line_reason(market, line):
+    if market == "ML":
+        return "ROW_LINE_INVALID" if line else None
+    if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
+        return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
+    x = Decimal(line.strip())
+    lo, hi = CBB_LINE_BOUNDS.get(market, MILESTONE_BOUNDS)
+    if not lo <= x <= hi:
+        return "ROW_LINE_OUT_OF_RANGE"
+    if (x * 2) % 1 != 0:
+        return "ROW_LINE_INVALID"   # DK lines are whole or half points
+    return None
 
 
 def parse_comment(body):
     """Return the request dict in a comment, or None if the comment holds no request."""
     blocks = FENCE.findall(body or "")
     if not blocks:
+        if "```sportsedge-run-it" in (body or ""):
+            raise BridgeError("REQUEST_FENCE_UNCLOSED")
         return None
+    if (body or "").count("```sportsedge-run-it") != len(blocks):
+        raise BridgeError("REQUEST_MULTIPLE_BLOCKS")
     if len(blocks) != 1:
         raise BridgeError("REQUEST_MULTIPLE_BLOCKS")
     try:
@@ -196,11 +229,9 @@ def _cbb_row_reason(r, now, request_cap):
         return "ROW_PLAYER_IDENTITY"
     if not one_sided and r["player"]:
         return "ROW_MARKET_IDENTITY"
-    if m == "ML":
-        if r["line"]:
-            return "ROW_LINE_INVALID"
-    elif not finite_number(r["line"]):
-        return "ROW_LINE_INVALID"
+    why = _line_reason(m, r["line"])
+    if why:
+        return why
     if not american_ok(r["price_a"]):
         return "ROW_MISSING_PRICE"
     if one_sided:
@@ -254,6 +285,8 @@ def normalize_cbb(board_csv, captured_utc, now):
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
             continue
         r["line"] = canon_line(r["line"])
+        r["price_a"] = canon_price(r["price_a"])
+        r["price_b"] = canon_price(r["price_b"]) if r["price_b"] else ""
         valid.append((n, r))
     # One DK event id must name one matchup and one tip; any disagreement poisons the event.
     ident = {}
@@ -274,12 +307,13 @@ def normalize_cbb(board_csv, captured_utc, now):
         for n, r in members:
             if r["captured_utc"] != newest:
                 excluded.append({"row": n, "reason": "SUPERSEDED_BY_NEWER_CAPTURE"})
-        quotes = {(r["line"], int(r["price_a"]), int(r["price_b"]) if r["price_b"] else None) for _, r in top}
+        quotes = {(r["line"], r["price_a"], r["price_b"]) for _, r in top}
         if len(quotes) > 1:
             for n, _ in top:
                 excluded.append({"row": n, "reason": "CONFLICT_SAME_TIMESTAMP"})
             continue
-        top.sort(key=lambda t: t[0])
+        # Deterministic representative regardless of input order (metadata like note may differ).
+        top.sort(key=lambda t: (tuple(t[1][h] for h in CBB_HEADER), t[0]))
         good.append(top[0])
         for n, _ in top[1:]:
             excluded.append({"row": n, "reason": "DUPLICATE"})
@@ -412,19 +446,21 @@ def normalize_cfb(lines_json, captured_utc, now):
             why = "PROP_GAME_NOT_ACCEPTED"
         elif not isinstance(pr.get("player"), str) or not pr["player"].strip():
             why = "PROP_PLAYER_IDENTITY"
-        elif pr.get("market") not in CFB_PROP_MARKETS:
+        elif not isinstance(pr.get("teamAbbr"), str) or not re.fullmatch(r"[A-Z&]{2,6}", pr["teamAbbr"]):
+            why = "PROP_TEAM_IDENTITY"   # same-name players on both teams must not merge
+        elif not isinstance(pr.get("market"), str) or pr["market"] not in CFB_PROP_MARKETS:
             why = "PROP_MARKET_UNSUPPORTED"
         elif not finite_number(pr.get("line")) or isinstance(pr.get("line"), str):
             why = "PROP_LINE_INVALID"
         elif not american_ok(pr.get("overOdds")) or isinstance(pr.get("overOdds"), str):
             why = "PROP_MISSING_PRICE"
-        elif not isinstance(pr.get("truncated", False), bool) or \
-                (pr.get("teamAbbr") is not None and not isinstance(pr["teamAbbr"], str)):
+        elif not isinstance(pr.get("truncated", False), bool):
             why = "PROP_SHAPE"
         if why:
             excluded.append({"row": f"prop{j}", "reason": why})
             continue
-        key = (pr["away"].strip(), pr["home"].strip(), pr["player"].strip(), pr["market"], float(pr["line"]))
+        key = (pr["away"].strip(), pr["home"].strip(), pr["teamAbbr"], pr["player"].strip(), pr["market"],
+               float(pr["line"]))
         if key in seen_props:
             same = seen_props[key][1] == pr
             excluded.append({"row": f"prop{j}", "reason": "DUPLICATE" if same else "PROP_CONFLICT"})

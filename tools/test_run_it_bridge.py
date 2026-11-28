@@ -70,6 +70,11 @@ class Parse(unittest.TestCase):
         with self.assertRaisesRegex(B.BridgeError, "NFL_RUNNER_NOT_ON_MAIN"):
             B.parse_comment(block(sport="NFL"))
 
+    def test_unclosed_fence_is_malformed_not_ignored(self):
+        # Re-review 4.
+        with self.assertRaisesRegex(B.BridgeError, "FENCE_UNCLOSED"):
+            B.parse_comment('```sportsedge-run-it\n{"schema": "sportsedge-run-it-v1"}')
+
     def test_unhashable_sport_or_source(self):
         # ChatGPT re-review P1-5: list-valued fields must be a BridgeError, not a TypeError.
         with self.assertRaisesRegex(B.BridgeError, "REQUEST_SPORT"):
@@ -147,6 +152,29 @@ class CbbRows(unittest.TestCase):
 
 
 class CbbReconcile(unittest.TestCase):
+    def test_scientific_notation_line_refused_not_rewritten(self):
+        # Re-review 1: '1.2e-10' must never become a different line.
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "1.2e-10")), ["ROW_LINE_INVALID"])
+        self.assertEqual(B.canon_line("137.50"), "137.5")
+        self.assertEqual(B.canon_line("-0.0"), "0")
+
+    def test_line_bounds_and_half_points(self):
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "99.5")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "137.25")), ["ROW_LINE_INVALID"])
+
+    def test_equivalent_price_strings_canonical_output(self):
+        # Re-review 1: comparison AND output canonical, so any order gives one receipt.
+        rows = [row("TOTAL", "137.5", "-112", "-108"), row("TOTAL", "137.50", "-0112", "-108"), row()]
+        shas = {B.capture_sha(norm(*p)[0]) for p in itertools.permutations(rows)}
+        self.assertEqual(len(shas), 1)
+        text, _, _ = norm(row("ML", "", "170", "-205"))
+        self.assertIn('"+170","-205"', text)
+
+    def test_differing_metadata_deterministic(self):
+        a = row("TOTAL", "137.5")
+        b = a[:-1] + "a note"   # same quote, different note column
+        self.assertEqual(B.capture_sha(norm(row(), a, b)[0]), B.capture_sha(norm(row(), b, a)[0]))
+
     def test_equivalent_line_strings_reconcile(self):
         # ChatGPT re-review P1-4: '137.50' and '137.5' are one market.
         _, excl, c = norm(row(), row("ALT_TOTAL", "137.5"), row("ALT_TOTAL", "137.50", a="-115", b="-105"))
@@ -294,8 +322,24 @@ class Cfb(unittest.TestCase):
         self.assertEqual(c["props_kept"], 0)
         self.assertIn("PROP_GAME_NOT_ACCEPTED", reasons(excl))
 
+    def test_bad_prop_types_isolated_not_request_wide(self):
+        # Re-review 2 (7244327497): a list/dict market must exclude that prop, not BLOCK the request.
+        ok = {"away": "BYU", "home": "Kansas", "player": "LJ Martin", "market": "rush_yds", "line": 69.5,
+              "overOdds": 116, "teamAbbr": "BYU"}
+        text, excl, c = cfb(cfb_game(), props=[ok, dict(ok, market=["rush_yds"]), dict(ok, market={"a": 1}),
+                                               dict(ok, teamAbbr=None), dict(ok, teamAbbr=["BYU"])])
+        self.assertEqual(c["props_kept"], 1)
+        self.assertEqual(sorted(reasons(excl)), ["PROP_MARKET_UNSUPPORTED"] * 2 + ["PROP_TEAM_IDENTITY"] * 2)
+
+    def test_same_name_players_on_both_teams_stay_separate(self):
+        a = {"away": "BYU", "home": "Kansas", "player": "J Smith", "market": "rec_yds", "line": 39.5,
+             "overOdds": 110, "teamAbbr": "BYU"}
+        _, excl, c = cfb(cfb_game(), props=[a, dict(a, teamAbbr="KU", overOdds=-115)])
+        self.assertEqual((c["props_kept"], excl), (2, []))
+
     def test_conflicting_props_drop_both(self):
-        p1 = {"away": "BYU", "home": "Kansas", "player": "LJ Martin", "market": "rush_yds", "line": 69.5, "overOdds": 116}
+        p1 = {"away": "BYU", "home": "Kansas", "player": "LJ Martin", "market": "rush_yds", "line": 69.5,
+              "overOdds": 116, "teamAbbr": "BYU"}
         _, excl, c = cfb(cfb_game(), props=[p1, dict(p1, overOdds=-110), dict(p1)])
         self.assertEqual(c["props_kept"], 0)
         self.assertIn("PROP_CONFLICT", reasons(excl))
@@ -365,6 +409,13 @@ class Queue(unittest.TestCase):
 class Receipts(unittest.TestCase):
     """ChatGPT re-review P1-5: malformed requests always get exactly one terminal answer."""
 
+    def test_old_malformed_still_gets_terminal_receipt(self):
+        old = dict(cmt("```sportsedge-run-it\n{bad\n```", at="2026-11-27T01:00:00Z"), id=91)
+        posted = MainCli.run_main(MainCli(), "scan", [old])
+        self.assertEqual(len(posted), 1)
+        self.assertIn("EXPIRED_REQUEST_JSON", posted[0])
+        self.assertIn("run-it:receipt:c91", posted[0])
+
     def test_malformed_found_and_receipted_once(self):
         bad = dict(cmt("```sportsedge-run-it\n{oops\n```"), id=77)
         nfl = dict(cmt(block(sport="NFL")), id=78)
@@ -390,6 +441,25 @@ class Refresh(unittest.TestCase):
         finally:
             M.run_model = orig
         self.assertEqual((r, launched), ("SKIPPED_FRESH_STATE", []))
+
+    def test_game_starts_between_accepted_post_and_launch(self):
+        # Re-review 5: freshness re-checked after the ACCEPTED network post, at the launch instant.
+        clock = iter([datetime(2026, 11, 28, 22, 58, tzinfo=timezone.utc),   # refresh: still pregame
+                      datetime(2026, 11, 28, 23, 0, 30, tzinfo=timezone.utc)])  # launch: tipped off
+        posted, launched = [], []
+        orig_now, orig_run = B.now_utc, M.run_model
+        B.now_utc = lambda: next(clock)
+        M.run_model = lambda *a: launched.append(1) or ("card", [])
+        try:
+            cs = [cmt(block(), at="2026-11-28T22:55:00Z")]
+            r = M.handle("cbb-test-1", M.requests_in(cs)["cbb-test-1"], ("run", 1), posted.append, NOW,
+                         Path("."), "s", "1", refresh=lambda: cs)
+        finally:
+            B.now_utc, M.run_model = orig_now, orig_run
+        self.assertEqual((r, launched), ("BLOCKED", []))
+        self.assertIn("ACCEPTED", posted[0])
+        self.assertIn("at launch", posted[-1])
+        self.assertIn("run-it:terminal", posted[-1])
 
     def test_game_started_since_snapshot_is_refused(self):
         posted = []
@@ -419,6 +489,17 @@ class Replies(unittest.TestCase):
         self.assertEqual(sum("run-it:terminal" in b for b in bodies), 1)
         self.assertIn("run-it:terminal", bodies[-1])
         self.assertEqual(sum(b.count("| row ") for b in bodies), 1000)
+
+    def test_multipart_says_done_only_on_final_part(self):
+        # Re-review 3.
+        card = "\n".join("x" * 300 for _ in range(600))
+        bodies, _ = M.result_comments(self.ACC, 1, card, [], "sha", "1", True)
+        self.assertGreater(len(bodies), 1)
+        for b in bodies[:-1]:
+            self.assertIn("PARTIAL", b.splitlines()[0])
+            self.assertNotIn("DONE", b)
+            self.assertNotIn("run-it:terminal", b)
+        self.assertIn("DONE (final part", bodies[-1].splitlines()[0])
 
     def test_chunks_carry_attempt_and_manifest(self):
         # ChatGPT re-review P1-6: interrupted deliveries must be distinguishable from complete ones.
