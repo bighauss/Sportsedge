@@ -703,20 +703,23 @@ class RunnerPatientFetch(unittest.TestCase):
         self.assertEqual(out["advanced"], [])
 
     def test_two_timeouts_fail_with_code(self):
-        calls, fetch = self.run_with([TimeoutError(), TimeoutError(), TimeoutError()])
+        calls, fetch = self.run_with([TimeoutError() for _ in range(50)])
         with self.assertRaises(self.R.Fail) as cm:
             self.R.capture_cfbd(2026, "k", fetch=fetch)
         self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:TimeoutError")
-        self.assertEqual(sum("/stats/season/advanced" in c for c in calls), 2)   # bounded: one retry
+        whole = [c for c in calls if "/stats/season/advanced" in c and "conference=" not in c]
+        self.assertEqual(len(whole), 2)   # bounded: one retry on the whole-season call
+        self.assertEqual(sum("conference=" in c for c in calls), 2)   # first part tried twice, then stop
 
     def test_5xx_and_429_retried_auth_and_4xx_not(self):
         import urllib.error
         for code, attempts in ((504, 2), (429, 2), (401, 1), (403, 1), (404, 1)):
-            calls, fetch = self.run_with([urllib.error.HTTPError("u", code, "m", {}, None)] * 3)
+            calls, fetch = self.run_with([urllib.error.HTTPError("u", code, "m", {}, None)] * 50)
             with self.assertRaises(self.R.Fail) as cm:
                 self.R.capture_cfbd(2026, "k", fetch=fetch)
             self.assertEqual(str(cm.exception), f"CFBD_advanced_BLOCKED:HTTPError:{code}")
-            self.assertEqual(sum("/stats/season/advanced" in c for c in calls), attempts, code)
+            whole = [c for c in calls if "/stats/season/advanced" in c and "conference=" not in c]
+            self.assertEqual(len(whole), attempts, code)
 
     def test_slow_endpoint_gets_long_timeout(self):
         seen = []
@@ -732,6 +735,74 @@ class RunnerPatientFetch(unittest.TestCase):
         finally:
             self.R.http_bytes = orig
         self.assertEqual(seen, [240, 60])
+
+
+class RunnerAdvancedByConference(unittest.TestCase):
+    """Live run 46186400685: whole-season /stats/season/advanced 504s; split by conference."""
+
+    def setUp(self):
+        sys.path.insert(0, str(REPO / "models" / "cfb"))
+        import cfb_run_it as R
+        self.R, self.saved = R, R.RETRY_SLEEP
+        R.RETRY_SLEEP = 0
+
+    def tearDown(self):
+        self.R.RETRY_SLEEP = self.saved
+
+    def fetcher(self, per_conf, whole_code=504, fbs=None):
+        import urllib.error
+        calls = []
+        schools = fbs if fbs is not None else [f"T-{c}" for c in self.R.FBS_CONFERENCES]
+
+        def fetch(url, key):
+            calls.append(url)
+            if "/teams/fbs" in url:
+                return json.dumps([{"school": t} for t in schools]).encode()
+            if "/stats/season/advanced" in url:
+                if "conference=" not in url:
+                    raise urllib.error.HTTPError(url, whole_code, "x", {}, None)
+                conf = url.split("conference=")[1].split("&")[0]
+                v = per_conf(conf)
+                if isinstance(v, Exception):
+                    raise v
+                return json.dumps(v).encode()
+            return b"[]"
+        return calls, fetch
+
+    def test_split_merges_all_conferences(self):
+        calls, fetch = self.fetcher(lambda c: [{"team": f"T-{c}", "offense": {}}])
+        out, raw, rec = self.R.capture_cfbd(2026, "k", fetch=fetch)
+        self.assertEqual(len(out["advanced"]), len(self.R.FBS_CONFERENCES))
+        self.assertEqual({k for k in raw if k.startswith("advanced__")},
+                         {f"advanced__{c}" for c in self.R.FBS_CONFERENCES})
+        self.assertNotIn("advanced", raw)
+        self.assertEqual({r["source"] for r in rec} >= set(raw), True)
+
+    def test_missing_fbs_team_fails_closed(self):
+        # e.g. a wrong conference code returns [] instead of an error
+        calls, fetch = self.fetcher(lambda c: [] if c == "MAC" else [{"team": f"T-{c}"}])
+        with self.assertRaises(self.R.Fail):
+            self.R.capture_cfbd(2026, "k", fetch=fetch)
+
+    def test_any_part_failure_fails_closed(self):
+        import urllib.error
+        calls, fetch = self.fetcher(lambda c: urllib.error.HTTPError("u", 504, "x", {}, None) if c == "SEC"
+                                    else [{"team": f"T-{c}"}])
+        with self.assertRaises(self.R.Fail) as cm:
+            self.R.capture_cfbd(2026, "k", fetch=fetch)
+        self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:HTTPError:504")
+
+    def test_conflicting_duplicate_team_fails(self):
+        calls, fetch = self.fetcher(lambda c: [{"team": "Same", "v": c}])
+        with self.assertRaises(self.R.Fail):
+            self.R.capture_cfbd(2026, "k", fetch=fetch)
+
+    def test_auth_error_never_splits(self):
+        calls, fetch = self.fetcher(lambda c: [], whole_code=401)
+        with self.assertRaises(self.R.Fail) as cm:
+            self.R.capture_cfbd(2026, "k", fetch=fetch)
+        self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:HTTPError:401")
+        self.assertFalse(any("conference=" in c for c in calls))
 
 
 class Replies(unittest.TestCase):
