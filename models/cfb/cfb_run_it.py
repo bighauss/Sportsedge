@@ -91,7 +91,10 @@ def capture_cfbd(season, key, fetch=http_bytes):
             b = fetch(url, key)
             out[name] = json.loads(b)
         except Exception as e:  # never echo the key; url has no key
-            raise Fail(f"CFBD_{name}_BLOCKED:{type(e).__name__}")
+            # Numeric HTTP status only (e.g. 401/403/429/5xx), never the body or headers.
+            code = getattr(e, "code", None)
+            status = f":{code}" if type(code) is int and 100 <= code <= 599 else ""
+            raise Fail(f"CFBD_{name}_BLOCKED:{type(e).__name__}{status}")
         raw[name] = b
         receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
                          "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
