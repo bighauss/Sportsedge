@@ -175,7 +175,7 @@ def safe_code(line, repo):
     m = re.fullmatch(r"HTTP_(\d{3})", rest)
     if m:
         return f"HTTP_{m.group(1)}"
-    m = re.fullmatch(r"CFBD_([a-z_]+)_BLOCKED:([A-Za-z]+)", rest)
+    m = re.fullmatch(r"CFBD_([a-z_]+)_BLOCKED:([A-Za-z]+)(?::([1-5]\d\d))?", rest)
     if m and m.group(1) in CFBD_ENDPOINTS and m.group(2) in EXC_NAMES:
         return rest
     m = re.fullmatch(r"([A-Za-z]+): ([A-Z][A-Z0-9_]{2,80})", rest)   # CBB "BLOCKED Hold: CODE"
@@ -191,6 +191,48 @@ def block_codes(stderr, repo=Path("."), returncode=None):
         if c and c not in codes:
             codes.append(c)
     return codes[:5] or ([f"RUNNER_EXIT_{returncode}"] if returncode is not None else [])
+
+
+CFBD_INFO_URL = "https://api.collegefootballdata.com/info"
+CFB_CALLS_PER_RUN = 11          # endpoints capture_cfbd fetches per run
+# Provider answers that retrying cannot fix: don't spend the remaining attempts or quota.
+FINAL_CODES = re.compile(r"BLOCK_SOURCE_KEY|BLOCK_CFBD_QUOTA_LOW|CFBD_INFO_HTTP_40[13]|"
+                         r"CFBD_[a-z_]+_BLOCKED:HTTPError:40[13]")
+
+
+def _http_get(url, key, timeout=20):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read()
+
+
+def cfbd_preflight(key, get=_http_get):
+    """Ask CFBD for this key's remaining allowance before spending ~11 calls.
+
+    Publishes only validated integers (remaining calls, patron level) and a numeric HTTP
+    status; never the body, headers or key. Returns (block_code | None, public_info)."""
+    try:
+        status, body = get(CFBD_INFO_URL, key)
+    except Exception as e:  # noqa: BLE001 - only the numeric status is kept
+        code = getattr(e, "code", None)
+        if type(code) is int and 100 <= code <= 599:
+            return f"CFBD_INFO_HTTP_{code}", {"http_status": code}
+        return None, {"http_status": None, "note": "INFO_UNREACHABLE"}   # don't block on a flaky probe
+    info = {"http_status": status}
+    try:
+        doc = json.loads(body)
+    except ValueError:
+        return None, dict(info, note="INFO_UNPARSEABLE")
+    if not isinstance(doc, dict):
+        return None, dict(info, note="INFO_UNPARSEABLE")
+    for src, dst in (("remainingCalls", "remaining_calls"), ("patronLevel", "patron_level")):
+        v = doc.get(src)
+        if type(v) is int and 0 <= v < 10**9:
+            info[dst] = v
+    if "remaining_calls" in info and info["remaining_calls"] < CFB_CALLS_PER_RUN:
+        return "BLOCK_CFBD_QUOTA_LOW", info
+    return None, info
 
 
 def run_model(acc, workdir, repo):
@@ -216,6 +258,9 @@ def run_model(acc, workdir, repo):
     else:
         if not env.get("CFBD_API_KEY"):
             return None, ["BLOCK_SOURCE_KEY"]
+        block, acc["provider_preflight"] = cfbd_preflight(env["CFBD_API_KEY"])
+        if block:
+            return None, [block]
         lines = workdir / "lines.json"
         lines.write_text(acc["input"])
         env["PYTHONPATH"] = str(repo)
@@ -267,7 +312,8 @@ def result_comments(acc, attempt, card, codes, model_sha, run_id, final):
                "model_sha": model_sha, "raw_request_sha256": acc["raw_request_sha256"],
                "normalized_input_sha256": acc["normalized_input_sha256"], "counts": acc["counts"],
                "exclusion_reasons": reasons, "status": "DONE" if card is not None else "FAILED",
-               "block_codes": codes, "label": "PAPER_0U_NON_COUNTED"}
+               "block_codes": codes, "label": "PAPER_0U_NON_COUNTED",
+               "provider_preflight": acc.get("provider_preflight")}
     head = (f"## RUN IT {acc['sport']} — request `{rid}` — "
             f"{'DONE' if card is not None else ('FAILED' if final else f'FAILED attempt {attempt}, will retry')}\n"
             f"run `{run_id}` · model SHA `{model_sha}` · input `{acc['normalized_input_sha256'][:16]}` · "
@@ -372,8 +418,7 @@ def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=Fa
         return "BLOCKED"
     with tempfile.TemporaryDirectory() as d:
         card, codes = run_model(acc, Path(d), repo)
-    final = card is not None or attempt >= MAX_ATTEMPTS or any(
-        c in ("BLOCK_SOURCE_KEY",) for c in codes)
+    final = card is not None or attempt >= MAX_ATTEMPTS or any(FINAL_CODES.fullmatch(c) for c in codes)
     bodies, summary = result_comments(acc, attempt, card, codes, model_sha, run_id, final)
     for b in bodies:
         post(b)

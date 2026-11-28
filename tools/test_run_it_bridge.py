@@ -494,6 +494,12 @@ class BlockCodes(unittest.TestCase):
         self.assertEqual(self.codes("BLOCKED ValueError: TIP_NOT_UTC\n"), ["TIP_NOT_UTC"])
         self.assertEqual(self.codes("BLOCKED Hold: ZZ_NOT_A_REAL_CODE_9\n"), ["RUNNER_EXIT_2"])
 
+    def test_http_status_suffix_allowlisted(self):
+        self.assertEqual(self.codes("BLOCKED CFBD_advanced_BLOCKED:HTTPError:429\n"),
+                         ["CFBD_advanced_BLOCKED:HTTPError:429"])
+        self.assertEqual(self.codes("BLOCKED CFBD_advanced_BLOCKED:HTTPError:999\n"), ["RUNNER_EXIT_2"])
+        self.assertEqual(self.codes("BLOCKED CFBD_advanced_BLOCKED:HTTPError:4291\n"), ["RUNNER_EXIT_2"])
+
     def test_secret_shaped_text_never_surfaces(self):
         for line in ("BLOCKED abcdef0123456789abcdef0123456789",
                      "BLOCKED Authorization Bearer secret-token-123",
@@ -522,20 +528,80 @@ class BlockCodes(unittest.TestCase):
             "schema": B.SCHEMA, "request_id": "cfb-test-1", "sport": "CFB", "capture_source": "muse",
             "captured_utc": "2026-11-28T17:30:00Z", "lines_json": {"lines": [cfb_game()]}}) + "\n```"
         _, acc = M.prepare(M.requests_in([cmt(body)])["cfb-test-1"], NOW)
-        orig, env = subprocess.run, dict(os.environ)
+        orig, env, orig_pf = subprocess.run, dict(os.environ), M.cfbd_preflight
         subprocess.run = lambda *a, **k: P()
+        M.cfbd_preflight = lambda key: (None, {"http_status": 200, "remaining_calls": 900})
         os.environ["CFBD_API_KEY"] = "abcdef0123456789abcdef"
         try:
             with tempfile.TemporaryDirectory() as d:
                 card, codes = M.run_model(acc, Path(d), REPO)
         finally:
-            subprocess.run = orig
+            subprocess.run, M.cfbd_preflight = orig, orig_pf
             os.environ.clear()
             os.environ.update(env)
         self.assertIsNone(card)
         self.assertEqual(codes, ["CFBD_talent_BLOCKED:HTTPError"])
         bodies, _ = M.result_comments(acc, 1, None, codes, "sha", "1", False)
         self.assertNotIn("abcdef0123456789", bodies[0])
+
+
+class Preflight(unittest.TestCase):
+    """#57 directive 7244748015: check the key's allowance first; publish only validated numbers."""
+    KEY = "abcdef0123456789abcdef0123456789"
+
+    def test_enough_quota_runs(self):
+        block, info = M.cfbd_preflight(self.KEY, lambda u, k: (200, b'{"patronLevel": 0, "remainingCalls": 512}'))
+        self.assertEqual((block, info), (None, {"http_status": 200, "patron_level": 0, "remaining_calls": 512}))
+
+    def test_low_quota_blocks_before_spending_calls(self):
+        block, info = M.cfbd_preflight(self.KEY, lambda u, k: (200, b'{"patronLevel": 0, "remainingCalls": 3}'))
+        self.assertEqual(block, "BLOCK_CFBD_QUOTA_LOW")
+        self.assertTrue(M.FINAL_CODES.fullmatch(block))
+
+    def test_http_error_numeric_only(self):
+        import urllib.error
+
+        def get(u, k):
+            raise urllib.error.HTTPError(u, 401, "Unauthorized " + k, {}, None)
+        block, info = M.cfbd_preflight(self.KEY, get)
+        self.assertEqual((block, info), ("CFBD_INFO_HTTP_401", {"http_status": 401}))
+        self.assertNotIn(self.KEY, json.dumps(info))
+
+    def test_unreachable_or_junk_does_not_block(self):
+        def boom(u, k):
+            raise OSError("down")
+        self.assertEqual(M.cfbd_preflight(self.KEY, boom)[0], None)
+        self.assertEqual(M.cfbd_preflight(self.KEY, lambda u, k: (200, b"<html>"))[0], None)
+
+    def test_untrusted_fields_never_published(self):
+        body = json.dumps({"remainingCalls": "lots", "patronLevel": 1.5, "token": self.KEY, "x": 1}).encode()
+        _, info = M.cfbd_preflight(self.KEY, lambda u, k: (200, body))
+        self.assertEqual(info, {"http_status": 200})
+
+    def test_auth_failures_are_final_not_retried(self):
+        for c in ("CFBD_advanced_BLOCKED:HTTPError:401", "CFBD_advanced_BLOCKED:HTTPError:403", "CFBD_INFO_HTTP_403"):
+            self.assertTrue(M.FINAL_CODES.fullmatch(c), c)
+        for c in ("CFBD_advanced_BLOCKED:HTTPError:429", "CFBD_advanced_BLOCKED:HTTPError:503"):
+            self.assertFalse(M.FINAL_CODES.fullmatch(c), c)
+
+
+class RunnerStatusCode(unittest.TestCase):
+    """models/cfb/cfb_run_it.capture_cfbd keeps only the numeric HTTP status of a failed endpoint."""
+
+    def test_status_suffix_and_no_body(self):
+        import urllib.error
+        sys.path.insert(0, str(REPO / "models" / "cfb"))
+        import cfb_run_it as R
+
+        def fetch(url, key):
+            if "/games" in url:
+                return b"[]"
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests secret-body " + key, {}, None)
+        with self.assertRaises(R.Fail) as cm:
+            R.capture_cfbd(2026, "abcdef0123456789abcdef", fetch=fetch)
+        self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:HTTPError:429")
+        self.assertEqual(M.block_codes("BLOCKED " + str(cm.exception) + "\n", REPO, 2),
+                         ["CFBD_advanced_BLOCKED:HTTPError:429"])
 
 
 class Replies(unittest.TestCase):
@@ -632,8 +698,9 @@ class RunnerContract(unittest.TestCase):
         class Done:
             returncode, stderr = 0, ""
 
-        orig = subprocess.run
+        orig, orig_pf = subprocess.run, M.cfbd_preflight
         subprocess.run = lambda cmd, **kw: cmds.append(cmd) or Done()
+        M.cfbd_preflight = lambda key: (None, {"http_status": 200, "remaining_calls": 900})
         env = dict(os.environ)
         os.environ.update({"CBBD_API_KEY": "x", "CFBD_API_KEY": "x", "GITHUB_RUN_ID": "1"})
         try:
@@ -641,7 +708,7 @@ class RunnerContract(unittest.TestCase):
                 (Path(d) / "models/cbb/lines").mkdir(parents=True)
                 M.run_model(acc, Path(d), Path(d))
         finally:
-            subprocess.run = orig
+            subprocess.run, M.cfbd_preflight = orig, orig_pf
             os.environ.clear()
             os.environ.update(env)
         return cmds
