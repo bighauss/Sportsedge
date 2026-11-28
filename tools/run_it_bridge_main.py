@@ -134,6 +134,65 @@ def prepare(parts, now):
 
 
 # ---------------------------------------------------------------- execution
+# Runner block reasons are published ONLY if they are fixed codes the runners can emit.
+# Free text after "BLOCKED" (exception messages, ledger errors, injury-file text) is never
+# echoed: it could carry a token. Anything not on the allowlist becomes RUNNER_EXIT_<rc>.
+CFB_STATIC = {"CFBD_API_KEY_ABSENT", "PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE", "DUPLICATE_WEATHER_GAME_ID",
+              "FROZEN_MODEL_FILE_SHA_DRIFT", "INJURY_INTAKE_MISSING", "FORECAST_HOUR_MISSING", "SECRET_ECHO"}
+CFB_FIXED_TEXT = {"CFBD neutralSite missing or not boolean": "CFBD_NEUTRAL_SITE_INVALID"}
+CFBD_ENDPOINTS = {"games", "advanced", "team_stats", "talent", "returning", "ratings", "teams", "venues",
+                  "player_rushing", "player_passing", "player_receiving"}
+EXC_NAMES = {"HTTPError", "URLError", "TimeoutError", "JSONDecodeError", "ValueError", "OSError",
+             "ConnectionError", "ConnectionResetError", "RemoteDisconnected", "SSLError", "IncompleteRead",
+             "Fail", "KeyError", "TypeError"}
+CBB_EXC = {"Hold", "ValueError", "KeyError", "TypeError", "RuntimeError", "Fail"}
+_CODE = re.compile(r"[A-Z][A-Z0-9_]{2,80}")
+_cbb_codes = None
+
+
+def cbb_known_codes(repo):
+    """Every upper-snake string literal in the CBB model sources: the finite set of codes it can raise."""
+    global _cbb_codes
+    if _cbb_codes is None:
+        found = set()
+        for f in sorted((Path(repo) / "models" / "cbb").glob("*.py")):
+            found |= set(re.findall(r"[\"']([A-Z][A-Z0-9_]{2,80})[\"']", f.read_text(errors="ignore")))
+        _cbb_codes = frozenset(found)
+    return _cbb_codes
+
+
+def safe_code(line, repo):
+    """Map one stderr line to a fixed public code, or None."""
+    if line.startswith("LEDGER_BLOCKED "):
+        return "LEDGER_BLOCKED"                       # never echo ledger error text
+    if not line.startswith("BLOCKED "):
+        return None
+    rest = line[len("BLOCKED "):].strip()
+    if rest in CFB_STATIC:
+        return rest
+    if rest in CFB_FIXED_TEXT:
+        return CFB_FIXED_TEXT[rest]
+    m = re.fullmatch(r"HTTP_(\d{3})", rest)
+    if m:
+        return f"HTTP_{m.group(1)}"
+    m = re.fullmatch(r"CFBD_([a-z_]+)_BLOCKED:([A-Za-z]+)", rest)
+    if m and m.group(1) in CFBD_ENDPOINTS and m.group(2) in EXC_NAMES:
+        return rest
+    m = re.fullmatch(r"([A-Za-z]+): ([A-Z][A-Z0-9_]{2,80})", rest)   # CBB "BLOCKED Hold: CODE"
+    if m and m.group(1) in CBB_EXC and m.group(2) in cbb_known_codes(repo):
+        return m.group(2)
+    return None
+
+
+def block_codes(stderr, repo=Path("."), returncode=None):
+    codes = []
+    for line in stderr.splitlines():
+        c = safe_code(line.strip(), repo)
+        if c and c not in codes:
+            codes.append(c)
+    return codes[:5] or ([f"RUNNER_EXIT_{returncode}"] if returncode is not None else [])
+
+
 def run_model(acc, workdir, repo):
     """Run the unmodified runner. Returns (card_markdown | None, block_codes)."""
     env = dict(os.environ)
@@ -174,8 +233,7 @@ def run_model(acc, workdir, repo):
         err_all += p.stderr
         (workdir / "stderr.log").write_text(err_all)  # private: uploaded nowhere
         if p.returncode != 0:
-            codes = re.findall(r"BLOCKED [A-Za-z]+: [A-Z][A-Z0-9_:]{2,80}", err_all)[:5]
-            return None, codes or [f"RUNNER_EXIT_{p.returncode}"]
+            return None, block_codes(err_all, repo, p.returncode)
     if not card_path.is_file():
         return None, ["BLOCK_CARD_MISSING"]
     return card_path.read_text(), []
