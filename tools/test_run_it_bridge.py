@@ -477,16 +477,65 @@ class Refresh(unittest.TestCase):
 
 
 class BlockCodes(unittest.TestCase):
-    """Live #583 run 46180931522: CFB printed 'BLOCKED <reason>' and the bridge reported only RUNNER_EXIT_2."""
+    """Live #583 run 46180931522 surfaced a bare RUNNER_EXIT_2; #584 review: allowlist only, never free text."""
 
-    def test_cfb_and_cbb_formats_surface(self):
-        err = ("noise\nBLOCKED CFBD_games_BLOCKED:HTTPError\nBLOCKED cbb: BLOCK_SOURCE_KEY\n"
-               "BLOCKED CFBD neutralSite missing or not boolean\nLEDGER_BLOCKED chain tampered\n")
-        self.assertEqual(M.block_codes(err), ["CFBD_games_BLOCKED:HTTPError", "BLOCK_SOURCE_KEY",
-                                              "CFBD neutralSite missing or not boolean", "chain tampered"])
+    def codes(self, err, rc=2):
+        return M.block_codes(err, REPO, rc)
 
-    def test_unsafe_lines_not_surfaced(self):
-        self.assertEqual(M.block_codes("BLOCKED https://x.example/?key=abc\nBLOCKED 'quoted'\n"), [])
+    def test_known_cfb_and_cbb_codes_surface(self):
+        err = ("noise\nBLOCKED CFBD_games_BLOCKED:HTTPError\nBLOCKED HTTP_429\n"
+               "BLOCKED CFBD neutralSite missing or not boolean\nBLOCKED FORECAST_HOUR_MISSING\n")
+        self.assertEqual(self.codes(err), ["CFBD_games_BLOCKED:HTTPError", "HTTP_429",
+                                           "CFBD_NEUTRAL_SITE_INVALID", "FORECAST_HOUR_MISSING"])
+
+    def test_cbb_code_only_if_runner_defines_it(self):
+        if not (REPO / "models/cbb/cbb_run_it.py").exists():
+            self.skipTest("no CBB runner")
+        self.assertEqual(self.codes("BLOCKED ValueError: TIP_NOT_UTC\n"), ["TIP_NOT_UTC"])
+        self.assertEqual(self.codes("BLOCKED Hold: ZZ_NOT_A_REAL_CODE_9\n"), ["RUNNER_EXIT_2"])
+
+    def test_secret_shaped_text_never_surfaces(self):
+        for line in ("BLOCKED abcdef0123456789abcdef0123456789",
+                     "BLOCKED Authorization Bearer secret-token-123",
+                     "BLOCKED ValueError: sk_live_ABCDEF0123456789",
+                     "BLOCKED Hold: ABCDEF0123456789ABCDEF0123456789",
+                     "BLOCKED https://x.example/?key=abc",
+                     "BLOCKED CFBD_games_BLOCKED:HTTPError key=abc",
+                     "BLOCKED CFBD_secretendpoint_BLOCKED:HTTPError",
+                     "BLOCKED injury file bad: token abc123",
+                     "LEDGER_BLOCKED chain tampered by Bearer xyz"):
+            out = self.codes(line + "\n")
+            self.assertIn(out, (["RUNNER_EXIT_2"], ["LEDGER_BLOCKED"]), line)
+            self.assertFalse(any(t in "".join(out) for t in ("abcdef", "Bearer", "secret", "sk_live", "key=", "xyz")))
+
+    def test_exit2_integration_through_run_model(self):
+        # Mocked subprocess exit 2 through the real run_model path, CFB and CBB.
+        import os
+        import subprocess
+        import tempfile
+
+        class P:
+            returncode = 2
+            stderr = "BLOCKED CFBD_talent_BLOCKED:HTTPError\nBLOCKED Bearer abcdef0123456789abcdef\n"
+
+        body = "```sportsedge-run-it\n" + json.dumps({
+            "schema": B.SCHEMA, "request_id": "cfb-test-1", "sport": "CFB", "capture_source": "muse",
+            "captured_utc": "2026-11-28T17:30:00Z", "lines_json": {"lines": [cfb_game()]}}) + "\n```"
+        _, acc = M.prepare(M.requests_in([cmt(body)])["cfb-test-1"], NOW)
+        orig, env = subprocess.run, dict(os.environ)
+        subprocess.run = lambda *a, **k: P()
+        os.environ["CFBD_API_KEY"] = "abcdef0123456789abcdef"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                card, codes = M.run_model(acc, Path(d), REPO)
+        finally:
+            subprocess.run = orig
+            os.environ.clear()
+            os.environ.update(env)
+        self.assertIsNone(card)
+        self.assertEqual(codes, ["CFBD_talent_BLOCKED:HTTPError"])
+        bodies, _ = M.result_comments(acc, 1, None, codes, "sha", "1", False)
+        self.assertNotIn("abcdef0123456789", bodies[0])
 
 
 class Replies(unittest.TestCase):
