@@ -134,6 +134,16 @@ def prepare(parts, now):
 
 
 # ---------------------------------------------------------------- execution
+# Runner block lines, both formats: CBB "BLOCKED cbb: CODE" and CFB "BLOCKED CODE" /
+# "BLOCKED CFBD_games_BLOCKED:HTTPError" / "LEDGER_BLOCKED reason". Only a conservative
+# character set is surfaced publicly (no URLs, quotes or key-like material).
+BLOCK_LINE = re.compile(r"^(?:LEDGER_)?BLOCKED (?:[a-z]+: )?([A-Za-z][A-Za-z0-9_ :.-]{2,120})$", re.M)
+
+
+def block_codes(stderr):
+    return [m.strip() for m in BLOCK_LINE.findall(stderr)][:5]
+
+
 def run_model(acc, workdir, repo):
     """Run the unmodified runner. Returns (card_markdown | None, block_codes)."""
     env = dict(os.environ)
@@ -174,7 +184,7 @@ def run_model(acc, workdir, repo):
         err_all += p.stderr
         (workdir / "stderr.log").write_text(err_all)  # private: uploaded nowhere
         if p.returncode != 0:
-            codes = re.findall(r"BLOCKED [A-Za-z]+: [A-Z][A-Z0-9_:]{2,80}", err_all)[:5]
+            codes = block_codes(err_all)
             return None, codes or [f"RUNNER_EXIT_{p.returncode}"]
     if not card_path.is_file():
         return None, ["BLOCK_CARD_MISSING"]

@@ -476,6 +476,19 @@ class Refresh(unittest.TestCase):
         self.assertIn("run-it:terminal", posted[-1])
 
 
+class BlockCodes(unittest.TestCase):
+    """Live #583 run 46180931522: CFB printed 'BLOCKED <reason>' and the bridge reported only RUNNER_EXIT_2."""
+
+    def test_cfb_and_cbb_formats_surface(self):
+        err = ("noise\nBLOCKED CFBD_games_BLOCKED:HTTPError\nBLOCKED cbb: BLOCK_SOURCE_KEY\n"
+               "BLOCKED CFBD neutralSite missing or not boolean\nLEDGER_BLOCKED chain tampered\n")
+        self.assertEqual(M.block_codes(err), ["CFBD_games_BLOCKED:HTTPError", "BLOCK_SOURCE_KEY",
+                                              "CFBD neutralSite missing or not boolean", "chain tampered"])
+
+    def test_unsafe_lines_not_surfaced(self):
+        self.assertEqual(M.block_codes("BLOCKED https://x.example/?key=abc\nBLOCKED 'quoted'\n"), [])
+
+
 class Replies(unittest.TestCase):
     ACC = {"request_id": "cbb-test-1", "sport": "CBB", "raw_request_sha256": "a" * 64,
            "normalized_input_sha256": "b" * 64, "counts": {"rows_in": 3, "rows_kept": 2, "rows_excluded": 1},
