@@ -663,11 +663,75 @@ class RunnerStatusCode(unittest.TestCase):
             if "/games" in url:
                 return b"[]"
             raise urllib.error.HTTPError(url, 429, "Too Many Requests secret-body " + key, {}, None)
-        with self.assertRaises(R.Fail) as cm:
-            R.capture_cfbd(2026, "abcdef0123456789abcdef", fetch=fetch)
+        saved, R.RETRY_SLEEP = R.RETRY_SLEEP, 0
+        try:
+            with self.assertRaises(R.Fail) as cm:
+                R.capture_cfbd(2026, "abcdef0123456789abcdef", fetch=fetch)
+        finally:
+            R.RETRY_SLEEP = saved
         self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:HTTPError:429")
         self.assertEqual(M.block_codes("BLOCKED " + str(cm.exception) + "\n", REPO, 2),
                          ["CFBD_advanced_BLOCKED:HTTPError:429"])
+
+
+class RunnerPatientFetch(unittest.TestCase):
+    """Live run 46183758048: /stats/season/advanced timed out at 60 s with quota left."""
+
+    def setUp(self):
+        sys.path.insert(0, str(REPO / "models" / "cfb"))
+        import cfb_run_it as R
+        self.R, self.saved = R, R.RETRY_SLEEP
+        R.RETRY_SLEEP = 0
+
+    def tearDown(self):
+        self.R.RETRY_SLEEP = self.saved
+
+    def run_with(self, failures):
+        calls = []
+
+        def fetch(url, key):
+            calls.append(url)
+            if "/stats/season/advanced" in url and failures:
+                raise failures.pop(0)
+            return b"[]"
+        return calls, fetch
+
+    def test_timeout_retried_once_then_succeeds(self):
+        calls, fetch = self.run_with([TimeoutError()])
+        out, _, _ = self.R.capture_cfbd(2026, "k", fetch=fetch)
+        self.assertEqual(sum("/stats/season/advanced" in c for c in calls), 2)
+        self.assertEqual(out["advanced"], [])
+
+    def test_two_timeouts_fail_with_code(self):
+        calls, fetch = self.run_with([TimeoutError(), TimeoutError(), TimeoutError()])
+        with self.assertRaises(self.R.Fail) as cm:
+            self.R.capture_cfbd(2026, "k", fetch=fetch)
+        self.assertEqual(str(cm.exception), "CFBD_advanced_BLOCKED:TimeoutError")
+        self.assertEqual(sum("/stats/season/advanced" in c for c in calls), 2)   # bounded: one retry
+
+    def test_5xx_and_429_retried_auth_and_4xx_not(self):
+        import urllib.error
+        for code, attempts in ((504, 2), (429, 2), (401, 1), (403, 1), (404, 1)):
+            calls, fetch = self.run_with([urllib.error.HTTPError("u", code, "m", {}, None)] * 3)
+            with self.assertRaises(self.R.Fail) as cm:
+                self.R.capture_cfbd(2026, "k", fetch=fetch)
+            self.assertEqual(str(cm.exception), f"CFBD_advanced_BLOCKED:HTTPError:{code}")
+            self.assertEqual(sum("/stats/season/advanced" in c for c in calls), attempts, code)
+
+    def test_slow_endpoint_gets_long_timeout(self):
+        seen = []
+        orig = self.R.http_bytes
+
+        def fake(url, key=None, timeout=60):
+            seen.append(timeout)
+            return b"[]"
+        try:
+            self.R.http_bytes = fake   # the real-network path is identified by identity
+            self.R._fetch_patient(fake, "https://x/stats/season/advanced", "k", "advanced")
+            self.R._fetch_patient(fake, "https://x/talent", "k", "talent")
+        finally:
+            self.R.http_bytes = orig
+        self.assertEqual(seen, [240, 60])
 
 
 class Replies(unittest.TestCase):
