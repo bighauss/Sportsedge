@@ -567,6 +567,72 @@ class Preflight(unittest.TestCase):
         self.assertEqual((block, info), ("CFBD_INFO_HTTP_401", {"http_status": 401}))
         self.assertNotIn(self.KEY, json.dumps(info))
 
+    def test_only_authoritative_statuses_block(self):
+        import urllib.error
+
+        def status(code):
+            def get(u, k):
+                raise urllib.error.HTTPError(u, code, "x", {}, None)
+            return M.cfbd_preflight(self.KEY, get)
+        for c in (401, 403, 429):
+            self.assertEqual(status(c)[0], f"CFBD_INFO_HTTP_{c}")
+        for c in (302, 404, 405, 500, 502, 503):
+            block, info = status(c)
+            self.assertIsNone(block, c)
+            self.assertEqual(info, {"http_status": c, "note": "INFO_UNAVAILABLE"})
+        self.assertTrue(M.FINAL_CODES.fullmatch("CFBD_INFO_HTTP_401"))
+        self.assertFalse(M.FINAL_CODES.fullmatch("CFBD_INFO_HTTP_429"))   # rate limit: retry later
+
+    def test_nullable_and_float_remaining(self):
+        for body, want in ((b'{"remainingCalls": null}', {}), (b'{"remainingCalls": 40.0}', {"remaining_calls": 40}),
+                           (b'{"remainingCalls": 40.5}', {}), (b'{"remainingCalls": true}', {})):
+            block, info = M.cfbd_preflight(self.KEY, lambda u, k, b=body: (200, b))
+            self.assertIsNone(block)
+            self.assertEqual({k: v for k, v in info.items() if k == "remaining_calls"}, want)
+        self.assertEqual(M.cfbd_preflight(self.KEY, lambda u, k: (200, b'{"remainingCalls": 2.0}'))[0],
+                         "BLOCK_CFBD_QUOTA_LOW")
+
+    def test_redirect_never_forwards_key(self):
+        # A local server answers 302 -> second local server; the second must never be contacted.
+        import http.server
+        import threading
+        import urllib.request
+        hits = []
+
+        class Target(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.headers.get("Authorization"))
+                self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+
+            def log_message(self, *a):
+                pass
+
+        tgt = http.server.HTTPServer(("127.0.0.1", 0), Target)
+
+        class Redir(Target):
+            def do_GET(self):
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{tgt.server_port}/steal")
+                self.end_headers()
+
+        src = http.server.HTTPServer(("127.0.0.1", 0), Redir)
+        for srv in (tgt, src):
+            threading.Thread(target=srv.handle_request, daemon=True).start()
+        opener = urllib.request.build_opener(M._NoRedirect())
+        req = urllib.request.Request(f"http://127.0.0.1:{src.server_port}/info",
+                                     headers={"Authorization": f"Bearer {self.KEY}"})
+        with self.assertRaises(Exception) as cm:
+            opener.open(req, timeout=5)
+        self.assertEqual(getattr(cm.exception, "code", None), 302)
+        self.assertEqual(hits, [])
+        tgt.server_close(); src.server_close()
+
+    def test_host_pinned(self):
+        with self.assertRaisesRegex(ValueError, "NOT_PINNED"):
+            M._http_get("http://api.collegefootballdata.com/info", self.KEY)
+        with self.assertRaisesRegex(ValueError, "NOT_PINNED"):
+            M._http_get("https://evil.example/info", self.KEY)
+
     def test_unreachable_or_junk_does_not_block(self):
         def boom(u, k):
             raise OSError("down")

@@ -200,10 +200,23 @@ FINAL_CODES = re.compile(r"BLOCK_SOURCE_KEY|BLOCK_CFBD_QUOTA_LOW|CFBD_INFO_HTTP_
                          r"CFBD_[a-z_]+_BLOCKED:HTTPError:40[13]")
 
 
+class _NoRedirect(__import__("urllib.request").request.HTTPRedirectHandler):
+    """Never follow a redirect: urllib would forward the Authorization header to the new target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        import urllib.error
+        raise urllib.error.HTTPError(req.full_url, code, "redirect refused", headers, fp)
+
+
 def _http_get(url, key, timeout=20):
+    import urllib.parse
     import urllib.request
+    u = urllib.parse.urlsplit(url)
+    if (u.scheme, u.netloc) != ("https", "api.collegefootballdata.com"):
+        raise ValueError("CFBD_PREFLIGHT_HOST_NOT_PINNED")
+    opener = urllib.request.build_opener(_NoRedirect())
     req = urllib.request.Request(url, headers={"Accept": "application/json", "Authorization": f"Bearer {key}"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with opener.open(req, timeout=timeout) as r:
         return r.status, r.read()
 
 
@@ -217,7 +230,10 @@ def cfbd_preflight(key, get=_http_get):
     except Exception as e:  # noqa: BLE001 - only the numeric status is kept
         code = getattr(e, "code", None)
         if type(code) is int and 100 <= code <= 599:
-            return f"CFBD_INFO_HTTP_{code}", {"http_status": code}
+            if code in (401, 403, 429):   # authoritative answers about this key / its allowance
+                return f"CFBD_INFO_HTTP_{code}", {"http_status": code}
+            # 3xx (refused redirect), 404/405, 5xx: the diagnostic is unavailable, not the key.
+            return None, {"http_status": code, "note": "INFO_UNAVAILABLE"}
         return None, {"http_status": None, "note": "INFO_UNREACHABLE"}   # don't block on a flaky probe
     info = {"http_status": status}
     try:
@@ -228,6 +244,9 @@ def cfbd_preflight(key, get=_http_get):
         return None, dict(info, note="INFO_UNPARSEABLE")
     for src, dst in (("remainingCalls", "remaining_calls"), ("patronLevel", "patron_level")):
         v = doc.get(src)
+        # Schema: nullable number. Integral values only; null/fractional/bool -> unknown, never 0.
+        if type(v) is float and v.is_integer():
+            v = int(v)
         if type(v) is int and 0 <= v < 10**9:
             info[dst] = v
     if "remaining_calls" in info and info["remaining_calls"] < CFB_CALLS_PER_RUN:
