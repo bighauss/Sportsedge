@@ -30,6 +30,15 @@ RUN IT CBB
   Over 50 KB → split into parts: add `"part": 1, "parts": 3` …, header only in part 1,
   same `request_id`/`captured_utc` in every part, one comment per part.
 - CFB: use `"lines_json"` (same shape as `models/cfb/lines/2026-11-21_dk.json`), single part.
+  **Every game needs `kickoff_utc`** (`YYYY-MM-DDTHH:MM:SSZ`): convert the screenshot's CT time using the
+  slate date. A bare `"11:00 AM"` is refused because it can't prove the game hasn't started. `kickoff_ct`
+  is optional and, if given, must match. Each market needs its line and both prices.
+  Props (`pass_yds`, `rush_yds`, `rec_yds`) need away/home matching an accepted game, a player name,
+  a numeric `line` and a numeric `overOdds`; anything else is excluded with a reason.
+- CBB milestone props: only the families the runner prices (`PLAYER_POINTS/REBOUNDS/ASSISTS/THREES/
+  PRA/PR/PA_AT_LEAST`). `SPREAD`/`TOTAL`/`ML` hold ONE main line per event: a newer capture of a moved
+  line replaces the old line; `ALT_*`, `TT_*` and milestones are ladders and keep every line.
+  One `dk_event_id` must always carry the same away/home/tip, or every row of that event is excluded.
 - RUN IT ALL = one request per sport.
 
 ## Result (ChatGPT reads the same issue)
@@ -46,9 +55,14 @@ BLOCKED, say so; never substitute hand analysis.
   anything missed, stalled (>30 min with no result) or dropped from the Actions queue.
 - Failed runs retry automatically up to 3 attempts; then a final FAILED. Unfinished requests
   older than 6 h end as EXPIRED. Every request gets exactly one terminal reply.
-- Long cards are split across several comments (`card part i/n`); read all of them.
+- Long cards are split across several comments marked `card part i/n · attempt k`. Use only the
+  chunks whose attempt matches the `card_chunks` manifest in the terminal comment (it lists each
+  chunk's sha256); chunks from an interrupted earlier attempt are leftovers.
+- A malformed request (bad JSON, NFL, unknown fields…) gets one `BLOCKED` receipt naming its comment ID.
 - Captures older than 6 h, rows captured after tip-off, and games already started are refused.
 - Both triggers only fire from the workflow on **main**, so nothing runs live until PR #582 merges.
+- Before each launch the bridge re-reads the queue and the clock, so a request finished by another
+  job, or a game that started while it waited, is never run.
 
 ## Guarantees
 - Only comments by `bighauss` on #583 start a run; bot replies never re-trigger; state markers count only when the bot wrote them.

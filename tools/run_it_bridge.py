@@ -34,7 +34,12 @@ CBB_HEADER = ["sport", "away", "home", "market", "line", "price_a", "price_b", "
               "player", "dk_event_id", "tip_utc", "captured_utc", "source", "note"]
 CBB_TWO_SIDED = {"SPREAD", "TOTAL", "ML", "ALT_SPREAD", "ALT_TOTAL", "TT_HOME", "TT_AWAY",
                  "BOTH_TEAM_TOTAL"}
-CBB_ONE_SIDED = re.compile(r"PLAYER_[A-Z]+_AT_LEAST")   # DK milestone ladders: yes-price only
+# DK milestone ladders (yes-price only); exactly the families models/cbb/cbb_run_it.py prices.
+CBB_MILESTONES = {"PLAYER_POINTS_AT_LEAST", "PLAYER_REBOUNDS_AT_LEAST", "PLAYER_ASSISTS_AT_LEAST",
+                  "PLAYER_THREES_AT_LEAST", "PLAYER_PRA_AT_LEAST", "PLAYER_PR_AT_LEAST",
+                  "PLAYER_PA_AT_LEAST"}
+# One live main line per event/period: a new main line REPLACES the old one (ladders keep every line).
+CBB_MAIN_LINE = {"SPREAD", "TOTAL", "ML"}
 CBB_PERIODS = {"FG", "H1", "H2"}
 AMERICAN = re.compile(r"[+-]?\d{3,5}")
 
@@ -85,6 +90,14 @@ def finite_number(v):
     return isinstance(v, (int, float)) and math.isfinite(v)
 
 
+def canon_line(v):
+    """'4.50', '+4.5' and '4.5' are the same line; '-0' is 0."""
+    if v in ("", None):
+        return ""
+    x = float(v)
+    return "0" if x == 0 else repr(x).rstrip("0").rstrip(".") if "." in repr(x) else repr(x)
+
+
 def parse_comment(body):
     """Return the request dict in a comment, or None if the comment holds no request."""
     blocks = FENCE.findall(body or "")
@@ -105,11 +118,13 @@ def parse_comment(body):
     if not isinstance(rid, str) or not REQUEST_ID.fullmatch(rid):
         raise BridgeError("REQUEST_ID")
     sport = req.get("sport")
+    if not isinstance(sport, str):
+        raise BridgeError("REQUEST_SPORT")
     if sport == "NFL":
         raise BridgeError("BLOCK_NFL_RUNNER_NOT_ON_MAIN")
     if sport not in SPORTS:
         raise BridgeError("REQUEST_SPORT")
-    if req.get("capture_source") not in SOURCES:
+    if not isinstance(req.get("capture_source"), str) or req["capture_source"] not in SOURCES:
         raise BridgeError("REQUEST_CAPTURE_SOURCE")
     _ts(req.get("captured_utc"))
     part, parts = req.get("part", 1), req.get("parts", 1)
@@ -170,7 +185,7 @@ def _cbb_row_reason(r, now, request_cap):
     if not r["away"] or not r["home"] or r["away"] == r["home"]:
         return "ROW_TEAM_IDENTITY"
     m = r["market"]
-    one_sided = bool(CBB_ONE_SIDED.fullmatch(m))
+    one_sided = m in CBB_MILESTONES
     if m not in CBB_TWO_SIDED and not one_sided:
         return "ROW_MARKET_UNSUPPORTED"
     if r["period"] not in CBB_PERIODS:
@@ -225,7 +240,7 @@ def normalize_cbb(board_csv, captured_utc, now):
         raise BridgeError("BOARD_CSV") from None
     if not rows or [h.strip() for h in rows[0]] != CBB_HEADER:
         raise BridgeError("BOARD_HEADER")
-    excluded, groups, rows_in = [], {}, 0
+    excluded, groups, rows_in, valid = [], {}, 0, []
     for n, raw in enumerate(rows[1:], start=2):
         if not any(c.strip() for c in raw):
             continue
@@ -238,7 +253,19 @@ def normalize_cbb(board_csv, captured_utc, now):
         if why:
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
             continue
-        key = (r["dk_event_id"], r["market"], r["period"], r["player"], r["line"])
+        r["line"] = canon_line(r["line"])
+        valid.append((n, r))
+    # One DK event id must name one matchup and one tip; any disagreement poisons the event.
+    ident = {}
+    for _, r in valid:
+        ident.setdefault(r["dk_event_id"], set()).add((r["away"], r["home"], r["tip_utc"]))
+    bad_events = {e for e, ids in ident.items() if len(ids) > 1}
+    for n, r in valid:
+        if r["dk_event_id"] in bad_events:
+            excluded.append({"row": n, "reason": "EVENT_IDENTITY_CONFLICT", "market": r["market"]})
+            continue
+        line_key = "" if r["market"] in CBB_MAIN_LINE else r["line"]
+        key = (r["dk_event_id"], r["market"], r["period"], r["player"], line_key)
         groups.setdefault(key, []).append((n, r))
     good = []
     for key, members in groups.items():
@@ -247,7 +274,7 @@ def normalize_cbb(board_csv, captured_utc, now):
         for n, r in members:
             if r["captured_utc"] != newest:
                 excluded.append({"row": n, "reason": "SUPERSEDED_BY_NEWER_CAPTURE"})
-        quotes = {(r["price_a"], r["price_b"]) for _, r in top}
+        quotes = {(r["line"], int(r["price_a"]), int(r["price_b"]) if r["price_b"] else None) for _, r in top}
         if len(quotes) > 1:
             for n, _ in top:
                 excluded.append({"row": n, "reason": "CONFLICT_SAME_TIMESTAMP"})
@@ -281,7 +308,14 @@ CFB_MARKETS = {
     "TT_AWAY": ("awayTT", "awayTTOver", "awayTTUnder"),
 }
 CFB_GAME_FIELDS = {"kickoff_ct", "kickoff_utc", "awayTeam", "homeTeam", "dk_event_id"}
-KICK_CT = re.compile(r"(1[0-2]|[1-9]):[0-5]\d (AM|PM)")
+CFB_PROP_MARKETS = {"pass_yds", "rush_yds", "rec_yds"}   # what models/cfb/cfb_run_it.py prices
+CFB_PROP_FIELDS = {"away", "home", "player", "teamAbbr", "market", "line", "overOdds", "truncated"}
+
+
+def kickoff_ct(ko):
+    from zoneinfo import ZoneInfo
+    t = ko.astimezone(ZoneInfo("America/Chicago"))
+    return t.strftime("%I:%M %p").lstrip("0")
 
 
 def _cfb_market_fields():
@@ -296,12 +330,12 @@ def normalize_cfb(lines_json, captured_utc, now):
     incomplete market is removed from the game and listed. A matchup quoted twice with any
     disagreement drops the matchup (no first-wins). Props pass through untouched; the
     runner prices them (one-sided DK yes-prices) and the bridge only counts them."""
-    _check_capture(captured_utc, now)
+    request_cap = _check_capture(captured_utc, now)
     if not isinstance(lines_json, dict) or not isinstance(lines_json.get("lines"), list) \
             or not lines_json["lines"]:
         raise BridgeError("BLOCK_NO_VALID_ROWS")
     known = CFB_GAME_FIELDS | _cfb_market_fields()
-    excluded, by_matchup = [], {}
+    excluded, by_matchup, ko_of = [], {}, {}
     for i, g in enumerate(lines_json["lines"]):
         if not isinstance(g, dict):
             excluded.append({"row": i, "reason": "ROW_SHAPE"})
@@ -314,18 +348,23 @@ def normalize_cfb(lines_json, captured_utc, now):
         if set(g) - known:
             excluded.append({"row": i, "reason": "ROW_UNKNOWN_FIELD", "matchup": f"{away}@{home}"})
             continue
-        if "kickoff_utc" in g:
-            try:
-                if _ts(g["kickoff_utc"], "ROW_TIMESTAMP") <= now:
-                    excluded.append({"row": i, "reason": "ROW_STARTED", "matchup": f"{away}@{home}"})
-                    continue
-            except BridgeError:
-                excluded.append({"row": i, "reason": "ROW_TIMESTAMP", "matchup": f"{away}@{home}"})
-                continue
-        elif not isinstance(g.get("kickoff_ct"), str) or not KICK_CT.fullmatch(g["kickoff_ct"]):
-            excluded.append({"row": i, "reason": "ROW_KICKOFF_MISSING", "matchup": f"{away}@{home}"})
+        # A bare "11:00 AM" has no date, so it can never prove a game has not started.
+        if "kickoff_utc" not in g:
+            excluded.append({"row": i, "reason": "ROW_KICKOFF_UTC_REQUIRED", "matchup": f"{away}@{home}"})
+            continue
+        try:
+            ko = _ts(g["kickoff_utc"], "ROW_TIMESTAMP")
+        except BridgeError:
+            excluded.append({"row": i, "reason": "ROW_TIMESTAMP", "matchup": f"{away}@{home}"})
+            continue
+        if ko <= now or ko <= request_cap:
+            excluded.append({"row": i, "reason": "ROW_STARTED", "matchup": f"{away}@{home}"})
+            continue
+        if "kickoff_ct" in g and g["kickoff_ct"] != kickoff_ct(ko):
+            excluded.append({"row": i, "reason": "ROW_KICKOFF_CT_MISMATCH", "matchup": f"{away}@{home}"})
             continue
         by_matchup.setdefault((away.strip(), home.strip()), []).append((i, g))
+        ko_of[(away.strip(), home.strip())] = ko
     good = []
     for (away, home), members in by_matchup.items():
         if len(members) > 1:
@@ -339,6 +378,7 @@ def normalize_cfb(lines_json, captured_utc, now):
                 excluded.append({"row": i, "reason": reason, "matchup": f"{away}@{home}"})
         i, g = members[0]
         clean = {k: g[k] for k in CFB_GAME_FIELDS if k in g}
+        clean["kickoff_ct"] = kickoff_ct(ko_of[(away, home)])
         for mkt, (line, a, b) in CFB_MARKETS.items():
             fields = [f for f in (line, a, b) if f]
             present = [f for f in fields if g.get(f) is not None]
@@ -358,15 +398,49 @@ def normalize_cfb(lines_json, captured_utc, now):
     if not good:
         raise BridgeError("BLOCK_NO_VALID_ROWS")
     good.sort(key=lambda g: (g["awayTeam"], g["homeTeam"]))
-    props = lines_json.get("props", [])
-    if not isinstance(props, list):
+    props_in = lines_json.get("props", [])
+    if not isinstance(props_in, list):
         raise BridgeError("REQUEST_PAYLOAD_TYPE")
+    kept_games = {(g["awayTeam"].strip(), g["homeTeam"].strip()) for g in good}
+    props, seen_props = [], {}
+    for j, pr in enumerate(props_in):
+        why = None
+        if not isinstance(pr, dict) or set(pr) - CFB_PROP_FIELDS:
+            why = "PROP_SHAPE"
+        elif not isinstance(pr.get("away"), str) or not isinstance(pr.get("home"), str) \
+                or (pr["away"].strip(), pr["home"].strip()) not in kept_games:
+            why = "PROP_GAME_NOT_ACCEPTED"
+        elif not isinstance(pr.get("player"), str) or not pr["player"].strip():
+            why = "PROP_PLAYER_IDENTITY"
+        elif pr.get("market") not in CFB_PROP_MARKETS:
+            why = "PROP_MARKET_UNSUPPORTED"
+        elif not finite_number(pr.get("line")) or isinstance(pr.get("line"), str):
+            why = "PROP_LINE_INVALID"
+        elif not american_ok(pr.get("overOdds")) or isinstance(pr.get("overOdds"), str):
+            why = "PROP_MISSING_PRICE"
+        elif not isinstance(pr.get("truncated", False), bool) or \
+                (pr.get("teamAbbr") is not None and not isinstance(pr["teamAbbr"], str)):
+            why = "PROP_SHAPE"
+        if why:
+            excluded.append({"row": f"prop{j}", "reason": why})
+            continue
+        key = (pr["away"].strip(), pr["home"].strip(), pr["player"].strip(), pr["market"], float(pr["line"]))
+        if key in seen_props:
+            same = seen_props[key][1] == pr
+            excluded.append({"row": f"prop{j}", "reason": "DUPLICATE" if same else "PROP_CONFLICT"})
+            if not same and seen_props[key][0] is not None:
+                excluded.append({"row": f"prop{seen_props[key][0]}", "reason": "PROP_CONFLICT"})
+                seen_props[key] = (None, None)
+            continue
+        seen_props[key] = (j, pr)
+    props = [pr for j, pr in sorted(v for v in seen_props.values() if v[0] is not None)]
+    props.sort(key=lambda pr: (pr["away"], pr["home"], pr["player"], pr["market"], float(pr["line"])))
     doc = {"captured": captured_utc, "lines": good, "props": props,
            "injuries_note": "no injury feed; owner rule: lines account for injuries; RESEARCH_ONLY"}
-    excluded.sort(key=lambda e: (e["row"], e["reason"]))
+    excluded.sort(key=lambda e: (isinstance(e["row"], str), str(e["row"]).zfill(8), e["reason"]))
     return json.dumps(doc, sort_keys=True, indent=1), excluded, {
         "rows_in": len(lines_json["lines"]), "rows_kept": len(good),
-        "rows_excluded": len(excluded), "props_in": len(props)}
+        "rows_excluded": len(excluded), "props_in": len(props_in), "props_kept": len(props)}
 
 
 def season_for(sport, captured_utc):

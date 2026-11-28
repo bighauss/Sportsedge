@@ -34,6 +34,26 @@ STALL = timedelta(minutes=30)
 EXPIRE = timedelta(hours=6)
 COMMENT_LIMIT = 60000
 MARK = re.compile(r"<!-- run-it:(accepted|failed|terminal):([a-z0-9-]+)(?::(\d+))? -->")
+RECEIPT = re.compile(r"<!-- run-it:receipt:c(\d+) -->")
+
+
+def receipts(comments):
+    """Comment IDs the bot has already answered as malformed (terminal per comment)."""
+    return {int(m) for c in comments if (c.get("user") or {}).get("login") == BOT
+            for m in RECEIPT.findall(c.get("body", ""))}
+
+
+def malformed_in(comments):
+    """Allowlisted comments that hold a request block that fails to parse: (comment, code)."""
+    out = []
+    for c in comments:
+        if (c.get("user") or {}).get("login") not in ALLOWED_AUTHORS:
+            continue
+        try:
+            B.parse_comment(c.get("body", ""))
+        except B.BridgeError as e:
+            out.append((c, str(e)))
+    return out
 
 
 def ts(s):
@@ -195,6 +215,12 @@ def result_comments(acc, attempt, card, codes, model_sha, run_id, final):
             f"run `{run_id}` · model SHA `{model_sha}` · input `{acc['normalized_input_sha256'][:16]}` · "
             "**PAPER / 0u / NON_COUNTED**\n\n")
     ex = "".join(f"- {k}: {v}\n" for k, v in sorted(reasons.items())) or "- none\n"
+    parts = split_comments(card, COMMENT_LIMIT - 6000) if card is not None else []
+    if card is not None:
+        # Every chunk names its attempt and the terminal comment lists the exact chunk hashes,
+        # so a reader can discard chunks left over from an interrupted earlier attempt.
+        summary["card_chunks"] = {"attempt": attempt, "count": len(parts),
+                                  "sha256": [B.capture_sha(c) for c in parts]}
     tail = ("\n### Excluded input rows / markets (bridge validation)\n" + ex +
             "\n<details><summary>machine-readable</summary>\n\n```json\n" +
             json.dumps(summary, indent=1, sort_keys=True) + "\n```\n</details>\n")
@@ -203,13 +229,12 @@ def result_comments(acc, attempt, card, codes, model_sha, run_id, final):
             "".join(f"- `{c}`\n" for c in codes) + tail
         mark = f"<!-- run-it:terminal:{rid} -->" if final else f"<!-- run-it:failed:{rid}:{attempt} -->"
         return [body + mark], summary
-    parts = split_comments(card, COMMENT_LIMIT - 4000)
     n = len(parts)
     out = []
     for i, chunk in enumerate(parts, 1):
-        label = f"\n_card part {i}/{n}_\n\n" if n > 1 else ""
-        body = (head if i == 1 else f"## RUN IT {acc['sport']} — request `{rid}` — card part {i}/{n}\n\n") \
-            + label + chunk
+        label = f"\n_card part {i}/{n} · attempt {attempt}_\n\n" if n > 1 else ""
+        body = (head if i == 1 else f"## RUN IT {acc['sport']} — request `{rid}` — card part {i}/{n} · attempt {attempt}\n\n") \
+            + label + chunk + f"\n<!-- run-it:chunk:{rid}:{attempt}:{i}/{n} -->"
         if i == n:
             body += tail + f"<!-- run-it:terminal:{rid} -->"
         out.append(body)
@@ -231,7 +256,24 @@ def gh_post(repo_slug, issue, body):
     os.unlink(f.name)
 
 
-def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=False):
+def blocked_receipt(c, code):
+    return (f"RUN IT bridge: comment {c['id']} **BLOCKED** `{code}`. Nothing was run. "
+            f"Fix it and repost with a new request_id.\n<!-- run-it:receipt:c{c['id']} -->")
+
+
+def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=False, refresh=None):
+    if refresh is not None:
+        # The scan may have spent minutes on earlier requests: re-read the queue and the clock
+        # immediately before acting, so a request finished elsewhere or a game that has since
+        # started is never run on a stale snapshot.
+        comments = refresh()
+        now = B.now_utc()
+        parts = requests_in(comments).get(rid, [])
+        if not parts:
+            return "GONE"
+        action = next_action(rid, parts, queue_state(comments), now)
+        if action is None:
+            return "SKIPPED_FRESH_STATE"
     kind, attempt = action
     if kind == "expire":
         post(f"RUN IT bridge: request `{rid}` **EXPIRED** (no result within {EXPIRE}). Repost with a fresh capture and new request_id.\n<!-- run-it:terminal:{rid} -->")
@@ -250,6 +292,9 @@ def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=Fa
         return "BLOCKED"
     acc = info
     c = acc["counts"]
+    if acc["counts"]["rows_kept"] == 0:
+        post(f"RUN IT bridge: request `{rid}` **BLOCKED** `BLOCK_NO_VALID_ROWS`.\n<!-- run-it:terminal:{rid} -->")
+        return "BLOCKED"
     post(f"RUN IT bridge: request `{rid}` ACCEPTED (attempt {attempt}). {acc['sport']} run `{run_id}`; "
          f"rows in {c['rows_in']}, kept {c['rows_kept']}, excluded {c['rows_excluded']}. Card follows here.\n"
          f"<!-- run-it:accepted:{rid}:{attempt} -->")
@@ -288,12 +333,17 @@ def main(argv):
         try:
             p = B.parse_comment(c.get("body", ""))
         except B.BridgeError as e:
-            post(f"RUN IT bridge: request **BLOCKED** `{e}`. Nothing was run.")
+            if int(c["id"]) not in receipts(comments):
+                post(blocked_receipt(c, str(e)))
             return
         if p is None:
             return
         rids = [p["request_id"]]
     else:
+        done = receipts(comments)
+        for c, code in malformed_in(comments):
+            if int(c["id"]) not in done and now - ts(c["created_at"]) <= EXPIRE:
+                post(blocked_receipt(c, code))
         rids = sorted(reqs, key=lambda r: min(c["created_at"] for c, _ in reqs[r]))
     for rid in rids:
         parts = reqs.get(rid, [])
@@ -303,7 +353,9 @@ def main(argv):
         if action is None:
             print(f"{rid}: nothing to do")
             continue
-        print(f"{rid}: {action[0]} attempt {action[1]} -> {handle(rid, parts, action, post, now, repo, model_sha, run_id, mode == 'scan')}")
+        result = handle(rid, parts, action, post, now, repo, model_sha, run_id, mode == "scan",
+                        refresh=lambda: gh_comments(slug, issue))
+        print(f"{rid}: {action[0]} attempt {action[1]} -> {result}")
 
 
 if __name__ == "__main__":

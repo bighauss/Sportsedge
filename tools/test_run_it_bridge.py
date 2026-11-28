@@ -70,6 +70,13 @@ class Parse(unittest.TestCase):
         with self.assertRaisesRegex(B.BridgeError, "NFL_RUNNER_NOT_ON_MAIN"):
             B.parse_comment(block(sport="NFL"))
 
+    def test_unhashable_sport_or_source(self):
+        # ChatGPT re-review P1-5: list-valued fields must be a BridgeError, not a TypeError.
+        with self.assertRaisesRegex(B.BridgeError, "REQUEST_SPORT"):
+            B.parse_comment(block(sport=["CBB"]))
+        with self.assertRaisesRegex(B.BridgeError, "CAPTURE_SOURCE"):
+            B.parse_comment(block(capture_source={"x": 1}))
+
     def test_bad_request_id_cannot_inject(self):
         with self.assertRaisesRegex(B.BridgeError, "REQUEST_ID"):
             B.parse_comment(block(request_id="x; rm -rf /"))
@@ -140,6 +147,42 @@ class CbbRows(unittest.TestCase):
 
 
 class CbbReconcile(unittest.TestCase):
+    def test_equivalent_line_strings_reconcile(self):
+        # ChatGPT re-review P1-4: '137.50' and '137.5' are one market.
+        _, excl, c = norm(row(), row("ALT_TOTAL", "137.5"), row("ALT_TOTAL", "137.50", a="-115", b="-105"))
+        self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["CONFLICT_SAME_TIMESTAMP"] * 2))
+        _, excl, c = norm(row(), row("ALT_TOTAL", "137.5"), row("ALT_TOTAL", "+137.50"))
+        self.assertEqual((c["rows_kept"], reasons(excl)), (2, ["DUPLICATE"]))
+
+    def test_event_identity_conflict(self):
+        bad = row("TOTAL", "137.5").replace("Belmont", "Lipscomb")
+        other = row("TOTAL", "150.5", ev="35083407")
+        _, excl, c = norm(row(), row("ML", "", "+170", "-205"), bad, other)
+        self.assertEqual((reasons(excl), c["rows_kept"]), (["EVENT_IDENTITY_CONFLICT"] * 3, 1))
+
+    def test_tip_conflict_on_event(self):
+        with self.assertRaisesRegex(B.BridgeError, "NO_VALID_ROWS"):
+            norm(row(), row("TOTAL", "137.5", tip="2026-11-29T01:00:00Z"))
+
+    def test_main_line_moves_replace_old_line(self):
+        text, excl, c = norm(row("SPREAD", "4.5", cap="2026-11-28T17:00:00Z"),
+                             row("SPREAD", "5.5", a="-105", b="-115", cap="2026-11-28T17:40:00Z"))
+        self.assertEqual(c["rows_kept"], 1)
+        self.assertIn('"5.5"', text)
+        self.assertEqual(reasons(excl), ["SUPERSEDED_BY_NEWER_CAPTURE"])
+
+    def test_two_main_lines_same_time_conflict(self):
+        with self.assertRaisesRegex(B.BridgeError, "NO_VALID_ROWS"):
+            norm(row("SPREAD", "4.5"), row("SPREAD", "5.5", a="-105", b="-115"))
+
+    def test_alt_ladder_keeps_every_line(self):
+        _, _, c = norm(row("ALT_SPREAD", "3.5", "-102", "-134"), row("ALT_SPREAD", "5.5", "-135", "-101"))
+        self.assertEqual(c["rows_kept"], 2)
+
+    def test_milestone_enum_matches_runner(self):
+        self.assertEqual(CbbRows.one(self, row("PLAYER_STEALS_AT_LEAST", "2", b="", player="X")),
+                         ["ROW_MARKET_UNSUPPORTED"])
+
     def test_duplicate(self):
         _, excl, c = norm(row(), row())
         self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["DUPLICATE"]))
@@ -172,7 +215,7 @@ class CbbReconcile(unittest.TestCase):
 
 
 def cfb_game(**kw):
-    g = {"kickoff_ct": "11:00 AM", "awayTeam": "BYU", "homeTeam": "Kansas",
+    g = {"kickoff_utc": "2026-11-28T23:00:00Z", "awayTeam": "BYU", "homeTeam": "Kansas",
          "spread": 4.5, "spreadHomeOdds": -108, "spreadAwayOdds": -112,
          "overUnder": 46.5, "overOdds": -115, "underOdds": -105}
     g.update(kw)
@@ -217,12 +260,45 @@ class Cfb(unittest.TestCase):
         _, excl, c = cfb(cfb_game(), cfb_game())
         self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["DUPLICATE"]))
 
-    def test_kickoff_and_started(self):
-        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_ct=None))
-        self.assertEqual(reasons(excl), ["ROW_KICKOFF_MISSING"])
-        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_ct=None,
-                                              kickoff_utc="2026-11-28T17:00:00Z"))
+    def test_undated_ct_kickoff_cannot_bypass(self):
+        # ChatGPT re-review P0-1: "11:00 AM" CT is 17:00Z, already started at NOW=18:00Z.
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois",
+                                              kickoff_utc=None, kickoff_ct="11:00 AM"))
+        self.assertEqual(reasons(excl), ["ROW_KICKOFF_UTC_REQUIRED"])
+
+    def test_started_and_ct_mismatch(self):
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_utc="2026-11-28T17:00:00Z"))
         self.assertEqual(reasons(excl), ["ROW_STARTED"])
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_ct="11:00 AM"))
+        self.assertEqual(reasons(excl), ["ROW_KICKOFF_CT_MISMATCH"])
+        text, _, _ = cfb(cfb_game(kickoff_ct="5:00 PM"))
+        self.assertEqual(json.loads(text)["lines"][0]["kickoff_ct"], "5:00 PM")
+
+    def test_props_validated(self):
+        # ChatGPT re-review P0-2: props must not pass through untouched.
+        ok = {"away": "BYU", "home": "Kansas", "player": "LJ Martin", "market": "rush_yds",
+              "line": 69.5, "overOdds": 116, "teamAbbr": "BYU", "truncated": False}
+        bad = [dict(ok, away="Iowa", home="Illinois"), dict(ok, player=""), dict(ok, market="tackles"),
+               dict(ok, line=float("nan")), dict(ok, line="69.5"), dict(ok, overOdds=50), dict(ok, overOdds="116"),
+               dict(ok, stake=1)]
+        text, excl, c = cfb(cfb_game(), props=[ok] + bad)
+        self.assertEqual((c["props_in"], c["props_kept"]), (9, 1))
+        self.assertEqual(sorted(reasons(excl)), sorted(["PROP_GAME_NOT_ACCEPTED", "PROP_PLAYER_IDENTITY",
+                         "PROP_MARKET_UNSUPPORTED", "PROP_LINE_INVALID", "PROP_LINE_INVALID",
+                         "PROP_MISSING_PRICE", "PROP_MISSING_PRICE", "PROP_SHAPE"]))
+
+    def test_props_of_excluded_game_dropped(self):
+        prop = {"away": "Iowa", "home": "Illinois", "player": "X Y", "market": "rec_yds", "line": 39.5, "overOdds": 110}
+        _, excl, c = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_utc="2026-11-28T17:00:00Z"),
+                         props=[prop])
+        self.assertEqual(c["props_kept"], 0)
+        self.assertIn("PROP_GAME_NOT_ACCEPTED", reasons(excl))
+
+    def test_conflicting_props_drop_both(self):
+        p1 = {"away": "BYU", "home": "Kansas", "player": "LJ Martin", "market": "rush_yds", "line": 69.5, "overOdds": 116}
+        _, excl, c = cfb(cfb_game(), props=[p1, dict(p1, overOdds=-110), dict(p1)])
+        self.assertEqual(c["props_kept"], 0)
+        self.assertIn("PROP_CONFLICT", reasons(excl))
 
     def test_same_team_both_sides(self):
         _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Iowa"))
@@ -286,6 +362,50 @@ class Queue(unittest.TestCase):
         self.assertEqual(M.prepare(M.requests_in([bad])["cbb-test-1"], NOW), ("blocked", "BOARD_HEADER"))
 
 
+class Receipts(unittest.TestCase):
+    """ChatGPT re-review P1-5: malformed requests always get exactly one terminal answer."""
+
+    def test_malformed_found_and_receipted_once(self):
+        bad = dict(cmt("```sportsedge-run-it\n{oops\n```"), id=77)
+        nfl = dict(cmt(block(sport="NFL")), id=78)
+        found = M.malformed_in([bad, nfl, cmt("hello")])
+        self.assertEqual([(c["id"], code) for c, code in found], [(77, "REQUEST_JSON"), (78, "BLOCK_NFL_RUNNER_NOT_ON_MAIN")])
+        reply = M.blocked_receipt(bad, "REQUEST_JSON")
+        self.assertEqual(M.receipts([cmt(reply, M.BOT)]), {77})
+        self.assertEqual(M.receipts([cmt(reply)]), set())  # human-typed receipts don't count
+
+
+class Refresh(unittest.TestCase):
+    """ChatGPT re-review P0-3: state and clock are re-read right before each launch."""
+
+    def test_finished_elsewhere_is_skipped(self):
+        fresh = [cmt(block()), cmt("<!-- run-it:terminal:cbb-test-1 -->", M.BOT)]
+        parts = M.requests_in([cmt(block())])["cbb-test-1"]
+        launched = []
+        orig = M.run_model
+        M.run_model = lambda *a: launched.append(1) or ("card", [])
+        try:
+            r = M.handle("cbb-test-1", parts, ("run", 1), lambda b: None, NOW, Path("."), "s", "1",
+                         refresh=lambda: fresh)
+        finally:
+            M.run_model = orig
+        self.assertEqual((r, launched), ("SKIPPED_FRESH_STATE", []))
+
+    def test_game_started_since_snapshot_is_refused(self):
+        posted = []
+        orig_now, orig_run = B.now_utc, M.run_model
+        B.now_utc = lambda: datetime(2026, 11, 28, 23, 1, tzinfo=timezone.utc)   # tip 23:00 passed
+        M.run_model = lambda *a: ("card", [])
+        try:
+            cs = [cmt(block(), at="2026-11-28T22:59:00Z")]
+            r = M.handle("cbb-test-1", M.requests_in(cs)["cbb-test-1"], ("run", 1), posted.append, NOW,
+                         Path("."), "s", "1", refresh=lambda: cs)
+        finally:
+            B.now_utc, M.run_model = orig_now, orig_run
+        self.assertEqual(r, "BLOCKED")
+        self.assertIn("run-it:terminal", posted[-1])
+
+
 class Replies(unittest.TestCase):
     ACC = {"request_id": "cbb-test-1", "sport": "CBB", "raw_request_sha256": "a" * 64,
            "normalized_input_sha256": "b" * 64, "counts": {"rows_in": 3, "rows_kept": 2, "rows_excluded": 1},
@@ -299,6 +419,16 @@ class Replies(unittest.TestCase):
         self.assertEqual(sum("run-it:terminal" in b for b in bodies), 1)
         self.assertIn("run-it:terminal", bodies[-1])
         self.assertEqual(sum(b.count("| row ") for b in bodies), 1000)
+
+    def test_chunks_carry_attempt_and_manifest(self):
+        # ChatGPT re-review P1-6: interrupted deliveries must be distinguishable from complete ones.
+        card = "\n".join("x" * 300 for _ in range(600))
+        bodies, s = M.result_comments(self.ACC, 2, card, [], "sha", "1", True)
+        n = len(bodies)
+        for i, b in enumerate(bodies, 1):
+            self.assertIn(f"run-it:chunk:cbb-test-1:2:{i}/{n}", b)
+        self.assertEqual((s["card_chunks"]["attempt"], s["card_chunks"]["count"]), (2, n))
+        self.assertIn(s["card_chunks"]["sha256"][0], bodies[-1])
 
     def test_failure_retryable_vs_final(self):
         b, s = M.result_comments(self.ACC, 1, None, ["BLOCKED cbb: X_Y"], "sha", "1", False)
@@ -342,6 +472,113 @@ class Handle(unittest.TestCase):
     def test_missing_key_is_final(self):
         _, posted = self.run_handle((None, ["BLOCK_SOURCE_KEY"]))
         self.assertIn("run-it:terminal", posted[-1])
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+class RunnerContract(unittest.TestCase):
+    """ChatGPT re-review P1-7: the exact commands the bridge launches must match the real runners."""
+
+    def captured_cmds(self, acc):
+        import os
+        import subprocess
+        import tempfile
+        cmds = []
+
+        class Done:
+            returncode, stderr = 0, ""
+
+        orig = subprocess.run
+        subprocess.run = lambda cmd, **kw: cmds.append(cmd) or Done()
+        env = dict(os.environ)
+        os.environ.update({"CBBD_API_KEY": "x", "CFBD_API_KEY": "x", "GITHUB_RUN_ID": "1"})
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / "models/cbb/lines").mkdir(parents=True)
+                M.run_model(acc, Path(d), Path(d))
+        finally:
+            subprocess.run = orig
+            os.environ.clear()
+            os.environ.update(env)
+        return cmds
+
+    def flags_in(self, path):
+        import re
+        return set(re.findall(r"[\"'](--[a-z][a-z-]+)[\"']", (REPO / path).read_text()))
+
+    def check(self, acc, runner):
+        if not (REPO / runner).exists():
+            self.skipTest(f"{runner} not in this checkout")
+        known = self.flags_in(runner)
+        for cmd in self.captured_cmds(acc):
+            self.assertEqual(cmd[1], runner)
+            used = {a for a in cmd if a.startswith("--")}
+            self.assertTrue(used <= known, f"unknown flags {used - known}")
+
+    def test_cbb_flags(self):
+        _, acc = M.prepare(M.requests_in([cmt(block())])["cbb-test-1"], NOW)
+        self.check(acc, "models/cbb/cbb_run_it.py")
+
+    def test_cfb_flags(self):
+        body = "```sportsedge-run-it\n" + json.dumps({
+            "schema": B.SCHEMA, "request_id": "cfb-test-1", "sport": "CFB", "capture_source": "muse",
+            "captured_utc": "2026-11-28T17:30:00Z", "lines_json": {"lines": [cfb_game()]}}) + "\n```"
+        st, acc = M.prepare(M.requests_in([cmt(body)])["cfb-test-1"], NOW)
+        self.assertEqual(st, "ok")
+        self.check(acc, "models/cfb/cfb_run_it.py")
+
+
+class MainCli(unittest.TestCase):
+    """main() end to end with GitHub and the runner mocked: event, lost event + scan, replay."""
+
+    def run_main(self, mode, comments, event=None):
+        import os
+        import tempfile
+        posted = []
+        saved = (M.gh_comments, M.gh_post, M.run_model, B.now_utc, dict(os.environ))
+        M.gh_comments = lambda slug, issue: comments + [dict(cmt(b, M.BOT), id=900 + i) for i, b in enumerate(posted)]
+        M.gh_post = lambda slug, issue, body: posted.append(body)
+        M.run_model = lambda acc, w, r: ("| card |", [])
+        B.now_utc = lambda: NOW
+        os.environ.update({"GITHUB_REPOSITORY": "o/r", "RUN_IT_QUEUE_ISSUE": "583", "GITHUB_RUN_ID": "5"})
+        try:
+            if event is not None:
+                with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                    json.dump(event, f)
+                os.environ["GITHUB_EVENT_PATH"] = f.name
+            M.main(["x", mode])
+        finally:
+            M.gh_comments, M.gh_post, M.run_model, B.now_utc = saved[:4]
+            os.environ.clear()
+            os.environ.update(saved[4])
+        return posted
+
+    def test_event_runs_once(self):
+        c = dict(cmt(block()), id=1)
+        posted = self.run_main("event", [c], {"issue": {"number": 583}, "comment": c})
+        self.assertIn("ACCEPTED", posted[0])
+        self.assertIn("run-it:terminal:cbb-test-1", posted[-1])
+
+    def test_lost_event_recovered_by_scan_then_replay_is_noop(self):
+        c = dict(cmt(block()), id=1)
+        first = self.run_main("scan", [c])
+        self.assertIn("run-it:terminal:cbb-test-1", first[-1])
+        bots = [dict(cmt(b, M.BOT), id=50 + i) for i, b in enumerate(first)]
+        self.assertEqual(self.run_main("scan", [c] + bots), [])
+        self.assertEqual(self.run_main("event", [c] + bots, {"issue": {"number": 583}, "comment": c}), [])
+
+    def test_other_issue_ignored(self):
+        c = dict(cmt(block()), id=1)
+        self.assertEqual(self.run_main("event", [c], {"issue": {"number": 57}, "comment": c}), [])
+
+    def test_malformed_event_gets_one_receipt(self):
+        c = dict(cmt("```sportsedge-run-it\n{bad\n```"), id=3)
+        posted = self.run_main("event", [c], {"issue": {"number": 583}, "comment": c})
+        self.assertEqual(len(posted), 1)
+        self.assertIn("run-it:receipt:c3", posted[0])
+        bots = [dict(cmt(posted[0], M.BOT), id=60)]
+        self.assertEqual(self.run_main("scan", [c] + bots), [])
 
 
 if __name__ == "__main__":

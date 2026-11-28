@@ -1,0 +1,29 @@
+name: RUN IT bridge tests (offline)
+
+# Runs the bridge's own regression suite on every PR that touches it, so the
+# exact PR head is verified before merge (the live workflow only runs from main).
+on:
+  pull_request:
+    paths:
+      - 'tools/run_it_bridge*.py'
+      - 'tools/test_run_it_bridge.py'
+      - '.github/workflows/run-it-bridge*.yml'
+      - 'models/cbb/cbb_run_it.py'
+      - 'models/cfb/cfb_run_it.py'
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bridge regression suite (no secrets, no network)
+        run: python -m unittest -v tools.test_run_it_bridge
