@@ -1,0 +1,62 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 587,
+  "base_commit": "41800be09799581ecbeca7803e6ff0db8f5baff1",
+  "protected_paths": [
+    "models/cfb/cfb_run_it.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "CFB runner capture_cfbd: when the whole-season /stats/season/advanced aggregate fails retryably (504 seen live), fetch the same endpoint per FBS conference, keep each part's bytes/receipt, merge by team and fail closed on any part failure, team conflict or incomplete FBS coverage vs /teams/fbs. No model, coefficient or gate change.",
+  "assumptions": [
+    "CFBD supports the conference filter on /stats/season/advanced with these abbreviations; coverage check fails closed if not.",
+    "11 extra calls are affordable (784 remaining at preflight).",
+    "Per-conference rows are identical in shape to the whole-season rows."
+  ],
+  "agent_identity": "Claude",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "cfb-run-it-live-capture-success",
+    "before": null,
+    "unit": "runs",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest tools.test_run_it_bridge models.cfb.test_cfb_run_it -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "41800be09799581ecbeca7803e6ff0db8f5baff1",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
