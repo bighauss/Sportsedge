@@ -68,6 +68,33 @@ def http_json(url, key=None, timeout=60):
 def sha256(b):
     return hashlib.sha256(b).hexdigest()
 
+# Season-wide CFBD aggregates can take well over 60 s to build server-side (live #583 run
+# 46183758048: /stats/season/advanced TimeoutError with 786 calls of quota left). Slow
+# endpoints get a longer read timeout, and every endpoint gets ONE bounded retry on a
+# timeout or 5xx/429 only. Auth and other 4xx errors are never retried.
+SLOW_ENDPOINTS = {"advanced", "team_stats", "player_rushing", "player_passing", "player_receiving"}
+SLOW_TIMEOUT, DEFAULT_TIMEOUT, RETRY_SLEEP = 240, 60, 5
+
+
+def _retryable(e):
+    code = getattr(e, "code", None)
+    if type(code) is int:
+        return code == 429 or 500 <= code <= 599
+    return isinstance(e, (TimeoutError, OSError)) and not isinstance(e, Fail)
+
+
+def _fetch_patient(fetch, url, key, name, sleep=None):
+    timeout = SLOW_TIMEOUT if name in SLOW_ENDPOINTS else DEFAULT_TIMEOUT
+    call = (lambda: fetch(url, key)) if fetch is not http_bytes else (lambda: fetch(url, key, timeout))
+    try:
+        return call()
+    except Exception as e:
+        if not _retryable(e):
+            raise
+        (sleep or __import__("time").sleep)(RETRY_SLEEP)
+        return call()
+
+
 def capture_cfbd(season, key, fetch=http_bytes):
     """Returns (parsed capture, raw bytes by source, receipts). Raw bytes are kept for the
     private archive; receipts (sha256, bytes, observed time) are public."""
@@ -88,7 +115,7 @@ def capture_cfbd(season, key, fetch=http_bytes):
     out, raw, receipts = {}, {}, []
     for name, url in eps.items():
         try:
-            b = fetch(url, key)
+            b = _fetch_patient(fetch, url, key, name)
             out[name] = json.loads(b)
         except Exception as e:  # never echo the key; url has no key
             # Numeric HTTP status only (e.g. 401/403/429/5xx), never the body or headers.
