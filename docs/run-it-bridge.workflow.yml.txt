@@ -1,0 +1,2 @@
+# Install: copy this file to .github/workflows/run-it-bridge.yml (needs a token with workflow scope).
+# The Claude GitHub integration is refused workflow-file writes (403), so it is staged here.
