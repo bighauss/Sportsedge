@@ -1,13 +1,15 @@
-name: RUN IT bridge (issue-comment queue, PAPER / 0u / NON_COUNTED)
+name: RUN IT bridge (queue #583, PAPER / 0u / NON_COUNTED)
 
-# ChatGPT cannot dispatch workflows or push to main, but it can post issue comments.
-# A comment holding one ```sportsedge-run-it``` block on an issue labeled run-it-queue
-# runs the UNMODIFIED CBB/CFB runners and replies on the same issue with the card.
-# Request text is only ever read by Python from the event file, never interpolated
-# into shell. Replies use GITHUB_TOKEN, which cannot re-trigger this workflow.
+# Thin wrapper: all queue, validation, retry and reply logic lives in
+# tools/run_it_bridge_main.py so fixes never need a workflow-file change.
+# issue_comment = fast path; schedule = durable fallback that drains anything
+# lost, stalled or replaced in the concurrency queue. Replies use GITHUB_TOKEN,
+# which cannot re-trigger this workflow.
 on:
   issue_comment:
     types: [created]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
@@ -19,18 +21,17 @@ concurrency:
 
 jobs:
   bridge:
-    # Job-level guard: strangers' comments never reach a step that holds secrets.
     if: >-
-      github.event.issue.pull_request == null &&
-      contains(github.event.issue.labels.*.name, 'run-it-queue') &&
-      github.event.comment.user.login == 'bighauss' &&
-      contains(github.event.comment.body, '```sportsedge-run-it')
+      github.event_name == 'schedule' ||
+      (github.event.issue.number == 583 &&
+       github.event.comment.user.login == 'bighauss' &&
+       contains(github.event.comment.body, '```sportsedge-run-it'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
-      ISSUE: ${{ github.event.issue.number }}
-      OUT: /tmp/run-it-bridge
+      RUN_IT_QUEUE_ISSUE: '583'
+      RUN_IT_SUMMARY_DIR: /tmp/run-it-summaries
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,133 +42,19 @@ jobs:
           python-version: '3.12'
       - name: Bridge unit tests (offline)
         run: python -m unittest -v tools.test_run_it_bridge
-      - name: Collect issue comments (for chunks and idempotency)
-        run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments?per_page=100" --jq '.[] | {user: {login: .user.login}, body: .body}' > "$RUNNER_TEMP/comments.jsonl"
-          python -c "import json,sys; json.dump([json.loads(l) for l in open(sys.argv[1]) if l.strip()], open(sys.argv[2], 'w'))" "$RUNNER_TEMP/comments.jsonl" "$RUNNER_TEMP/comments.json"
-      - name: Validate and normalize request
-        id: req
-        run: python tools/run_it_bridge_main.py "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/comments.json" "$OUT"
-      - name: Reply BLOCKED / WAITING
-        if: steps.req.outputs.post == 'true'
-        run: |
-          python - <<'PY'
-          import json, os, pathlib
-          st = json.load(open(os.path.join(os.environ['OUT'], 'status.json')))
-          rid = st.get('request_id', '?')
-          if st['state'] == 'WAITING':
-              msg = f"RUN IT bridge: request `{rid}` WAITING for parts {st['parts']} (have {st['have']})."
-          else:
-              msg = f"RUN IT bridge: request `{rid}` **BLOCKED** `{st['reason']}`. Nothing was run. Fix the request and repost with a new request_id."
-          pathlib.Path(os.environ['RUNNER_TEMP'], 'reply.md').write_text(msg)
-          PY
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/reply.md"
-      - name: Reply ACCEPTED
-        if: steps.req.outputs.state == 'ACCEPTED'
-        run: |
-          python - <<'PY'
-          import json, os, pathlib
-          st = json.load(open(os.path.join(os.environ['OUT'], 'status.json')))
-          url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-          c = st['counts']
-          msg = (f"RUN IT bridge: request `{st['request_id']}` ACCEPTED. {st['sport']} run `{os.environ['GITHUB_RUN_ID']}` started ({url}).\n"
-                 f"capture_sha256 `{st['capture_sha256']}`, source {st['capture_source']}, captured {st['captured_utc']}. "
-                 f"Rows in {c['rows_in']}, kept {c['rows_kept']}, excluded {c['rows_excluded']}. Card follows in this thread (usually 2-6 min).")
-          pathlib.Path(os.environ['RUNNER_TEMP'], 'reply.md').write_text(msg)
-          PY
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/reply.md"
-      - name: Install runner dependency
-        if: steps.req.outputs.state == 'ACCEPTED'
+      - name: Runner dependency
         run: python -m pip install -q --disable-pip-version-check cryptography==46.0.4
-      - name: CBB — unmodified models/cbb/cbb_run_it.py
-        id: cbb
-        if: steps.req.outputs.state == 'ACCEPTED' && steps.req.outputs.sport == 'CBB'
+      - name: Process queue
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
-          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/models/cbb
-          BOARD_AT: ${{ steps.req.outputs.captured_utc }}
-        run: |
-          set -euo pipefail
-          umask 077
-          [ -n "$CBBD_API_KEY" ] || { echo "BLOCKED bridge: BLOCK_SOURCE_KEY" > "$OUT/stderr.log"; exit 2; }
-          board="models/cbb/lines/board_bridge_${GITHUB_RUN_ID}.csv"
-          cp -- "$OUT/board.csv" "$board"
-          day=$(TZ=America/Chicago date +%F); y=${day%%-*}; m=$((10#$(echo "$day" | cut -d- -f2)))
-          season=$(( m >= 7 ? y + 1 : y ))
-          mkdir -p "$OUT/private" "$OUT/card" "$OUT/ledger"
-          python models/cbb/cbb_run_it.py --board "$board" --board-captured-utc "$BOARD_AT" --season "$season" \
-            --season-start-utc "$((season - 1))-11-01T00:00:00Z" --run-id "$GITHUB_RUN_ID" \
-            --private-dir "$OUT/private" --out "$OUT/card" --ledger "$OUT/ledger/bridge_nc.jsonl" \
-            > "$OUT/stdout.log" 2> "$OUT/stderr.log"
-          cp -- "$OUT/card/cbb_card.md" "$OUT/card.md"
-      - name: CFB — unmodified models/cfb/cfb_run_it.py
-        id: cfb
-        if: steps.req.outputs.state == 'ACCEPTED' && steps.req.outputs.sport == 'CFB'
-        env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-          PYTHONPATH: .
-        run: |
-          set -euo pipefail
-          umask 077
-          [ -n "$CFBD_API_KEY" ] || { echo "BLOCKED bridge: BLOCK_SOURCE_KEY" > "$OUT/stderr.log"; exit 2; }
-          mkdir -p "$OUT/private"
-          # Owner standing rule: lines already price injuries; run without an injury file.
-          python models/cfb/cfb_run_it.py "$OUT/lines.json" --season 2026 --out out \
-            --private-dir "$OUT/private" --allow-no-injury-feed \
-            > "$OUT/stdout.log" 2> "$OUT/stderr.log"
-          python models/cfb/cfb_run_it.py --recheck --out out >> "$OUT/stdout.log" 2>> "$OUT/stderr.log"
-          cp -- out/cfb_card.md "$OUT/card.md"
-      - name: Reply DONE with card, or FAILED with codes
-        if: always() && steps.req.outputs.state == 'ACCEPTED'
-        env:
-          RID: ${{ steps.req.outputs.request_id }}
-          SPORT: ${{ steps.req.outputs.sport }}
-        run: |
-          python - <<'PY'
-          import json, os, pathlib, re, subprocess
-          out = pathlib.Path(os.environ['OUT'])
-          st = json.load(open(out / 'status.json'))
-          excl = json.loads((out / 'exclusions.json').read_text()) if (out / 'exclusions.json').exists() else []
-          sha = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
-          head = (f"## RUN IT {os.environ['SPORT']} — request `{os.environ['RID']}`\n"
-                  f"run `{os.environ['GITHUB_RUN_ID']}` · model SHA `{sha}` · capture `{st['capture_sha256'][:16]}` · "
-                  f"**PAPER / 0u / NON_COUNTED** (bridge runs do not write the canonical ledger)\n\n")
-          reasons = {}
-          for e in excl:
-              reasons[e['reason']] = reasons.get(e['reason'], 0) + 1
-          ex = "".join(f"- {k}: {v}\n" for k, v in sorted(reasons.items())) or "- none\n"
-          card = out / 'card.md'
-          if card.exists():
-              body = card.read_text()
-              limit = 55000
-              if len(body) > limit:
-                  body = body[:limit].rsplit('\n', 1)[0] + f"\n\n**Card truncated for the comment limit.** Full card: run {os.environ['GITHUB_RUN_ID']} artifact `run-it-bridge-{os.environ['GITHUB_RUN_ID']}`.\n"
-              msg = head + "DONE\n\n" + body + "\n\n### Excluded input rows (bridge validation)\n" + ex
-          else:
-              err = (out / 'stderr.log').read_text() if (out / 'stderr.log').exists() else ''
-              codes = re.findall(r'BLOCKED [A-Za-z]+: [A-Z][A-Z0-9_:]{2,80}', err)[:5]
-              msg = head + "**FAILED** — the model did not produce a card. No picks were invented.\n\n" + \
-                    ("".join(f"- `{c}`\n" for c in codes) or "- reason not a plain code; see run log\n") + \
-                    "\n### Excluded input rows (bridge validation)\n" + ex
-          summary = {"request_id": os.environ['RID'], "sport": os.environ['SPORT'], "run_id": os.environ['GITHUB_RUN_ID'],
-                     "model_sha": sha, "capture_sha256": st['capture_sha256'], "counts": st['counts'],
-                     "exclusion_reasons": reasons, "card": card.exists(), "label": "PAPER_0U_NON_COUNTED"}
-          msg += "\n<details><summary>machine-readable</summary>\n\n```json\n" + json.dumps(summary, indent=1, sort_keys=True) + "\n```\n</details>\n"
-          (out / 'reply.md').write_text(msg)
-          (out / 'summary.json').write_text(json.dumps(summary, indent=1, sort_keys=True))
-          PY
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$OUT/reply.md"
-      - name: Keep card, normalized input and exclusions (no raw provider captures)
-        if: always() && steps.req.outputs.state == 'ACCEPTED'
+          MODE: ${{ github.event_name == 'schedule' && 'scan' || 'event' }}
+        run: python tools/run_it_bridge_main.py "$MODE"
+      - name: Keep machine-readable summaries (no raw captures, no logs)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: run-it-bridge-${{ github.run_id }}
-          path: |
-            /tmp/run-it-bridge/card.md
-            /tmp/run-it-bridge/summary.json
-            /tmp/run-it-bridge/status.json
-            /tmp/run-it-bridge/exclusions.json
-            /tmp/run-it-bridge/board.csv
-            /tmp/run-it-bridge/lines.json
+          name: run-it-bridge-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/run-it-summaries
           retention-days: 30
           if-no-files-found: ignore

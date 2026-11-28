@@ -1,7 +1,8 @@
+import itertools
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,21 +14,33 @@ HDR = ",".join(B.CBB_HEADER)
 
 
 def row(market="SPREAD", line="4.5", a="-110", b="-110", player="", cap="2026-11-28T17:30:00Z",
-        tip="2026-11-28T23:00:00Z", ev="35083406"):
-    return ",".join(["CBB", "Saint Bonaventure", "Belmont", market, line, a, b, "FG", player, ev,
+        tip="2026-11-28T23:00:00Z", ev="35083406", period="FG"):
+    return ",".join(["CBB", "Saint Bonaventure", "Belmont", market, line, a, b, period, player, ev,
                      tip, cap, "screenshot", ""])
 
 
+def req(**kw):
+    r = {"schema": B.SCHEMA, "request_id": "cbb-test-1", "sport": "CBB",
+         "capture_source": "screenshot", "captured_utc": "2026-11-28T17:30:00Z",
+         "board_csv": "\n".join([HDR, row()])}
+    r.update(kw)
+    return r
+
+
 def block(**kw):
-    req = {"schema": B.SCHEMA, "request_id": "cbb-test-1", "sport": "CBB",
-           "capture_source": "screenshot", "captured_utc": "2026-11-28T17:30:00Z",
-           "board_csv": "\n".join([HDR, row()])}
-    req.update(kw)
-    return "RUN IT CBB\n```sportsedge-run-it\n" + json.dumps(req) + "\n```"
+    return "RUN IT CBB\n```sportsedge-run-it\n" + json.dumps(req(**kw)) + "\n```"
 
 
-def event(body, login="bighauss", typ="User"):
-    return {"comment": {"body": body, "user": {"login": login, "type": typ}}}
+def cmt(body, login="bighauss", at="2026-11-28T17:45:00Z"):
+    return {"user": {"login": login}, "body": body, "created_at": at}
+
+
+def norm(*rows, cap="2026-11-28T17:45:00Z"):
+    return B.normalize_cbb("\n".join([HDR, *rows]), cap, NOW)
+
+
+def reasons(excl):
+    return [e["reason"] for e in excl]
 
 
 class Parse(unittest.TestCase):
@@ -40,6 +53,10 @@ class Parse(unittest.TestCase):
     def test_malformed_json(self):
         with self.assertRaisesRegex(B.BridgeError, "REQUEST_JSON"):
             B.parse_comment("```sportsedge-run-it\n{not json\n```")
+
+    def test_nan_literal_rejected(self):
+        with self.assertRaisesRegex(B.BridgeError, "NONFINITE"):
+            B.parse_comment('```sportsedge-run-it\n{"schema": NaN}\n```')
 
     def test_duplicate_key(self):
         with self.assertRaisesRegex(B.BridgeError, "DUPLICATE_KEY"):
@@ -57,104 +74,274 @@ class Parse(unittest.TestCase):
         with self.assertRaisesRegex(B.BridgeError, "REQUEST_ID"):
             B.parse_comment(block(request_id="x; rm -rf /"))
 
+    def test_impossible_date(self):
+        with self.assertRaisesRegex(B.BridgeError, "CAPTURE_TIME"):
+            B.parse_comment(block(captured_utc="2026-02-31T10:00:00Z"))
 
-class Normalize(unittest.TestCase):
-    def norm(self, *rows):
-        return B.normalize_cbb("\n".join([HDR, *rows]), "2026-11-28T17:30:00Z", NOW)
+    def test_non_string_board(self):
+        with self.assertRaisesRegex(B.BridgeError, "PAYLOAD_TYPE"):
+            B.parse_comment(block(board_csv=["a"]))
+
+
+class CbbRows(unittest.TestCase):
+    def one(self, r):
+        _, excl, _ = norm(row(), r)
+        return reasons(excl)
 
     def test_kept(self):
-        text, excl, c = self.norm(row(), row("TOTAL", "137.5"))
-        self.assertEqual(c["rows_kept"], 2)
-        self.assertEqual(excl, [])
-        self.assertTrue(text.startswith('"sport"'))
+        text, excl, c = norm(row(), row("TOTAL", "137.5"))
+        self.assertEqual((c["rows_kept"], excl), (2, []))
 
-    def test_missing_price(self):
-        _, excl, _ = self.norm(row(), row("TOTAL", "137.5", a=""))
-        self.assertEqual(excl[0]["reason"], "ROW_MISSING_PRICE")
+    def test_two_sided_requires_opposing_price(self):
+        self.assertEqual(self.one(row("TOTAL", "137.5", b="")), ["ROW_MISSING_OPPOSING_PRICE"])
 
-    def test_invalid_market_identity(self):
-        _, excl, _ = self.norm(row(), row("spread lol"))
-        self.assertEqual(excl[0]["reason"], "ROW_MARKET_IDENTITY")
+    def test_one_sided_milestone_allowed(self):
+        self.assertEqual(self.one(row("PLAYER_POINTS_AT_LEAST", "10", a="-155", b="", player="Ari Fulton")), [])
 
-    def test_player_prop_needs_player(self):
-        _, excl, _ = self.norm(row(), row("PLAYER_POINTS_AT_LEAST", "10", b=""))
-        self.assertEqual(excl[0]["reason"], "ROW_PLAYER_IDENTITY")
+    def test_bogus_odds(self):
+        for bad in ("000", "-000", "+050", "-99", "abc"):
+            self.assertEqual(self.one(row("TOTAL", "137.5", a=bad)), ["ROW_MISSING_PRICE"], bad)
 
-    def test_duplicate(self):
-        _, excl, c = self.norm(row(), row())
-        self.assertEqual((c["rows_kept"], excl[0]["reason"]), (1, "DUPLICATE"))
+    def test_unsupported_market_and_period(self):
+        self.assertEqual(self.one(row("SPREAD_LOL")), ["ROW_MARKET_UNSUPPORTED"])
+        self.assertEqual(self.one(row("TOTAL", "137.5", period="Q9")), ["ROW_PERIOD_UNSUPPORTED"])
 
-    def test_newer_capture_wins(self):
-        text, excl, _ = self.norm(row(a="-110", cap="2026-11-28T17:00:00Z"),
-                                  row(a="-120", b="+100", cap="2026-11-28T17:40:00Z"))
-        self.assertIn('"-120"', text)
-        self.assertNotIn('"-110","-110"', text)
-        self.assertEqual(excl[0]["reason"], "SUPERSEDED_BY_NEWER_CAPTURE")
+    def test_line_must_be_finite(self):
+        for bad in ("", "nan", "inf", "x"):
+            self.assertEqual(self.one(row("TOTAL", bad)), ["ROW_LINE_INVALID"], bad)
 
-    def test_same_time_conflict_drops_both(self):
-        _, excl, c = self.norm(row(), row("SPREAD", "4.5", a="-120", b="+100"), row("TOTAL", "137.5"))
-        self.assertEqual(c["rows_kept"], 1)
-        self.assertEqual({e["reason"] for e in excl}, {"CONFLICT_SAME_TIMESTAMP"})
+    def test_ml_has_no_line(self):
+        self.assertEqual(self.one(row("ML", "", "+170", "-205")), [])
+        self.assertEqual(self.one(row("ML", "1.5", "+170", "-205")), ["ROW_LINE_INVALID"])
 
-    def test_stale_row(self):
-        _, excl, _ = self.norm(row(), row("TOTAL", "137.5", cap="2026-11-27T01:00:00Z"))
-        self.assertEqual(excl[0]["reason"], "ROW_STALE")
+    def test_identities(self):
+        self.assertEqual(self.one(row("PLAYER_POINTS_AT_LEAST", "10", b="")), ["ROW_PLAYER_IDENTITY"])
+        self.assertEqual(self.one(row("TOTAL", "137.5", ev="")), ["ROW_EVENT_IDENTITY"])
 
-    def test_started_game(self):
-        _, excl, _ = self.norm(row(), row("TOTAL", "137.5", tip="2026-11-28T17:00:00Z"))
-        self.assertEqual(excl[0]["reason"], "ROW_STARTED")
+    def test_row_newer_than_request_capture(self):
+        _, excl, _ = norm(row(), row("TOTAL", "137.5", cap="2026-11-28T17:40:00Z"), cap="2026-11-28T17:30:00Z")
+        self.assertEqual(reasons(excl), ["ROW_CAPTURE_IN_FUTURE"])
 
-    def test_stale_capture_blocks_request(self):
+    def test_timestamps(self):
+        self.assertEqual(self.one(row("TOTAL", "137.5", cap="2026-11-28T25:00:00Z")), ["ROW_TIMESTAMP"])
+        self.assertEqual(self.one(row("TOTAL", "137.5", cap="2026-11-28T19:00:00Z")), ["ROW_CAPTURE_IN_FUTURE"])
+        self.assertEqual(self.one(row("TOTAL", "137.5", cap="2026-11-28T09:00:00Z")), ["ROW_STALE"])
+        self.assertEqual(self.one(row("TOTAL", "137.5", tip="2026-11-28T17:00:00Z")), ["ROW_STARTED"])
+
+    def test_stale_and_future_request(self):
         with self.assertRaisesRegex(B.BridgeError, "CAPTURE_STALE"):
-            B.normalize_cbb("\n".join([HDR, row()]), "2026-11-27T00:00:00Z", NOW)
+            B.normalize_cbb("\n".join([HDR, row()]), "2026-11-28T10:00:00Z", NOW)
+        with self.assertRaisesRegex(B.BridgeError, "IN_FUTURE"):
+            B.normalize_cbb("\n".join([HDR, row()]), "2026-11-28T19:00:00Z", NOW)
 
     def test_no_valid_rows(self):
         with self.assertRaisesRegex(B.BridgeError, "NO_VALID_ROWS"):
-            self.norm(row(a=""))
-
-    def test_deterministic_replay(self):
-        a = self.norm(row(), row("TOTAL", "137.5"))
-        b = self.norm(row(), row("TOTAL", "137.5"))
-        self.assertEqual(B.capture_sha(a[0]), B.capture_sha(b[0]))
+            norm(row(a=""))
 
 
-class Decide(unittest.TestCase):
-    def test_unauthorized(self):
-        st = M.decide(event(block(), login="stranger"), [], NOW)
-        self.assertEqual((st["state"], st["reason"]), ("BLOCKED", "UNAUTHORIZED_AUTHOR"))
-        self.assertFalse(st["author_ok"])
+class CbbReconcile(unittest.TestCase):
+    def test_duplicate(self):
+        _, excl, c = norm(row(), row())
+        self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["DUPLICATE"]))
 
-    def test_bot_never_recurses(self):
-        st = M.decide(event(block(), login="github-actions[bot]", typ="Bot"), [], NOW)
-        self.assertEqual(st["state"], "IGNORED")
+    def test_newer_wins(self):
+        text, excl, _ = norm(row(a="-110", cap="2026-11-28T17:00:00Z"),
+                             row(a="-120", b="+100", cap="2026-11-28T17:40:00Z"))
+        self.assertIn('"-120","+100"', text)
+        self.assertEqual(reasons(excl), ["SUPERSEDED_BY_NEWER_CAPTURE"])
 
-    def test_accepted(self):
-        st = M.decide(event(block()), [], NOW)
-        self.assertEqual(st["state"], "ACCEPTED")
-        self.assertEqual(len(st["capture_sha256"]), 64)
+    def test_newer_quote_recovers_older_conflict(self):
+        # ChatGPT finding 3: an older same-time conflict must not block a strictly newer quote.
+        rows = [row(a="-110", cap="2026-11-28T17:00:00Z"), row(a="-115", b="-105", cap="2026-11-28T17:00:00Z"),
+                row(a="-120", b="+100", cap="2026-11-28T17:40:00Z")]
+        for perm in itertools.permutations(rows):
+            text, _, c = norm(*perm)
+            self.assertEqual(c["rows_kept"], 1)
+            self.assertIn('"-120","+100"', text)
 
-    def test_idempotent(self):
-        prior = [{"user": {"login": "github-actions[bot]"}, "body": "ACCEPTED request `cbb-test-1`"}]
-        self.assertEqual(M.decide(event(block()), prior, NOW)["reason"], "ALREADY_PROCESSED")
+    def test_newest_conflict_drops_group(self):
+        _, excl, c = norm(row(), row(a="-120", b="+100"), row("TOTAL", "137.5"))
+        self.assertEqual(c["rows_kept"], 1)
+        self.assertEqual(set(reasons(excl)), {"CONFLICT_SAME_TIMESTAMP"})
 
-    def test_chunked(self):
-        p1 = block(part=1, parts=2, board_csv="\n".join([HDR, row()]))
-        p2 = block(part=2, parts=2, board_csv=row("TOTAL", "137.5"))
-        self.assertEqual(M.decide(event(p1), [], NOW)["state"], "WAITING")
-        prior = [{"user": {"login": "bighauss"}, "body": p1}]
-        st = M.decide(event(p2), prior, NOW)
-        self.assertEqual((st["state"], st["counts"]["rows_kept"]), ("ACCEPTED", 2))
+    def test_permutation_invariant_receipt(self):
+        rows = [row(), row("TOTAL", "137.5"), row("TOTAL", "137.5"), row("ML", "", "+170", "-205"),
+                row(a="-120", b="+100", cap="2026-11-28T17:20:00Z")]
+        shas = {B.capture_sha(norm(*p)[0]) for p in itertools.permutations(rows)}
+        self.assertEqual(len(shas), 1)
 
-    def test_cfb(self):
-        lines = {"lines": [{"awayTeam": "BYU", "homeTeam": "Kansas", "spread": 4.5},
-                           {"awayTeam": "BYU", "homeTeam": "Kansas", "spread": 4.5}]}
-        body = "```sportsedge-run-it\n" + json.dumps({
-            "schema": B.SCHEMA, "request_id": "cfb-test-1", "sport": "CFB",
-            "capture_source": "muse", "captured_utc": "2026-11-28T17:30:00Z",
-            "lines_json": lines}) + "\n```"
-        st = M.decide(event(body), [], NOW)
-        self.assertEqual((st["state"], st["counts"]["rows_kept"]), ("ACCEPTED", 1))
-        self.assertEqual(st["_exclusions"][0]["reason"], "DUPLICATE")
+
+def cfb_game(**kw):
+    g = {"kickoff_ct": "11:00 AM", "awayTeam": "BYU", "homeTeam": "Kansas",
+         "spread": 4.5, "spreadHomeOdds": -108, "spreadAwayOdds": -112,
+         "overUnder": 46.5, "overOdds": -115, "underOdds": -105}
+    g.update(kw)
+    return {k: v for k, v in g.items() if v is not None}
+
+
+def cfb(*games, props=None):
+    d = {"lines": list(games)}
+    if props is not None:
+        d["props"] = props
+    return B.normalize_cfb(d, "2026-11-28T17:30:00Z", NOW)
+
+
+class Cfb(unittest.TestCase):
+    def test_complete_game(self):
+        text, excl, c = cfb(cfb_game())
+        self.assertEqual((c["rows_kept"], excl), (1, []))
+
+    def test_spread_without_prices_rejected(self):
+        # ChatGPT finding 2: the old test accepted spread-only with no prices.
+        with self.assertRaisesRegex(B.BridgeError, "NO_VALID_ROWS"):
+            cfb(cfb_game(spreadHomeOdds=None, spreadAwayOdds=None, overUnder=None, overOdds=None, underOdds=None))
+
+    def test_incomplete_market_removed_not_game(self):
+        text, excl, _ = cfb(cfb_game(underOdds=None))
+        doc = json.loads(text)
+        self.assertNotIn("overUnder", doc["lines"][0])
+        self.assertIn("spread", doc["lines"][0])
+        self.assertEqual(excl[0]["market"], "TOTAL")
+
+    def test_bad_odds_and_nan(self):
+        _, excl, _ = cfb(cfb_game(overOdds=50))
+        self.assertEqual(excl[0]["reason"], "MARKET_INCOMPLETE_OR_INVALID")
+        _, excl, _ = cfb(cfb_game(spread=float("inf")))
+        self.assertEqual(excl[0]["market"], "SPREAD")
+
+    def test_conflicting_matchup_drops_all_copies(self):
+        with self.assertRaisesRegex(B.BridgeError, "NO_VALID_ROWS"):
+            cfb(cfb_game(), cfb_game(spread=3.5))
+
+    def test_identical_matchup_is_duplicate(self):
+        _, excl, c = cfb(cfb_game(), cfb_game())
+        self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["DUPLICATE"]))
+
+    def test_kickoff_and_started(self):
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_ct=None))
+        self.assertEqual(reasons(excl), ["ROW_KICKOFF_MISSING"])
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Illinois", kickoff_ct=None,
+                                              kickoff_utc="2026-11-28T17:00:00Z"))
+        self.assertEqual(reasons(excl), ["ROW_STARTED"])
+
+    def test_same_team_both_sides(self):
+        _, excl, _ = cfb(cfb_game(), cfb_game(awayTeam="Iowa", homeTeam="Iowa"))
+        self.assertEqual(reasons(excl), ["ROW_TEAM_IDENTITY"])
+
+    def test_season(self):
+        self.assertEqual(B.season_for("CFB", "2027-01-05T17:00:00Z"), 2026)
+        self.assertEqual(B.season_for("CBB", "2026-11-28T17:00:00Z"), 2027)
+
+
+class Queue(unittest.TestCase):
+    def bot(self, body, at="2026-11-28T17:50:00Z"):
+        return cmt(body, M.BOT, at)
+
+    def test_new_request_runs(self):
+        reqs = M.requests_in([cmt(block())])
+        self.assertEqual(M.next_action("cbb-test-1", reqs["cbb-test-1"], {}, NOW), ("run", 1))
+
+    def test_unauthorized_never_queued(self):
+        self.assertEqual(M.requests_in([cmt(block(), login="stranger")]), {})
+
+    def test_terminal_is_done(self):
+        cs = [cmt(block()), self.bot("x <!-- run-it:terminal:cbb-test-1 -->")]
+        st = M.queue_state(cs)
+        self.assertIsNone(M.next_action("cbb-test-1", M.requests_in(cs)["cbb-test-1"], st, NOW))
+
+    def test_in_flight_not_duplicated(self):
+        cs = [cmt(block()), self.bot("<!-- run-it:accepted:cbb-test-1:1 -->", at="2026-11-28T17:50:00Z")]
+        self.assertIsNone(M.next_action("cbb-test-1", M.requests_in(cs)["cbb-test-1"], M.queue_state(cs), NOW))
+
+    def test_lost_run_retried_after_stall(self):
+        cs = [cmt(block()), self.bot("<!-- run-it:accepted:cbb-test-1:1 -->", at="2026-11-28T17:20:00Z")]
+        self.assertEqual(M.next_action("cbb-test-1", M.requests_in(cs)["cbb-test-1"], M.queue_state(cs), NOW),
+                         ("run", 2))
+
+    def test_failed_attempt_retried_then_gives_up(self):
+        cs = [cmt(block())]
+        for i in (1, 2, 3):
+            cs += [self.bot(f"<!-- run-it:accepted:cbb-test-1:{i} -->"), self.bot(f"<!-- run-it:failed:cbb-test-1:{i} -->")]
+        self.assertEqual(M.next_action("cbb-test-1", M.requests_in(cs)["cbb-test-1"], M.queue_state(cs), NOW),
+                         ("giveup", 3))
+
+    def test_expired(self):
+        cs = [cmt(block(), at="2026-11-28T10:00:00Z")]
+        self.assertEqual(M.next_action("cbb-test-1", M.requests_in(cs)["cbb-test-1"], {}, NOW)[0], "expire")
+
+    def test_markers_from_humans_ignored(self):
+        cs = [cmt(block()), cmt("<!-- run-it:terminal:cbb-test-1 -->")]
+        self.assertEqual(M.queue_state(cs), {})
+
+    def test_chunked_prepare(self):
+        p1 = cmt(block(part=1, parts=2, board_csv="\n".join([HDR, row()])))
+        p2 = cmt(block(part=2, parts=2, board_csv=row("TOTAL", "137.5")))
+        self.assertEqual(M.prepare(M.requests_in([p1])["cbb-test-1"], NOW)[0], "wait")
+        st, acc = M.prepare(M.requests_in([p1, p2])["cbb-test-1"], NOW)
+        self.assertEqual((st, acc["counts"]["rows_kept"]), ("ok", 2))
+        self.assertNotEqual(acc["raw_request_sha256"], acc["normalized_input_sha256"])
+
+    def test_prepare_blocks_not_crashes(self):
+        bad = cmt(block(board_csv="not,a,header\n1,2,3"))
+        self.assertEqual(M.prepare(M.requests_in([bad])["cbb-test-1"], NOW), ("blocked", "BOARD_HEADER"))
+
+
+class Replies(unittest.TestCase):
+    ACC = {"request_id": "cbb-test-1", "sport": "CBB", "raw_request_sha256": "a" * 64,
+           "normalized_input_sha256": "b" * 64, "counts": {"rows_in": 3, "rows_kept": 2, "rows_excluded": 1},
+           "exclusions": [{"row": 3, "reason": "DUPLICATE"}]}
+
+    def test_long_card_split_and_terminal_last(self):
+        card = "\n".join(f"| row {i} | " + "x" * 200 for i in range(1000))
+        bodies, _ = M.result_comments(self.ACC, 1, card, [], "sha", "1", True)
+        self.assertGreater(len(bodies), 1)
+        self.assertTrue(all(len(b) <= 65536 for b in bodies))
+        self.assertEqual(sum("run-it:terminal" in b for b in bodies), 1)
+        self.assertIn("run-it:terminal", bodies[-1])
+        self.assertEqual(sum(b.count("| row ") for b in bodies), 1000)
+
+    def test_failure_retryable_vs_final(self):
+        b, s = M.result_comments(self.ACC, 1, None, ["BLOCKED cbb: X_Y"], "sha", "1", False)
+        self.assertIn("run-it:failed:cbb-test-1:1", b[0])
+        self.assertEqual(s["status"], "FAILED")
+        b, _ = M.result_comments(self.ACC, 3, None, [], "sha", "1", True)
+        self.assertIn("run-it:terminal:cbb-test-1", b[0])
+
+    def test_summary_has_exclusion_reasons(self):
+        _, s = M.result_comments(self.ACC, 1, "card", [], "sha", "1", True)
+        self.assertEqual(s["exclusion_reasons"], {"DUPLICATE": 1})
+
+
+class Handle(unittest.TestCase):
+    """Full request lifecycle with the runner and GitHub stubbed (no network)."""
+
+    def run_handle(self, model_result, attempt=1):
+        posted = []
+        orig = M.run_model
+        M.run_model = lambda acc, workdir, repo: model_result
+        try:
+            parts = M.requests_in([cmt(block())])["cbb-test-1"]
+            status = M.handle("cbb-test-1", parts, ("run", attempt), posted.append, NOW, Path("."), "sha", "9")
+        finally:
+            M.run_model = orig
+        return status, posted
+
+    def test_done(self):
+        status, posted = self.run_handle(("| card |", []))
+        self.assertEqual(status, "DONE")
+        self.assertIn("run-it:accepted:cbb-test-1:1", posted[0])
+        self.assertIn("run-it:terminal:cbb-test-1", posted[-1])
+        st = M.queue_state([cmt(b, M.BOT) for b in posted])
+        self.assertTrue(st["cbb-test-1"]["terminal"])
+
+    def test_transient_failure_stays_retryable(self):
+        status, posted = self.run_handle((None, ["RUNNER_EXIT_1"]))
+        self.assertEqual(status, "FAILED")
+        self.assertNotIn("run-it:terminal", posted[-1])
+
+    def test_missing_key_is_final(self):
+        _, posted = self.run_handle((None, ["BLOCK_SOURCE_KEY"]))
+        self.assertIn("run-it:terminal", posted[-1])
 
 
 if __name__ == "__main__":
