@@ -95,6 +95,42 @@ def _fetch_patient(fetch, url, key, name, sleep=None):
         return call()
 
 
+# CFBD conference abbreviations covering every FBS team (incl. independents).
+FBS_CONFERENCES = ("ACC", "B12", "B1G", "SEC", "PAC", "AAC", "CUSA", "MAC", "MWC", "SBC", "Ind")
+
+
+def _advanced_by_conference(fetch, q, season, key, raw, receipts):
+    merged, seen = [], {}
+    for conf in FBS_CONFERENCES:
+        url = q("/stats/season/advanced", year=season, excludeGarbageTime="true", conference=conf)
+        try:
+            b = _fetch_patient(fetch, url, key, "advanced")
+            rows = json.loads(b)
+        except Exception as e:  # numeric status only
+            code = getattr(e, "code", None)
+            status = f":{code}" if type(code) is int and 100 <= code <= 599 else ""
+            raise Fail(f"CFBD_advanced_BLOCKED:{type(e).__name__}{status}")
+        if not isinstance(rows, list):
+            raise Fail("CFBD_advanced_BLOCKED:ValueError")
+        src = f"advanced__{conf}"
+        raw[src] = b
+        receipts.append({"source": src, "provider": "collegefootballdata.com", "bytes": len(b),
+                         "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+        for r in rows:
+            t = r.get("team") if isinstance(r, dict) else None
+            if not isinstance(t, str):
+                raise Fail("CFBD_advanced_BLOCKED:ValueError")
+            if t in seen:
+                if seen[t] != r:
+                    raise Fail("CFBD_advanced_BLOCKED:ValueError")   # conflicting duplicate team
+                continue
+            seen[t] = r
+            merged.append(r)
+    if not merged:
+        raise Fail("CFBD_advanced_BLOCKED:ValueError")
+    return merged
+
+
 def capture_cfbd(season, key, fetch=http_bytes):
     """Returns (parsed capture, raw bytes by source, receipts). Raw bytes are kept for the
     private archive; receipts (sha256, bytes, observed time) are public."""
@@ -114,6 +150,24 @@ def capture_cfbd(season, key, fetch=http_bytes):
     }
     out, raw, receipts = {}, {}, []
     for name, url in eps.items():
+        if name == "advanced":
+            try:
+                b = _fetch_patient(fetch, url, key, name)
+                out[name] = json.loads(b)
+            except Exception as e:
+                if not _retryable(e):
+                    code = getattr(e, "code", None)
+                    status = f":{code}" if type(code) is int and 100 <= code <= 599 else ""
+                    raise Fail(f"CFBD_{name}_BLOCKED:{type(e).__name__}{status}")
+                # Live #583 run 46186400685: the one-shot season aggregate 504s server-side.
+                # Same endpoint, same parameters, split by FBS conference; every part must
+                # succeed and every team must appear once, else fail closed (no partial league).
+                out[name] = _advanced_by_conference(fetch, q, season, key, raw, receipts)
+                continue
+            raw[name] = b
+            receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
+                             "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+            continue
         try:
             b = _fetch_patient(fetch, url, key, name)
             out[name] = json.loads(b)
@@ -125,6 +179,13 @@ def capture_cfbd(season, key, fetch=http_bytes):
         raw[name] = b
         receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
                          "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+    if "advanced__ACC" in raw:
+        # Split capture must cover the whole FBS league CFBD itself lists, or league means
+        # would silently come from a partial league (e.g. an unrecognized conference code).
+        fbs = {t.get("school") for t in out.get("teams", []) if isinstance(t, dict)}
+        have = {r["team"] for r in out["advanced"]}
+        if not fbs or not fbs <= have:
+            raise Fail("CFBD_advanced_BLOCKED:ValueError")
     return out, raw, receipts
 
 def weather_url(lat, lon):
