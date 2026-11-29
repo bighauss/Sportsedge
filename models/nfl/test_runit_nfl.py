@@ -152,5 +152,44 @@ class Runner(unittest.TestCase):
                 R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "x", "--out", str(out)])
 
 
+class CrossMarketDependencyHold(unittest.TestCase):
+    """A full-game SPREAD/TOTAL points-gap hold must propagate to derived markets
+    in the same game (1H, ML, props), which have no points_gap of their own."""
+
+    def rows(self, base=None):
+        return R.run(copy.deepcopy(BOARD), copy.deepcopy(base or BASE))["rows"]
+
+    def test_spread_hold_propagates_to_ml_and_1h(self):
+        rows = [r for r in self.rows() if r["game"] == "LV@KC"]
+        self.assertTrue(any(r["policy_holds"] for r in rows if r["market"] == "Spread"))
+        for r in rows:
+            if r["market"] in ("Moneyline", "1H Spread", "1H ML"):
+                self.assertIn("XMARKET_DEP_HOLD:SPREAD", r["policy_holds"], r["selection"])
+                self.assertFalse(r["card_eligible"])
+
+    def test_held_game_has_no_second_opinion_leans(self):
+        res = R.run(copy.deepcopy(BOARD), copy.deepcopy(BASE))
+        self.assertFalse([r for r in res["second_opinion"] if r["game"] == "LV@KC"
+                          and r["market"] in ("Moneyline", "1H Spread", "1H ML")])
+
+    def test_total_hold_propagates_to_1h_total_and_props(self):
+        base = copy.deepcopy(BASE)
+        base["NYJ@BUF"] = {"away_pts": 30.0, "home_pts": 35.0, "source": "test", "ratings_half_present": True}
+        rows = [r for r in self.rows(base) if r["game"] == "NYJ@BUF"]
+        self.assertTrue(any(r["policy_holds"] for r in rows if r["market"] == "Total"))
+        dep = [r for r in rows if r["market"] == "1H Total" or r["kind"] == "prop"]
+        self.assertTrue(dep)
+        for r in dep:
+            if r.get("model_p") is not None:
+                self.assertIn("XMARKET_DEP_HOLD:TOTAL", r["policy_holds"], r["selection"])
+
+    def test_unheld_game_unaffected(self):
+        rows = [r for r in self.rows() if r["game"] == "NYJ@BUF" and r.get("policy_holds")]
+        self.assertFalse([h for r in rows for h in r["policy_holds"] if h.startswith("XMARKET")])
+
+    def test_stakes_stay_zero(self):
+        self.assertTrue(all(r["approved_stake_u"] == 0 for r in self.rows()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
