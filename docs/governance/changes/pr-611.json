@@ -4,11 +4,13 @@
   "base_commit": "6541e665bcc37534872d2b1fdc21c246a194f18a",
   "protected_paths": [
     "models/cbb/cbb_pricing.py",
+    "models/cbb/cbb_run_it.py",
     "models/cbb/test_cbb_ml_anchor.py",
+    "models/cbb/test_cbb_run_it.py",
     "sportsedge/markets/test_score_dispersion_fit.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "CBB moneyline win probability is now market-anchored: it starts from the no-vig market price and moves only by the model-vs-market margin gap on a logistic scale, replacing a pure normal(margin/sd) price that over-rated big underdogs. Paper EV is recomputed from the anchored probability and must be labeled market-anchored, not independent. Also fixes a UTC-midnight flake in the score-dispersion test and skips tests whose archived PGA package or legacy evidence files are not in the repo.",
+  "change_summary": "CBB moneyline win probability is now market-anchored: it starts from the no-vig market price and moves only by the model-vs-market margin gap on a logistic scale, replacing a pure normal(margin/sd) price that over-rated big underdogs. Paper EV is recomputed from the anchored probability and must be labeled market-anchored, not independent. Also fixes a UTC-midnight flake in the score-dispersion test and skips tests whose archived PGA package or legacy evidence files are not in the repo. CBB EV report now lists every positive model-EV estimate (no 12-row cap) and labels each row's EV basis: moneyline MARKET_ANCHORED, others MODEL_INDEPENDENT; no stars or stakes.",
   "assumptions": [
     "A logistic scale of 7.8 points per logit approximates the normal slope at pick'em with sd_margin 12.5.",
     "Spreads, totals and ladders are unchanged by this PR.",

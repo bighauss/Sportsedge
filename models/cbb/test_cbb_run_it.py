@@ -543,6 +543,31 @@ class EVReporting(unittest.TestCase):
         self.assertIn("approved bets: 0",md)
 
 
+class EVBasisAndFullList(unittest.TestCase):
+    def test_moneyline_labeled_market_anchored_and_no_cap(self):
+        with tempfile.TemporaryDirectory() as d:
+            card,names,extra=run(d)
+            rows=R.ev_report_rows(card,extra)
+            for row in rows:
+                want="MARKET_ANCHORED" if row["market"]=="moneyline" else "MODEL_INDEPENDENT"
+                self.assertEqual(row["ev_basis"],want)
+            self.assertTrue(any(r["market"]=="moneyline" for r in rows))
+            md="\n".join(R.render_ev_report(card,names,extra))
+            self.assertIn("MARKET_ANCHORED",md)
+            self.assertIn("No stars or staking authorization",md)
+            self.assertNotIn("maximum 12",md)
+    def test_every_positive_estimate_listed(self):
+        from cbbd_native_score_model import ev_per_unit
+        ladders=[]
+        for k in range(15):
+            ladders.append(dict(game_id=str(100+k),kind="alt_total",line=140.5+k,sides=("over","under"),
+                price=(+150,-190),model_prob=(.6,.4),push=0.0,market_novig=(.4,.6),
+                paper_ev=(ev_per_unit(.6,0,150),ev_per_unit(.4,0,-190)),captured_utc=OBS,blowout_excluded=False))
+        md=R.render_ev_report({"rows":[]},{},{"ladders":ladders})
+        sec="\n".join(md).split("### All priced sides")[0]
+        self.assertEqual(sum(1 for l in sec.splitlines() if l.startswith("| ?")),15)
+
+
 class PricingConfigValidation(unittest.TestCase):
     def test_default_and_valid_overrides(self):
         from cbb_pricing import DEFAULT_CONFIG, make_config
