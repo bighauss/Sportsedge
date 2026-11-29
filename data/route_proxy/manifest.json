@@ -1,0 +1,88 @@
+{
+  "pull_time_utc": "2026-11-29T16:49:43Z",
+  "source": "nflverse load_participation + load_pbp (dropback plays: pass attempts + sacks + scrambles)",
+  "label": "ROUTE_PROXY",
+  "note": "onfield_dropback_pct = dropbacks player was on field for / team dropbacks. Better denominator than snap share (excludes pure running plays). Position blank; filter to WR/TE/RB as needed. Team codes LAR->LA.",
+  "parts": [
+    {
+      "file": "part_2016.csv",
+      "season": 2016,
+      "rows": 8835,
+      "size_kb": 312.5,
+      "sha256": "70d79acc839c3a35049b8f9bb7fd497f9e7bd74360619f1a25c15f6409e5d472",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2017.csv",
+      "season": 2017,
+      "rows": 9038,
+      "size_kb": 323.0,
+      "sha256": "5d83fa0420f0cb62448607c4f8cb4c7ac5683d1e818ad81d24bf1cd7e647dff6",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2018.csv",
+      "season": 2018,
+      "rows": 9001,
+      "size_kb": 321.5,
+      "sha256": "bf05094065648f87b875a57491968b6ac77e4dd1da9e4b09ba7739f42ad5c67a",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2019.csv",
+      "season": 2019,
+      "rows": 8961,
+      "size_kb": 320.3,
+      "sha256": "6066c278b2528e5eb58a5ab5153df65a6f1b708e234b9e0bd69cb6669492cabf",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2020.csv",
+      "season": 2020,
+      "rows": 9169,
+      "size_kb": 312.4,
+      "sha256": "e3ee7a18d720f0a3d5fb4afbdcc42e0cd64924c4ea1a0b63d1b0169b4427f871",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2021.csv",
+      "season": 2021,
+      "rows": 9675,
+      "size_kb": 329.7,
+      "sha256": "8b72cc54e15612f072505dd71499abf257d740154f064d2ddda88f54ca5f70f7",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2022.csv",
+      "season": 2022,
+      "rows": 9607,
+      "size_kb": 327.5,
+      "sha256": "e7654abc71575309251c1b96b60d641069bbaf48d7ae4a2f58b9465db0a24cb1",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 9671,
+      "size_kb": 329.6,
+      "sha256": "5e699c1882df767f6280fbbd49f36347c4babb8b157d5b5298174a52228d6722",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 9564,
+      "size_kb": 325.9,
+      "sha256": "5937021f1d243d91aed44d40b7d8de1cce2ce9c93f47cff3f970b1e82d4ee4bb",
+      "label": "ROUTE_PROXY"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 9558,
+      "size_kb": 325.6,
+      "sha256": "1c8e3fd46bb983a7e08a28121becab68ad06d3419fb6b432e75706e52a71c1fd",
+      "label": "ROUTE_PROXY"
+    }
+  ]
+}
