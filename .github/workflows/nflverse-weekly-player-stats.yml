@@ -5,6 +5,11 @@ on:
     paths:
       - tools/export_nflverse_weekly_player_stats.py
       - .github/workflows/nflverse-weekly-player-stats.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/export_nflverse_weekly_player_stats.py
+      - .github/workflows/nflverse-weekly-player-stats.yml
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,11 +18,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   export:
-    if: github.ref == 'refs/heads/research/nflverse-weekly-player-stats-20261129'
+    if: github.ref == 'refs/heads/research/nflverse-weekly-player-stats-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/nflverse-weekly-player-stats-20261129')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
