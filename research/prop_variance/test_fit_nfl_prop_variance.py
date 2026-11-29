@@ -58,6 +58,37 @@ class T(unittest.TestCase):
         self.assertAlmostEqual(b, 1.0, delta=0.05)
         self.assertAlmostEqual(a * 50 ** b, 25, delta=2.5)
 
+    # --- zero-inflated gamma (skewed) distribution ---
+    def test_gammp_matches_known_values(self):
+        self.assertAlmostEqual(V._gammp(1.0, 1.0), 1 - math.exp(-1), places=9)  # exponential CDF
+        self.assertAlmostEqual(V._gammp(2.0, 3.0), 1 - 4 * math.exp(-3), places=9)
+        self.assertAlmostEqual(V._gammp(5.0, 20.0), 1 - math.exp(-20) * sum(20 ** j / math.factorial(j) for j in range(5)), places=10)
+
+    def test_gamma_fit_recovers_shape_and_zero_mass(self):
+        import random; random.seed(3)
+        r = [0.0] * 1000 + [random.gammavariate(2.0, 0.5) for _ in range(9000)]
+        g = V.fit_gamma(r)
+        self.assertAlmostEqual(g["p0"], 0.1, places=6)
+        self.assertAlmostEqual(g["k"], 2.0, delta=0.15)
+        self.assertAlmostEqual(g["theta"], 0.5, delta=0.04)
+
+    def test_gamma_is_right_skewed_p_over_mean_below_half(self):
+        # mean-1 gamma, k=2: P(R > 1) = e^-2 (1+2) = 0.406, well below the normal's 0.5
+        gb = {(0, 1e9): {"p0": 0.0, "k": 2.0, "theta": 0.5, "n": 1}}
+        self.assertAlmostEqual(V.p_over_gamma(gb, 50.0, 50.0), 3 * math.exp(-2), places=8)
+        self.assertLess(V.p_over_gamma(gb, 50.0, 50.0), 0.5)
+
+    def test_gamma_bins_use_train_only_and_score_holdout(self):
+        import random; random.seed(4)
+        train = [(40.0, 40.0 * random.gammavariate(2.0, 0.5)) for _ in range(5000)]
+        gb = V.gamma_bins(train)
+        self.assertEqual(list(gb), [(25, 50)])
+        test = [(40.0, 40.0 * random.gammavariate(2.0, 0.5)) for _ in range(3000)]
+        rep = V.evaluate(test, gbins=gb)
+        self.assertLess(rep["ece"], 0.02)
+        sym = V.evaluate(test, lambda f: 0.7 * f)
+        self.assertLess(rep["logloss"], sym["logloss"])
+
 
 if __name__ == "__main__":
     unittest.main()
