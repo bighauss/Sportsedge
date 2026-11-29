@@ -37,6 +37,9 @@ DELTAS = (-0.25, -0.10, 0.0, 0.10, 0.25)
 N = NormalDist()
 
 
+COUNT_STATS = ("receptions",)  # discrete counts get the neg-binomial; yardage does not
+
+
 def num(v):
     try:
         x = float(v)
@@ -165,6 +168,44 @@ def p_over_gamma(gbins, f, line):
     return None
 
 
+def negbin_bins(train, edges=(0, 10, 25, 50, 100, 200, 1e9)):
+    """Per forecast bin, neg-binomial for count stats (TRAIN ONLY): mean mu = m*f with the
+    bin's mean ratio m fitted (not forced to 1); size r by pooled moments,
+    Var(Y) = mu + mu^2/r. Under-dispersed bins (excess <= 0) are capped at r = 1e6 (~Poisson)."""
+    groups = defaultdict(list)
+    for f, y in train:
+        for lo, hi in zip(edges, edges[1:]):
+            if lo <= f < hi:
+                groups[(lo, hi)].append((f, max(y, 0.0))); break
+    out = {}
+    for k, v in groups.items():
+        if len(v) < 200:
+            continue
+        m = sum(y / f for f, y in v) / len(v)
+        mu2 = sum((m * f) ** 2 for f, _ in v)
+        excess = sum((y - m * f) ** 2 - m * f for f, y in v)
+        out[k] = (m, mu2 / excess if excess > 0 else 1e6)
+    return out
+
+
+def negbin_sf(mu, r, line):
+    """P(Y > line) for Y ~ NB(mean mu, size r); exact discrete sum over k <= floor(line)."""
+    if line < 0:
+        return 1.0
+    p = r / (r + mu)
+    pk = math.exp(r * math.log(p)); cdf = pk
+    for k in range(1, int(math.floor(line)) + 1):
+        pk *= (k - 1 + r) / k * (1 - p); cdf += pk
+    return max(0.0, 1.0 - cdf)
+
+
+def p_over_negbin(nbins, f, line):
+    for (lo, hi), (m, r) in nbins.items():
+        if lo <= f < hi:
+            return negbin_sf(m * f, r, line)
+    return None
+
+
 def score(pairs):
     """pairs: (p, outcome). Brier, log loss, and 10-bin reliability."""
     eps = 1e-6
@@ -180,14 +221,18 @@ def score(pairs):
     return {"n": n, "brier": round(br, 5), "logloss": round(ll, 5), "ece": round(ece, 4), "reliability": table}
 
 
-def evaluate(test, sd_fn=None, bins=None, gbins=None):
+def evaluate(test, sd_fn=None, bins=None, gbins=None, nbins=None):
     pairs = []
     for f, y in test:
         for d in DELTAS:
             line = math.floor(f * (1 + d)) + 0.5
             if line <= 0:
                 continue
-            if gbins is not None:
+            if nbins is not None:
+                p = p_over_negbin(nbins, f, line)
+                if p is None:
+                    continue
+            elif gbins is not None:
                 p = p_over_gamma(gbins, f, line)
                 if p is None:
                     continue
@@ -239,6 +284,11 @@ def main(argv=None):
             "gamma_params_train": {f"{lo}-{hi}": {"shape": round(k, 3), "scale": round(t, 4)}
                                    for (lo, hi), (k, t) in sorted(gamma_bins(train).items())},
         }
+        if stat in COUNT_STATS:
+            nb = negbin_bins(train)
+            report["stats"][stat]["negbin"] = evaluate(test, nbins=nb)
+            report["stats"][stat]["negbin_params_train"] = {
+                f"{lo}-{hi}": {"mean_ratio": round(m, 4), "size_r": round(r, 3)} for (lo, hi), (m, r) in sorted(nb.items())}
     js = json.dumps(report, indent=1)
     if a.out:
         open(a.out, "w").write(js)

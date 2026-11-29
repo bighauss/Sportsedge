@@ -82,6 +82,28 @@ class T(unittest.TestCase):
         self.assertEqual(V.gamma_bins(tr), V.gamma_bins(list(tr)))
         self.assertNotIn((50, 100), V.gamma_bins(tr))
 
+    def test_negbin_sf_matches_closed_forms(self):
+        # r=1 is geometric: P(Y > n) = (1-p)^(n+1), p = 1/(1+mu)
+        for mu, n in ((4.0, 3.5), (2.0, 0.5), (6.0, 8.5)):
+            self.assertAlmostEqual(V.negbin_sf(mu, 1.0, n), (mu / (1 + mu)) ** (int(n) + 1), places=10)
+        # huge r -> Poisson
+        po = 1 - sum(math.exp(-4) * 4 ** k / math.factorial(k) for k in range(5))
+        self.assertAlmostEqual(V.negbin_sf(4.0, 1e7, 4.5), po, places=5)
+
+    def test_negbin_bins_recover_dispersion_train_only(self):
+        import random; random.seed(3)
+        def nb(mu, r):  # gamma-Poisson mixture
+            lam = random.gammavariate(r, mu / r); k, t = 0, random.expovariate(1)
+            while t < lam:
+                k += 1; t += random.expovariate(1)
+            return k
+        train = [(f, nb(f, 4.0)) for f in [random.uniform(3, 6) for _ in range(20000)]]
+        g = V.negbin_bins(train, edges=(0, 10, 1e9))
+        m, r = g[(0, 10)]
+        self.assertAlmostEqual(m, 1.0, delta=0.03); self.assertAlmostEqual(r, 4.0, delta=0.6)
+        self.assertIsNone(V.p_over_negbin(g, 50.0, 49.5))
+        self.assertEqual(V.negbin_bins(list(train), edges=(0, 10, 1e9)), g)
+
 
 if __name__ == "__main__":
     unittest.main()
