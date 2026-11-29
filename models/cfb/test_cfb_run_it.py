@@ -94,5 +94,49 @@ class T(unittest.TestCase):
             md = open(os.path.join(d, "cfb_card.md")).read()
             self.assertIn("UCLA @ Michigan", md); self.assertIn("## Withheld", md); self.assertIn("CT", md)
 
+# ---- #57 P0: prop forecasts must not depend on the posted line or price ----
+import copy as _copy, inspect as _inspect
+from unittest import mock as _mock
+
+
+def prop_rows(over_odds, line=69.5):
+    import datetime as dt
+    intake = _copy.deepcopy(INTAKE)
+    intake["props"] = [dict(intake["props"][0], overOdds=over_odds, line=line)]
+    cap = fixture()
+    with _mock.patch.object(M, "finalize", side_effect=lambda rows: rows):
+        card, *_ = R.run(intake, cap, dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00"),
+                         lambda *_: cap["_weather"])
+    return [r for r in card if r["market"].startswith("Prop")]
+
+
+class PropMarketBlind(unittest.TestCase):
+    def test_forecast_mean_and_p_model_invariant_to_price(self):
+        rows = [prop_rows(o)[0] for o in (100, -200, 250)]
+        self.assertEqual(len({r["proj"] for r in rows}), 1)
+        self.assertEqual(len({r["p_model"] for r in rows}), 1)
+        self.assertGreater(len({r["p_market"] for r in rows}), 1)  # market kept for comparison
+
+    def test_forecast_mean_invariant_to_line(self):
+        a, b = prop_rows(100, 49.5)[0], prop_rows(100, 99.5)[0]
+        self.assertEqual(a["proj"], b["proj"])
+        self.assertGreater(a["p_model"], b["p_model"])
+
+    def test_p_model_equals_pure_usage_projection(self):
+        r = prop_rows(-200)[0]
+        mean, sd = R.prop_forecast(r["proj"], "rush_yds")
+        self.assertAlmostEqual(r["p_model"], M.pgt(mean, 69.5, sd), places=12)
+        self.assertEqual(r["forecast_label"], R.PROP_FORECAST_LABEL)
+
+    def test_prop_forecast_fails_closed(self):
+        for bad in (0, -3, float("nan"), float("inf"), None, "x"):
+            self.assertEqual(R.prop_forecast(bad, "rush_yds"), (None, None))
+
+    def test_prop_forecast_is_structurally_market_blind(self):
+        self.assertEqual(list(_inspect.signature(R.prop_forecast).parameters), ["model_mean", "market"])
+        src = _inspect.getsource(R.prop_forecast).split('"""')[-1].lower()
+        for banned in ("odds", "imp(", "novig", "line", "prop_model_w"):
+            self.assertNotIn(banned, src)
+
 if __name__ == "__main__":
     unittest.main()

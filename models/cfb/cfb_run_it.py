@@ -18,7 +18,7 @@ conservative. Under bets are never generated for one-sided props.
 Keys are never printed; raw captures are written only to --private-dir.
 """
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, os, re, sys, unicodedata, urllib.request, urllib.parse
+import argparse, math, datetime as dt, hashlib, json, os, re, sys, unicodedata, urllib.request, urllib.parse
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -322,6 +322,20 @@ def match_player(name, teams, ptable, truncated=False):
     return hits[0] if len(hits) == 1 else None
 
 # ---------------------------------------------------------------- run
+PROP_FORECAST_LABEL = "MARKET_BLIND_UNVALIDATED"
+
+def prop_forecast(model_mean, market):
+    """Market-blind prop forecast (mean, sd) from the usage projection only (#57 P0).
+    The posted line and price are never inputs. The pinned model's 0.70/0.30 market-implied
+    mean blend is NOT applied here. Returns (None, None) for a non-positive/non-finite mean."""
+    try:
+        m = float(model_mean)
+    except (TypeError, ValueError):
+        return None, None
+    if not math.isfinite(m) or m <= 0:
+        return None, None
+    return m, max(1.0, M.PROP_SD_FRAC.get(market, 0.45) * m)
+
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
         injury_file=None):
     if sha256(open(M.__file__, "rb").read()) != MODEL_SHA256_PIN:
@@ -425,16 +439,16 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             if not u:
                 withheld.append((label, f"prop {player} {p['market']}: no season usage")); continue
             mm, why = M.project_prop({"team": team, "market": p["market"], **u}, pj, ctx)
-            sd_f = M.PROP_SD_FRAC.get(p["market"], 0.45)
-            p_imp = M.imp(p["overOdds"])
-            sd_line = max(1.0, sd_f * float(p["line"]))
-            mkt_mean = float(p["line"]) + sd_line * M.N.inv_cdf(min(max(p_imp, 1e-4), 1 - 1e-4))
-            mean = M.PROP_MODEL_W * mm + (1 - M.PROP_MODEL_W) * mkt_mean
-            po = M.pgt(mean, float(p["line"]), max(1.0, sd_f * mean))
+            mean, sd = prop_forecast(mm, p["market"])
+            if mean is None:
+                withheld.append((label, f"prop {player} {p['market']}: NONPOSITIVE_FORECAST")); continue
+            p_imp = M.imp(p["overOdds"])  # market comparison only; never enters the forecast
+            po = M.pgt(mean, float(p["line"]), sd)
             M.bet(rows, pj, f"Prop {p['market']}", f"{player} Over {p['line']}", p["line"], p["overOdds"],
                   po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
             rows[-1]["player_id"] = pid
-            rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} / mkt {mkt_mean:.1f} (one-sided, vig in mkt p)"
+            rows[-1]["forecast_label"] = PROP_FORECAST_LABEL
+            rows[-1]["why"] = f"{team}: {why}; market-blind model {mean:.1f} (one-sided, vig in mkt p)"
     card = M.finalize(rows)
     return card, projs, withheld, ctx
 
