@@ -68,7 +68,7 @@ jobs:
           import json, os, pathlib
           for f in pathlib.Path(os.environ['RUNNER_TEMP'],'nfl-history').glob('*.json'):
               d=json.loads(f.read_text())
-              print(json.dumps({k:d.get(k) for k in ('status','error','csv_sha256','rows','duplicate_game_ids','spot_checks','spot_check_mismatches')},indent=2))
+              print(json.dumps({k:d.get(k) for k in ('status','error','csv_sha256','rows','duplicate_game_ids','spot_checks','spot_check_mismatches','mismatches','walrus_missing_scores','walrus_manifest_seasons','walrus_unpublished_seasons','seasons')},indent=2))
           PY
           # Never push from forks or to main. Failure JSON remains in artifact.
           if [[ "$HEAD_BRANCH" != research/walrus-nfl-history-refresh-20261129 ]]; then exit 0; fi
