@@ -1,8 +1,16 @@
-"""Capture free NFL availability sources prospectively. PAPER / 0u research."""
+"""Capture free NFL availability sources prospectively. PAPER / 0u research.
+
+Run from anywhere: the module adds its own directory to sys.path so its sibling
+imports (score_walkforward_pit, epa_ridge_pit) resolve.
+"""
 import argparse
 import hashlib
 import io
 import json
+import os
+import re
+import sys
+import unicodedata
 from collections import defaultdict
 from math import isfinite
 from statistics import mean, median
@@ -11,8 +19,110 @@ from pathlib import Path
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
-from score_walkforward_pit import create_private_output, private_evidence_path
-from epa_ridge_pit import utc
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from score_walkforward_pit import create_private_output, private_evidence_path  # noqa: E402
+from epa_ridge_pit import utc  # noqa: E402
+
+# Starters tracked (rank 1 only, except QB where rank 1 and 2 both matter).
+# nflverse pos_abb values vary by team scheme; edge rushers in 3-4 fronts are OLB.
+POSITION_GROUPS = {
+    "QB": {"QB"},
+    "OL": {"LT", "LG", "C", "RG", "RT"},
+    "WR": {"WR", "LWR", "RWR", "SWR"},
+    "TE": {"TE"},
+    "RB": {"RB"},
+    "EDGE": {"LDE", "RDE", "DE", "LOLB", "ROLB", "OLB", "EDGE"},
+    "LB": {"ILB", "MLB", "LILB", "RILB", "WLB", "SLB", "LB"},
+    "CB": {"LCB", "RCB", "CB"},
+    "SLOT_CB": {"NB", "NCB", "SCB", "NICKEL"},
+    "S": {"SS", "FS", "S"},
+}
+POSITIONS = set().union(*POSITION_GROUPS.values())
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def position_group(pos):
+    for group, members in POSITION_GROUPS.items():
+        if pos in members:
+            return group
+    return None
+
+
+def normalize_name(name):
+    """'D.J. Moore Jr.' -> 'dj moore'. Accents, punctuation and suffixes dropped."""
+    text = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode()
+    words = re.sub(r"[^a-z ]", "", text.casefold().replace("-", " ")).split()
+    while words and words[-1] in SUFFIXES:
+        words.pop()
+    return " ".join(words)
+
+
+def match_official(players, official):
+    """Attach official game status to depth-chart players by normalized name.
+
+    players: list of dicts with player_id and player_name. official: {raw name: status}.
+    Returns ({player_id: status}, unmatched_official_names, ambiguous_names). Nothing is
+    dropped silently: every official name ends up matched, unmatched or ambiguous."""
+    by_norm = defaultdict(list)
+    for p in players:
+        by_norm[normalize_name(p.get("player_name"))].append(p["player_id"])
+    matched, unmatched, ambiguous = {}, [], []
+    for raw, status in official.items():
+        ids = by_norm.get(normalize_name(raw), [])
+        if len(ids) == 1:
+            matched[ids[0]] = status
+        elif ids:
+            ambiguous.append(raw)
+        else:
+            unmatched.append(raw)
+    return matched, sorted(unmatched), sorted(ambiguous)
+
+
+def resolve_qb(qbs):
+    """Pick the expected starter from depth-ranked QBs with statuses.
+
+    Returns (expected_id, starter_id, replacement_id, flag). starter/replacement are
+    the pair to price as a scenario. OUT rank-1 -> rank-2 expected. DOUBTFUL rank-1
+    -> rank-2 expected with flag STARTER_DOUBTFUL (both kept for the scenario).
+    CONFLICT, unrostered or duplicate ranks -> unresolved."""
+    qbs = sorted(qbs, key=lambda p: p["rank"])
+    if len(qbs) < 1:
+        return None, None, None, "NO_QB_ON_DEPTH"
+    ranks = [q["rank"] for q in qbs]
+    if len(set(ranks[:2])) < min(2, len(ranks)):
+        return None, None, None, "DUPLICATE_QB_RANK"
+    top = qbs[0]
+    nxt = qbs[1] if len(qbs) > 1 else None
+    if any(q["status"] == "CONFLICT" for q in qbs[:2]):
+        return None, None, None, "QB_STATUS_CONFLICT"
+    if not top["roster_match"]:
+        return None, None, None, "QB1_NOT_ON_ROSTER"
+    pair = (top["player_id"], nxt["player_id"]) if nxt and nxt["roster_match"] else (top["player_id"], None)
+    if top["status"] in ("OUT", "DOUBTFUL"):
+        if not nxt or not nxt["roster_match"] or nxt["status"] == "OUT":
+            return None, pair[0], pair[1], "QB1_" + top["status"] + "_NO_BACKUP"
+        flag = "STARTER_OUT" if top["status"] == "OUT" else "STARTER_DOUBTFUL"
+        return nxt["player_id"], pair[0], pair[1], flag
+    return top["player_id"], pair[0], pair[1], "STARTER_EXPECTED"
+
+
+def to_runner_adjustments(feed, game, side):
+    """Convert one team feed into runit_nfl adjustment rows.
+
+    Only applies the QB scenario when the expected QB is the backup. Non-QB effects
+    stay 0 until a walk-forward fit shows they help (noted, never invented)."""
+    out, notes = [], []
+    scen = feed.get("qb_scenario")
+    flag = feed.get("qb_flag")
+    if flag in ("STARTER_OUT", "STARTER_DOUBTFUL") and scen:
+        pts = scen["replacement_minus_starter_points"]
+        if isfinite(pts):
+            out.append({"game": game, "side": side, "points": round(pts, 3),
+                        "source": "qb_injury_feed", "reason": f"{flag}: backup {feed.get('expected_qb')}"})
+    elif flag in ("STARTER_OUT", "STARTER_DOUBTFUL"):
+        notes.append(f"{game} {side}: {flag} but QB value unavailable; zero adjustment")
+    notes.append(f"{game} {side}: non-QB adjustment 0 (unvalidated)")
+    return out, notes
 
 
 def now():
@@ -90,7 +200,7 @@ def official_status(payload, nickname):
         result = {}
         for row in table.select("tbody tr"):
             cells = [c.get_text(strip=True) for c in row.find_all("td")]
-            name = cells[player].casefold()
+            name = cells[player]
             if name in result:
                 raise ValueError("Ambiguous official player name")
             result[name] = cells[status].upper()
@@ -102,6 +212,8 @@ def official_status(payload, nickname):
 def qb_value(stats, team, starter, replacement, finals, cutoff):
     """EPA per pass play times observed team volume; prior = one typical QB game.
 
+    A QB's EPA is pooled across every team he played for (a traded QB keeps his
+    history); only the team-volume multiplier uses this team's games.
     finals maps game ID to the verified final timestamp. Caller has already
     verified that the stats snapshot itself was observed before cutoff.
     """
@@ -184,8 +296,9 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
             finals = {g["game_id"]: seen for g in schedule.iter_rows(named=True)
                       if g["home_score"] is not None and g["away_score"] is not None
                       and g["game_id"] in completed and g["game_id"] != event["game_id"]}
-    result = {"team": team, "asof_utc": cutoff, "expected_qb": None, "players": [],
+    result = {"team": team, "asof_utc": cutoff, "expected_qb": None, "qb_flag": None, "players": [],
               "notes": notes, "non_qb_points": 0, "status": "PAPER / 0u",
+              "unmatched_official": [], "ambiguous_official": [],
               "sources": {k: manifest["sources"][k] for k in data}}
     if not {"depth", "rosters", "schedule"} <= data.keys():
         notes.append("Depth, roster or verified schedule unavailable")
@@ -207,39 +320,35 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
                     & (pl.col("season") == season) & (pl.col("game_type") == phase.upper()))
         for r in reports.iter_rows(named=True):
             statuses.setdefault(r["gsis_id"], set()).add((r["report_status"] or "").upper())
-    positions = {"QB", "WR", "RB", "LCB", "RCB", "LDE", "RDE", "LT", "RT", "C", "LG", "RG"}
-    for row in depth.filter(pl.col("dt") == stamp).iter_rows(named=True):
+    rows = [r for r in depth.filter(pl.col("dt") == stamp).iter_rows(named=True)
+            if r["pos_abb"] in POSITIONS and (r["pos_abb"] == "QB" or r["pos_rank"] == 1)]
+    official, unmatched, ambiguous = match_official(
+        [{"player_id": r["gsis_id"], "player_name": r.get("player_name")} for r in rows],
+        data.get("official", {}))
+    result["unmatched_official"], result["ambiguous_official"] = unmatched, ambiguous
+    if unmatched:
+        notes.append(f"{len(unmatched)} official names not on tracked depth rows")
+    if ambiguous:
+        notes.append(f"{len(ambiguous)} ambiguous official names (not applied)")
+    for row in rows:
         pid, pos, rank = row["gsis_id"], row["pos_abb"], row["pos_rank"]
-        if pos not in positions or (pos != "QB" and rank != 1):
-            continue
         status = set(statuses.get(pid, ()))
-        official = data.get("official", {}).get(row["player_name"].casefold())
-        if official is not None:
-            status.add(official)
+        if pid in official:
+            status.add(official[pid])
         conflict = len(status) > 1
         if conflict:
             notes.append(f"Conflicting injury status for {pid}")
-        verified = bool(pid and pid in roster)
-        result["players"].append({"player_id": pid, "position": pos, "rank": rank,
-            "status": "CONFLICT" if conflict else next(iter(status), "") or "UNREPORTED",
-            "roster_match": verified, "depth_source_utc": stamp})
-    qbs = sorted((p for p in result["players"] if p["position"] == "QB"),
-                 key=lambda p: p["rank"])
-    for qb in qbs:
-        if qb["status"] == "OUT":
-            continue
-        if (qb["roster_match"] and qb["status"] not in ("CONFLICT", "DOUBTFUL")
-                and sum(p["rank"] == qb["rank"] for p in qbs) == 1):
-            result["expected_qb"] = qb["player_id"]
-        break
-    if result["expected_qb"] is None:
-        notes.append("Expected QB unresolved")
+        result["players"].append({"player_id": pid, "position": pos, "group": position_group(pos),
+            "rank": rank, "status": "CONFLICT" if conflict else next(iter(status), "") or "UNREPORTED",
+            "roster_match": bool(pid and pid in roster), "depth_source_utc": stamp})
+    qbs = [p for p in result["players"] if p["position"] == "QB"]
+    expected, starter, replacement, flag = resolve_qb(qbs)
+    result["expected_qb"], result["qb_flag"] = expected, flag
+    if expected is None:
+        notes.append(f"Expected QB unresolved ({flag})")
     result["qb_scenario"] = None
-    if (len(qbs) >= 2 and qbs[0]["rank"] == 1 and qbs[1]["rank"] == 2
-            and sum(q["rank"] == 2 for q in qbs) == 1 and all(q["roster_match"] for q in qbs[:2])
-            and qbs[0]["player_id"] != qbs[1]["player_id"] and "stats" in data and finals):
-        result["qb_scenario"] = qb_value(data["stats"], team, qbs[0]["player_id"],
-                                         qbs[1]["player_id"], finals, cutoff)
+    if starter and replacement and starter != replacement and "stats" in data and finals:
+        result["qb_scenario"] = qb_value(data["stats"], team, starter, replacement, finals, cutoff)
     if result["qb_scenario"] is None:
         notes.append("QB value unavailable")
     return result
@@ -250,12 +359,13 @@ def optional_team_feed(directory, **event):
     try:
         return team_feed(directory, **event)
     except Exception as exc:
-        return {"status": "PAPER / 0u", "expected_qb": None, "qb_scenario": None,
+        return {"status": "PAPER / 0u", "expected_qb": None, "qb_flag": None, "qb_scenario": None,
                 "players": [], "non_qb_points": 0, "notes": [f"Injury feed unavailable ({exc})"]}
 
 
 def freeze_week(directory, cutoff):
-    """Persist all upcoming scheduled teams and their degradation notes at one cutoff."""
+    """Persist all upcoming scheduled teams, their degradation notes and the
+    runit_nfl adjustment rows at one cutoff."""
     import polars as pl
     directory = private_evidence_path(directory)
     manifest = json.loads((directory / "manifest.json").read_bytes())
@@ -265,19 +375,24 @@ def freeze_week(directory, cutoff):
     teams = dict(frame("teams").select("team_abbr", "team_nick").iter_rows())
     schedule = frame("schedule").filter((pl.col("week") == manifest["week"]) &
                                         (pl.col("game_type") == manifest["phase"].upper()))
-    rows = []
+    rows, adjustments = [], []
     for event in schedule.iter_rows(named=True):
         start = datetime.fromisoformat(f"{event['gameday']}T{event['gametime']}").replace(
             tzinfo=ZoneInfo("America/New_York"))
         if start <= utc(cutoff):
             continue
-        for team in (event["home_team"], event["away_team"]):
+        game = f"{event['away_team']}@{event['home_team']}"
+        for side, team in (("home", event["home_team"]), ("away", event["away_team"])):
             forecast = optional_team_feed(directory, team=team, nickname=teams.get(team),
                 kickoff=start.isoformat(), cutoff=cutoff, season=manifest["season"],
                 week=manifest["week"], phase=manifest["phase"])
-            rows.append(dict(forecast, game_id=event["game_id"], team=team,
+            adj, adj_notes = to_runner_adjustments(forecast, game, side)
+            adjustments.extend(adj)
+            rows.append(dict(forecast, game_id=event["game_id"], team=team, game=game, side=side,
+                             adjustment_notes=adj_notes,
                              kickoff_utc=start.astimezone(timezone.utc).isoformat()))
     create_private_output(directory / "pregame.json", json.dumps(rows, allow_nan=False).encode())
+    create_private_output(directory / "adjustments.json", json.dumps(adjustments, allow_nan=False).encode())
     return rows
 
 
