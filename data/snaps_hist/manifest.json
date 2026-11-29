@@ -1,0 +1,8 @@
+{
+  "pull_time_utc": "2026-11-29T16:34:27Z",
+  "source": "nflverse load_snap_counts",
+  "seasons": "2016-2025",
+  "row_count": 253107,
+  "sha256": "d720340bf9ab63fbd514212c0b2033f3643e993f38f316b2ea18bb8bfa90635e",
+  "note": "team remapped LAR->LA"
+}
