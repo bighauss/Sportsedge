@@ -1,19 +1,49 @@
 {
   "schema": "sportsedge-high-risk-agent-change-v1",
   "pr_number": 604,
-  "base_commit": "8868fdbf05aa586c4d87b7e46ca37781fdd336b7",
+  "base_commit": "2dbec4d06926c291f6c30f016072cdf0c5ed691a",
   "protected_paths": [
+    ".github/workflows/nfl-book-ev-dedup.yml",
+    ".github/workflows/nfl-history-refresh.yml",
+    ".github/workflows/nfl-player-compact.yml",
+    ".github/workflows/nfl-prop-handoff-20261129.yml",
+    ".github/workflows/nfl-td-availability-20261129.yml",
+    ".github/workflows/nflverse-weekly-player-stats.yml",
+    ".github/workflows/walrus-bayesratings-nfl.yml",
+    "models/cbb/cbb_pricing.py",
+    "models/cbb/cbb_run_it.py",
+    "models/cbb/test_cbb_ml_anchor.py",
+    "models/cbb/test_cbb_run_it.py",
+    "models/cfb/cfb_push_challenger.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/test_cfb_grade_prop_side.py",
+    "models/cfb/test_cfb_push_challenger.py",
+    "models/nfl/game_model_r2/README.md",
+    "models/nfl/game_model_r2/distributions.py",
+    "models/nfl/game_model_r2/evaluate.py",
+    "models/nfl/game_model_r2/holdout_2026.json",
+    "models/nfl/game_model_r2/results.json",
+    "models/nfl/props_p1/backtest_2025_2026.json",
+    "models/nfl/props_p1/props_model.py",
+    "models/nfl/props_p1/today_20261129_summary.json",
+    "models/nfl/qb_injury_feed.py",
     "models/nfl/runit_nfl.py",
-    "models/nfl/test_runit_nfl.py"
+    "models/nfl/test_qb_injury_feed.py",
+    "models/nfl/test_runit_nfl.py",
+    "models/nfl_dfs/book_ev.py",
+    "models/nfl_dfs/showdown_mc.py",
+    "models/nfl_dfs/test_book_ev_identity.py",
+    "models/nfl_dfs/test_sim_mean_neutral.py",
+    "sportsedge/markets/test_score_dispersion_fit.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "Propagate full-game SPREAD/TOTAL policy holds to derived ML/1H/prop rows in the same game (XMARKET_DEP_HOLD) in the research NFL runner.",
+  "change_summary": "NFL runner: cross-market dependency hold (stacked on #600). Owner approved in chat Nov 29 2026; manifest added by Claude so the trusted gate can evaluate it.",
   "assumptions": [
-    "Research runner only; frozen v22 policy, v5 engine and stakes are unchanged.",
-    "Synthetic fixtures only; no evidence of edge or calibration is claimed.",
-    "Props are treated as dependent on both spread and total holds, conservatively."
+    "Change is research / PAPER only; no stake, release or calibration claim.",
+    "Owner (Isaac) approved this PR in chat on Nov 29 2026; that approval is not independently verified by CI."
   ],
-  "agent_identity": "Claude-backup-cycle",
+  "agent_identity": "claude-opus-5-5",
   "permissions": {
     "role": "CODING_AGENT",
     "repo_write": "BRANCH_ONLY",
@@ -23,9 +53,9 @@
     "merge_rights": "REPO_RULES_ONLY"
   },
   "baseline": {
-    "metric": "nfl-derived-market-dependency-hold",
+    "metric": "not measured for this change",
     "before": null,
-    "unit": "tests",
+    "unit": "n/a",
     "source_state": "UNKNOWN"
   },
   "golden": {
@@ -35,14 +65,14 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m unittest models.nfl.test_runit_nfl -v",
+    "test_command": "python -m unittest discover -s models -p 'test_*.py'",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
   "rollback": {
-    "target_base_sha": "8868fdbf05aa586c4d87b7e46ca37781fdd336b7",
+    "target_base_sha": "2dbec4d06926c291f6c30f016072cdf0c5ed691a",
     "strategy": "REVIEWED_REVERT_PR",
-    "verification_command": "python -m unittest models.nfl.test_runit_nfl -v"
+    "verification_command": "python -m unittest discover -s models -p 'test_*.py'"
   },
   "cost": {
     "currency": "USD",
