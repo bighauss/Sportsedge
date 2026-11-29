@@ -1,0 +1,20 @@
+{
+  "pull_time_utc": "2026-11-29T16:43:30Z",
+  "parts": [
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 630,
+      "size_kb": 23.2,
+      "sha256": "0fedd7f21aa929c10763208a3261033a559216c15b215bfd2b99ec2465f4a720"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 629,
+      "size_kb": 23.1,
+      "sha256": "f176fda694c2685da40c68743b2d1d79f81a4e7e32e74094d9261b5ccb7044ec"
+    }
+  ],
+  "note": "depth chart QB1 (depth_team==1) as starting QB proxy"
+}

@@ -1,0 +1,26 @@
+{
+  "pull_time_utc": "2026-11-29T16:42:57Z",
+  "parts": [
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 674,
+      "size_kb": 46.1,
+      "sha256": "03f7f37a359ed8fd0066b4b61b26957daeb85fa5a6bcc740e2bf3f59bda8add8"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 662,
+      "size_kb": 45.3,
+      "sha256": "ebf819dca72a663e62196bdf0c7e7801de5d2ced28d3d3db7659ce972fac38fc"
+    },
+    {
+      "file": "part_2026.csv",
+      "season": 2026,
+      "rows": 393,
+      "size_kb": 26.8,
+      "sha256": "e7983164b5827c575375e4c9cac0db20c378824157fdfa01958e77ead4cecc8e"
+    }
+  ]
+}
