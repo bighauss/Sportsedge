@@ -1,70 +1,16 @@
 {
   "mode": "PAPER / 0u / NON_COUNTED",
-  "observed_utc": "2026-11-29T14:45:45.324650+00:00",
+  "observed_utc": "2026-11-29T19:32:40.185309+00:00",
   "cutoff_utc": "2026-11-29T17:59:59+00:00",
   "files": {
     "td_compact.csv": {
       "rows": 22319,
       "bytes": 501478,
       "sha256": "2d6805172972626866d7494ae55dca3f86ffea52a37e56887ee9ee728755c018"
-    },
-    "availability_wk12.csv": {
-      "rows": 1639,
-      "bytes": 79960,
-      "sha256": "4e6806daeafc565ef11bd2df93d5405c31308348085230aa465e6c162c4ef0c7"
     }
   },
-  "errors": {},
-  "td_source": "nflreadpy.load_player_stats, nflverse stats_player; completed games before Nov 29 only; no fabricated zeros",
-  "availability_source": "nflreadpy.load_depth_charts and load_injuries; source report time unknown, observed-by timestamp only; missing status does not mean healthy",
-  "depth_teams": [
-    "ARI",
-    "ATL",
-    "BAL",
-    "CAR",
-    "CIN",
-    "CLE",
-    "HOU",
-    "IND",
-    "JAX",
-    "LAC",
-    "LV",
-    "MIA",
-    "MIN",
-    "NE",
-    "NO",
-    "NYG",
-    "NYJ",
-    "SEA",
-    "SF",
-    "TB",
-    "TEN",
-    "WAS"
-  ],
-  "injury_teams": [
-    "ARI",
-    "ATL",
-    "BAL",
-    "CAR",
-    "CIN",
-    "CLE",
-    "HOU",
-    "IND",
-    "JAX",
-    "LAC",
-    "LV",
-    "MIA",
-    "MIN",
-    "NE",
-    "NO",
-    "NYG",
-    "NYJ",
-    "SEA",
-    "SF",
-    "TB",
-    "TEN",
-    "WAS"
-  ],
-  "null_depth_ids": 5,
-  "null_injury_ids": 0
+  "errors": {
+    "availability": "after first kickoff cutoff; no retroactive pregame capture"
+  },
+  "td_source": "nflreadpy.load_player_stats, nflverse stats_player; completed games before Nov 29 only; no fabricated zeros"
 }
