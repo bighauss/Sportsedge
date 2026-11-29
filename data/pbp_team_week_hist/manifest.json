@@ -1,0 +1,19 @@
+{
+  "pull_time_utc": "2026-11-29T16:24:38Z",
+  "source": "nflverse load_pbp(seasons=2016..2025)",
+  "seasons": "2016-2025",
+  "row_count": 5278,
+  "sha256": "85d5c6cabdc868fefc706b8d24c59c396484cbce369e09d769d89fafe7ed2f5c",
+  "columns": [
+    "season",
+    "week",
+    "team",
+    "opponent",
+    "plays",
+    "off_epa_play",
+    "off_success",
+    "off_pass_epa",
+    "off_rush_epa"
+  ],
+  "notes": "Weekly only (no week 0). Team codes LA for Rams. For pre-kickoff opponent-adjusted testing."
+}
