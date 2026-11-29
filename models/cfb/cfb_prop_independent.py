@@ -60,7 +60,7 @@ def independent_distribution(u, proj, ctx):
     if not isinstance(u, dict) or u.get("market") not in SUPPORTED:
         return {"state": "WITHHELD", "reason": "UNSUPPORTED_STAT_MARKET"}
     share, eff = _num(u.get("share")), _num(u.get("eff"))
-    if share is None or eff is None or share <= 0 or eff <= 0:
+    if share is None or eff is None or not 0 < share <= 1 or eff <= 0:
         return {"state": "WITHHELD", "reason": "INVALID_USAGE_NUMBER"}
     try:
         mean, why = M.project_prop(dict(u, share=share, eff=eff), proj, ctx)
@@ -78,12 +78,21 @@ def independent_distribution(u, proj, ctx):
 def freeze_distributions(proj, ctx):
     """All distributions for one game, built before any sportsbook input is read."""
     teams = {proj["home"], proj["away"]}
-    rows = [u for u in ctx["usage"] if isinstance(u, dict) and u.get("team") in teams]
+    rows, out = [], {}
+    for u in ctx["usage"]:
+        if not isinstance(u, dict):
+            continue
+        t, who, m = u.get("team"), u.get("player"), u.get("market")
+        if not (isinstance(t, str) and isinstance(who, str) and who.strip() and isinstance(m, str)):
+            if isinstance(t, str) and t in teams:
+                out[(t, repr(who), repr(m))] = {"state": "WITHHELD", "reason": "MALFORMED_USAGE_IDENTITY"}
+            continue
+        if t in teams:
+            rows.append(u)
     seen = {}
     for u in rows:
         k = (u.get("team"), u.get("player"), u.get("market"))
         seen[k] = seen.get(k, 0) + 1
-    out = {}
     for u in rows:
         k = (u.get("team"), u.get("player"), u.get("market"))
         out[k] = ({"state": "WITHHELD", "reason": "DUPLICATE_USAGE_ROW"} if seen[k] > 1
@@ -160,7 +169,7 @@ def quote_reason(threshold, over_odds, under_odds, market=None):
 def price_props_independent(proj, ctx, prop_rows):
     frozen = freeze_distributions(proj, ctx)
     set_sha = _set_digest(frozen)
-    rows, withheld, valid = [], [], []
+    rows, withheld, valid, tainted = [], [], [], set()
     if not isinstance(prop_rows, (list, tuple)):
         prop_rows = []
         withheld.append({"team": None, "player": None, "market": None, "reason": "PROP_ROWS_NOT_A_LIST"})
@@ -188,6 +197,8 @@ def price_props_independent(proj, ctx, prop_rows):
         if bad:
             withheld.append({"team": key[0], "player": player, "market": market,
                              "reason": "INVALID_QUOTE", "detail": bad})
+            if threshold is not None:
+                tainted.add((key, threshold))
             continue
         valid.append((key, threshold, oo, uo))
 
@@ -195,7 +206,7 @@ def price_props_independent(proj, ctx, prop_rows):
     for key, threshold, oo, uo in valid:
         groups.setdefault((key, threshold), []).append((oo, uo))
     for (key, threshold), quotes in groups.items():
-        if len(set(quotes)) > 1:
+        if len(set(quotes)) > 1 or (key, threshold) in tainted:
             withheld.append({"team": key[0], "player": key[1], "market": key[2],
                              "line": threshold, "reason": "DUPLICATE_CONFLICTING_QUOTE"})
             continue
