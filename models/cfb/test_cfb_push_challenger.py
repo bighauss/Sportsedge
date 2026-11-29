@@ -40,11 +40,22 @@ class Challenger(unittest.TestCase):
         d = M.dec(-110)
         self.assertAlmostEqual(0.50 * (d - 1) - 0.45, 0.004545, 5)
 
-    def test_frozen_row_not_mutated_and_ml_unchanged(self):
+    def test_frozen_row_not_mutated_and_ml_without_model_prob_unchanged(self):
         base = dict(market="ML", line=None, proj=3.0, odds=-150, p_market=0.6)
         r = C.reprice(base)
         self.assertEqual(r["challenger_status"], "UNCHANGED_NO_PUSH_MARKET")
         self.assertNotIn("challenger_status", base)
+
+    def test_ml_market_anchored_shrinks_big_dog(self):
+        dog = dict(market="ML", line=None, proj=-14.0, odds=600, p_model=0.20, p_market=0.12)
+        fav = dict(market="ML", line=None, proj=14.0, odds=-900, p_model=0.80, p_market=0.88)
+        rd, rf = C.reprice(dog), C.reprice(fav)
+        self.assertEqual(rd["challenger_status"], "REPRICED_MARKET_ANCHORED_ML")
+        self.assertEqual(rd["challenger_ev_basis"], "MARKET_ANCHORED")
+        self.assertLess(0.12, rd["challenger_p_win"]); self.assertLess(rd["challenger_p_win"], 0.20)
+        self.assertAlmostEqual(rd["challenger_p_win"] + rf["challenger_p_win"], 1.0, places=9)
+        same = C.reprice(dict(dog, p_model=0.12))
+        self.assertAlmostEqual(same["challenger_p_win"], 0.12, places=9)
 
     def test_unknown_direction_unchanged(self):
         r = C.reprice(row("Total", 50, 50.0))

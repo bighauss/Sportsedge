@@ -474,9 +474,14 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
            for p in projs]
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
     rows = []
+    import cfb_push_challenger as CH
     for r in card:
         r = {k: v for k, v in r.items() if k not in ("p_blend", "ev_blend")} | {
             "p_blend": r["p_blend"], "ev_blend": r["ev_blend"], "kickoff_utc": ko.get(r["game"])}
+        # Nov 29 2026: show the push-aware / market-anchored challenger beside the frozen row.
+        # Frozen p/EV/rank/stars are untouched.
+        c = CH.reprice(r)
+        r.update({k: c[k] for k in c if k.startswith("challenger_")})
         rows.append(r)
     return {"model_projections": {"schema": "sportsedge-cfb-run-it-raw-v1",
                                   "model_file_sha256": sha256(open(M.__file__, "rb").read()),
@@ -501,6 +506,10 @@ def recheck(doc, now_utc):
     doc["model_projections"]["games"] = [g for g in doc["model_projections"]["games"] if g["game"] not in started]
     return doc
 
+def _chal(r):
+    v = r.get("challenger_ev_blend")
+    return "-" if v is None else f"{v*100:+.1f}%"
+
 def render(doc):
     c, raw = doc["card"], doc["model_projections"]
     run = dt.datetime.fromisoformat(c["run_utc"]).astimezone(CT)
@@ -515,15 +524,19 @@ def render(doc):
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
-          "| # | Stars | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "| # | Stars | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
         o.append(f"| {r['rank']} | {'*' * r['stars']}{' FIRE' if r['flames'] else ''} | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
-                 f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% |")
-    o += ["", "\\* one-sided milestone price: market probability includes vig.", "", "## Withheld", ""]
+                 f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% | "
+                 f"{_chal(r)} | {r.get('challenger_ev_basis', 'MODEL_INDEPENDENT')} |")
+    o += ["", "\\* one-sided milestone price: market probability includes vig.",
+          "Challenger EV blend: whole-number spreads/totals count pushes as refunds; moneylines are "
+          "MARKET_ANCHORED (start from the no-vig price, move by the model-vs-market margin gap). "
+          "Frozen rank and stars are unchanged.", "", "## Withheld", ""]
     o += [f"- {g}: {w}" for g, w in c["withheld"]] or ["- none"]
     o += ["", "## Source receipts", ""] + [f"- {r['source']}: {r['bytes']} bytes, sha256 {r['sha256'][:16]}…" for r in c["receipts"]]
     return "\n".join(o) + "\n"
