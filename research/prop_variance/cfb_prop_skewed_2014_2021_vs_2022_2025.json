@@ -1,0 +1,271 @@
+{
+ "schema": "sportsedge-cfb-prop-skewed-v1",
+ "sport": "CFB",
+ "train": [
+  2014,
+  2021
+ ],
+ "holdout": [
+  2022,
+  2025
+ ],
+ "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
+ "status": "PAPER_RESEARCH_ONLY",
+ "nfl_parameters_used": false,
+ "player_games": 252464,
+ "stats": {
+  "pass_yds": {
+   "train_n": 7792,
+   "holdout_n": 4547,
+   "holdout_common_n": 4505,
+   "family": "zi_gamma",
+   "params": {
+    "100-200": {
+     "n": 2722,
+     "p0": 0.0,
+     "k": 5.3573,
+     "theta": 0.2211
+    },
+    "200-1e+09": {
+     "n": 5035,
+     "p0": 0.0,
+     "k": 7.0574,
+     "theta": 0.1355
+    }
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 22525,
+    "brier": 0.2284,
+    "logloss": 0.65101,
+    "ece": 0.0533,
+    "over_bias_pts_by_line": {
+     "0.75f": 8.31,
+     "0.90f": 6.06,
+     "1.00f": 1.25,
+     "1.10f": -2.91,
+     "1.25f": -8.11
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 22525,
+    "brier": 0.21794,
+    "logloss": 0.62579,
+    "ece": 0.0256,
+    "over_bias_pts_by_line": {
+     "0.75f": 1.72,
+     "0.90f": 2.62,
+     "1.00f": 2.86,
+     "1.10f": 2.54,
+     "1.25f": 3.08
+    }
+   },
+   "zi_gamma": {
+    "n": 22525,
+    "brier": 0.21753,
+    "logloss": 0.62489,
+    "ece": 0.0165,
+    "over_bias_pts_by_line": {
+     "0.75f": 1.16,
+     "0.90f": 1.54,
+     "1.00f": 0.94,
+     "1.10f": 1.74,
+     "1.25f": 2.51
+    }
+   }
+  },
+  "rush_yds": {
+   "train_n": 21733,
+   "holdout_n": 12551,
+   "holdout_common_n": 12546,
+   "family": "zi_gamma",
+   "params": {
+    "10-25": {
+     "n": 614,
+     "p0": 0.0081,
+     "k": 1.6988,
+     "theta": 1.1559
+    },
+    "25-50": {
+     "n": 7449,
+     "p0": 0.0063,
+     "k": 2.061,
+     "theta": 0.6222
+    },
+    "50-100": {
+     "n": 11043,
+     "p0": 0.0038,
+     "k": 2.319,
+     "theta": 0.4267
+    },
+    "100-200": {
+     "n": 2608,
+     "p0": 0.0,
+     "k": 3.1367,
+     "theta": 0.2688
+    }
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 62730,
+    "brier": 0.24312,
+    "logloss": 0.67984,
+    "ece": 0.0614,
+    "over_bias_pts_by_line": {
+     "0.75f": 10.57,
+     "0.90f": 7.87,
+     "1.00f": 5.18,
+     "1.10f": 1.66,
+     "1.25f": -3.45
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 62730,
+    "brier": 0.23113,
+    "logloss": 0.65417,
+    "ece": 0.0199,
+    "over_bias_pts_by_line": {
+     "0.75f": 1.77,
+     "0.90f": 1.87,
+     "1.00f": 2.14,
+     "1.10f": 2.0,
+     "1.25f": 2.16
+    }
+   },
+   "zi_gamma": {
+    "n": 62730,
+    "brier": 0.2312,
+    "logloss": 0.65429,
+    "ece": 0.0208,
+    "over_bias_pts_by_line": {
+     "0.75f": 1.56,
+     "0.90f": 1.8,
+     "1.00f": 2.21,
+     "1.10f": 2.24,
+     "1.25f": 2.43
+    }
+   }
+  },
+  "rec_yds": {
+   "train_n": 29810,
+   "holdout_n": 15615,
+   "holdout_common_n": 15566,
+   "family": "zi_gamma",
+   "params": {
+    "10-25": {
+     "n": 3355,
+     "p0": 0.025,
+     "k": 1.6046,
+     "theta": 1.1185
+    },
+    "25-50": {
+     "n": 13717,
+     "p0": 0.0133,
+     "k": 1.9105,
+     "theta": 0.6357
+    },
+    "50-100": {
+     "n": 11525,
+     "p0": 0.0062,
+     "k": 2.2914,
+     "theta": 0.4019
+    },
+    "100-200": {
+     "n": 1109,
+     "p0": 0.0054,
+     "k": 3.0039,
+     "theta": 0.2543
+    }
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 77830,
+    "brier": 0.24305,
+    "logloss": 0.67942,
+    "ece": 0.0561,
+    "over_bias_pts_by_line": {
+     "0.75f": 9.79,
+     "0.90f": 7.61,
+     "1.00f": 5.63,
+     "1.10f": 2.79,
+     "1.25f": -1.58
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 77830,
+    "brier": 0.23007,
+    "logloss": 0.65172,
+    "ece": 0.0155,
+    "over_bias_pts_by_line": {
+     "0.75f": 1.15,
+     "0.90f": 1.21,
+     "1.00f": 1.74,
+     "1.10f": 1.77,
+     "1.25f": 1.86
+    }
+   },
+   "zi_gamma": {
+    "n": 77830,
+    "brier": 0.22986,
+    "logloss": 0.65122,
+    "ece": 0.009,
+    "over_bias_pts_by_line": {
+     "0.75f": 0.35,
+     "0.90f": 0.41,
+     "1.00f": 0.93,
+     "1.10f": 1.04,
+     "1.25f": 1.31
+    }
+   }
+  },
+  "receptions": {
+   "train_n": 29810,
+   "holdout_n": 15616,
+   "holdout_common_n": 15600,
+   "family": "negbin",
+   "params": {
+    "0-10": {
+     "n": 29737,
+     "c": 1.0274,
+     "r": 23.9702
+    }
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 78000,
+    "brier": 0.22821,
+    "logloss": 0.64829,
+    "ece": 0.0317,
+    "over_bias_pts_by_line": {
+     "0.75f": 3.75,
+     "0.90f": 4.2,
+     "1.00f": 3.26,
+     "1.10f": 1.3,
+     "1.25f": -2.26
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 78000,
+    "brier": 0.22737,
+    "logloss": 0.64632,
+    "ece": 0.0182,
+    "over_bias_pts_by_line": {
+     "0.75f": -1.0,
+     "0.90f": 0.78,
+     "1.00f": 1.72,
+     "1.10f": 2.13,
+     "1.25f": 2.39
+    }
+   },
+   "negbin": {
+    "n": 78000,
+    "brier": 0.22959,
+    "logloss": 0.65115,
+    "ece": 0.0138,
+    "over_bias_pts_by_line": {
+     "0.75f": -3.16,
+     "0.90f": -0.38,
+     "1.00f": 1.06,
+     "1.10f": 1.73,
+     "1.25f": 1.95
+    }
+   }
+  }
+ }
+}
