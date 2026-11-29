@@ -857,13 +857,16 @@ class Handle(unittest.TestCase):
 
     def run_handle(self, model_result, attempt=1):
         posted = []
-        orig = M.run_model
+        orig, orig_now = M.run_model, B.now_utc
         M.run_model = lambda acc, workdir, repo: model_result
+        # Pin the launch-time clock to the fixture's NOW: with the wall clock these tests went red
+        # once the fixture tip (2026-11-28T23:00Z) passed, and the launch freshness check said BLOCKED.
+        B.now_utc = lambda: NOW
         try:
             parts = M.requests_in([cmt(block())])["cbb-test-1"]
             status = M.handle("cbb-test-1", parts, ("run", attempt), posted.append, NOW, Path("."), "sha", "9")
         finally:
-            M.run_model = orig
+            M.run_model, B.now_utc = orig, orig_now
         return status, posted
 
     def test_done(self):
