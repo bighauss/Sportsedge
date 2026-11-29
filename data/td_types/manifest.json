@@ -1,0 +1,42 @@
+{
+  "pull_time_utc": "2026-11-29T17:05:02Z",
+  "source": "nflverse load_pbp (return_touchdown and fumble_recovery_*_touchdown)",
+  "note": "Return and fumble-recovery TDs so anytime-TD model matches DK rules. Rare events. Team codes LAR->LA.",
+  "parts": [
+    {
+      "file": "part_2022.csv",
+      "season": 2022,
+      "rows": 68,
+      "size_kb": 3.7,
+      "sha256": "2bf85a8174c82ec77621163e954c9d01452c32174a2df91b7b35be7aefef1155"
+    },
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 75,
+      "size_kb": 4.0,
+      "sha256": "ca1ce90c6d9eecec3afd2409acee7f29d24acea3805bf5a3eae066ebec55677b"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 58,
+      "size_kb": 3.2,
+      "sha256": "d9b2783bd644d8eb1007a6ed80e8a96bf8a6b5f46056a424b4de7bcf63064f57"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 67,
+      "size_kb": 3.6,
+      "sha256": "1c915dea1fb6a5ac9e151728ec0daf50f9619b5a98d4471b1f6502c281ddc854"
+    },
+    {
+      "file": "part_2026.csv",
+      "season": 2026,
+      "rows": 24,
+      "size_kb": 1.3,
+      "sha256": "8203d2794d38fe6f59a4f66e7cac13b9aa59c772362d9ada116edfc23d3d8b97"
+    }
+  ]
+}
