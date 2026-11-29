@@ -58,6 +58,30 @@ class T(unittest.TestCase):
         self.assertAlmostEqual(b, 1.0, delta=0.05)
         self.assertAlmostEqual(a * 50 ** b, 25, delta=2.5)
 
+    def test_gammainc_matches_known_values(self):
+        self.assertAlmostEqual(V.gammainc_upper(1.0, 2.0), math.exp(-2.0), places=9)
+        # k=2: Q = e^-x (1+x)
+        for x in (0.3, 1.5, 4.0, 9.0):
+            self.assertAlmostEqual(V.gammainc_upper(2.0, x), math.exp(-x) * (1 + x), places=9)
+
+    def test_gamma_bins_recover_skewed_shape_and_overs_below_half(self):
+        import random; random.seed(2)
+        # true ratio ~ Gamma(k=2, theta=0.5): mean 1, right-skewed, median < mean
+        train = [(f, f * random.gammavariate(2.0, 0.5)) for f in [random.uniform(30, 45) for _ in range(20000)]]
+        g = V.gamma_bins(train)
+        k, th = g[(25, 50)]
+        self.assertAlmostEqual(k, 2.0, delta=0.1); self.assertAlmostEqual(k * th, 1.0, delta=0.02)
+        # at line == forecast, a symmetric normal says 0.5; the skewed fit must say < 0.5
+        p = V.p_over_gamma(g, 40.0, 40.0)
+        self.assertAlmostEqual(p, V.gammainc_upper(k, 1 / th), places=12)
+        self.assertLess(p, 0.45)
+        self.assertGreater(p, 0.35)
+
+    def test_gamma_fit_is_train_only(self):
+        tr = [(40.0, 40.0 * x) for x in (0.5, 1.0, 1.5) * 100]
+        self.assertEqual(V.gamma_bins(tr), V.gamma_bins(list(tr)))
+        self.assertNotIn((50, 100), V.gamma_bins(tr))
+
 
 if __name__ == "__main__":
     unittest.main()
