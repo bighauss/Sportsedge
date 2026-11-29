@@ -1,0 +1,52 @@
+name: NFL prop TD and availability data handoff
+on:
+  push:
+    branches: [claude/nfl-player-props-p1-20261129]
+    paths:
+      - tools/export_nfl_prop_handoff_20261129.py
+      - .github/workflows/nfl-prop-handoff-20261129.yml
+  pull_request:
+    paths:
+      - tools/export_nfl_prop_handoff_20261129.py
+      - .github/workflows/nfl-prop-handoff-20261129.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nfl-prop-handoff-20261129
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.ref == 'refs/heads/claude/nfl-player-props-p1-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'claude/nfl-player-props-p1-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/nfl-player-props-p1-20261129
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install nflreadpy pandas
+      - run: python tools/export_nfl_prop_handoff_20261129.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfl-prop-handoff
+          path: |
+            nfl/research/data/td_compact.csv
+            nfl/research/data/availability_wk12.csv
+            nfl/research/data/nfl_prop_handoff_manifest_20261129.json
+      - name: Commit verified outputs and manifest
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add nfl/research/data/nfl_prop_handoff_manifest_20261129.json
+          for f in nfl/research/data/td_compact.csv nfl/research/data/availability_wk12.csv; do
+            if test -f "$f"; then git add "$f"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m 'Research: publish NFL TD and availability handoff [skip ci]'
+            git push origin HEAD:refs/heads/claude/nfl-player-props-p1-20261129
+          fi
+          git rev-parse HEAD

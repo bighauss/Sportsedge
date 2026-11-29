@@ -1,0 +1,16 @@
+{
+  "mode": "PAPER / 0u / NON_COUNTED",
+  "observed_utc": "2026-11-29T19:32:40.185309+00:00",
+  "cutoff_utc": "2026-11-29T17:59:59+00:00",
+  "files": {
+    "td_compact.csv": {
+      "rows": 22319,
+      "bytes": 501478,
+      "sha256": "2d6805172972626866d7494ae55dca3f86ffea52a37e56887ee9ee728755c018"
+    }
+  },
+  "errors": {
+    "availability": "after first kickoff cutoff; no retroactive pregame capture"
+  },
+  "td_source": "nflreadpy.load_player_stats, nflverse stats_player; completed games before Nov 29 only; no fabricated zeros"
+}

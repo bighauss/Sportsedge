@@ -1,0 +1,56 @@
+name: NFL TD and week 12 availability data handoff
+on:
+  push:
+    branches: [claude/nfl-player-props-p1-20261129]
+    paths:
+      - tools/export_nfl_td_availability_20261129.py
+      - .github/workflows/nfl-td-availability-20261129.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/export_nfl_td_availability_20261129.py
+      - .github/workflows/nfl-td-availability-20261129.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nfl-td-availability-20261129
+  cancel-in-progress: false
+jobs:
+  data:
+    if: github.ref == 'refs/heads/claude/nfl-player-props-p1-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'claude/nfl-player-props-p1-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas pyarrow pyreadr
+      - name: Fetch actual source data and receipt
+        run: python -u tools/export_nfl_td_availability_20261129.py --out "$RUNNER_TEMP/td-availability"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfl-td-availability-${{ github.run_id }}
+          path: ${{ runner.temp }}/td-availability/*
+          if-no-files-found: error
+      - name: Publish data only to Claude branch
+        run: |
+          set -euo pipefail
+          git fetch origin claude/nfl-player-props-p1-20261129
+          git rebase FETCH_HEAD
+          mkdir -p nfl/research/data
+          for f in "$RUNNER_TEMP"/td-availability/*; do
+            target="nfl/research/data/$(basename "$f")"
+            test ! -e "$target"
+            cp "$f" "$target"
+            git add "$target"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Research: TD and availability data receipts [skip ci]"
+          git push origin HEAD:refs/heads/claude/nfl-player-props-p1-20261129
+          git rev-parse HEAD
