@@ -89,11 +89,54 @@ class Runner(unittest.TestCase):
         res = self.run_it()
         self.assertTrue(all(c["unit_cap_u"] is None for c in res["clusters"].values()))
 
-    def test_card_ranked_by_blended_ev(self):
-        card = self.run_it()["card"]
-        evs = [r["blended_ev"] for r in card]
+    def test_market_first_card_and_second_opinion(self):
+        res = self.run_it()
+        # weight 0 on -110/-110 DK markets: market-first EV is just the vig, so no validated card
+        self.assertEqual(res["config"]["card_model_weight"], 0.0)
+        self.assertTrue(all(r["card_ev"] > 0 for r in res["card"]))
+        self.assertTrue(all(r["second_opinion_label"] == "MODEL_ONLY_UNVALIDATED" for r in res["second_opinion"]))
+        evs = [r["raw_ev"] for r in res["second_opinion"]]
         self.assertEqual(evs, sorted(evs, reverse=True))
-        self.assertTrue(all(not r["policy_holds"] for r in card))
+        self.assertTrue(all(not r["policy_holds"] for r in res["second_opinion"]))
+        sp = next(r for r in res["rows"] if r["market"] == "Spread" and r["game"] == "NYJ@BUF")
+        self.assertLess(sp["card_ev"], 0)
+
+    def test_r2_keyweighted_push_on_integer_spread(self):
+        b = copy.deepcopy(BOARD)
+        b["games"][0]["spread"] = -3.0
+        base = {"NYJ@BUF": {"away_pts": 20.0, "home_pts": 23.0, "source": "t"}}
+        r2 = R.run(b, base)
+        v3 = R.run(copy.deepcopy(b), base, config={"pricing": "V3_NORMAL"})
+        pick = lambda res: next(r for r in res["rows"] if r["game"] == "NYJ@BUF" and r["market"] == "Spread"
+                                and r["selection"].startswith("BUF"))
+        self.assertEqual(pick(r2)["pricing"], "R2_KEYWEIGHTED")
+        self.assertGreater(pick(r2)["p_push"], 1.8 * pick(v3)["p_push"])
+        a = pick(r2); self.assertAlmostEqual(a["model_p"] + a["p_push"] + (1 - a["model_p"] - a["p_push"]), 1.0)
+        away = next(r for r in r2["rows"] if r["game"] == "NYJ@BUF" and r["market"] == "Spread"
+                    and r["selection"].startswith("NYJ"))
+        self.assertAlmostEqual(a["model_p"] + away["model_p"] + a["p_push"], 1.0, places=9)
+
+    def test_r2_history_provider(self):
+        import csv
+        hdr = ["game_id", "season", "game_type", "week", "gameday", "gametime", "away_team", "away_score",
+               "home_team", "home_score", "location", "away_rest", "home_rest", "spread_line", "total_line",
+               "roof", "temp", "wind", "away_qb_id", "home_qb_id"]
+        teams = ["BUF", "NYJ", "KC", "LV"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "h.csv")
+            with open(p, "w", newline="") as f:
+                w = csv.writer(f); w.writerow(hdr)
+                for wk in range(1, 15):
+                    for i, (a, h) in enumerate([(teams[wk % 4], teams[(wk + 1) % 4]), (teams[(wk + 2) % 4], teams[(wk + 3) % 4])]):
+                        hs = 30 if h in ("BUF", "KC") else 17
+                        w.writerow([f"2025_{wk}_{a}_{h}", 2025, "REG", wk, f"2025-09-{wk + 6:02d}", "13:00", a, 20, h, hs,
+                                    "Home", 7, 7, -3, 44, "outdoors", 60, 5, a + "QB", h + "QB"])
+            base, notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-01T17:00:00Z")
+            self.assertEqual(set(base), {"NYJ@BUF", "LV@KC"})
+            self.assertGreater(base["NYJ@BUF"]["home_pts"], base["NYJ@BUF"]["away_pts"])
+            self.assertTrue(base["NYJ@BUF"]["source"].startswith("R2_"))
+            with self.assertRaises(ValueError):
+                R.r2_base_projections(str(p), BOARD["games"][:2], "2025-01-01T00:00:00Z")
 
     def test_create_only_outputs_and_manifest(self):
         with tempfile.TemporaryDirectory() as d:
@@ -102,7 +145,7 @@ class Runner(unittest.TestCase):
             out = Path(d, "run1")
             R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
             m = json.loads((out / "manifest.json").read_text())
-            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py"})
+            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py"})
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):
