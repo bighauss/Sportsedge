@@ -1,0 +1,60 @@
+name: NFLverse weekly player stats research export
+on:
+  push:
+    branches: [research/nflverse-weekly-player-stats-20261129]
+    paths:
+      - tools/export_nflverse_weekly_player_stats.py
+      - .github/workflows/nflverse-weekly-player-stats.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/export_nflverse_weekly_player_stats.py
+      - .github/workflows/nflverse-weekly-player-stats.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nflverse-weekly-player-stats-research
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.ref == 'refs/heads/research/nflverse-weekly-player-stats-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/nflverse-weekly-player-stats-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas pyarrow
+      - name: Download and reconcile original source data
+        run: python -u tools/export_nflverse_weekly_player_stats.py --out "$RUNNER_TEMP/nflverse-player-export"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nflverse-weekly-player-stats-2023-2026
+          path: ${{ runner.temp }}/nflverse-player-export/*
+          if-no-files-found: error
+      - name: Commit immutable data files on research branch
+        run: |
+          set -euo pipefail
+          mkdir -p nfl/research/data
+          for ext in csv json; do
+            name="nflverse_weekly_player_stats_2023_2026.$ext"
+            test ! -e "nfl/research/data/$name"
+            cp "$RUNNER_TEMP/nflverse-player-export/$name" "nfl/research/data/$name"
+            git add "nfl/research/data/$name"
+          done
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("nfl/research/data/nflverse_weekly_player_stats_2023_2026.csv")
+          d=json.loads(p.with_suffix(".json").read_text())
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==d["csv_sha256"]
+          print("CSV SHA256",d["csv_sha256"],"ROWS",d["rows"])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Research: commit weekly nflverse player stats and snap share [skip ci]"
+          git push origin HEAD:refs/heads/research/nflverse-weekly-player-stats-20261129
+          git rev-parse HEAD
