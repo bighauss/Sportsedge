@@ -11,6 +11,8 @@ import os
 
 import pytest
 
+pytest.importorskip("pga_h2h_screen", reason="archived PGA H2H package not in repo")
+
 from pga_h2h_screen.loader import LoaderError, load_corpus
 
 from make_fixtures import make_event, make_row, write_corpus

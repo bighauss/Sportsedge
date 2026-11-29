@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from independent_audit import grade,ev,implied,parse_card,main
 from prospective_controls import check
 BASE=Path(__file__).resolve().parent
+NEEDS_SRC=unittest.skipUnless((BASE/'source').is_dir(), 'legacy Nov 11 source evidence not committed')
 class AuditTests(unittest.TestCase):
     def test_american_odds(self):
         self.assertAlmostEqual(implied(1300),1/14)
@@ -19,6 +20,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(grade({'bet_type':'1H_TOTAL|1|','pick':'1H Under 86.5'},f),'W')
         self.assertEqual(grade({'bet_type':'SPREAD|1|','pick':'Cal Poly +18.5'},f),'L')
         self.assertEqual(grade({'bet_type':'HOME_TT|1|','pick':'Grand Canyon Under 100.5'},f),'W')
+    @NEEDS_SRC
     def test_all_cards_exact(self):
         keys,_,_=parse_card((BASE/'source/nov11_card_original.txt').read_text())
         self.assertEqual(len(keys['CARD']),65);self.assertEqual(len(keys['DOUBTED']),10)
@@ -27,10 +29,12 @@ class AuditTests(unittest.TestCase):
             p=Path(d)/'oldboard.csv';p.write_text('game,pick,price,model_p\nA @ B,A ML,+130,0.5\n')
             z=check(p)
             self.assertEqual(z['status'],'FAIL_CLOSED');self.assertEqual(z['admitted'],0)
+    @NEEDS_SRC
     def test_scoring_overround(self):
         from independent_audit import read_csv,discrepancies
         rows=read_csv(BASE/'source/nov11_board_96.csv');m=discrepancies(rows)
         self.assertEqual(len(m),96);self.assertTrue(all(0<=r['book_overround_pct']<=15 for r in m))
+    @NEEDS_SRC
     def test_reproduce_live_research(self):
         with tempfile.TemporaryDirectory() as d:
             r=main(BASE/'source',Path(d))

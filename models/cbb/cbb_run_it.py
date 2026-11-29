@@ -526,6 +526,11 @@ def _best(m):
     ev = m["paper_ev_per_1u_at_price"]; side = max(ev, key=ev.get)
     return side, ev[side]
 
+# Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
+# market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
+EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+
+
 def ev_report_rows(card, extra):
     """Read-only presentation of existing estimates, never change the frozen card.
     Every side is retained, including negative EV and guard-excluded spreads.
@@ -542,6 +547,7 @@ def ev_report_rows(card, extra):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
                          captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
                          external_consensus="BLOCKED_NO_EXTERNAL_CONSENSUS", approved_stake_u=0))
@@ -575,6 +581,8 @@ def render_ev_report(card, names, extra):
          "Quotes are historical at their displayed capture times, not verified live prices. "
          "Independent EV uses the existing unvalidated model; the nine weights below are "
          "same-book diagnostics, NOT independent external Vegas consensus.",
+         "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
+         "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
          "External-consensus hybrid EV: BLOCKED_NO_EXTERNAL_CONSENSUS. No stars or staking authorization.", ""]
     def name(r):
         a,h,tip=names.get(r["game_id"], ("?", "?", None))
@@ -583,23 +591,23 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += ["### Highest positive independent estimates (maximum 12; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Independent EV | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|"]
-    for r in [x for x in rows if x["independent_ev"] > 0][:12]:
+    o += [f"### Every positive model-EV estimate ({positive}; ranked by EV; not recommendations)", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
+    for r in [x for x in rows if x["independent_ev"] > 0]:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
     o += ["", "### All priced sides — nine same-book model/market weights", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Independent EV | "
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
+          "|---|---|---|---|---:|---|---:|---|---:|---|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
     for r in rows:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | "
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
                  + " | ".join(pct(v) for v in r["grid"]) + f" | {r['state']} / {r['guard']} |")
     return o + [""]
 
