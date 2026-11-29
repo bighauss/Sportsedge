@@ -1,0 +1,42 @@
+{
+  "pull_time_utc": "2026-11-29T16:51:35Z",
+  "source": "nflverse load_pbp (yardline_100 <= 20)",
+  "note": "rz_opps = red-zone rushes + targets. Pre-game only when used with prior weeks. Team codes LAR->LA.",
+  "parts": [
+    {
+      "file": "part_2022.csv",
+      "season": 2022,
+      "rows": 2527,
+      "size_kb": 108.1,
+      "sha256": "3637d44e141cfa2ec0bb58d39dc0538ca7e88f3ee78db5c7b662bdbb8ef7bbad"
+    },
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 2430,
+      "size_kb": 103.7,
+      "sha256": "2b207cf603b04faed9e22daf9b363d4ef089c7835882b8424a741d87b465e1d4"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 2507,
+      "size_kb": 107.0,
+      "sha256": "256c47b2e0545b93e1c88dddace16f261452eff4d6b80d3f608515be8d5519aa"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 2528,
+      "size_kb": 108.2,
+      "sha256": "e2a0e3005c61f0d41fa1a183180ddc9bf405f8305072528a3f3bf6fc35d16b79"
+    },
+    {
+      "file": "part_2026.csv",
+      "season": 2026,
+      "rows": 1563,
+      "size_kb": 66.3,
+      "sha256": "ec68e5b0336ca9defdf1d5b2aa5e5d496fec6f37273370a7aa85e88960e1c9fd"
+    }
+  ]
+}
