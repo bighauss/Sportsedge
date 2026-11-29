@@ -46,3 +46,21 @@ the SD alone (the power-law fit) barely helps. The shape has to change.
 3. Non-participation (DNP or in-game injury) is not in this data, so real downside is
    *larger* than shown.
 4. Correction to an earlier #57 estimate: pass_yds width was overstated (+18% measured, not +37%).
+
+## Zero-inflated gamma challenger (Nov 29 2026)
+A parametric skewed alternative to the ratio quantiles. For each forecast-size bin (same bins,
+same ≥200 train-sample rule), it fits mass `p0` at Y/f ≤ 0 plus a method-of-moments gamma on Y/f > 0,
+using **2018–2022 only**. The incomplete gamma is stdlib-only, and agrees with scipy to within 8e-14.
+Scored on the same untouched 2023–2025 proxy lines:
+
+| Stat | n pairs | ECE fixed → empirical → ZI-gamma | Log loss empirical → ZI-gamma |
+|---|---|---|---|
+| pass_yds | 8,095 | 0.027 → 0.006 → 0.012 | 0.6040 → 0.6043 |
+| rush_yds | 14,725 | 0.057 → 0.014 → **0.009** | 0.6572 → **0.6571** |
+| rec_yds | 36,280 | 0.060 → 0.013 → **0.008** | 0.6544 → **0.6541** |
+| receptions | 36,385 | 0.039 → 0.015 → 0.016 | 0.6467 → 0.6470 |
+
+Gamma ties the empirical ratio, slightly better on rush/rec yards and slightly worse on pass yards
+and receptions. Receptions are discrete, so a negative binomial is the better candidate there.
+Neither method is tested against real DK lines, and DNP mass is still unobserved.
+The committed JSON is still the #571 version; to get the `zi_gamma` keys, rerun the command above.
