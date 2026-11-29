@@ -18,5 +18,12 @@ class NoUnvalidatedTiers(unittest.TestCase):
         x = dict(ROW); R.format_play_line(x)
         self.assertEqual((x["stars"], x["size_u"]), (4, 1.25))
 
+class NoSizedTotal(unittest.TestCase):
+    def test_summary_hides_unit_total(self):
+        line = R.format_summary_line({"A": 21.0, "B": 24.0, "total": 45.0}, 7)
+        self.assertIn("plays 7", line)
+        self.assertIn("PAPER 0u", line)
+        self.assertNotRegex(line, r"sized total \d")
+
 if __name__ == "__main__":
     unittest.main()

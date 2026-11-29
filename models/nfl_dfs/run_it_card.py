@@ -151,9 +151,14 @@ def main():
                plays=plays, model_market_disagree=disagree, calibration=cal, not_modeled=lines["not_modeled"])
     od = os.path.join(HERE, "out"); os.makedirs(od, exist_ok=True)
     json.dump(out, open(os.path.join(od, f"{cfg['tag']}_ev.json"), "w"), indent=1)
-    print("proj", out["proj"], "plays", len(plays), "sized total", round(used, 2))
+    print(format_summary_line(out["proj"], len(plays)))
     for x in plays[:40]:
         print(format_play_line(x))
+
+def format_summary_line(proj, n_plays):
+    """Console summary line. The summed quarter-Kelly units are unvalidated (#57 P1), so the
+    card shows PAPER 0u instead of a sized total; per-play size_u stays in the JSON."""
+    return f"proj {proj} plays {n_plays} sized total PAPER 0u (unvalidated sizing hidden)"
 
 def format_play_line(x):
     """Console card line. Stars and quarter-Kelly size are unvalidated (#57 P1), so the
