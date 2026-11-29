@@ -1,0 +1,312 @@
+game,mkt,sel,odds,p_model,p_push,p_mkt,ev,status
+ATL@MIN,Spread,MIN -6.5,-120,0.1958,0.0000,0.5217,-0.6411,neg|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+ATL@MIN,Spread,ATL +6.5,100,0.8042,0.0000,0.4783,0.6085,ev_gt25|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+ATL@MIN,Total,Over 41.5,-104,0.4324,0.0000,0.4880,-0.1518,filt
+ATL@MIN,Total,Under 41.5,-115,0.5676,0.0000,0.5120,0.0612,nonpos_blend
+ATL@MIN,Moneyline,MIN ML,-311,0.3656,0.0000,0.7270,-0.5168,neg|GAP_HOLD_GT_12PP
+ATL@MIN,Moneyline,ATL ML,252,0.6344,0.0000,0.2730,1.2330,ev_gt25|GAP_HOLD_GT_12PP
+ATL@MIN,1H Spread,MIN 1H -3.5,-122,0.2701,0.0000,0.5261,-0.5085,neg|GAP_HOLD_GT_12PP
+ATL@MIN,1H Spread,ATL 1H +3.5,102,0.7299,0.0000,0.4739,0.4743,ev_gt25|GAP_HOLD_GT_12PP
+ATL@MIN,1H Total,1H Over 20.5,-112,0.4614,0.0000,0.5055,-0.1267,filt
+ATL@MIN,1H Total,1H Under 20.5,-107,0.5386,0.0000,0.4945,0.0420,nonpos_blend
+ATL@MIN,1H ML,MIN 1H ML,-256,0.3754,0.0700,0.6868,-0.4080,neg|GAP_HOLD_GT_12PP
+ATL@MIN,1H ML,ATL 1H ML,205,0.5546,0.0700,0.3132,0.7617,ev_gt25|GAP_HOLD_GT_12PP
+NO@CIN,Spread,CIN -9.5,-113,0.3591,0.0000,0.5076,-0.3231,neg|GAP_HOLD_GT_12PP
+NO@CIN,Spread,NO +9.5,-106,0.6409,0.0000,0.4924,0.2456,hold|GAP_HOLD_GT_12PP
+NO@CIN,Total,Over 47.5,-113,0.5606,0.0000,0.5076,0.0566,nonpos_blend
+NO@CIN,Total,Under 47.5,-106,0.4394,0.0000,0.4924,-0.1460,filt
+NO@CIN,Moneyline,CIN ML,-539,0.6662,0.0000,0.8108,-0.2103,neg|GAP_HOLD_GT_12PP
+NO@CIN,Moneyline,NO ML,408,0.3338,0.0000,0.1892,0.6959,ev_gt25|GAP_HOLD_GT_12PP
+NO@CIN,1H Spread,CIN 1H -6.5,-113,0.3523,0.0000,0.5076,-0.3360,neg|GAP_HOLD_GT_12PP
+NO@CIN,1H Spread,NO 1H +6.5,-106,0.6477,0.0000,0.4924,0.2588,ev_gt25|GAP_HOLD_GT_12PP
+NO@CIN,1H Total,1H Over 23.5,-127,0.5544,0.0000,0.5354,-0.0091,neg
+NO@CIN,1H Total,1H Under 23.5,106,0.4456,0.0000,0.4646,-0.0820,filt
+NO@CIN,1H ML,CIN 1H ML,-380,0.5764,0.0700,0.7568,-0.2019,neg|GAP_HOLD_GT_12PP
+NO@CIN,1H ML,NO 1H ML,293,0.3536,0.0700,0.2432,0.4595,ev_gt25
+TEN@JAX,Spread,JAX -13.5,-115,0.4229,0.0000,0.5120,-0.2093,neg
+TEN@JAX,Spread,TEN +13.5,-104,0.5771,0.0000,0.4880,0.1319,nonpos_blend
+TEN@JAX,Total,Over 48.5,-105,0.4889,0.0000,0.4892,-0.0454,filt
+TEN@JAX,Total,Under 48.5,-115,0.5111,0.0000,0.5108,-0.0445,neg
+TEN@JAX,Moneyline,JAX ML,-990,0.8097,0.0000,0.8735,-0.1085,neg
+TEN@JAX,Moneyline,TEN ML,660,0.1903,0.0000,0.1265,0.4461,ev_gt25
+TEN@JAX,1H Spread,JAX 1H -8.5,-105,0.3929,0.0000,0.4892,-0.2328,neg
+TEN@JAX,1H Spread,TEN 1H +8.5,-115,0.6071,0.0000,0.5108,0.1350,ok
+TEN@JAX,1H Total,1H Over 24.5,-112,0.4815,0.0000,0.5043,-0.0886,filt
+TEN@JAX,1H Total,1H Under 24.5,-108,0.5185,0.0000,0.4957,-0.0014,neg
+TEN@JAX,1H ML,JAX 1H ML,-620,0.6820,0.0700,0.8225,-0.1380,neg|GAP_HOLD_GT_12PP
+TEN@JAX,1H ML,TEN 1H ML,438,0.2480,0.0700,0.1775,0.4040,ev_gt25
+NYG@IND,Spread,IND +4.5,-103,0.6559,0.0000,0.4848,0.2926,ev_gt25|GAP_HOLD_GT_12PP
+NYG@IND,Spread,NYG -4.5,-117,0.3441,0.0000,0.5152,-0.3617,neg|GAP_HOLD_GT_12PP
+NYG@IND,Total,Over 41.5,-112,0.6394,0.0000,0.5055,0.2103,hold|GAP_HOLD_GT_12PP
+NYG@IND,Total,Under 41.5,-107,0.3606,0.0000,0.4945,-0.3024,filt|GAP_HOLD_GT_12PP
+NYG@IND,Moneyline,IND ML,208,0.5132,0.0000,0.3120,0.5808,ev_gt25|GAP_HOLD_GT_12PP
+NYG@IND,Moneyline,NYG ML,-252,0.4868,0.0000,0.6880,-0.3201,neg|GAP_HOLD_GT_12PP
+NYG@IND,1H Spread,IND 1H +3.5,-125,0.6525,0.0000,0.5312,0.1745,hold|GAP_HOLD_GT_12PP
+NYG@IND,1H Spread,NYG 1H -3.5,104,0.3475,0.0000,0.4687,-0.2911,neg|GAP_HOLD_GT_12PP
+NYG@IND,1H Total,1H Over 20.5,-110,0.6121,0.0000,0.5011,0.1686,dedup
+NYG@IND,1H Total,1H Under 20.5,-109,0.3879,0.0000,0.4989,-0.2562,filt
+NYG@IND,1H ML,IND 1H ML,166,0.4738,0.0700,0.3591,0.3302,ev_gt25
+NYG@IND,1H ML,NYG 1H ML,-204,0.4562,0.0700,0.6409,-0.2501,neg|GAP_HOLD_GT_12PP
+BAL@HOU,Spread,HOU -6.5,-116,0.5724,0.0000,0.5142,0.0658,ok
+BAL@HOU,Spread,BAL +6.5,-103,0.4276,0.0000,0.4858,-0.1572,neg
+BAL@HOU,Total,Over 47.5,-108,0.4538,0.0000,0.4967,-0.1260,filt
+BAL@HOU,Total,Under 47.5,-111,0.5462,0.0000,0.5033,0.0383,nonpos_blend
+BAL@HOU,Moneyline,HOU ML,-311,0.7628,0.0000,0.7270,0.0081,lt2
+BAL@HOU,Moneyline,BAL ML,252,0.2372,0.0000,0.2730,-0.1651,neg
+BAL@HOU,1H Spread,HOU 1H -3.5,-117,0.5556,0.0000,0.5152,0.0305,nonpos_blend
+BAL@HOU,1H Spread,BAL 1H +3.5,-103,0.4444,0.0000,0.4848,-0.1242,neg
+BAL@HOU,1H Total,1H Over 23.5,-122,0.4770,0.0000,0.5261,-0.1321,filt
+BAL@HOU,1H Total,1H Under 23.5,102,0.5230,0.0000,0.4739,0.0565,nonpos_blend
+BAL@HOU,1H ML,HOU 1H ML,-236,0.6458,0.0700,0.6707,-0.0106,neg
+BAL@HOU,1H ML,BAL 1H ML,190,0.2842,0.0700,0.3293,-0.1057,neg
+NYJ@MIA,Spread,MIA +6,-111,0.6159,0.0323,0.5033,0.2031,ok
+NYJ@MIA,Spread,NYJ -6,-108,0.3518,0.0323,0.4967,-0.2902,neg|GAP_HOLD_GT_12PP
+NYJ@MIA,Total,Over 39.5,-116,0.5878,0.0000,0.5130,0.0945,nonpos_blend
+NYJ@MIA,Total,Under 39.5,-104,0.4122,0.0000,0.4870,-0.1914,filt
+NYJ@MIA,Moneyline,MIA ML,228,0.4427,0.0000,0.2927,0.4522,ev_gt25|GAP_HOLD_GT_12PP
+NYJ@MIA,Moneyline,NYJ ML,-280,0.5573,0.0000,0.7073,-0.2437,neg|GAP_HOLD_GT_12PP
+NYJ@MIA,1H Spread,MIA 1H +3.5,-113,0.6049,0.0000,0.5076,0.1402,dedup
+NYJ@MIA,1H Spread,NYJ 1H -3.5,-106,0.3951,0.0000,0.4924,-0.2322,neg
+NYJ@MIA,1H Total,1H Over 19.5,-129,0.5742,0.0000,0.5395,0.0193,lt2
+NYJ@MIA,1H Total,1H Under 19.5,108,0.4258,0.0000,0.4605,-0.1143,filt
+NYJ@MIA,1H ML,MIA 1H ML,180,0.4271,0.0700,0.3412,0.2659,ev_gt25
+NYJ@MIA,1H ML,NYJ 1H ML,-222,0.5029,0.0700,0.6588,-0.2006,neg|GAP_HOLD_GT_12PP
+NE@LAC,Spread,LAC +3,-102,0.2905,0.0596,0.4826,-0.3651,neg|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+NE@LAC,Spread,NE -3,-118,0.6499,0.0596,0.5174,0.2602,ev_gt25|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+NE@LAC,Total,Over 36.5,-104,0.6267,0.0000,0.4880,0.2293,hold|GAP_HOLD_GT_12PP
+NE@LAC,Total,Under 36.5,-115,0.3733,0.0000,0.5120,-0.3021,filt|GAP_HOLD_GT_12PP
+NE@LAC,Moneyline,LAC ML,149,0.2372,0.0000,0.3859,-0.4094,neg|GAP_HOLD_GT_12PP
+NE@LAC,Moneyline,NE ML,-177,0.7628,0.0000,0.6141,0.1938,hold|GAP_HOLD_GT_12PP
+NE@LAC,1H Spread,LAC 1H +2.5,-102,0.4032,0.0000,0.4826,-0.2015,neg
+NE@LAC,1H Spread,NE 1H -2.5,-118,0.5968,0.0000,0.5174,0.1026,nonpos_blend
+NE@LAC,1H Total,1H Over 17.5,-103,0.6228,0.0000,0.4848,0.2275,dedup|GAP_HOLD_GT_12PP
+NE@LAC,1H Total,1H Under 17.5,-117,0.3772,0.0000,0.5152,-0.3005,filt|GAP_HOLD_GT_12PP
+NE@LAC,1H ML,LAC 1H ML,150,0.2842,0.0700,0.3822,-0.2194,neg
+NE@LAC,1H ML,NE 1H ML,-183,0.6458,0.0700,0.6178,0.0686,nonpos_blend
+SEA@SF,Spread,SF +1.5,-107,0.3692,0.0000,0.4945,-0.2858,neg|GAP_HOLD_GT_12PP
+SEA@SF,Spread,SEA -1.5,-112,0.6308,0.0000,0.5055,0.1941,dedup|GAP_HOLD_GT_12PP
+SEA@SF,Total,Over 41.5,-103,0.5628,0.0000,0.4858,0.1092,ok
+SEA@SF,Total,Under 41.5,-116,0.4372,0.0000,0.5142,-0.1859,filt
+SEA@SF,Moneyline,SF ML,106,0.3350,0.0000,0.4663,-0.3099,neg|GAP_HOLD_GT_12PP
+SEA@SF,Moneyline,SEA ML,-125,0.6650,0.0000,0.5337,0.1970,dedup|GAP_HOLD_GT_12PP
+SEA@SF,1H Spread,SF 1H +0.5,-124,0.4012,0.0000,0.5304,-0.2752,neg|GAP_HOLD_GT_12PP
+SEA@SF,1H Spread,SEA 1H -0.5,104,0.5988,0.0000,0.4696,0.2215,hold|GAP_HOLD_GT_12PP
+SEA@SF,1H Total,1H Over 20.5,-103,0.5560,0.0000,0.4858,0.0958,nonpos_blend
+SEA@SF,1H Total,1H Under 20.5,-116,0.4440,0.0000,0.5142,-0.1732,filt
+SEA@SF,1H ML,SF 1H ML,-105,0.3544,0.0700,0.4892,-0.2382,neg|GAP_HOLD_GT_12PP
+SEA@SF,1H ML,SEA 1H ML,-115,0.5756,0.0700,0.5108,0.1462,dedup
+WAS@ARI,Spread,ARI +6.5,-103,0.5722,0.0000,0.4858,0.1278,nonpos_blend
+WAS@ARI,Spread,WAS -6.5,-116,0.4278,0.0000,0.5142,-0.2035,neg
+WAS@ARI,Total,Over 41.5,-111,0.6091,0.0000,0.5033,0.1579,ok
+WAS@ARI,Total,Under 41.5,-108,0.3909,0.0000,0.4967,-0.2472,filt
+WAS@ARI,Moneyline,ARI ML,267,0.3645,0.0000,0.2617,0.3378,ev_gt25
+WAS@ARI,Moneyline,WAS ML,-332,0.6355,0.0000,0.7383,-0.1731,neg
+WAS@ARI,1H Spread,ARI 1H +3.5,-101,0.5487,0.0000,0.4805,0.0919,nonpos_blend
+WAS@ARI,1H Spread,WAS 1H -3.5,-119,0.4513,0.0000,0.5195,-0.1694,neg
+WAS@ARI,1H Total,1H Over 20.5,-123,0.5898,0.0000,0.5258,0.0693,nonpos_blend
+WAS@ARI,1H Total,1H Under 20.5,101,0.4102,0.0000,0.4742,-0.1755,filt
+WAS@ARI,1H ML,ARI 1H ML,198,0.3746,0.0700,0.3206,0.1863,ok
+WAS@ARI,1H ML,WAS 1H ML,-246,0.5554,0.0700,0.6794,-0.1488,neg|GAP_HOLD_GT_12PP
+LV@CLE,Spread,CLE -6,-110,0.6127,0.0323,0.5011,0.2020,ok
+LV@CLE,Spread,LV +6,-109,0.3550,0.0323,0.4989,-0.2870,neg|GAP_HOLD_GT_12PP
+LV@CLE,Total,Over 38.5,-109,0.7146,0.0000,0.4989,0.3703,ev_gt25|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+LV@CLE,Total,Under 38.5,-110,0.2854,0.0000,0.5011,-0.4552,filt|GAP_HOLD_GT_12PP;NFL_GAP_HOLD_GT_6PTS
+LV@CLE,Moneyline,CLE ML,-264,0.7939,0.0000,0.6969,0.0946,dedup
+LV@CLE,Moneyline,LV ML,217,0.2061,0.0000,0.3031,-0.3465,neg
+LV@CLE,1H Spread,CLE 1H -3.5,-103,0.5848,0.0000,0.4858,0.1525,dedup
+LV@CLE,1H Spread,LV 1H +3.5,-116,0.4152,0.0000,0.5142,-0.2268,neg
+LV@CLE,1H Total,1H Over 19.5,-108,0.6496,0.0000,0.4967,0.2511,ev_gt25|GAP_HOLD_GT_12PP
+LV@CLE,1H Total,1H Under 19.5,-111,0.3504,0.0000,0.5033,-0.3340,filt|GAP_HOLD_GT_12PP
+LV@CLE,1H ML,CLE 1H ML,-212,0.6695,0.0700,0.6489,0.0553,nonpos_blend
+LV@CLE,1H ML,LV 1H ML,172,0.2605,0.0700,0.3511,-0.2214,neg
+CAR@TB,Spread,TB -3,-112,0.4733,0.0665,0.5055,-0.0376,neg
+CAR@TB,Spread,CAR +3,-107,0.4602,0.0665,0.4945,-0.0432,neg
+CAR@TB,Total,Over 43.5,-110,0.6081,0.0000,0.5011,0.1608,ok
+CAR@TB,Total,Under 43.5,-109,0.3919,0.0000,0.4989,-0.2485,filt
+CAR@TB,Moneyline,TB ML,-165,0.6011,0.0000,0.5981,-0.0346,neg
+CAR@TB,Moneyline,CAR ML,139,0.3989,0.0000,0.4019,-0.0466,neg
+CAR@TB,1H Spread,TB 1H -1.5,-112,0.5096,0.0000,0.5055,-0.0354,neg
+CAR@TB,1H Spread,CAR 1H +1.5,-107,0.4904,0.0000,0.4945,-0.0513,neg
+CAR@TB,1H Total,1H Over 21.5,-112,0.5890,0.0000,0.5055,0.1149,dedup
+CAR@TB,1H Total,1H Under 21.5,-107,0.4110,0.0000,0.4945,-0.2049,filt
+CAR@TB,1H ML,TB 1H ML,-154,0.5322,0.0700,0.5792,-0.0523,neg
+CAR@TB,1H ML,CAR 1H ML,127,0.3978,0.0700,0.4208,-0.0269,neg
+NO@CIN,Pass Yds,Joe Burrow 290+ Pass Yds,110,0.4935,0.0000,0.4557,0.0364,filt
+NO@CIN,Pass Yds,Tyler Shough 230+ Pass Yds,-108,0.5337,0.0000,0.4969,0.0278,nonpos_blend
+NYG@IND,Pass Yds,J.J. McCarthy 220+ Pass Yds,100,0.5739,0.0000,0.4785,0.1478,ok
+NYJ@MIA,Pass Yds,Geno Smith 210+ Pass Yds,-101,0.5447,0.0000,0.4808,0.0841,nonpos_blend
+NYJ@MIA,Pass Yds,Kyle McCord 170+ Pass Yds,-111,0.5661,0.0000,0.5034,0.0761,nonpos_blend
+NE@LAC,Pass Yds,Tommy DeVito 190+ Pass Yds,105,0.5658,0.0000,0.4668,0.1598,ok
+NE@LAC,Pass Yds,DJ Uiagalelei 160+ Pass Yds,110,0.5555,0.0000,0.4557,0.1665,ok
+SEA@SF,Pass Yds,Sam Darnold 221+ Pass Yds,-111,0.5466,0.0000,0.5034,0.0391,nonpos_blend
+SEA@SF,Pass Yds,Mac Jones 210+ Pass Yds,-107,0.5382,0.0000,0.4946,0.0412,nonpos_blend
+WAS@ARI,Pass Yds,Jayden Daniels 230+ Pass Yds,-110,0.5752,0.0000,0.5013,0.0981,nonpos_blend
+WAS@ARI,Pass Yds,Josh Johnson 180+ Pass Yds,108,0.5365,0.0000,0.4601,0.1159,ok
+LV@CLE,Pass Yds,Deshaun Watson 220+ Pass Yds,110,0.6133,0.0000,0.4557,0.2879,ev_gt25|GAP_HOLD_GT_12PP
+CAR@TB,Pass Yds,Bryce Young 240+ Pass Yds,102,0.5454,0.0000,0.4737,0.1017,ok
+CAR@TB,Pass Yds,Baker Mayfield 210+ Pass Yds,107,0.5346,0.0000,0.4623,0.1065,ok
+NYG@IND,Rec Yds,Malik Nabers 70+ Rec Yds,105,0.5097,0.0000,0.4668,0.0448,nonpos_blend
+NYG@IND,Rec Yds,Isaiah Likely 52+ Rec Yds,-112,0.5458,0.0000,0.5056,0.0331,nonpos_blend
+NYG@IND,Rec Yds,Malachi Fields 30+ Rec Yds,-110,0.5418,0.0000,0.5013,0.0343,nonpos_blend
+NYG@IND,Rec Yds,Laquon Treadwell 25+ Rec Yds,108,0.5033,0.0000,0.4601,0.0469,nonpos_blend
+NYG@IND,Rec Yds,Tyler Warren 30+ Rec Yds,-102,0.5250,0.0000,0.4832,0.0397,nonpos_blend
+NYG@IND,Rec Yds,Anthony Gould 20+ Rec Yds,-108,0.5377,0.0000,0.4969,0.0356,nonpos_blend
+NYG@IND,Rec Yds,Ashton Dulin 20+ Rec Yds,103,0.5140,0.0000,0.4714,0.0433,nonpos_blend
+NYG@IND,Rec Yds,Deion Burks 20+ Rec Yds,107,0.5054,0.0000,0.4623,0.0462,nonpos_blend
+NYG@IND,Rec Yds,Darnell Mooney 20+ Rec Yds,-102,0.5250,0.0000,0.4832,0.0397,nonpos_blend
+NYG@IND,Rec Yds,Jonathan Taylor 15+ Rec Yds,100,0.5206,0.0000,0.4785,0.0411,nonpos_blend
+NYG@IND,Rec Yds,Theo Johnson 5+ Rec Yds,-115,0.5516,0.0000,0.5119,0.0313,nonpos_blend
+NE@LAC,Rec Yds,Ladd McConkey 40+ Rec Yds,105,0.5108,0.0000,0.4668,0.0472,nonpos_blend
+NE@LAC,Rec Yds,Mack Hollins 33+ Rec Yds,-109,0.5409,0.0000,0.4991,0.0371,nonpos_blend
+NE@LAC,Rec Yds,Tre Harris 25+ Rec Yds,-108,0.5388,0.0000,0.4969,0.0377,nonpos_blend
+NE@LAC,Rec Yds,Demario Douglas 30+ Rec Yds,108,0.5045,0.0000,0.4601,0.0494,nonpos_blend
+NE@LAC,Rec Yds,Hunter Henry 27+ Rec Yds,-109,0.5409,0.0000,0.4991,0.0371,nonpos_blend
+NE@LAC,Rec Yds,Kyle Williams 15+ Rec Yds,109,0.5025,0.0000,0.4579,0.0501,nonpos_blend
+NE@LAC,Rec Yds,Quentin Johnston 20+ Rec Yds,100,0.5217,0.0000,0.4785,0.0434,nonpos_blend
+NE@LAC,Rec Yds,Kimani Vidal 10+ Rec Yds,-115,0.5527,0.0000,0.5119,0.0333,nonpos_blend
+NE@LAC,Rec Yds,Eli Raridon 15+ Rec Yds,-110,0.5429,0.0000,0.5013,0.0364,nonpos_blend
+NE@LAC,Rec Yds,Efton Chism III 15+ Rec Yds,-106,0.5347,0.0000,0.4924,0.0391,nonpos_blend
+WAS@ARI,Rec Yds,Antonio Williams 50+ Rec Yds,103,0.5049,0.0000,0.4714,0.0250,nonpos_blend
+WAS@ARI,Rec Yds,Zay Jones 15+ Rec Yds,-105,0.5227,0.0000,0.4901,0.0205,nonpos_blend
+WAS@ARI,Rec Yds,Austin Ekeler 10+ Rec Yds,-106,0.5249,0.0000,0.4924,0.0200,lt2
+WAS@ARI,Rec Yds,Zonovan Knight 7+ Rec Yds,-104,0.5205,0.0000,0.4879,0.0211,nonpos_blend
+WAS@ARI,Rec Yds,Tyler Allgeier 8+ Rec Yds,-104,0.5205,0.0000,0.4879,0.0211,nonpos_blend
+LV@CLE,Rec Yds,Brock Bowers 52+ Rec Yds,-110,0.5673,0.0000,0.5013,0.0831,nonpos_blend
+LV@CLE,Rec Yds,KC Concepcion 52+ Rec Yds,-111,0.5692,0.0000,0.5034,0.0820,nonpos_blend
+LV@CLE,Rec Yds,Harold Fannin Jr. 51+ Rec Yds,-113,0.5730,0.0000,0.5077,0.0800,nonpos_blend
+LV@CLE,Rec Yds,Tre Tucker 32+ Rec Yds,-111,0.5692,0.0000,0.5034,0.0820,nonpos_blend
+LV@CLE,Rec Yds,Jerry Jeudy 30+ Rec Yds,-102,0.5514,0.0000,0.4832,0.0920,nonpos_blend
+LV@CLE,Rec Yds,Ashton Jeanty 30+ Rec Yds,-104,0.5555,0.0000,0.4879,0.0897,nonpos_blend
+LV@CLE,Rec Yds,Dylan Sampson 26+ Rec Yds,-112,0.5711,0.0000,0.5056,0.0810,nonpos_blend
+LV@CLE,Rec Yds,Jalen Nailor 15+ Rec Yds,-112,0.5711,0.0000,0.5056,0.0810,nonpos_blend
+LV@CLE,Rec Yds,Quinshon Judkins 8+ Rec Yds,-114,0.5748,0.0000,0.5098,0.0790,nonpos_blend
+CAR@TB,Rec Yds,Tetairoa McMillan 60+ Rec Yds,104,0.5010,0.0000,0.4691,0.0219,nonpos_blend
+CAR@TB,Rec Yds,Darren Waller 30+ Rec Yds,106,0.4966,0.0000,0.4645,0.0230,filt
+CAR@TB,Rec Yds,Tommy Tremble 25+ Rec Yds,106,0.4966,0.0000,0.4645,0.0230,filt
+CAR@TB,Rec Yds,Chris Godwin 25+ Rec Yds,102,0.5054,0.0000,0.4737,0.0209,nonpos_blend
+CAR@TB,Rec Yds,Tez Johnson 15+ Rec Yds,106,0.4966,0.0000,0.4645,0.0230,filt
+CAR@TB,Rec Yds,Bucky Irving 20+ Rec Yds,106,0.4966,0.0000,0.4645,0.0230,filt
+NYG@IND,Rush Yds,Jonathan Taylor 71+ Rush Yds,-114,0.5618,0.0000,0.5098,0.0546,nonpos_blend
+NYG@IND,Rush Yds,Devin Singletary 11+ Rush Yds,-116,0.5656,0.0000,0.5139,0.0532,nonpos_blend
+NYG@IND,Rush Yds,J.J. McCarthy 17+ Rush Yds,-113,0.5598,0.0000,0.5077,0.0553,nonpos_blend
+NYJ@MIA,Rush Yds,Ollie Gordon II 71+ Rush Yds,-113,0.5426,0.0000,0.5077,0.0228,nonpos_blend
+NYJ@MIA,Rush Yds,Breece Hall 65+ Rush Yds,-111,0.5386,0.0000,0.5034,0.0238,nonpos_blend
+NYJ@MIA,Rush Yds,Braelon Allen 46+ Rush Yds,-110,0.5365,0.0000,0.5013,0.0242,nonpos_blend
+NYJ@MIA,Rush Yds,Jaylen Wright 12+ Rush Yds,-111,0.5386,0.0000,0.5034,0.0238,nonpos_blend
+NYJ@MIA,Rush Yds,Kyle McCord 8+ Rush Yds,-107,0.5302,0.0000,0.4946,0.0258,nonpos_blend
+NYJ@MIA,Rush Yds,Geno Smith 4+ Rush Yds,-106,0.5281,0.0000,0.4924,0.0263,nonpos_blend
+NE@LAC,Rush Yds,Corey Kiner 30+ Rush Yds,-105,0.5451,0.0000,0.4901,0.0642,nonpos_blend
+NE@LAC,Rush Yds,Kimani Vidal 25+ Rush Yds,-105,0.5451,0.0000,0.4901,0.0642,nonpos_blend
+NE@LAC,Rush Yds,Tommy DeVito 20+ Rush Yds,-117,0.5689,0.0000,0.5160,0.0551,nonpos_blend
+NE@LAC,Rush Yds,DJ Uiagalelei 13+ Rush Yds,-108,0.5513,0.0000,0.4969,0.0617,nonpos_blend
+WAS@ARI,Rush Yds,Zonovan Knight 30+ Rush Yds,-104,0.5301,0.0000,0.4879,0.0399,nonpos_blend
+WAS@ARI,Rush Yds,Tyler Allgeier 30+ Rush Yds,101,0.5190,0.0000,0.4761,0.0432,nonpos_blend
+WAS@ARI,Rush Yds,Jayden Daniels 32+ Rush Yds,-112,0.5468,0.0000,0.5056,0.0351,nonpos_blend
+WAS@ARI,Rush Yds,Austin Ekeler 22+ Rush Yds,-107,0.5366,0.0000,0.4946,0.0380,nonpos_blend
+WAS@ARI,Rush Yds,Rachaad White 12+ Rush Yds,-108,0.5387,0.0000,0.4969,0.0374,nonpos_blend
+WAS@ARI,Rush Yds,Josh Johnson 15+ Rush Yds,109,0.5017,0.0000,0.4579,0.0485,nonpos_blend
+LV@CLE,Rush Yds,Quinshon Judkins 61+ Rush Yds,-113,0.5925,0.0000,0.5077,0.1168,ok
+LV@CLE,Rush Yds,Ashton Jeanty 45+ Rush Yds,-110,0.5869,0.0000,0.5013,0.1205,ok
+LV@CLE,Rush Yds,Deshaun Watson 27+ Rush Yds,-109,0.5850,0.0000,0.4991,0.1217,ok
+LV@CLE,Rush Yds,Dylan Sampson 20+ Rush Yds,104,0.5587,0.0000,0.4691,0.1397,ok
+LV@CLE,Rush Yds,KC Concepcion 4+ Rush Yds,-109,0.5850,0.0000,0.4991,0.1217,ok
+CAR@TB,Rush Yds,Bucky Irving 83+ Rush Yds,-110,0.5406,0.0000,0.5013,0.0321,nonpos_blend
+CAR@TB,Rush Yds,Chuba Hubbard 64+ Rush Yds,-111,0.5426,0.0000,0.5034,0.0315,nonpos_blend
+CAR@TB,Rush Yds,Kenneth Gainwell 23+ Rush Yds,-108,0.5365,0.0000,0.4969,0.0332,nonpos_blend
+CAR@TB,Rush Yds,Baker Mayfield 16+ Rush Yds,-114,0.5486,0.0000,0.5098,0.0299,nonpos_blend
+CAR@TB,Rush Yds,Bryce Young 6+ Rush Yds,-116,0.5526,0.0000,0.5139,0.0289,nonpos_blend
+NYG@IND,Receptions,Malik Nabers 6+ Receptions,-111,0.5617,0.0000,0.5034,0.0678,nonpos_blend
+NYG@IND,Receptions,Isaiah Likely 6+ Receptions,140,0.4632,0.0000,0.3987,0.1117,filt
+NYG@IND,Receptions,Tyler Warren 4+ Receptions,101,0.5364,0.0000,0.4761,0.0781,nonpos_blend
+NYG@IND,Receptions,Jonathan Taylor 3+ Receptions,111,0.5153,0.0000,0.4535,0.0872,nonpos_blend
+NYG@IND,Receptions,Malachi Fields 3+ Receptions,130,0.4798,0.0000,0.4161,0.1036,filt
+NYG@IND,Receptions,Anthony Gould 3+ Receptions,172,0.4177,0.0000,0.3518,0.1360,filt
+NYG@IND,Receptions,Laquon Treadwell 2+ Receptions,-147,0.6220,0.0000,0.5695,0.0452,nonpos_blend
+NYG@IND,Receptions,Darnell Mooney 2+ Receptions,-119,0.5770,0.0000,0.5200,0.0618,nonpos_blend
+NYG@IND,Receptions,Deion Burks 2+ Receptions,-108,0.5557,0.0000,0.4969,0.0702,nonpos_blend
+NYG@IND,Receptions,Ashton Dulin 2+ Receptions,101,0.5364,0.0000,0.4761,0.0781,nonpos_blend
+NYG@IND,Receptions,Theo Johnson 2+ Receptions,335,0.2831,0.0000,0.2200,0.2314,filt
+NYJ@MIA,Receptions,Garrett Wilson 6+ Receptions,125,0.4675,0.0000,0.4253,0.0519,filt
+NYJ@MIA,Receptions,Caleb Douglas 4+ Receptions,-123,0.5656,0.0000,0.5278,0.0254,nonpos_blend
+NYJ@MIA,Receptions,Malik Washington 4+ Receptions,117,0.4827,0.0000,0.4410,0.0474,filt
+NYJ@MIA,Receptions,Adonai Mitchell 3+ Receptions,-136,0.5879,0.0000,0.5515,0.0201,nonpos_blend
+NYJ@MIA,Receptions,Breece Hall 3+ Receptions,-122,0.5638,0.0000,0.5259,0.0259,nonpos_blend
+NYJ@MIA,Receptions,Greg Dulcich 3+ Receptions,-117,0.5544,0.0000,0.5160,0.0282,nonpos_blend
+NYJ@MIA,Receptions,Ollie Gordon II 3+ Receptions,128,0.4621,0.0000,0.4197,0.0536,filt
+NYJ@MIA,Receptions,Kenyon Sadiq 3+ Receptions,126,0.4657,0.0000,0.4234,0.0525,filt
+NYJ@MIA,Receptions,Mason Taylor 3+ Receptions,120,0.4769,0.0000,0.4350,0.0491,filt
+NYJ@MIA,Receptions,Chris Bell 2+ Receptions,-117,0.5544,0.0000,0.5160,0.0282,nonpos_blend
+NYJ@MIA,Receptions,Braelon Allen 2+ Receptions,179,0.3867,0.0000,0.3430,0.0789,filt
+NYJ@MIA,Receptions,Isaiah Williams 2+ Receptions,129,0.4603,0.0000,0.4179,0.0541,filt
+NE@LAC,Receptions,Ladd McConkey 4+ Receptions,104,0.5315,0.0000,0.4691,0.0843,nonpos_blend
+NE@LAC,Receptions,Mack Hollins 3+ Receptions,-141,0.6148,0.0000,0.5599,0.0507,nonpos_blend
+NE@LAC,Receptions,Demario Douglas 3+ Receptions,-138,0.6102,0.0000,0.5549,0.0524,nonpos_blend
+NE@LAC,Receptions,Hunter Henry 3+ Receptions,-130,0.5975,0.0000,0.5409,0.0572,nonpos_blend
+NE@LAC,Receptions,Kimani Vidal 2+ Receptions,-148,0.6249,0.0000,0.5711,0.0471,nonpos_blend
+NE@LAC,Receptions,Tre Harris 3+ Receptions,113,0.5130,0.0000,0.4493,0.0926,nonpos_blend
+NE@LAC,Receptions,Quentin Johnston 2+ Receptions,-135,0.6056,0.0000,0.5497,0.0542,nonpos_blend
+NE@LAC,Receptions,Eli Raridon 2+ Receptions,-154,0.6331,0.0000,0.5802,0.0441,nonpos_blend
+NE@LAC,Receptions,Efton Chism III 2+ Receptions,-105,0.5510,0.0000,0.4901,0.0759,nonpos_blend
+NE@LAC,Receptions,Kyle Williams 2+ Receptions,222,0.3651,0.0000,0.2972,0.1756,filt
+SEA@SF,Receptions,Mike Evans 5+ Receptions,129,0.4470,0.0000,0.4179,0.0236,filt
+SEA@SF,Receptions,Cooper Kupp 3+ Receptions,146,0.4186,0.0000,0.3890,0.0297,filt
+SEA@SF,Receptions,Kyle Juszczyk 2+ Receptions,268,0.2892,0.0000,0.2600,0.0641,filt
+SEA@SF,Receptions,Tory Horton 2+ Receptions,425,0.2086,0.0000,0.1823,0.0951,filt
+WAS@ARI,Receptions,Trey McBride 8+ Receptions,114,0.4961,0.0000,0.4472,0.0617,filt
+WAS@ARI,Receptions,Stefon Diggs 5+ Receptions,106,0.5127,0.0000,0.4645,0.0561,nonpos_blend
+WAS@ARI,Receptions,Antonio Williams 5+ Receptions,137,0.4543,0.0000,0.4038,0.0767,filt
+WAS@ARI,Receptions,Simi Fehoko 2+ Receptions,-152,0.6182,0.0000,0.5772,0.0249,nonpos_blend
+WAS@ARI,Receptions,Austin Ekeler 2+ Receptions,-119,0.5650,0.0000,0.5200,0.0397,nonpos_blend
+WAS@ARI,Receptions,Treylon Burks 2+ Receptions,-153,0.6196,0.0000,0.5787,0.0245,nonpos_blend
+WAS@ARI,Receptions,Zay Jones 2+ Receptions,113,0.4981,0.0000,0.4493,0.0610,filt
+WAS@ARI,Receptions,Zonovan Knight 2+ Receptions,123,0.4788,0.0000,0.4291,0.0677,filt
+WAS@ARI,Receptions,Elijah Higgins 2+ Receptions,135,0.4576,0.0000,0.4072,0.0755,filt
+WAS@ARI,Receptions,Tyler Allgeier 2+ Receptions,136,0.4560,0.0000,0.4055,0.0761,filt
+LV@CLE,Receptions,Harold Fannin Jr. 5+ Receptions,-131,0.6317,0.0000,0.5427,0.1140,ok
+LV@CLE,Receptions,Brock Bowers 5+ Receptions,-110,0.5963,0.0000,0.5013,0.1383,ok
+LV@CLE,Receptions,KC Concepcion 5+ Receptions,-101,0.5785,0.0000,0.4808,0.1513,ok
+LV@CLE,Receptions,Ashton Jeanty 4+ Receptions,-123,0.6191,0.0000,0.5278,0.1224,ok
+LV@CLE,Receptions,Dylan Sampson 4+ Receptions,138,0.5079,0.0000,0.4021,0.2088,ok
+LV@CLE,Receptions,Tre Tucker 3+ Receptions,111,0.5544,0.0000,0.4535,0.1698,ok
+LV@CLE,Receptions,Jerry Jeudy 3+ Receptions,104,0.5682,0.0000,0.4691,0.1591,ok
+LV@CLE,Receptions,Jalen Nailor 2+ Receptions,124,0.5308,0.0000,0.4272,0.1890,ok
+LV@CLE,Receptions,Quinshon Judkins 2+ Receptions,114,0.5487,0.0000,0.4472,0.1743,ok
+CAR@TB,Receptions,Tetairoa McMillan 5+ Receptions,-120,0.5645,0.0000,0.5220,0.0349,nonpos_blend
+CAR@TB,Receptions,Jalen Coker 4+ Receptions,-123,0.5700,0.0000,0.5278,0.0334,nonpos_blend
+CAR@TB,Receptions,Emeka Egbuka 4+ Receptions,-107,0.5387,0.0000,0.4946,0.0422,nonpos_blend
+CAR@TB,Receptions,Bucky Irving 4+ Receptions,148,0.4342,0.0000,0.3859,0.0767,filt
+CAR@TB,Receptions,Chuba Hubbard 3+ Receptions,-150,0.6132,0.0000,0.5742,0.0220,nonpos_blend
+CAR@TB,Receptions,Cade Otton 3+ Receptions,-142,0.6014,0.0000,0.5615,0.0250,nonpos_blend
+CAR@TB,Receptions,Chris Godwin 3+ Receptions,-127,0.5771,0.0000,0.5354,0.0314,nonpos_blend
+CAR@TB,Receptions,Kenneth Gainwell 3+ Receptions,103,0.5167,0.0000,0.4714,0.0488,nonpos_blend
+CAR@TB,Receptions,Darren Waller 3+ Receptions,-109,0.5429,0.0000,0.4991,0.0410,nonpos_blend
+CAR@TB,Receptions,Tommy Tremble 3+ Receptions,116,0.4895,0.0000,0.4430,0.0574,filt
+CAR@TB,Receptions,Ted Hurst 3+ Receptions,145,0.4388,0.0000,0.3906,0.0750,filt
+CAR@TB,Receptions,John Metchie III 2+ Receptions,131,0.4618,0.0000,0.4143,0.0667,filt
+CAR@TB,Receptions,Mitchell Evans 2+ Receptions,125,0.4725,0.0000,0.4253,0.0631,filt
+CAR@TB,Receptions,Tez Johnson 2+ Receptions,155,0.4238,0.0000,0.3753,0.0806,filt
+NYG@IND,Pass TDs,J.J. McCarthy 2+ Pass TDs,135,0.4629,0.0000,0.4072,0.0878,nonpos_blend
+NYJ@MIA,Pass TDs,Geno Smith 2+ Pass TDs,118,0.4769,0.0000,0.4390,0.0396,nonpos_blend
+NYJ@MIA,Pass TDs,Kyle McCord 2+ Pass TDs,238,0.3129,0.0000,0.2831,0.0576,filt
+NE@LAC,Pass TDs,Tommy DeVito 2+ Pass TDs,232,0.3356,0.0000,0.2882,0.1141,filt
+NE@LAC,Pass TDs,DJ Uiagalelei 1+ Pass TDs,-129,0.5806,0.0000,0.5391,0.0306,nonpos_blend
+SEA@SF,Pass TDs,Mac Jones 2+ Pass TDs,181,0.3633,0.0000,0.3405,0.0208,filt
+WAS@ARI,Pass TDs,Jayden Daniels 2+ Pass TDs,-134,0.5955,0.0000,0.5480,0.0398,nonpos_blend
+LV@CLE,Pass TDs,Deshaun Watson 2+ Pass TDs,117,0.5371,0.0000,0.4410,0.1655,ok
+CAR@TB,Pass TDs,Bryce Young 2+ Pass TDs,105,0.5102,0.0000,0.4668,0.0459,nonpos_blend
+CAR@TB,Pass TDs,Baker Mayfield 2+ Pass TDs,114,0.4899,0.0000,0.4472,0.0484,nonpos_blend
+NYG@IND,Rush+Rec Yds,Jonathan Taylor 90+ Rush+Rec Yds,-110,0.5539,0.0000,0.5013,0.0574,nonpos_blend
+NYJ@MIA,Rush+Rec Yds,Ollie Gordon II 90+ Rush+Rec Yds,-101,0.5170,0.0000,0.4808,0.0290,nonpos_blend
+NYJ@MIA,Rush+Rec Yds,Breece Hall 90+ Rush+Rec Yds,100,0.5148,0.0000,0.4785,0.0295,nonpos_blend
+NYJ@MIA,Rush+Rec Yds,Braelon Allen 52+ Rush+Rec Yds,-116,0.5485,0.0000,0.5139,0.0214,nonpos_blend
+NE@LAC,Rush+Rec Yds,Kimani Vidal 40+ Rush+Rec Yds,-113,0.5612,0.0000,0.5077,0.0579,nonpos_blend
+WAS@ARI,Rush+Rec Yds,Zonovan Knight 40+ Rush+Rec Yds,-114,0.5508,0.0000,0.5098,0.0340,nonpos_blend
+WAS@ARI,Rush+Rec Yds,Tyler Allgeier 40+ Rush+Rec Yds,-111,0.5448,0.0000,0.5034,0.0357,nonpos_blend
+WAS@ARI,Rush+Rec Yds,Austin Ekeler 35+ Rush+Rec Yds,-113,0.5488,0.0000,0.5077,0.0345,nonpos_blend
+LV@CLE,Rush+Rec Yds,Ashton Jeanty 80+ Rush+Rec Yds,100,0.5670,0.0000,0.4785,0.1340,ok
+LV@CLE,Rush+Rec Yds,Quinshon Judkins 73+ Rush+Rec Yds,-115,0.5961,0.0000,0.5119,0.1145,ok
+LV@CLE,Rush+Rec Yds,KC Concepcion 60+ Rush+Rec Yds,-104,0.5752,0.0000,0.4879,0.1283,ok
+LV@CLE,Rush+Rec Yds,Dylan Sampson 50+ Rush+Rec Yds,100,0.5670,0.0000,0.4785,0.1340,ok
+CAR@TB,Rush+Rec Yds,Bucky Irving 110+ Rush+Rec Yds,109,0.4994,0.0000,0.4579,0.0436,filt
+CAR@TB,Rush+Rec Yds,Chuba Hubbard 90+ Rush+Rec Yds,100,0.5190,0.0000,0.4785,0.0380,nonpos_blend
+CAR@TB,Rush+Rec Yds,Kenneth Gainwell 43+ Rush+Rec Yds,-114,0.5486,0.0000,0.5098,0.0299,nonpos_blend
