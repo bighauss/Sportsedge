@@ -9,6 +9,7 @@ from statistics import mean, median
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import urlopen
+from zoneinfo import ZoneInfo
 
 from score_walkforward_pit import create_private_output, private_evidence_path
 from epa_ridge_pit import utc
@@ -40,9 +41,14 @@ def capture(directory, season, week, phase="reg"):
         frame.write_parquet(buffer)
         return buffer.getvalue(), None
 
+    def completed_games(year):
+        import polars as pl
+        plays = nfl.load_pbp(year)
+        return plays.filter(pl.col("game_seconds_remaining").eq(0) & pl.col("desc").str.to_uppercase().str.contains(r"^END (OF )?GAME[.]?$")).select("game_id").unique()
+
     sources = {"depth": nfl.load_depth_charts, "rosters": nfl.load_rosters,
                "injuries": nfl.load_injuries, "stats": nfl.load_player_stats,
-               "schedule": nfl.load_schedules, "teams": lambda _: nfl.load_teams()}
+               "completed": completed_games, "schedule": nfl.load_schedules, "teams": lambda _: nfl.load_teams()}
     manifest = {"season": season, "week": week, "phase": phase, "url": url,
                 "sources": {}, "notes": []}
     for name in [*sources, "official"]:
@@ -165,19 +171,19 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
                     & ((pl.col("home_team") == team) | (pl.col("away_team") == team)))
         if events.height != 1:
             raise ValueError("Event identity missing or ambiguous")
-        from zoneinfo import ZoneInfo
         event = events.to_dicts()[0]
         scheduled = datetime.fromisoformat(f"{event['gameday']}T{event['gametime']}").replace(
             tzinfo=ZoneInfo("America/New_York"))
         if scheduled != utc(kickoff):
             raise ValueError("Kickoff mismatch")
-        if finals is None:
+        if finals is None and "completed" in data:
             # A completed score present in a pregame snapshot proves finality by
             # observation time, without inventing an exact final-whistle time.
-            seen = manifest["sources"]["schedule"]["retrieved_at"]
+            seen = max(manifest["sources"][k]["retrieved_at"] for k in ("completed", "schedule"))
+            completed = set(data["completed"]["game_id"])
             finals = {g["game_id"]: seen for g in schedule.iter_rows(named=True)
                       if g["home_score"] is not None and g["away_score"] is not None
-                      and g["game_id"] != event["game_id"]}
+                      and g["game_id"] in completed and g["game_id"] != event["game_id"]}
     result = {"team": team, "asof_utc": cutoff, "expected_qb": None, "players": [],
               "notes": notes, "non_qb_points": 0, "status": "PAPER / 0u",
               "sources": {k: manifest["sources"][k] for k in data}}
@@ -248,10 +254,43 @@ def optional_team_feed(directory, **event):
                 "players": [], "non_qb_points": 0, "notes": [f"Injury feed unavailable ({exc})"]}
 
 
+def freeze_week(directory, cutoff):
+    """Persist all upcoming scheduled teams and their degradation notes at one cutoff."""
+    import polars as pl
+    directory = private_evidence_path(directory)
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    def frame(name):
+        return pl.read_parquet(io.BytesIO(read_source(directory, manifest["sources"][name], cutoff)))
+
+    teams = dict(frame("teams").select("team_abbr", "team_nick").iter_rows())
+    schedule = frame("schedule").filter((pl.col("week") == manifest["week"]) &
+                                        (pl.col("game_type") == manifest["phase"].upper()))
+    rows = []
+    for event in schedule.iter_rows(named=True):
+        start = datetime.fromisoformat(f"{event['gameday']}T{event['gametime']}").replace(
+            tzinfo=ZoneInfo("America/New_York"))
+        if start <= utc(cutoff):
+            continue
+        for team in (event["home_team"], event["away_team"]):
+            forecast = optional_team_feed(directory, team=team, nickname=teams.get(team),
+                kickoff=start.isoformat(), cutoff=cutoff, season=manifest["season"],
+                week=manifest["week"], phase=manifest["phase"])
+            rows.append(dict(forecast, game_id=event["game_id"], team=team,
+                             kickoff_utc=start.astimezone(timezone.utc).isoformat()))
+    create_private_output(directory / "pregame.json", json.dumps(rows, allow_nan=False).encode())
+    return rows
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory")
     parser.add_argument("season", type=int)
     parser.add_argument("week", type=int)
     parser.add_argument("--phase", choices=("reg", "pre", "post"), default="reg")
-    print(json.dumps(capture(**vars(parser.parse_args())), indent=2))
+    args = parser.parse_args()
+    manifest = capture(**vars(args))
+    print(json.dumps(manifest, indent=2))
+    try:
+        print(f"Frozen upcoming team forecasts: {len(freeze_week(args.directory, now()))}")
+    except Exception as exc:
+        print(f"Weekly freeze unavailable ({exc})")
