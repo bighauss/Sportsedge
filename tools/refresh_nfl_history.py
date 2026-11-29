@@ -89,7 +89,12 @@ def run(args, report):
     if day.date() == now and stamp.astimezone(CT).date() != now:
         raise ValueError("stale or future-dated Walrus manifest")
     entries = [e for e in manifest["files"] if e["league"]=="nfl" and e["dataset"]=="games"]
+    for e in entries:
+        e["season"] = int(e["season"])
     seasons = unique(entries, "season")
+    report["walrus_manifest_seasons"] = sorted(seasons)
+    report["walrus_unpublished_seasons"] = [y for y in range(2015,last_season+1) if y not in seasons]
+    report["nflverse_only_rows"] = []
     nfl = completed_nflverse(read_csv(download(NFLVERSE,report)),asof,last_season)
     by_gid = unique(nfl,"game_id")
     by_espn = unique(nfl,"espn")
@@ -104,7 +109,14 @@ def run(args, report):
     for season in range(2015,last_season+1):
         e=seasons.get(season)
         if not e:
-            raise ValueError("Walrus season absent: "+str(season))
+            # Keep explicitly labeled nflverse-only historical rows in the candidate.
+            # Missing coverage is not a verified Walrus match and prevents PASS.
+            for r in nfl:
+                if int(r["season"]) == season:
+                    output.append(dict(r))
+                    seen.add(r["espn"])
+                    report["nflverse_only_rows"].append(r["game_id"])
+            continue
         url=BASE+"nfl_games/"+str(season)+".parquet"
         if e["url"] != url or not e.get("sha256"):
             raise ValueError("unexpected manifest asset: "+str(e))
@@ -159,8 +171,10 @@ def run(args, report):
     report["spot_check_mismatches"]=sum(bool(s["mismatches"]) for s in report["spot_checks"])
     # Strict requested presence: even indoor missing weather blocks publication;
     # a future explicit policy can permit those nulls, never replace them with zero.
-    if problems or report["walrus_missing_scores"] or any(report["missing_required"].values()) or report["spot_check_mismatches"] or not all(report["seasons"].values()):
-        raise ValueError("validation failed: see sidecar for all mismatches/missing fields")
+    report["validation_pass"] = not (problems or report["walrus_missing_scores"] or report["walrus_unpublished_seasons"] or any(report["missing_required"].values()) or report["spot_check_mismatches"] or not all(report["seasons"].values()))
+    # Never publish a candidate with inconsistent event identity or partial finals.
+    if problems or report["walrus_missing_scores"] or len(output)!=len(nfl):
+        raise ValueError("finals coverage/conflict; no CSV published; see sidecar")
     output.sort(key=lambda r:(r["gameday"],r["gametime"],r["game_id"]))
     buf=io.StringIO(newline="")
     writer=csv.DictWriter(buf,fieldnames=COLUMNS,lineterminator="\n")
@@ -187,7 +201,9 @@ def main():
         report["csv_sha256"]=digest(data)
         with csvpath.open("xb") as f:
             f.write(data)
-        report["status"]="PASS"
+        report["status"]="PASS" if report["validation_pass"] else "HOLD_CANDIDATE"
+        if not report["validation_pass"]:
+            report["error"]="Missing source coverage, fields or reference mismatch; research candidate only; not a verified Walrus history."
     except Exception as exc:
         report["error"]=f"{type(exc).__name__}: {exc}"
     with sidecar.open("x",encoding="utf-8") as f:
