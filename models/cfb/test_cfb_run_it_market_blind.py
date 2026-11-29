@@ -39,5 +39,31 @@ class MarketBlindProps(unittest.TestCase):
         model_mean = float(r["why"].split("model ")[1].split(" ")[0])
         self.assertAlmostEqual(r["proj"], model_mean, places=1)
 
+class SelectionStillMarketBlended(unittest.TestCase):
+    """Scope guard (#588 review): only the forecast mean / p_model is market-blind. Selection is NOT:
+    the frozen M.finalize still filters, ranks and stars by ev_blend, and p_blend mixes in the
+    no-vig market. These tests pin that fact so no doc or card can call p_blend 'comparison-only'."""
+    def test_p_blend_moves_with_price(self):
+        a, b = prop_rows(-250)[0], prop_rows(+250)[0]
+        self.assertAlmostEqual(a["p_model"], b["p_model"], places=9)
+        self.assertNotAlmostEqual(a["p_blend"], b["p_blend"])
+        for r in (a, b):
+            exp = M.P_BLEND_MODEL * r["p_model"] + (1 - M.P_BLEND_MODEL) * r["p_market"]
+            self.assertAlmostEqual(r["p_blend"], exp, places=12)
+
+    def test_finalize_filters_and_ranks_by_ev_blend(self):
+        mk = lambda sig, evr, evb: {"signal": sig, "ev_raw": evr, "ev_blend": evb, "market": "Prop x",
+                                    "pick": sig, "game": "g"}
+        rows = [mk("a", 0.50, -0.01), mk("b", 0.01, 0.05), mk("c", 0.02, 0.03)]
+        orig = M.contradicts
+        M.contradicts = lambda r: False
+        try:
+            keep = M.finalize(rows)
+        finally:
+            M.contradicts = orig
+        # 'a' has the best market-blind EV but is dropped because ev_blend <= 0
+        self.assertEqual([r["signal"] for r in keep], ["b", "c"])
+        self.assertEqual(keep[0]["stars"], M.stars(0.05))
+
 if __name__ == "__main__":
     unittest.main()

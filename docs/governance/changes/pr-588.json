@@ -7,10 +7,10 @@
     "models/cfb/test_cfb_run_it_market_blind.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "P0 independent projections: CFB runner prop mean is the model projection alone (removes 0.30 DK-implied mean blend). DK-implied mean kept only as a diagnostic in 'why'; p_market/p_blend still recorded. Frozen sportsedge_cfb_model.py untouched; no coefficient, gate or risk-control change.",
+  "change_summary": "P0 independent projections, forecast side only: CFB runner prop mean and p_model are the model projection alone (removes 0.30 DK-implied mean blend). DK-implied mean kept only as a diagnostic in 'why'. NOT market-blind selection: frozen M.finalize still filters, ranks and stars by ev_blend, and p_blend = 0.30*p_model + 0.70*p_market, so card selection remains market-dependent (pinned by SelectionStillMarketBlended tests). Frozen sportsedge_cfb_model.py untouched; no coefficient, gate or risk-control change.",
   "assumptions": [
     "The model projection mm is the intended forecast mean.",
-    "Market comparison remains via p_market/p_blend fields only."
+    "p_blend/ev_blend remain selection inputs via frozen finalize; removing market from selection needs a separate reviewed change outside the frozen file."
   ],
   "agent_identity": "Claude",
   "permissions": {
