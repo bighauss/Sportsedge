@@ -5,6 +5,7 @@
   "protected_paths": [
     ".github/workflows/cfb-neutral-site-guard.yml",
     "models/cfb/cfb_prop_independent.py",
+    "models/cfb/test_cfb_prop_decision_cutoff.py",
     "models/cfb/test_cfb_prop_independence.py",
     "models/cfb/test_cfb_prop_quote_admission.py",
     "models/cfb/test_cfb_prop_usage_contract.py"
