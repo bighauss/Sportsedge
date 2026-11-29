@@ -1,17 +1,26 @@
 name: NFL research history refresh
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/refresh_nfl_history.py
+      - tools/test_refresh_nfl_history.py
+      - .github/workflows/nfl-history-refresh.yml
   workflow_dispatch:
   schedule:
     - cron: '0 12 * * 0,1,4'
     - cron: '0 13 * * 0,1,4'
 permissions:
-  contents: read
+  contents: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - id: clock
         env:
           EVENT: ${{ github.event_name }}
@@ -38,10 +47,45 @@ jobs:
         run: |
           git fetch origin a01e896757a3639aac47a42a686a4db9d8a238e7
           git show a01e896757a3639aac47a42a686a4db9d8a238e7:nfl/research/data/nflverse_games_2022_2026_asof_20261129.csv > "$RUNNER_TEMP/reference.csv"
-          python tools/refresh_nfl_history.py --reference "$RUNNER_TEMP/reference.csv"
+          python tools/refresh_nfl_history.py --reference "$RUNNER_TEMP/reference.csv" --output-dir "$RUNNER_TEMP/nfl-history"
       - uses: actions/upload-artifact@v4
         if: always() && steps.clock.outputs.run == 'true'
         with:
           name: nfl-history-research-${{ github.run_id }}
-          path: nfl/research/data/nfl_games_asof_*
+          path: ${{ runner.temp }}/nfl-history/nfl_games_asof_*
           if-no-files-found: warn
+      - name: Report evidence and commit successful snapshot to this PR branch
+        if: always() && steps.clock.outputs.run == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          ls -la "$RUNNER_TEMP/nfl-history"
+          python - <<'PY'
+          import json, os, pathlib
+          for f in pathlib.Path(os.environ['RUNNER_TEMP'],'nfl-history').glob('*.json'):
+              d=json.loads(f.read_text())
+              print(json.dumps({k:d.get(k) for k in ('status','error','csv_sha256','rows','duplicate_game_ids','spot_checks','spot_check_mismatches')},indent=2))
+          PY
+          # Never push from forks or to main. Failure JSON remains in artifact.
+          if [[ "$HEAD_BRANCH" != research/walrus-nfl-history-refresh-20261129 ]]; then exit 0; fi
+          if [[ "$EVENT" == pull_request && "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then exit 0; fi
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/nfl-history/*.csv)
+          [[ ${#files[@]} == 1 ]] || exit 1
+          mkdir -p nfl/research/data
+          for f in "${files[@]}" "${files[0]%.csv}.json"; do
+            target="nfl/research/data/$(basename "$f")"
+            if [[ -e "$target" ]]; then cmp "$target" "$f"; else cp "$f" "$target"; fi
+            git add "$target"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Research: publish verified NFL history snapshot [skip ci]"
+            git push origin "HEAD:refs/heads/$HEAD_BRANCH"
+          fi
+          git rev-parse HEAD
