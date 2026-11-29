@@ -1,0 +1,49 @@
+{
+  "pull_time_utc": "2026-11-29T16:45:02Z",
+  "source": "nflverse load_schedules",
+  "parts": [
+    {
+      "file": "part_2016.csv",
+      "season": 2016,
+      "rows": 267,
+      "size_kb": 20.7,
+      "sha256": "53fe9c2858a9f777817a93daae3841819e4166948a31fc483ab7d1b8037fc4ba"
+    },
+    {
+      "file": "part_2017.csv",
+      "season": 2017,
+      "rows": 267,
+      "size_kb": 20.6,
+      "sha256": "7361b7a3eeee6b6b465f30f72dafe52ccd1506d1421210add0c73d3e84c69a23"
+    },
+    {
+      "file": "part_2018.csv",
+      "season": 2018,
+      "rows": 267,
+      "size_kb": 20.7,
+      "sha256": "16e8970ccbd6785cf833d95ba0882f899d2ddfa2a74d905bfc5f9dbe33fa68c9"
+    },
+    {
+      "file": "part_2019.csv",
+      "season": 2019,
+      "rows": 267,
+      "size_kb": 20.8,
+      "sha256": "e6d83889ffeeb2ab30059ea6d45701310e117d777245da0d5f81e1a15795b6fe"
+    },
+    {
+      "file": "part_2020.csv",
+      "season": 2020,
+      "rows": 269,
+      "size_kb": 20.9,
+      "sha256": "7a6ded4577d9688e553ba9dd04d22769b5a1ff7b55ccf6c2e99c5eec508aedd6"
+    },
+    {
+      "file": "part_2021.csv",
+      "season": 2021,
+      "rows": 285,
+      "size_kb": 22.2,
+      "sha256": "24f3e2ec9cfdc62b7fb5af7f887a298c6629d4764dfc8a9de2400fa8862eee1a"
+    }
+  ],
+  "note": "away_qb_id/home_qb_id are the actual starters"
+}

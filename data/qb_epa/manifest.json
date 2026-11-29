@@ -1,6 +1,62 @@
 {
-  "pull_time_utc": "2026-11-29T16:42:57Z",
+  "pull_time_utc": "2026-11-29T16:45:34Z",
   "parts": [
+    {
+      "file": "part_2016.csv",
+      "season": 2016,
+      "rows": 613,
+      "size_kb": 42.2,
+      "sha256": "1ad31a810bdb4a43958abf533afc0871b2e6f4959c469af1beb0be11af8eeb36"
+    },
+    {
+      "file": "part_2017.csv",
+      "season": 2017,
+      "rows": 600,
+      "size_kb": 41.2,
+      "sha256": "e2913a33ffeac5f06829d2d9c9c63b0af39c67ad7d5ee9adcdcf31247bd637fc"
+    },
+    {
+      "file": "part_2018.csv",
+      "season": 2018,
+      "rows": 629,
+      "size_kb": 43.2,
+      "sha256": "a29f915ac1c741ff0b51e6a2819bcd1fe8dac57ab6b2a9e173eb050da131d5f6"
+    },
+    {
+      "file": "part_2019.csv",
+      "season": 2019,
+      "rows": 621,
+      "size_kb": 42.6,
+      "sha256": "0c1e74680d2f467a24efe7706f76a7788db7c33a31cb11210c3bb1455be8f7ae"
+    },
+    {
+      "file": "part_2020.csv",
+      "season": 2020,
+      "rows": 650,
+      "size_kb": 44.6,
+      "sha256": "d98eca6a4a0d9b76146a39035a60fd84fc09580370d614492620f77323ae78ca"
+    },
+    {
+      "file": "part_2021.csv",
+      "season": 2021,
+      "rows": 686,
+      "size_kb": 47.1,
+      "sha256": "7a11b8d8fd58ddcbf6d51a81487fc0e7bc033eb8066a96c56e52cc61f6067623"
+    },
+    {
+      "file": "part_2022.csv",
+      "season": 2022,
+      "rows": 664,
+      "size_kb": 45.5,
+      "sha256": "f3183020a86961dce076e3c62962016aebc8f66d1ecc670851e1bfb3927b46a3"
+    },
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 690,
+      "size_kb": 47.3,
+      "sha256": "7fa0e0202f7a69f54b8e0cc2853eadd0f9544a063563c13b0b7eeae84b3bf073"
+    },
     {
       "file": "part_2024.csv",
       "season": 2024,
