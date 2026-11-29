@@ -256,6 +256,34 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
         if r.get("qualifies") and holds:
             r["status"] = "policy_hold"
             r["reject_reason"] = ";".join(holds)
+    apply_dependency_holds(rows)
+    return rows
+
+
+# Derived markets have no points_gap of their own, so a full-game discrepancy
+# hold is propagated to them (research-only, conservative; frozen policy unchanged).
+DEPENDENTS = {"SPREAD": ("ML", "1H_SPREAD", "1H_ML", "PROP"),
+              "TOTAL": ("1H_TOTAL", "PROP")}
+
+
+def apply_dependency_holds(rows):
+    held = {}
+    for r in rows:
+        fam = FAMILY.get(r.get("market"))
+        if fam in DEPENDENTS and r.get("policy_holds"):
+            held.setdefault(r["game"], set()).add(fam)
+    for r in rows:
+        if r.get("model_p") is None or r["game"] not in held:
+            continue
+        fam = FAMILY.get(r["market"], "PROP" if r.get("kind") == "prop" else r["market"])
+        add = [f"XMARKET_DEP_HOLD:{src}" for src in sorted(held[r["game"]]) if fam in DEPENDENTS[src]]
+        if not add:
+            continue
+        r["policy_holds"] = list(r.get("policy_holds") or []) + add
+        r["card_eligible"] = False
+        if r.get("qualifies"):
+            r["status"] = "policy_hold"
+            r["reject_reason"] = ";".join(r["policy_holds"])
     return rows
 
 
