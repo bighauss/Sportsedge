@@ -27,6 +27,7 @@ Nothing here is validated. PAPER / 0u / NON_COUNTED.
 """
 from __future__ import annotations
 import hashlib, json, math, sys
+from datetime import datetime
 from pathlib import Path
 from statistics import NormalDist
 
@@ -166,10 +167,40 @@ def quote_reason(threshold, over_odds, under_odds, market=None):
     return None
 
 
+ADMITTED_BOOKS = frozenset({"draftkings"})
+
+
+def _utc(v):
+    """Parse an ISO-8601 timestamp; None unless it is a str with an explicit UTC offset."""
+    if not isinstance(v, str) or not v.strip():
+        return None
+    try:
+        t = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo is not None and t.utcoffset() is not None else None
+
+
+def admission_reason(p, kickoff):
+    """None when a quote row is a verified DraftKings pregame quote, else the withhold reason."""
+    if kickoff is None:
+        return "KICKOFF_UNVERIFIED"
+    book = p.get("book")
+    if not isinstance(book, str) or book.strip().lower() not in ADMITTED_BOOKS:
+        return "NON_DK_OR_MISSING_BOOK"
+    t = _utc(p.get("captured_utc"))
+    if t is None:
+        return "MISSING_OR_INVALID_QUOTE_TIMESTAMP"
+    if t >= kickoff:
+        return "POSTKICKOFF_QUOTE"
+    return None
+
+
 def price_props_independent(proj, ctx, prop_rows):
     frozen = freeze_distributions(proj, ctx)
     set_sha = _set_digest(frozen)
     rows, withheld, valid, tainted = [], [], [], set()
+    kickoff = _utc(proj["game"].get("kickoff_utc"))
     if not isinstance(prop_rows, (list, tuple)):
         prop_rows = []
         withheld.append({"team": None, "player": None, "market": None, "reason": "PROP_ROWS_NOT_A_LIST"})
@@ -183,6 +214,10 @@ def price_props_independent(proj, ctx, prop_rows):
         if (not isinstance(player, str) or not player.strip() or not isinstance(market, str)
                 or not (team is None or isinstance(team, str))):
             withheld.append({"team": None, "player": None, "market": None, "reason": "MALFORMED_IDENTITY"})
+            continue
+        adm = admission_reason(p, kickoff)
+        if adm:
+            withheld.append({"team": team, "player": player, "market": market, "reason": adm})
             continue
         key, why = _resolve(frozen, team, player, market)
         if key is None:
@@ -200,11 +235,15 @@ def price_props_independent(proj, ctx, prop_rows):
             if threshold is not None:
                 tainted.add((key, threshold))
             continue
-        valid.append((key, threshold, oo, uo))
+        valid.append((key, threshold, oo, uo, p["book"].strip().lower(),
+                      _utc(p["captured_utc"]).isoformat()))
 
     groups = {}
-    for key, threshold, oo, uo in valid:
+    meta = {}
+    for key, threshold, oo, uo, book, cap in valid:
         groups.setdefault((key, threshold), []).append((oo, uo))
+        prev = meta.get((key, threshold))
+        meta[(key, threshold)] = (book, cap if prev is None else min(prev[1], cap))
     for (key, threshold), quotes in groups.items():
         if len(set(quotes)) > 1 or (key, threshold) in tainted:
             withheld.append({"team": key[0], "player": key[1], "market": key[2],
@@ -215,6 +254,7 @@ def price_props_independent(proj, ctx, prop_rows):
         p_over, p_push, p_under = threshold_probs(d["mean"], d["sd"], threshold)
         rows.append({"gameId": proj["game"]["id"], "team": key[0], "player": key[1], "market": key[2],
                      "line": threshold, "over_odds": oo, "under_odds": uo,
+                     "book": meta[(key, threshold)][0], "captured_utc": meta[(key, threshold)][1],
                      "dist_sha256": d["sha256"], "mean": d["mean"], "sd": d["sd"],
                      "p_over": p_over, "p_push": p_push, "p_under": p_under,
                      "ev_over": push_aware_ev(p_over, p_under, oo),

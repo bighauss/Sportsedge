@@ -13,7 +13,8 @@ import cfb_prop_independent as P
 PINNED_BLOB = "a07f4cd429e344e8ee0d131bdfa8e1ef7a91da20"
 USAGE = {"player": "QB One", "team": "Home U", "pos": "QB", "market": "pass_yds",
          "share": 0.95, "eff": 7.2, "games": 10}
-GAME = {"id": 1, "homeTeam": "Home U", "awayTeam": "Away U", "week": 10, "neutralSite": False, "venue": "V"}
+GAME = {"id": 1, "homeTeam": "Home U", "awayTeam": "Away U", "week": 10, "neutralSite": False, "venue": "V",
+        "kickoff_utc": "2026-11-07T20:00:00Z"}
 
 
 def _side(ppa):
@@ -33,7 +34,8 @@ def _ctx(usage=(USAGE,)):
 
 def _prop(line=245.5, over=-110, under=-110, **kw):
     d = {"gameId": 1, "player": "QB One", "market": "pass_yds", "line": line,
-         "overOdds": over, "underOdds": under}
+         "overOdds": over, "underOdds": under,
+         "book": "DraftKings", "captured_utc": "2026-11-07T15:00:00Z"}
     d.update(kw)
     return d
 
