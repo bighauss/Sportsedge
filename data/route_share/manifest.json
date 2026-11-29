@@ -1,0 +1,86 @@
+{
+  "pull_time_utc": "2026-11-29T16:38:03Z",
+  "source": "nflverse load_snap_counts (offense snaps as route/usage proxy)",
+  "parts": [
+    {
+      "file": "part_2016.csv",
+      "season": 2016,
+      "rows": 6096,
+      "size_kb": 236.6,
+      "sha256": "d439996bb397df9ee213b07b481d23c466aaffc2fccb375a54e6761d67a444b2",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2017.csv",
+      "season": 2017,
+      "rows": 6166,
+      "size_kb": 238.7,
+      "sha256": "f1f6e7fd3c12d10f63c7f6ed8de73788b110da2b7e8e809f4728d8fa0a3b5118",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2018.csv",
+      "season": 2018,
+      "rows": 6100,
+      "size_kb": 235.9,
+      "sha256": "8942b3cbeb6edbbeafe9b711d63ac8534270e52dad5d1cd6abe9589f855c9d7d",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2019.csv",
+      "season": 2019,
+      "rows": 6111,
+      "size_kb": 236.3,
+      "sha256": "a9334ddf173131bafe7157286a1ed61e0102cf57c27c4045e868f9f717df5e66",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2020.csv",
+      "season": 2020,
+      "rows": 6286,
+      "size_kb": 243.1,
+      "sha256": "1d48e3def4a06d4b57c444dd3bb97a15350541d555e6c48fecc4f1f07601d462",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2021.csv",
+      "season": 2021,
+      "rows": 6763,
+      "size_kb": 262.7,
+      "sha256": "141961da47eb7b66f810483c749b31a1982624bd0da7d7603f5e82edc792e465",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2022.csv",
+      "season": 2022,
+      "rows": 6681,
+      "size_kb": 259.7,
+      "sha256": "e951dc08c35b9ad63a31e95cd75b3df75714a860de8b9f48c895712901b41f61",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 6645,
+      "size_kb": 259.0,
+      "sha256": "224345624c5f3202a6d14670e42cd0db279c114f0f9612268f50fa3143086485",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 6657,
+      "size_kb": 258.8,
+      "sha256": "11b9ada5679fc96769f8ab95cb79bb9653061206804621c647d23e9cd30fce43",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 6602,
+      "size_kb": 257.3,
+      "sha256": "233c6cbcb4c7e1d4160f937da7d5c05db50bdce28673614ba072c146d4c1714b",
+      "note": "offense snap share for WR/TE/RB/FB; LAR->LA"
+    }
+  ]
+}
