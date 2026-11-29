@@ -1,0 +1,26 @@
+{
+  "pull_time_utc": "2026-11-29T16:31:17Z",
+  "sources": {
+    "passing": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
+      "seasons": "2016-2025",
+      "row_count": 5933,
+      "sha256": "bacc8a7915f44af47acf100ad56a6c7c048d7ac3237029a26092f1f1358cb87a",
+      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+    },
+    "rushing": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
+      "seasons": "2016-2025",
+      "row_count": 6059,
+      "sha256": "73968692191cf6fa289ea177460bb301171eda286be219467f9207458ceaf2e4",
+      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+    },
+    "receiving": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
+      "seasons": "2016-2025",
+      "row_count": 14731,
+      "sha256": "6e2a49f668bd8f93601ea09f3998ca9142b5b0842b8194ce888ee2964c664ad8",
+      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+    }
+  }
+}
