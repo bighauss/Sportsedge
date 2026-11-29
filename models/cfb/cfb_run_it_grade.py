@@ -35,10 +35,14 @@ def player_stats(players_payload):
                         out.setdefault((gid, str(a.get("id"))), {})[f"{cat.get('name')}.{typ.get('name')}"] = v
     return out
 
+_SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+-?\d+(?:\.\d+)?\s*$")
+
 def _ou(pick, value, line):
-    if value == line: return "P"
-    over = pick.startswith("Over") or " Over " in pick
-    return "W" if (value > line) == over else "L"
+    """(result, reason). Side is the trailing 'Over|Under <line>' token only."""
+    mt = _SIDE.search(pick or "")
+    if not mt: return None, "PICK_SIDE_UNPARSED"
+    if value == line: return "P", None
+    return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
 def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
@@ -57,16 +61,16 @@ def result(row, g, pstats):
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
-    if m == "Total": return _ou(pick, hp + ap, float(row["line"])), None
+    if m == "Total": return _ou(pick, hp + ap, float(row["line"]))
     if m == "1H Total":
         hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
         if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
-        return _ou(pick, sum(hl[:2]) + sum(al[:2]), float(row["line"])), None
+        return _ou(pick, sum(hl[:2]) + sum(al[:2]), float(row["line"]))
     if m.endswith(" TT"):
         team = m[:-3]
         pts = hp if team == H else ap if team == A else None
         if pts is None: return None, "TT_TEAM_UNMATCHED"
-        return _ou(pick, pts, float(row["line"])), None
+        return _ou(pick, pts, float(row["line"]))
     if m.startswith("Prop "):
         mk = m[5:]; pid = row.get("player_id")
         if not pid: return None, "PROP_NO_PROVIDER_ID"
@@ -75,7 +79,7 @@ def result(row, g, pstats):
         cat, typ = STAT.get(mk, (None, None))
         v = st.get(f"{cat}.{typ}")
         if v is None: return None, "PROP_STAT_MISSING"
-        return _ou("Over", v, float(row["line"])), None
+        return _ou(pick, v, float(row["line"]))
     return None, "MARKET_UNSUPPORTED"
 
 def grade(ledger_path, finals, players_payload, receipts, now=None):
