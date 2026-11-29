@@ -515,12 +515,14 @@ def render(doc):
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
-          "| # | Stars | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend |",
+          "_Confidence tiers (stars / FIRE) are hidden: they are unvalidated EV-blend thresholds (#57 P1). "
+          "They stay in the JSON for research only._", "",
+          "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
-        o.append(f"| {r['rank']} | {'*' * r['stars']}{' FIRE' if r['flames'] else ''} | {r['game']} | {r['market']} | {r['pick']} | "
+        o.append(f"| {r['rank']} | unvalidated | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
                  f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% |")
     o += ["", "\\* one-sided milestone price: market probability includes vig.", "", "## Withheld", ""]
