@@ -46,3 +46,17 @@ the SD alone (the power-law fit) barely helps. The shape has to change.
 3. Non-participation (DNP or in-game injury) is not in this data, so real downside is
    *larger* than shown.
 4. Correction to an earlier #57 estimate: pass_yds width was overstated (+18% measured, not +37%).
+
+## Gamma follow-up (Nov 29 2026, stacked on #571)
+`gamma_ratio` is a method-of-moments gamma on R = max(Y,0)/f per forecast bin. It is fitted on
+2018–2022 only, and its mean is fitted, not forced to 1. Holdout 2023–2025, proxy lines:
+| Stat | pairs | ECE fixed | ECE empirical | ECE gamma | LL empirical → gamma |
+|---|---|---|---|---|---|
+| pass_yds | 8,095 | 0.027 | **0.006** | 0.012 | 0.6040 → 0.6043 |
+| rush_yds | 14,725 | 0.057 | 0.014 | **0.008** | 0.6572 → 0.6570 |
+| rec_yds | 36,280 | 0.060 | 0.013 | **0.004** | 0.6544 → 0.6540 |
+| receptions | 36,385 | 0.039 | **0.015** | 0.019 | 0.6467 → 0.6470 |
+Gamma is best for the yardage props that tend to run long (rush and rec). For receptions it is
+worse than the empirical ratio, because receptions are discrete counts and a neg-binomial is
+the next candidate. Pass yds are close to symmetric. Both skewed fits beat the fixed normal on
+every stat. The pricing code is not changed here. DNP risk is still excluded.

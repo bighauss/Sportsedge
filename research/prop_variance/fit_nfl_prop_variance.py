@@ -121,6 +121,50 @@ def p_over_ratio(bins, f, line):
     return None
 
 
+def gammainc_upper(k, x):
+    """Regularized upper incomplete gamma Q(k, x) (Numerical Recipes series / Lentz CF)."""
+    if x <= 0:
+        return 1.0
+    lg = math.lgamma(k)
+    if x < k + 1:
+        ap, s, d = k, 1.0 / k, 1.0 / k
+        for _ in range(500):
+            ap += 1; d *= x / ap; s += d
+            if abs(d) < abs(s) * 1e-12:
+                break
+        return 1.0 - s * math.exp(-x + k * math.log(x) - lg)
+    tiny = 1e-300
+    b = x + 1 - k; c = 1 / tiny; d = 1 / b; h = d
+    for i in range(1, 500):
+        an = -i * (i - k); b += 2
+        d = an * d + b; d = tiny if abs(d) < tiny else d
+        c = b + an / c; c = tiny if abs(c) < tiny else c
+        d = 1 / d; delta = d * c; h *= delta
+        if abs(delta - 1) < 1e-12:
+            break
+    return math.exp(-x + k * math.log(x) - lg) * h
+
+
+def gamma_bins(train, edges=(0, 10, 25, 50, 100, 200, 1e9)):
+    """Per forecast bin, method-of-moments gamma on the ratio R = max(Y,0)/f (TRAIN ONLY).
+    Negative yardage is clipped to 0; that leaves P(Y > L) unchanged for every L > 0.
+    The ratio mean is fitted, not forced to 1, so forecast bias in the bin is absorbed."""
+    out = {}
+    for (lo, hi), v in ratio_bins(train, edges).items():
+        r = [max(x, 0.0) for x in v]
+        m = sum(r) / len(r); var = sum((x - m) ** 2 for x in r) / (len(r) - 1)
+        if m > 0 and var > 0:
+            out[(lo, hi)] = (m * m / var, var / m)  # (shape k, scale theta)
+    return out
+
+
+def p_over_gamma(gbins, f, line):
+    for (lo, hi), (k, th) in gbins.items():
+        if lo <= f < hi:
+            return gammainc_upper(k, (line / f) / th)
+    return None
+
+
 def score(pairs):
     """pairs: (p, outcome). Brier, log loss, and 10-bin reliability."""
     eps = 1e-6
@@ -136,14 +180,18 @@ def score(pairs):
     return {"n": n, "brier": round(br, 5), "logloss": round(ll, 5), "ece": round(ece, 4), "reliability": table}
 
 
-def evaluate(test, sd_fn=None, bins=None):
+def evaluate(test, sd_fn=None, bins=None, gbins=None):
     pairs = []
     for f, y in test:
         for d in DELTAS:
             line = math.floor(f * (1 + d)) + 0.5
             if line <= 0:
                 continue
-            if bins is not None:
+            if gbins is not None:
+                p = p_over_gamma(gbins, f, line)
+                if p is None:
+                    continue
+            elif bins is not None:
                 p = p_over_ratio(bins, f, line)
                 if p is None:
                     continue
@@ -187,6 +235,9 @@ def main(argv=None):
             "fixed_frac": evaluate(test, lambda f: frac * f),
             "power_law_normal": evaluate(test, lambda f: a_ * f ** b_),
             "empirical_ratio": evaluate(test, bins=bins),
+            "gamma_ratio": evaluate(test, gbins=gamma_bins(train)),
+            "gamma_params_train": {f"{lo}-{hi}": {"shape": round(k, 3), "scale": round(t, 4)}
+                                   for (lo, hi), (k, t) in sorted(gamma_bins(train).items())},
         }
     js = json.dumps(report, indent=1)
     if a.out:
