@@ -1,0 +1,2992 @@
+[
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 1,
+    "cutoff": "2018-09-07 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01124,
+    "n_fit_games": 534
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 2,
+    "cutoff": "2018-09-14 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.06731,
+    "n_fit_games": 283
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 3,
+    "cutoff": "2018-09-21 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.31218,
+    "n_fit_games": 299
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 4,
+    "cutoff": "2018-09-28 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.2123,
+    "n_fit_games": 315
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 5,
+    "cutoff": "2018-10-05 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02351,
+    "n_fit_games": 330
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 6,
+    "cutoff": "2018-10-12 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01927,
+    "n_fit_games": 345
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 7,
+    "cutoff": "2018-10-19 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02746,
+    "n_fit_games": 360
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 8,
+    "cutoff": "2018-10-26 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01813,
+    "n_fit_games": 374
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 9,
+    "cutoff": "2018-11-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01524,
+    "n_fit_games": 388
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 10,
+    "cutoff": "2018-11-09 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02307,
+    "n_fit_games": 401
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 11,
+    "cutoff": "2018-11-16 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00888,
+    "n_fit_games": 415
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 12,
+    "cutoff": "2018-11-22 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00805,
+    "n_fit_games": 428
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 13,
+    "cutoff": "2018-11-30 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00866,
+    "n_fit_games": 443
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 14,
+    "cutoff": "2018-12-07 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01218,
+    "n_fit_games": 459
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 15,
+    "cutoff": "2018-12-14 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00567,
+    "n_fit_games": 475
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 16,
+    "cutoff": "2018-12-22 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00586,
+    "n_fit_games": 491
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 17,
+    "cutoff": "2018-12-30 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00967,
+    "n_fit_games": 507
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 18,
+    "cutoff": "2019-01-05 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0089,
+    "n_fit_games": 523
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 19,
+    "cutoff": "2019-01-12 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00706,
+    "n_fit_games": 527
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 20,
+    "cutoff": "2019-01-20 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00573,
+    "n_fit_games": 531
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2018,
+    "week": 21,
+    "cutoff": "2019-02-03 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01415,
+    "n_fit_games": 533
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 1,
+    "cutoff": "2019-09-06 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0097,
+    "n_fit_games": 534
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 2,
+    "cutoff": "2019-09-13 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.3529,
+    "n_fit_games": 283
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 3,
+    "cutoff": "2019-09-20 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01987,
+    "n_fit_games": 299
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 4,
+    "cutoff": "2019-09-27 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02459,
+    "n_fit_games": 315
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 5,
+    "cutoff": "2019-10-04 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02714,
+    "n_fit_games": 330
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 6,
+    "cutoff": "2019-10-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00924,
+    "n_fit_games": 345
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 7,
+    "cutoff": "2019-10-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00795,
+    "n_fit_games": 359
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 8,
+    "cutoff": "2019-10-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00725,
+    "n_fit_games": 373
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 9,
+    "cutoff": "2019-11-01 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03119,
+    "n_fit_games": 388
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 10,
+    "cutoff": "2019-11-08 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02386,
+    "n_fit_games": 402
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 11,
+    "cutoff": "2019-11-15 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02483,
+    "n_fit_games": 415
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 12,
+    "cutoff": "2019-11-22 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02294,
+    "n_fit_games": 429
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 13,
+    "cutoff": "2019-11-28 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01222,
+    "n_fit_games": 443
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 14,
+    "cutoff": "2019-12-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01045,
+    "n_fit_games": 459
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 15,
+    "cutoff": "2019-12-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00574,
+    "n_fit_games": 475
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 16,
+    "cutoff": "2019-12-21 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01102,
+    "n_fit_games": 491
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 17,
+    "cutoff": "2019-12-29 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00565,
+    "n_fit_games": 507
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 18,
+    "cutoff": "2020-01-04 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00719,
+    "n_fit_games": 523
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 19,
+    "cutoff": "2020-01-11 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01228,
+    "n_fit_games": 527
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 20,
+    "cutoff": "2020-01-19 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00491,
+    "n_fit_games": 531
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2019,
+    "week": 21,
+    "cutoff": "2020-02-02 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02409,
+    "n_fit_games": 533
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 1,
+    "cutoff": "2020-09-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01218,
+    "n_fit_games": 534
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 2,
+    "cutoff": "2020-09-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.06861,
+    "n_fit_games": 283
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 3,
+    "cutoff": "2020-09-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01905,
+    "n_fit_games": 299
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 4,
+    "cutoff": "2020-10-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03256,
+    "n_fit_games": 315
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 5,
+    "cutoff": "2020-10-09 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01155,
+    "n_fit_games": 330
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 6,
+    "cutoff": "2020-10-18 17:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01275,
+    "n_fit_games": 344
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 7,
+    "cutoff": "2020-10-23 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00717,
+    "n_fit_games": 358
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 8,
+    "cutoff": "2020-10-30 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01928,
+    "n_fit_games": 372
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 9,
+    "cutoff": "2020-11-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01108,
+    "n_fit_games": 386
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 10,
+    "cutoff": "2020-11-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01332,
+    "n_fit_games": 400
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 11,
+    "cutoff": "2020-11-20 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01145,
+    "n_fit_games": 414
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 12,
+    "cutoff": "2020-11-26 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01982,
+    "n_fit_games": 428
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 13,
+    "cutoff": "2020-12-06 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01556,
+    "n_fit_games": 444
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 14,
+    "cutoff": "2020-12-11 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00713,
+    "n_fit_games": 459
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 15,
+    "cutoff": "2020-12-18 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01369,
+    "n_fit_games": 475
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 16,
+    "cutoff": "2020-12-25 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00636,
+    "n_fit_games": 491
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 17,
+    "cutoff": "2021-01-03 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00761,
+    "n_fit_games": 507
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 18,
+    "cutoff": "2021-01-09 18:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00834,
+    "n_fit_games": 523
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 19,
+    "cutoff": "2021-01-16 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0079,
+    "n_fit_games": 529
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 20,
+    "cutoff": "2021-01-24 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0134,
+    "n_fit_games": 533
+  },
+  {
+    "phase": "tune",
+    "half_life": 120,
+    "season": 2020,
+    "week": 21,
+    "cutoff": "2021-02-07 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00979,
+    "n_fit_games": 535
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 1,
+    "cutoff": "2018-09-07 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01117,
+    "n_fit_games": 591
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 2,
+    "cutoff": "2018-09-14 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02882,
+    "n_fit_games": 550
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 3,
+    "cutoff": "2018-09-21 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02572,
+    "n_fit_games": 566
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 4,
+    "cutoff": "2018-09-28 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.04884,
+    "n_fit_games": 582
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 5,
+    "cutoff": "2018-10-05 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03906,
+    "n_fit_games": 597
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 6,
+    "cutoff": "2018-10-12 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01922,
+    "n_fit_games": 612
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 7,
+    "cutoff": "2018-10-19 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01265,
+    "n_fit_games": 627
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 8,
+    "cutoff": "2018-10-26 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01038,
+    "n_fit_games": 641
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 9,
+    "cutoff": "2018-11-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00992,
+    "n_fit_games": 641
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 10,
+    "cutoff": "2018-11-09 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00653,
+    "n_fit_games": 637
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 11,
+    "cutoff": "2018-11-16 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00977,
+    "n_fit_games": 635
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 12,
+    "cutoff": "2018-11-22 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00781,
+    "n_fit_games": 633
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 13,
+    "cutoff": "2018-11-30 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01134,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 14,
+    "cutoff": "2018-12-07 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01139,
+    "n_fit_games": 635
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 15,
+    "cutoff": "2018-12-14 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0099,
+    "n_fit_games": 636
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 16,
+    "cutoff": "2018-12-22 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01554,
+    "n_fit_games": 639
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 17,
+    "cutoff": "2018-12-30 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00838,
+    "n_fit_games": 642
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 18,
+    "cutoff": "2019-01-05 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01003,
+    "n_fit_games": 656
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 19,
+    "cutoff": "2019-01-12 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00894,
+    "n_fit_games": 646
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 20,
+    "cutoff": "2019-01-20 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00824,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2018,
+    "week": 21,
+    "cutoff": "2019-02-03 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0131,
+    "n_fit_games": 622
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 1,
+    "cutoff": "2019-09-06 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01116,
+    "n_fit_games": 591
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 2,
+    "cutoff": "2019-09-13 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01492,
+    "n_fit_games": 550
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 3,
+    "cutoff": "2019-09-20 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0121,
+    "n_fit_games": 566
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 4,
+    "cutoff": "2019-09-27 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02838,
+    "n_fit_games": 582
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 5,
+    "cutoff": "2019-10-04 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01062,
+    "n_fit_games": 597
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 6,
+    "cutoff": "2019-10-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01734,
+    "n_fit_games": 612
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 7,
+    "cutoff": "2019-10-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02908,
+    "n_fit_games": 626
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 8,
+    "cutoff": "2019-10-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00794,
+    "n_fit_games": 640
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 9,
+    "cutoff": "2019-11-01 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00804,
+    "n_fit_games": 642
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 10,
+    "cutoff": "2019-11-08 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01453,
+    "n_fit_games": 639
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 11,
+    "cutoff": "2019-11-15 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00988,
+    "n_fit_games": 636
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 12,
+    "cutoff": "2019-11-22 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00507,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 13,
+    "cutoff": "2019-11-28 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01043,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 14,
+    "cutoff": "2019-12-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00508,
+    "n_fit_games": 636
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 15,
+    "cutoff": "2019-12-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00875,
+    "n_fit_games": 637
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 16,
+    "cutoff": "2019-12-21 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00589,
+    "n_fit_games": 640
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 17,
+    "cutoff": "2019-12-29 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01044,
+    "n_fit_games": 643
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 18,
+    "cutoff": "2020-01-04 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00659,
+    "n_fit_games": 657
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 19,
+    "cutoff": "2020-01-11 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01079,
+    "n_fit_games": 647
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 20,
+    "cutoff": "2020-01-19 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01492,
+    "n_fit_games": 635
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2019,
+    "week": 21,
+    "cutoff": "2020-02-02 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00387,
+    "n_fit_games": 623
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 1,
+    "cutoff": "2020-09-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0212,
+    "n_fit_games": 590
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 2,
+    "cutoff": "2020-09-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01087,
+    "n_fit_games": 550
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 3,
+    "cutoff": "2020-09-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01265,
+    "n_fit_games": 566
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 4,
+    "cutoff": "2020-10-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00691,
+    "n_fit_games": 582
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 5,
+    "cutoff": "2020-10-09 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0074,
+    "n_fit_games": 597
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 6,
+    "cutoff": "2020-10-18 17:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01008,
+    "n_fit_games": 611
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 7,
+    "cutoff": "2020-10-23 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01393,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 8,
+    "cutoff": "2020-10-30 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00844,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 9,
+    "cutoff": "2020-11-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02272,
+    "n_fit_games": 622
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 10,
+    "cutoff": "2020-11-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01391,
+    "n_fit_games": 620
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 11,
+    "cutoff": "2020-11-20 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01095,
+    "n_fit_games": 619
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 12,
+    "cutoff": "2020-11-26 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00796,
+    "n_fit_games": 618
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 13,
+    "cutoff": "2020-12-06 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01521,
+    "n_fit_games": 618
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 14,
+    "cutoff": "2020-12-11 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00592,
+    "n_fit_games": 619
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 15,
+    "cutoff": "2020-12-18 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00591,
+    "n_fit_games": 622
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 16,
+    "cutoff": "2020-12-25 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00545,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 17,
+    "cutoff": "2021-01-03 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0049,
+    "n_fit_games": 627
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 18,
+    "cutoff": "2021-01-09 18:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00768,
+    "n_fit_games": 641
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 19,
+    "cutoff": "2021-01-16 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00798,
+    "n_fit_games": 632
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 20,
+    "cutoff": "2021-01-24 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00717,
+    "n_fit_games": 623
+  },
+  {
+    "phase": "tune",
+    "half_life": 180,
+    "season": 2020,
+    "week": 21,
+    "cutoff": "2021-02-07 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00803,
+    "n_fit_games": 609
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 1,
+    "cutoff": "2018-09-07 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00915,
+    "n_fit_games": 801
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 2,
+    "cutoff": "2018-09-14 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0145,
+    "n_fit_games": 697
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 3,
+    "cutoff": "2018-09-21 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0091,
+    "n_fit_games": 700
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 4,
+    "cutoff": "2018-09-28 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01945,
+    "n_fit_games": 702
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 5,
+    "cutoff": "2018-10-05 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0342,
+    "n_fit_games": 701
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 6,
+    "cutoff": "2018-10-12 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01361,
+    "n_fit_games": 702
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 7,
+    "cutoff": "2018-10-19 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01235,
+    "n_fit_games": 701
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 8,
+    "cutoff": "2018-10-26 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01009,
+    "n_fit_games": 698
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 9,
+    "cutoff": "2018-11-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01491,
+    "n_fit_games": 696
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 10,
+    "cutoff": "2018-11-09 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01492,
+    "n_fit_games": 695
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 11,
+    "cutoff": "2018-11-16 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01021,
+    "n_fit_games": 691
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 12,
+    "cutoff": "2018-11-22 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0077,
+    "n_fit_games": 700
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 13,
+    "cutoff": "2018-11-30 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01225,
+    "n_fit_games": 713
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 14,
+    "cutoff": "2018-12-07 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00908,
+    "n_fit_games": 727
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 15,
+    "cutoff": "2018-12-14 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00541,
+    "n_fit_games": 743
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 16,
+    "cutoff": "2018-12-22 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00534,
+    "n_fit_games": 758
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 17,
+    "cutoff": "2018-12-30 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00767,
+    "n_fit_games": 774
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 18,
+    "cutoff": "2019-01-05 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01075,
+    "n_fit_games": 790
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 19,
+    "cutoff": "2019-01-12 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00997,
+    "n_fit_games": 794
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 20,
+    "cutoff": "2019-01-20 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0127,
+    "n_fit_games": 798
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2018,
+    "week": 21,
+    "cutoff": "2019-02-03 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00758,
+    "n_fit_games": 800
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 1,
+    "cutoff": "2019-09-06 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00703,
+    "n_fit_games": 801
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 2,
+    "cutoff": "2019-09-13 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01019,
+    "n_fit_games": 696
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 3,
+    "cutoff": "2019-09-20 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0114,
+    "n_fit_games": 699
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 4,
+    "cutoff": "2019-09-27 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01939,
+    "n_fit_games": 701
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 5,
+    "cutoff": "2019-10-04 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00676,
+    "n_fit_games": 700
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 6,
+    "cutoff": "2019-10-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00976,
+    "n_fit_games": 701
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 7,
+    "cutoff": "2019-10-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01111,
+    "n_fit_games": 700
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 8,
+    "cutoff": "2019-10-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00769,
+    "n_fit_games": 697
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 9,
+    "cutoff": "2019-11-01 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00798,
+    "n_fit_games": 685
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 10,
+    "cutoff": "2019-11-08 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0083,
+    "n_fit_games": 696
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 11,
+    "cutoff": "2019-11-15 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01182,
+    "n_fit_games": 691
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 12,
+    "cutoff": "2019-11-22 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00729,
+    "n_fit_games": 701
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 13,
+    "cutoff": "2019-11-28 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01253,
+    "n_fit_games": 713
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 14,
+    "cutoff": "2019-12-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00535,
+    "n_fit_games": 727
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 15,
+    "cutoff": "2019-12-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00975,
+    "n_fit_games": 743
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 16,
+    "cutoff": "2019-12-21 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01713,
+    "n_fit_games": 758
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 17,
+    "cutoff": "2019-12-29 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01113,
+    "n_fit_games": 774
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 18,
+    "cutoff": "2020-01-04 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00759,
+    "n_fit_games": 790
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 19,
+    "cutoff": "2020-01-11 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00539,
+    "n_fit_games": 794
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 20,
+    "cutoff": "2020-01-19 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01421,
+    "n_fit_games": 798
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2019,
+    "week": 21,
+    "cutoff": "2020-02-02 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0152,
+    "n_fit_games": 800
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 1,
+    "cutoff": "2020-09-11 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01426,
+    "n_fit_games": 801
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 2,
+    "cutoff": "2020-09-18 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01475,
+    "n_fit_games": 684
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 3,
+    "cutoff": "2020-09-25 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00853,
+    "n_fit_games": 686
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 4,
+    "cutoff": "2020-10-02 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00888,
+    "n_fit_games": 686
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 5,
+    "cutoff": "2020-10-09 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01661,
+    "n_fit_games": 687
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 6,
+    "cutoff": "2020-10-18 17:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01012,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 7,
+    "cutoff": "2020-10-23 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01026,
+    "n_fit_games": 681
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 8,
+    "cutoff": "2020-10-30 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01784,
+    "n_fit_games": 680
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 9,
+    "cutoff": "2020-11-06 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00839,
+    "n_fit_games": 680
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 10,
+    "cutoff": "2020-11-13 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00866,
+    "n_fit_games": 676
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 11,
+    "cutoff": "2020-11-20 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00855,
+    "n_fit_games": 686
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 12,
+    "cutoff": "2020-11-26 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01963,
+    "n_fit_games": 698
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 13,
+    "cutoff": "2020-12-06 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00522,
+    "n_fit_games": 712
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 14,
+    "cutoff": "2020-12-11 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00697,
+    "n_fit_games": 726
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 15,
+    "cutoff": "2020-12-18 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01023,
+    "n_fit_games": 742
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 16,
+    "cutoff": "2020-12-25 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02263,
+    "n_fit_games": 758
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 17,
+    "cutoff": "2021-01-03 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00819,
+    "n_fit_games": 774
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 18,
+    "cutoff": "2021-01-09 18:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00771,
+    "n_fit_games": 790
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 19,
+    "cutoff": "2021-01-16 21:35:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0103,
+    "n_fit_games": 796
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 20,
+    "cutoff": "2021-01-24 20:05:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00569,
+    "n_fit_games": 800
+  },
+  {
+    "phase": "tune",
+    "half_life": 240,
+    "season": 2020,
+    "week": 21,
+    "cutoff": "2021-02-07 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00659,
+    "n_fit_games": 802
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 1,
+    "cutoff": "2021-09-10 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00667,
+    "n_fit_games": 577
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 2,
+    "cutoff": "2021-09-17 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01505,
+    "n_fit_games": 552
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 3,
+    "cutoff": "2021-09-24 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01266,
+    "n_fit_games": 568
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 4,
+    "cutoff": "2021-10-01 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00982,
+    "n_fit_games": 584
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 5,
+    "cutoff": "2021-10-08 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00609,
+    "n_fit_games": 600
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 6,
+    "cutoff": "2021-10-15 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01715,
+    "n_fit_games": 616
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 7,
+    "cutoff": "2021-10-22 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00676,
+    "n_fit_games": 630
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 8,
+    "cutoff": "2021-10-29 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01547,
+    "n_fit_games": 629
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 9,
+    "cutoff": "2021-11-05 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0063,
+    "n_fit_games": 627
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 10,
+    "cutoff": "2021-11-12 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01053,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 11,
+    "cutoff": "2021-11-19 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00754,
+    "n_fit_games": 624
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 12,
+    "cutoff": "2021-11-25 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00623,
+    "n_fit_games": 624
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 13,
+    "cutoff": "2021-12-03 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01879,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 14,
+    "cutoff": "2021-12-10 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00846,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 15,
+    "cutoff": "2021-12-17 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00556,
+    "n_fit_games": 624
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 16,
+    "cutoff": "2021-12-24 01:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01269,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 17,
+    "cutoff": "2022-01-02 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00544,
+    "n_fit_games": 629
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 18,
+    "cutoff": "2022-01-08 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0099,
+    "n_fit_games": 631
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 19,
+    "cutoff": "2022-01-15 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00912,
+    "n_fit_games": 645
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 20,
+    "cutoff": "2022-01-22 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01012,
+    "n_fit_games": 623
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 21,
+    "cutoff": "2022-01-30 20:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0109,
+    "n_fit_games": 625
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2021,
+    "week": 22,
+    "cutoff": "2022-02-13 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01054,
+    "n_fit_games": 611
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 1,
+    "cutoff": "2022-09-09 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00674,
+    "n_fit_games": 581
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 2,
+    "cutoff": "2022-09-16 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01825,
+    "n_fit_games": 570
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 3,
+    "cutoff": "2022-09-23 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02725,
+    "n_fit_games": 586
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 4,
+    "cutoff": "2022-09-30 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03497,
+    "n_fit_games": 602
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 5,
+    "cutoff": "2022-10-07 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0331,
+    "n_fit_games": 618
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 6,
+    "cutoff": "2022-10-14 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01843,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 7,
+    "cutoff": "2022-10-21 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01263,
+    "n_fit_games": 648
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 8,
+    "cutoff": "2022-10-28 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03473,
+    "n_fit_games": 662
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 9,
+    "cutoff": "2022-11-04 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00804,
+    "n_fit_games": 663
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 10,
+    "cutoff": "2022-11-11 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02124,
+    "n_fit_games": 659
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 11,
+    "cutoff": "2022-11-18 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01533,
+    "n_fit_games": 657
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 12,
+    "cutoff": "2022-11-24 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01296,
+    "n_fit_games": 657
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 13,
+    "cutoff": "2022-12-02 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01636,
+    "n_fit_games": 659
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 14,
+    "cutoff": "2022-12-09 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00611,
+    "n_fit_games": 660
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 15,
+    "cutoff": "2022-12-16 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00899,
+    "n_fit_games": 658
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 16,
+    "cutoff": "2022-12-23 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00702,
+    "n_fit_games": 660
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 17,
+    "cutoff": "2022-12-30 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00448,
+    "n_fit_games": 662
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 18,
+    "cutoff": "2023-01-07 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00515,
+    "n_fit_games": 675
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 19,
+    "cutoff": "2023-01-14 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01416,
+    "n_fit_games": 677
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 20,
+    "cutoff": "2023-01-21 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01845,
+    "n_fit_games": 656
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 21,
+    "cutoff": "2023-01-29 20:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00904,
+    "n_fit_games": 658
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2022,
+    "week": 22,
+    "cutoff": "2023-02-12 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00638,
+    "n_fit_games": 644
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 1,
+    "cutoff": "2023-09-08 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0134,
+    "n_fit_games": 610
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 2,
+    "cutoff": "2023-09-15 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02055,
+    "n_fit_games": 585
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 3,
+    "cutoff": "2023-09-22 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01595,
+    "n_fit_games": 601
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 4,
+    "cutoff": "2023-09-29 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02401,
+    "n_fit_games": 617
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 5,
+    "cutoff": "2023-10-06 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0233,
+    "n_fit_games": 633
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 6,
+    "cutoff": "2023-10-13 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00684,
+    "n_fit_games": 647
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 7,
+    "cutoff": "2023-10-20 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00664,
+    "n_fit_games": 662
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 8,
+    "cutoff": "2023-10-27 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00786,
+    "n_fit_games": 675
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 9,
+    "cutoff": "2023-11-03 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01654,
+    "n_fit_games": 676
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 10,
+    "cutoff": "2023-11-10 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01396,
+    "n_fit_games": 674
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 11,
+    "cutoff": "2023-11-17 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00877,
+    "n_fit_games": 672
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 12,
+    "cutoff": "2023-11-23 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01221,
+    "n_fit_games": 670
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 13,
+    "cutoff": "2023-12-01 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01458,
+    "n_fit_games": 670
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 14,
+    "cutoff": "2023-12-08 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00997,
+    "n_fit_games": 669
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 15,
+    "cutoff": "2023-12-15 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00742,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 16,
+    "cutoff": "2023-12-22 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00966,
+    "n_fit_games": 672
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 17,
+    "cutoff": "2023-12-29 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00962,
+    "n_fit_games": 674
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 18,
+    "cutoff": "2024-01-06 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01612,
+    "n_fit_games": 688
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 19,
+    "cutoff": "2024-01-13 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02167,
+    "n_fit_games": 690
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 20,
+    "cutoff": "2024-01-20 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02151,
+    "n_fit_games": 668
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 21,
+    "cutoff": "2024-01-28 20:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02527,
+    "n_fit_games": 670
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2023,
+    "week": 22,
+    "cutoff": "2024-02-11 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0127,
+    "n_fit_games": 658
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 1,
+    "cutoff": "2024-09-06 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00767,
+    "n_fit_games": 627
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 2,
+    "cutoff": "2024-09-13 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.06142,
+    "n_fit_games": 585
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 3,
+    "cutoff": "2024-09-20 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.02921,
+    "n_fit_games": 601
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 4,
+    "cutoff": "2024-09-27 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.025,
+    "n_fit_games": 617
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 5,
+    "cutoff": "2024-10-04 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.06609,
+    "n_fit_games": 633
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 6,
+    "cutoff": "2024-10-11 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0173,
+    "n_fit_games": 647
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 7,
+    "cutoff": "2024-10-18 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01159,
+    "n_fit_games": 661
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 8,
+    "cutoff": "2024-10-25 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00952,
+    "n_fit_games": 676
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 9,
+    "cutoff": "2024-11-01 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00777,
+    "n_fit_games": 677
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 10,
+    "cutoff": "2024-11-08 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.0126,
+    "n_fit_games": 677
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 11,
+    "cutoff": "2024-11-15 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01467,
+    "n_fit_games": 674
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 12,
+    "cutoff": "2024-11-22 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01035,
+    "n_fit_games": 672
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 13,
+    "cutoff": "2024-11-28 17:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00491,
+    "n_fit_games": 669
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 14,
+    "cutoff": "2024-12-06 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00952,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 15,
+    "cutoff": "2024-12-13 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01065,
+    "n_fit_games": 670
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 16,
+    "cutoff": "2024-12-20 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00674,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 17,
+    "cutoff": "2024-12-25 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00958,
+    "n_fit_games": 674
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 18,
+    "cutoff": "2025-01-04 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01859,
+    "n_fit_games": 676
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 19,
+    "cutoff": "2025-01-11 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01537,
+    "n_fit_games": 690
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 20,
+    "cutoff": "2025-01-18 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00917,
+    "n_fit_games": 668
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 21,
+    "cutoff": "2025-01-26 20:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.03351,
+    "n_fit_games": 670
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2024,
+    "week": 22,
+    "cutoff": "2025-02-09 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01412,
+    "n_fit_games": 657
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 1,
+    "cutoff": "2025-09-05 00:20:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00654,
+    "n_fit_games": 618
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 2,
+    "cutoff": "2025-09-12 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01912,
+    "n_fit_games": 586
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 3,
+    "cutoff": "2025-09-19 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01641,
+    "n_fit_games": 602
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 4,
+    "cutoff": "2025-09-26 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01395,
+    "n_fit_games": 618
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 5,
+    "cutoff": "2025-10-03 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01278,
+    "n_fit_games": 634
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 6,
+    "cutoff": "2025-10-10 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01027,
+    "n_fit_games": 648
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 7,
+    "cutoff": "2025-10-17 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01107,
+    "n_fit_games": 663
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 8,
+    "cutoff": "2025-10-24 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01138,
+    "n_fit_games": 678
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 9,
+    "cutoff": "2025-10-31 00:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01247,
+    "n_fit_games": 676
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 10,
+    "cutoff": "2025-11-07 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00589,
+    "n_fit_games": 675
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 11,
+    "cutoff": "2025-11-14 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01251,
+    "n_fit_games": 673
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 12,
+    "cutoff": "2025-11-21 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00619,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 13,
+    "cutoff": "2025-11-27 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01096,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 14,
+    "cutoff": "2025-12-05 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00722,
+    "n_fit_games": 672
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 15,
+    "cutoff": "2025-12-12 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00649,
+    "n_fit_games": 673
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 16,
+    "cutoff": "2025-12-19 01:15:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01056,
+    "n_fit_games": 673
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 17,
+    "cutoff": "2025-12-25 18:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00548,
+    "n_fit_games": 675
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 18,
+    "cutoff": "2026-01-03 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00884,
+    "n_fit_games": 677
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 19,
+    "cutoff": "2026-01-10 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01853,
+    "n_fit_games": 691
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 20,
+    "cutoff": "2026-01-17 21:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01585,
+    "n_fit_games": 669
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 21,
+    "cutoff": "2026-01-25 20:00:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.01756,
+    "n_fit_games": 671
+  },
+  {
+    "phase": "test",
+    "half_life": 180,
+    "season": 2025,
+    "week": 22,
+    "cutoff": "2026-02-08 23:30:00+00:00",
+    "divergences": 0,
+    "max_rhat": 1.00684,
+    "n_fit_games": 660
+  }
+]
