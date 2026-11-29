@@ -5,6 +5,11 @@ on:
     paths:
       - tools/export_nfl_td_availability_20261129.py
       - .github/workflows/nfl-td-availability-20261129.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/export_nfl_td_availability_20261129.py
+      - .github/workflows/nfl-td-availability-20261129.yml
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,11 +18,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   data:
-    if: github.ref == 'refs/heads/claude/nfl-player-props-p1-20261129'
+    if: github.ref == 'refs/heads/claude/nfl-player-props-p1-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'claude/nfl-player-props-p1-20261129')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
