@@ -1,26 +1,236 @@
 {
-  "pull_time_utc": "2026-11-29T16:31:17Z",
+  "pull_time_utc": "2026-11-29T16:35:46Z",
   "sources": {
     "passing": {
       "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
       "seasons": "2016-2025",
-      "row_count": 5933,
-      "sha256": "bacc8a7915f44af47acf100ad56a6c7c048d7ac3237029a26092f1f1358cb87a",
-      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+      "parts": [
+        {
+          "file": "part_2016.csv",
+          "season": 2016,
+          "rows": 573,
+          "size_kb": 176.9,
+          "sha256": "f81b0c907d890add9f6aa5d67681f4ab9722ea232ee2f7afd2a1a2384da572a8"
+        },
+        {
+          "file": "part_2017.csv",
+          "season": 2017,
+          "rows": 575,
+          "size_kb": 177.3,
+          "sha256": "cc98084fe6d367c77056398bbd5ba8d4e0cb27fac63f46ca80b72d578b0ad3d7"
+        },
+        {
+          "file": "part_2018.csv",
+          "season": 2018,
+          "rows": 578,
+          "size_kb": 178.4,
+          "sha256": "57218eb06a632f3ba53eafcad63f3623fcae9238774058395707646c70365fca"
+        },
+        {
+          "file": "part_2019.csv",
+          "season": 2019,
+          "rows": 576,
+          "size_kb": 177.8,
+          "sha256": "b4509c93a0df7ec370a3d3026b5468ccf23a5eb148230e8e23781ae182efbb8d"
+        },
+        {
+          "file": "part_2020.csv",
+          "season": 2020,
+          "rows": 581,
+          "size_kb": 179.2,
+          "sha256": "914383fd9129d0180297dbb962a0bb62e1bf94645e2ad8ad2c8a511b70e99e8c"
+        },
+        {
+          "file": "part_2021.csv",
+          "season": 2021,
+          "rows": 608,
+          "size_kb": 187.4,
+          "sha256": "cba78c051fe5d5b3a822eeaf18fc1309b8a2153d0310f88fa2712980fe2065f1"
+        },
+        {
+          "file": "part_2022.csv",
+          "season": 2022,
+          "rows": 603,
+          "size_kb": 185.8,
+          "sha256": "6f5ffa6c1c65e6fa5805bdd7e07f596dd96ca7f439e5ebfc1837bd92a72c452c"
+        },
+        {
+          "file": "part_2023.csv",
+          "season": 2023,
+          "rows": 620,
+          "size_kb": 190.7,
+          "sha256": "875ba9f8b0f98a3edb52df45dbeb4ec6ba5510ff2688dd52fc99308058eb826f"
+        },
+        {
+          "file": "part_2024.csv",
+          "season": 2024,
+          "rows": 614,
+          "size_kb": 188.2,
+          "sha256": "039771cb563cdf579abd73bca9017dfc952f3eae8bc8f8fc80e513b9b2398ef5"
+        },
+        {
+          "file": "part_2025.csv",
+          "season": 2025,
+          "rows": 605,
+          "size_kb": 185.7,
+          "sha256": "16beb99ef3de33698bd1b9277532835a3663a5b15e95db413e29e8653b414f62"
+        }
+      ],
+      "note": "One file per season; team_abbr remapped LAR->LA; includes week 0"
     },
     "rushing": {
       "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
       "seasons": "2016-2025",
-      "row_count": 6059,
-      "sha256": "73968692191cf6fa289ea177460bb301171eda286be219467f9207458ceaf2e4",
-      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+      "parts": [
+        {
+          "file": "part_2016.csv",
+          "season": 2016,
+          "rows": 579,
+          "size_kb": 82.0,
+          "sha256": "96e606d36fbc4fad8365d4eafc0aeccdab32a3bddf41cb3de54c3255e289734f"
+        },
+        {
+          "file": "part_2017.csv",
+          "season": 2017,
+          "rows": 595,
+          "size_kb": 84.5,
+          "sha256": "4dba181c06dccd42d0d41ea4596ccfdd726b82ee3b3212cbac90f76fcfc32416"
+        },
+        {
+          "file": "part_2018.csv",
+          "season": 2018,
+          "rows": 594,
+          "size_kb": 123.0,
+          "sha256": "dd96766df412e01f1543fe246a8b36ec520cff428a56f8229446fb5d3651d676"
+        },
+        {
+          "file": "part_2019.csv",
+          "season": 2019,
+          "rows": 588,
+          "size_kb": 122.5,
+          "sha256": "e641654055ec96da7518567b926c53a684494ed0848730a940f47c2a0f61a51b"
+        },
+        {
+          "file": "part_2020.csv",
+          "season": 2020,
+          "rows": 596,
+          "size_kb": 123.3,
+          "sha256": "cccf01d7599d4a867e5040905387d5aa07665f056a35e7bc80019c3970ebc57f"
+        },
+        {
+          "file": "part_2021.csv",
+          "season": 2021,
+          "rows": 618,
+          "size_kb": 128.8,
+          "sha256": "dc8f4937e12bc3d1ea34edb37aceb3fa427e13155abf58525a64dc62d0505a4d"
+        },
+        {
+          "file": "part_2022.csv",
+          "season": 2022,
+          "rows": 617,
+          "size_kb": 128.7,
+          "sha256": "7966ffe9477efadb970c41325ad775544d7be7a3bf0cb49f8c2962ab8d9bf31e"
+        },
+        {
+          "file": "part_2023.csv",
+          "season": 2023,
+          "rows": 623,
+          "size_kb": 128.7,
+          "sha256": "cc35d5bb5e8b0f9aa9b82e1466468e610ffb953366a5377118175365b493b677"
+        },
+        {
+          "file": "part_2024.csv",
+          "season": 2024,
+          "rows": 601,
+          "size_kb": 123.7,
+          "sha256": "a4dd7eaad8906bb363296abd1b25aedafb64988de96e912e44aad9230c31c091"
+        },
+        {
+          "file": "part_2025.csv",
+          "season": 2025,
+          "rows": 648,
+          "size_kb": 136.0,
+          "sha256": "346392d954577d46c9d420d6217e5ebc6d942b704bfbd887dcd3b55635f9a6cc"
+        }
+      ],
+      "note": "One file per season; team_abbr remapped LAR->LA; includes week 0"
     },
     "receiving": {
       "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats)",
       "seasons": "2016-2025",
-      "row_count": 14731,
-      "sha256": "6e2a49f668bd8f93601ea09f3998ca9142b5b0842b8194ce888ee2964c664ad8",
-      "note": "team_abbr remapped LAR->LA; weekly + week 0 included"
+      "parts": [
+        {
+          "file": "part_2016.csv",
+          "season": 2016,
+          "rows": 1601,
+          "size_kb": 335.5,
+          "sha256": "559b4c6885da1d5f90424f46dd95f3cfa1ed0a4fdc2e22b8bf531a3632f65ab2"
+        },
+        {
+          "file": "part_2017.csv",
+          "season": 2017,
+          "rows": 1422,
+          "size_kb": 299.1,
+          "sha256": "02abefe80643f7d7704e27709aea31c6c0f01cc3be381cf9f2c4122a3c54d8b3"
+        },
+        {
+          "file": "part_2018.csv",
+          "season": 2018,
+          "rows": 1419,
+          "size_kb": 298.8,
+          "sha256": "cc53ca7b2ffbe26ea3bd25f02c114cec2c43466fe5227963af661a1fae59f911"
+        },
+        {
+          "file": "part_2019.csv",
+          "season": 2019,
+          "rows": 1418,
+          "size_kb": 298.3,
+          "sha256": "8017b7e8f2ac1bf9f45a3e299edc4cd6058c802909d51ce742a61c2919fe5191"
+        },
+        {
+          "file": "part_2020.csv",
+          "season": 2020,
+          "rows": 1520,
+          "size_kb": 319.8,
+          "sha256": "aec28f416ffce3cd6f079a2bae527ba086cc3e40f8e39146e7741b9a2d08414a"
+        },
+        {
+          "file": "part_2021.csv",
+          "season": 2021,
+          "rows": 1575,
+          "size_kb": 330.6,
+          "sha256": "3c9617cf42e31ef7861b6035727a6e764d023e42e3d057e15bb859fbba2ed362"
+        },
+        {
+          "file": "part_2022.csv",
+          "season": 2022,
+          "rows": 1466,
+          "size_kb": 308.2,
+          "sha256": "0c46bb78bf05c34ee9aafc94a73d79a0dc7180cdb81718fca0999cf17c6bd845"
+        },
+        {
+          "file": "part_2023.csv",
+          "season": 2023,
+          "rows": 1473,
+          "size_kb": 308.6,
+          "sha256": "93736a038a5ccb6d2a15b8be51bb563b51b89afcc91ad98365259f1f229679e1"
+        },
+        {
+          "file": "part_2024.csv",
+          "season": 2024,
+          "rows": 1435,
+          "size_kb": 302.4,
+          "sha256": "d807aedccf65aae5fadc7806e2a48080449d39dd87b3d17b1004e816524f604e"
+        },
+        {
+          "file": "part_2025.csv",
+          "season": 2025,
+          "rows": 1402,
+          "size_kb": 294.6,
+          "sha256": "e085d9d1445e5a6ec449ee3d952a254ee15fad7d78d0b4ca8305cea7460cfa81"
+        }
+      ],
+      "note": "One file per season; team_abbr remapped LAR->LA; includes week 0"
     }
   }
 }
