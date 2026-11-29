@@ -1,0 +1,35 @@
+{
+  "pull_time_utc": "2026-11-29T16:55:51Z",
+  "source": "nflverse load_injuries",
+  "note": "Weekly injury reports. Use only reports dated before each game. Team codes LAR->LA. Inactive list is the subset with report_status indicating Out/Inactive.",
+  "parts": [
+    {
+      "file": "part_2023.csv",
+      "season": 2023,
+      "rows": 5599,
+      "size_kb": 558.6,
+      "sha256": "ff86f37ffd7b3b2a24f7ae3b0011398251fd6ca58c39e9900a2a927b6d57cd4f"
+    },
+    {
+      "file": "part_2024.csv",
+      "season": 2024,
+      "rows": 6215,
+      "size_kb": 616.6,
+      "sha256": "e53d56ddec13d4bb3cbb109ccbcbbba236d88fc2a3d8b0981d07279a70b30c62"
+    },
+    {
+      "file": "part_2025.csv",
+      "season": 2025,
+      "rows": 6068,
+      "size_kb": 446.6,
+      "sha256": "64be503a9795bb15ddcb330ec8a3140e79e4310ec3d9770bbd9f124335d4dead"
+    },
+    {
+      "file": "part_2026.csv",
+      "season": 2026,
+      "rows": 3834,
+      "size_kb": 281.9,
+      "sha256": "2eca0831584c29857d3aaa6b9487fdc7da3b5e8e19155f7ca67d4a1515e067e8"
+    }
+  ]
+}
