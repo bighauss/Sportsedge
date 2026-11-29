@@ -60,6 +60,12 @@ def main():
         snap_unfinished=snaps[~snaps.game_id.isin(games.index)]
         stats=stats[stats.game_id.isin(games.index)].copy()
         snaps=snaps[snaps.game_id.isin(games.index)].copy()
+        # Source includes rows without player IDs (e.g. team/unidentified stats).
+        # Quarantine rather than invent a player identity or discard silently.
+        invalid_stats=stats[stats[KEY].isna().any(axis=1)].copy()
+        stats=stats[~stats[KEY].isna().any(axis=1)].copy()
+        invalid_snaps=snaps[snaps[["game_id","team","pfr_player_id"]].isna().any(axis=1)].copy()
+        snaps=snaps[~snaps[["game_id","team","pfr_player_id"]].isna().any(axis=1)].copy()
         unique(stats,KEY,f"stats {season}")
         unique(snaps,["game_id","team","pfr_player_id"],f"snaps {season}")
         snaps["player_id"]=snaps.pfr_player_id.map(idmap)
@@ -99,7 +105,7 @@ def main():
         unique(merged,["game_id","team","player_key"],f"export {season}")
         for c in ["offense_pct","defense_pct","st_pct"]:
             if not merged[c].dropna().between(0,1).all(): raise ValueError(f"invalid snap fraction {c}")
-        diagnostics[str(season)]={"stats_rows":len(stats),"snap_rows":len(snaps),"export_rows":len(merged),"matched":int((merged.stats_present&merged.snap_present).sum()),"stats_without_snap":int((merged.stats_present&~merged.snap_present).sum()),"snap_without_stats":int((~merged.stats_present&merged.snap_present).sum()),"unmapped_pfr_rows":len(unresolved),"excluded_stats_nonfinal_or_unmatched":len(stat_unfinished),"excluded_snap_nonfinal_or_unmatched":len(snap_unfinished),"excluded_stats_game_ids":sorted(set(stat_unfinished.game_id.dropna())),"excluded_snap_game_ids":sorted(set(snap_unfinished.game_id.dropna())),"null_counts":{c:int(merged[c].isna().sum()) for c in STATS+SNAPS}}
+        diagnostics[str(season)]={"stats_rows":len(stats),"snap_rows":len(snaps),"quarantined_stats_null_key":len(invalid_stats),"quarantined_snap_null_key":len(invalid_snaps),"quarantined_stats_records":json.loads(invalid_stats[KEY+["player_name","position"]+STATS].to_json(orient="records")),"quarantined_snap_records":json.loads(invalid_snaps[["game_id","team","pfr_player_id","player"]+SNAPS].to_json(orient="records")),"export_rows":len(merged),"matched":int((merged.stats_present&merged.snap_present).sum()),"stats_without_snap":int((merged.stats_present&~merged.snap_present).sum()),"snap_without_stats":int((~merged.stats_present&merged.snap_present).sum()),"unmapped_pfr_rows":len(unresolved),"excluded_stats_nonfinal_or_unmatched":len(stat_unfinished),"excluded_snap_nonfinal_or_unmatched":len(snap_unfinished),"excluded_stats_game_ids":sorted(set(stat_unfinished.game_id.dropna())),"excluded_snap_game_ids":sorted(set(snap_unfinished.game_id.dropna())),"null_counts":{c:int(merged[c].isna().sum()) for c in STATS+SNAPS}}
         if not len(stats) or not len(snaps): raise ValueError(f"empty season {season}")
         frames.append(merged)
     out=pd.concat(frames,ignore_index=True)
@@ -108,7 +114,7 @@ def main():
     out=out[cols].sort_values(["season","week","game_id","team","player_key"])
     path=args.out/"nflverse_weekly_player_stats_2023_2026.csv"
     out.to_csv(path,index=False,lineterminator="\n")
-    manifest={"status":"EXPORTED_RESEARCH","mode":"PAPER / 0u / NON_COUNTED","retrieved_utc":datetime.now(timezone.utc).isoformat(),"csv":path.name,"csv_sha256":sha(path.read_bytes()),"rows":len(out),"duplicate_keys":0,"columns":cols,"sources":receipts,"season_diagnostics":diagnostics,"ambiguous_pfr_ids":sorted(ambiguous.pfr_id.unique().tolist()),"join":"nflverse GSIS to PFR ID via players crosswalk, exact game_id and normalized team; no name guessing","snap_share":"offense_pct (fraction 0–1); defense and special teams separately","missing_policy":"null means no source observation; not zero. Snap-only rows retained, including unresolved PFR namespace. Do not use same-week outcomes as pregame predictors.","coverage":"completed regular/postseason games as published; current historical snapshot, not point-in-time archive","attribution":"nflverse player stats; Pro Football Reference via nflverse snap counts; nflverse players crosswalk and nfldata schedule"}
+    manifest={"status":"EXPORTED_RESEARCH","mode":"PAPER / 0u / NON_COUNTED","retrieved_utc":datetime.now(timezone.utc).isoformat(),"csv":path.name,"csv_sha256":sha(path.read_bytes()),"rows":len(out),"duplicate_keys":0,"columns":cols,"sources":receipts,"season_diagnostics":diagnostics,"ambiguous_pfr_ids":sorted(ambiguous.pfr_id.unique().tolist()),"join":"nflverse GSIS to PFR ID via players crosswalk, exact game_id and normalized team; no name guessing","snap_share":"offense_pct (fraction 0–1); defense and special teams separately","missing_policy":"null means no source observation; not zero. Snap-only rows retained, including unresolved PFR namespace. Do not use same-week outcomes as pregame predictors.","coverage":"completed regular/postseason games as published; current historical snapshot, not point-in-time archive","attribution":"nflverse player stats; Pro Football Reference via nflverse snap counts; nflverse players crosswalk and nfldata schedule","license":"nflverse-data CC BY 4.0 https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md; underlying source terms apply","transformations":"selection, identifier crosswalk, team alias normalization, full outer join; null-key source records quarantined in sidecar"}
     path.with_suffix(".json").write_text(json.dumps(manifest,indent=2,default=str)+"\n")
     print(json.dumps({"csv_sha256":manifest["csv_sha256"],"rows":len(out),"season_diagnostics":diagnostics},indent=2,default=str))
 if __name__=="__main__": main()
