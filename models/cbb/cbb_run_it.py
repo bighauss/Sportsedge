@@ -576,10 +576,10 @@ def render_ev_report(card, names, extra):
     rows = ev_report_rows(card, extra)
     positive = sum(r["independent_ev"] > 0 for r in rows)
     o = ["## Estimated EV delivery (PAPER / 0u)", "",
-         f"Priced sides: {len(rows)}; estimated positive independent EV: {positive}; "
-         f"nonpositive independent EV: {len(rows)-positive}; approved bets: 0.",
+         f"Priced sides: {len(rows)}; estimated positive EV (all bases): {positive}; "
+         f"nonpositive estimated EV: {len(rows)-positive}; approved bets: 0.",
          "Quotes are historical at their displayed capture times, not verified live prices. "
-         "Independent EV uses the existing unvalidated model; the nine weights below are "
+         "EV uses the existing unvalidated pricing estimates; the nine weights below are "
          "same-book diagnostics, NOT independent external Vegas consensus.",
          "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
          "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
@@ -599,7 +599,7 @@ def render_ev_report(card, names, extra):
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
                  f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
-        o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+        o.append("No positive estimated EV among priced sides. Unpriced markets are not evaluated.")
     o += ["", "### All priced sides — nine same-book model/market weights", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
@@ -725,7 +725,7 @@ def render(card, names, extra):
                 (blowouts if m.get("blowout_excluded") else priced).append((ev, r, m, side))
     priced.sort(key=lambda x: -x[0])
     o += ["## Priced markets (diagnostic side by paper EV)", "",
-          "| # | Game | Tip (CT) | Market | Side | Line | Price | p model | p no-vig | Paper EV | Blend EV (exp.) |",
+          "| # | Game | Tip (CT) | Market | Side | Line | Price | p priced | p no-vig | Paper EV | Blend EV (exp.) |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, (ev, r, m, side) in enumerate(priced, 1):
         a, h, tip = names.get(r["game_id"], ("?", "?", r["tipoff_utc"]))
