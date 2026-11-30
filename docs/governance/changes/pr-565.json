@@ -1,0 +1,71 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 565,
+  "base_commit": "9c0aaf417ce762544646651d3f0d2a7b04712d21",
+  "protected_paths": [
+    ".github/workflows/cfb-neutral-site-guard.yml",
+    "models/cfb/cfb_prop_independent.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/test_cfb_prop_cutoff_fail_closed.py",
+    "models/cfb/test_cfb_prop_decision_cutoff.py",
+    "models/cfb/test_cfb_prop_independence.py",
+    "models/cfb/test_cfb_prop_quote_admission.py",
+    "models/cfb/test_cfb_prop_runner_entry.py",
+    "models/cfb/test_cfb_prop_usage_contract.py",
+    "models/cfb/test_cfb_run_it_prop_market_blind.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "Land the #558 market-blind CFB prop challenger (Perplexity) plus Claude repairs: team-scoped player identity, duplicate/conflicting quote handling, push-aware EV for whole-number thresholds, and CBB-parity quote validation (integer American odds, |odds|<=5000, overround in [-0.5%,25%], half-point grid); usage share bounded to (0,1], malformed usage identity withheld, invalid+valid same-line quotes withheld; quote admission requires DraftKings book and tz-aware captured_utc strictly before game kickoff_utc (else withheld); optional decision_cutoff_utc fails closed (invalid, not before kickoff, or missing when required) and a kwarg can only tighten it; fail-closed runner entry point price_props_for_decision (cutoff always required, no opt-out); cfb_run_it one-sided prop forecast mean is market-blind (0.3/0.7 quote-implied mean blend removed; quote used only for p_market comparison); explicit CI wiring. Pinned model unchanged.",
+  "assumptions": [
+    "Base is main after #556 (9c0aaf41); includes #558 commits; pinned sportsedge_cfb_model.py (blob a07f4cd4) is not modified.",
+    "Push band uses a +/-0.5 continuity correction on the normal forecast; unvalidated.",
+    "Tests are deterministic synthetic regressions; they are not model validation or a backtest."
+  ],
+  "agent_identity": "Claude",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "cfb-prop-independence-tests",
+    "before": null,
+    "unit": "tests",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest models.cfb.test_cfb_prop_independence -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "9c0aaf417ce762544646651d3f0d2a7b04712d21",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest models.cfb.test_cfb_prop_independence -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
