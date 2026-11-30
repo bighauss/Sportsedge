@@ -159,20 +159,27 @@ def project_period_joint(*args, joint=None, **kwargs):
     return attach_joint(dist, joint or load_joint(), dist["period"])
 
 
+def _valid_score(m, t):
+    return t >= abs(m) and (m+t) % 2 == 0
+
+
 def sample_margin_total(dist, rng):
-    """One (margin, total, home, away) draw from the attached joint, or independence."""
+    """Research draw conditioned on valid integer scores, without parity mutation.
+
+    This conditioning changes the original marginal PMFs. Do not use the
+    unconditioned distributions to price these samples; a coherent fitted
+    law and held-out validation are still required.
+    """
     pm, pt = dist["pmf"]["margin"], dist["pmf"]["total"]
     joint = dist.get("joint")
-    u, v = rng.random(), rng.random()
-    if joint and joint["kind"] != "independent":
-        # Conditional Gaussian / empirical: v' = C^{-1}(v | u)
-        v = _cond_invert(u, v, joint["kind"], joint["spec"])
-    m = _ppf_pmf(pm, u)
-    t = _ppf_pmf(pt, v)
-    # parity: home and away points are integers iff m and t have the same parity
-    if (m + t) % 2:
-        t += 1 if rng.random() < 0.5 else -1
-    return m, t, (t + m) // 2, (t - m) // 2
+    for _ in range(1000):
+        u, v = rng.random(), rng.random()
+        if joint and joint["kind"] != "independent":
+            v = _cond_invert(u, v, joint["kind"], joint["spec"])
+        m, t = _ppf_pmf(pm, u), _ppf_pmf(pt, v)
+        if _valid_score(m,t):
+            return m, t, (t+m)//2, (t-m)//2
+    raise HM.HalvesHold("JOINT_VALID_LATTICE_EMPTY_OR_RARE")
 
 
 def _ppf_pmf(pmf, u):
@@ -185,16 +192,36 @@ def _ppf_pmf(pmf, u):
 
 
 def _cond_invert(u, w, kind, spec, lo=0.0, hi=1.0):
-    """Solve C(u, v) = w * C(u, 1) + (1-w)*C(u,0)  i.e. the conditional CDF inverse."""
-    target = w * max(copula_cdf(kind, u, 1.0, spec) - copula_cdf(kind, u, 0.0, spec), 1e-15)
-    base = copula_cdf(kind, u, 0.0, spec)
-    for _ in range(50):
-        mid = 0.5 * (lo + hi)
-        if copula_cdf(kind, u, mid, spec) - base < target:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
+    """Draw V given U=u; not the distribution given U<=u."""
+    if not (0 <= u <= 1 and 0 <= w <= 1):
+        raise HM.HalvesHold("COPULA_UNIFORM_INVALID")
+    if kind == "independent":
+        return w
+    if kind == "gaussian":
+        rho = float(spec["rho"])
+        if not math.isfinite(rho) or abs(rho) >= 1:
+            raise HM.HalvesHold("COPULA_CORRELATION_INVALID")
+        return HM._norm_cdf(rho * _norm_ppf(u) +
+                            math.sqrt(1-rho*rho) * _norm_ppf(w))
+    if kind != "empirical":
+        raise HM.HalvesHold("COPULA_KIND_INVALID")
+    # The derivative in u of the bilinear CDF is the row difference
+    # multiplied by grid resolution, linearly interpolated in v.
+    grid = spec["cdf_grid"]
+    n = len(grid) - 1
+    if n < 1 or any(len(row) != n+1 for row in grid):
+        raise HM.HalvesHold("COPULA_GRID_INVALID")
+    i = min(int(u*n), n-1)
+    cdf = [n*(grid[i+1][j]-grid[i][j]) for j in range(n+1)]
+    if (any(not math.isfinite(x) for x in cdf) or abs(cdf[0]) > 1e-8
+            or abs(cdf[-1]-1) > 1e-8
+            or any(b < a-1e-8 for a,b in zip(cdf,cdf[1:]))):
+        raise HM.HalvesHold("COPULA_CONDITIONAL_CDF_INVALID")
+    for j in range(n):
+        a,b = cdf[j:j+2]
+        if b > a and w <= b:
+            return (j + min(1.,max(0.,(w-a)/(b-a))))/n
+    return 1.0
 
 
 def cholesky(corr):
@@ -240,26 +267,21 @@ def sample_correlated_uniforms(corr, rng):
 
 
 def sample_h1_h2(h1, h2, joint_doc, rng):
-    """Pregame joint draw of first and second half (OT-included H2 by default).
-
-    Uses the 4x4 Gaussian copula in ``joint_doc['h1_h2']``. Halftime-adjusted H2 should
-    not be mixed into this sampler (use the HT period's own residual copula instead).
-    """
-    if h1["period"] != "H1" or h2["period"] not in ("H2", "H2REG"):
+    """Research-only conditional lattice sample; not a calibrated price law."""
+    if h1["period"] != "H1" or h2["period"] != "H2":
         raise HM.HalvesHold("H1H2_PERIOD_MISMATCH")
     spec = joint_doc["h1_h2"]
     if spec["kind"] != "gaussian":
         raise HM.HalvesHold("H1H2_KIND_UNSUPPORTED")
-    u = sample_correlated_uniforms(spec["corr"], rng)
-    m1 = _ppf_pmf(h1["pmf"]["margin"], u[0])
-    t1 = _ppf_pmf(h1["pmf"]["total"], u[1])
-    m2 = _ppf_pmf(h2["pmf"]["margin"], u[2])
-    t2 = _ppf_pmf(h2["pmf"]["total"], u[3])
-    def pair(m, t, r):
-        if (m + t) % 2:
-            t += 1 if r.random() < 0.5 else -1
-        return m, t, (t + m) // 2, (t - m) // 2
-    a = pair(m1, t1, rng)
-    b = pair(m2, t2, rng)
-    return {"H1": {"margin": a[0], "total": a[1], "home": a[2], "away": a[3]},
-            h2["period"]: {"margin": b[0], "total": b[1], "home": b[2], "away": b[3]}}
+    for _ in range(1000):
+        u = sample_correlated_uniforms(spec["corr"], rng)
+        m1 = _ppf_pmf(h1["pmf"]["margin"], u[0])
+        t1 = _ppf_pmf(h1["pmf"]["total"], u[1])
+        m2 = _ppf_pmf(h2["pmf"]["margin"], u[2])
+        t2 = _ppf_pmf(h2["pmf"]["total"], u[3])
+        if not (_valid_score(m1,t1) and _valid_score(m2,t2)) or m1+m2 == 0:
+            continue
+        def pair(m,t):
+            return {"margin":m, "total":t, "home":(t+m)//2, "away":(t-m)//2}
+        return {"H1":pair(m1,t1), "H2":pair(m2,t2)}
+    raise HM.HalvesHold("JOINT_VALID_LATTICE_EMPTY_OR_RARE")

@@ -239,8 +239,6 @@ class ShippedCoefficientsTests(unittest.TestCase):
                                                                min_games=10, fg_poss=68.0)["mean"]["margin"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class JointTests(unittest.TestCase):
@@ -303,3 +301,50 @@ class JointTests(unittest.TestCase):
         from halves import halves_joint as HJ
         L = HJ.cholesky([[1.0, 0.99], [0.99, 1.0]])
         self.assertAlmostEqual(L[0][0] ** 2, 1.0, places=6)
+
+
+class JointRepairTests(unittest.TestCase):
+    def test_gaussian_conditional_is_not_truncated_cdf(self):
+        from halves import halves_joint as HJ
+        import statistics
+        rho = 0.6
+        normal = statistics.NormalDist()
+        for u,w in ((0.2,0.8),(0.5,0.5),(0.9,0.2)):
+            expected = normal.cdf(rho*normal.inv_cdf(u) + (1-rho*rho)**0.5*normal.inv_cdf(w))
+            self.assertAlmostEqual(HJ._cond_invert(u,w,"gaussian",{"rho":rho}), expected, places=9)
+
+    def test_empirical_derivative_uses_current_row(self):
+        from halves import halves_joint as HJ
+        grid = [[0,0,0],[0,.5,.5],[0,.5,1]]
+        self.assertAlmostEqual(HJ._cond_invert(.25,.5,"empirical",{"cdf_grid":grid}),.25)
+        self.assertAlmostEqual(HJ._cond_invert(.75,.5,"empirical",{"cdf_grid":grid}),.75)
+
+    def test_lattice_rejects_invalid_scores(self):
+        from halves import halves_joint as HJ
+        import random
+        d=dist()
+        rng=random.Random(73)
+        for _ in range(500):
+            m,t,h,a=HJ.sample_margin_total(d,rng)
+            self.assertGreaterEqual(min(h,a),0)
+            self.assertEqual((h-a,h+a),(m,t))
+
+    def test_joint_price_is_withheld(self):
+        d=dist()
+        d["joint"]={"kind":"independent","spec":{}}
+        with self.assertRaisesRegex(HM.HalvesHold,"JOINT_LATTICE_PRICING_NOT_VALIDATED"):
+            HP.price_half_market(d,market="TOTAL",side="over",line=65.5,american=-110)
+
+    def test_fractional_price_is_withheld(self):
+        with self.assertRaises(HM.HalvesHold):
+            HP.american_to_decimal(-110.5)
+
+    def test_h2_regulation_joint_not_fitted(self):
+        from halves import halves_joint as HJ
+        import random
+        with self.assertRaisesRegex(HM.HalvesHold,"H1H2_PERIOD_MISMATCH"):
+            HJ.sample_h1_h2(dist("H1"),dist("H2REG"),{},random.Random(1))
+
+
+if __name__ == "__main__":
+    unittest.main()
