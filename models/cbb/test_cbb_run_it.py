@@ -554,6 +554,8 @@ class EVBasisAndFullList(unittest.TestCase):
             self.assertTrue(any(r["market"]=="moneyline" for r in rows))
             md="\n".join(R.render_ev_report(card,names,extra))
             self.assertIn("MARKET_ANCHORED",md)
+            self.assertIn("estimated positive EV (all bases)",md)
+            self.assertNotIn("estimated positive independent EV",md)
             self.assertIn("No stars or staking authorization",md)
             self.assertNotIn("maximum 12",md)
     def test_every_positive_estimate_listed(self):
