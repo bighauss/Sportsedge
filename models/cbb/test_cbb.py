@@ -122,3 +122,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    import subprocess
+    subprocess.run([sys.executable, "-m", "unittest", "-v", "test_cbb_roster_continuity"], cwd=HERE, check=True)
