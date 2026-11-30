@@ -193,6 +193,8 @@ def admission_reason(p, kickoff, cutoff=None):
         return "KICKOFF_UNVERIFIED"
     if cutoff is _NO_CUTOFF:
         return "DECISION_CUTOFF_INVALID"
+    if isinstance(cutoff, str):  # a game-level cutoff rejection code from _decision_cutoff
+        return cutoff
     book = p.get("book")
     if not isinstance(book, str) or book.strip().lower() not in ADMITTED_BOOKS:
         return "NON_DK_OR_MISSING_BOOK"
@@ -206,21 +208,35 @@ def admission_reason(p, kickoff, cutoff=None):
     return None
 
 
-def _decision_cutoff(game, override):
-    """None when no cutoff is declared, a UTC datetime when valid, else the _NO_CUTOFF sentinel."""
-    raw = override if override is not None else game.get("decision_cutoff_utc")
-    if raw is None:
-        return None
-    t = _utc(raw)
-    return _NO_CUTOFF if t is None else t
+def _decision_cutoff(game, override, kickoff=None, required=False):
+    """Effective forecast decision cutoff.
+
+    Returns None (no cutoff declared and not required), a UTC datetime, or a reason code (str)
+    that withholds every quote. The kwarg override can only tighten a cutoff declared on the game
+    (the earlier of the two wins), never relax it. A cutoff at or after kickoff is not pregame.
+    """
+    found = []
+    for raw in (game.get("decision_cutoff_utc"), override):
+        if raw is None:
+            continue
+        t = _utc(raw)
+        if t is None:
+            return "DECISION_CUTOFF_INVALID"
+        found.append(t)
+    if not found:
+        return "DECISION_CUTOFF_MISSING" if required else None
+    t = min(found)
+    if kickoff is not None and t >= kickoff:
+        return "DECISION_CUTOFF_NOT_PREKICKOFF"
+    return t
 
 
-def price_props_independent(proj, ctx, prop_rows, decision_cutoff_utc=None):
+def price_props_independent(proj, ctx, prop_rows, decision_cutoff_utc=None, require_decision_cutoff=False):
     frozen = freeze_distributions(proj, ctx)
     set_sha = _set_digest(frozen)
     rows, withheld, valid, tainted = [], [], [], set()
     kickoff = _utc(proj["game"].get("kickoff_utc"))
-    cutoff = _decision_cutoff(proj["game"], decision_cutoff_utc)
+    cutoff = _decision_cutoff(proj["game"], decision_cutoff_utc, kickoff, bool(require_decision_cutoff))
     if not isinstance(prop_rows, (list, tuple)):
         prop_rows = []
         withheld.append({"team": None, "player": None, "market": None, "reason": "PROP_ROWS_NOT_A_LIST"})
