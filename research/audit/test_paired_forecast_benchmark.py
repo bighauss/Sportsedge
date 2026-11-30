@@ -1,6 +1,7 @@
 import copy
 import unittest
 from paired_forecast_benchmark import benchmark
+from test_chronological_calibration import ChronologicalCalibrationTests
 
 
 class Tests(unittest.TestCase):
