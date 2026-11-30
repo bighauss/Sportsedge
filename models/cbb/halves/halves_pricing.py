@@ -37,6 +37,8 @@ TIE_RULES = ("TIE_PUSH", "TIE_LOSES", "THREE_WAY")
 
 def american_to_decimal(american):
     a = HM._finite(american, "PRICE_INVALID")
+    if isinstance(american, bool) or a != int(a):
+        raise HM.HalvesHold("PRICE_NOT_INTEGER")
     if a >= 100:
         return 1.0 + a / 100.0
     if a <= -100:
@@ -59,6 +61,8 @@ def _line(x):
 
 def outcome_probs(dist, market, side, line=None, tie_rule=None):
     """(p_win, p_push, p_loss) for one selection."""
+    if "joint" in dist:
+        raise HM.HalvesHold("JOINT_LATTICE_PRICING_NOT_VALIDATED")
     pm = dist["pmf"]
     if market == "SPREAD":
         if side not in ("home", "away"):
