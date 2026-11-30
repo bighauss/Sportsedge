@@ -58,6 +58,27 @@ class T(unittest.TestCase):
         self.assertAlmostEqual(b, 1.0, delta=0.05)
         self.assertAlmostEqual(a * 50 ** b, 25, delta=2.5)
 
+    def test_gamma_upper_tail_matches_closed_forms(self):
+        # k=1 is exponential: Q(1,x)=e^-x; k=2: Q=(1+x)e^-x
+        for x in (0.1, 0.9, 2.5, 7.0):
+            self.assertAlmostEqual(V.gammainc_upper_reg(1, x), math.exp(-x), places=10)
+            self.assertAlmostEqual(V.gammainc_upper_reg(2, x), (1 + x) * math.exp(-x), places=10)
+
+    def test_gamma_is_right_skewed_vs_normal(self):
+        # same mean/sd: gamma median < mean so P(Y > mean) < 0.5 (normal gives 0.5)
+        p = V.p_over_gamma((1.0, 0.7, 1.0), 45.0, 45.0)
+        self.assertLess(p, 0.5); self.assertGreater(p, 0.35)
+
+    def test_gamma_fit_uses_train_only_and_recovers_shape(self):
+        import random; random.seed(2)
+        tr = []
+        for _ in range(20000):
+            f = random.uniform(20, 80); mu = 0.9 * f; sd = 0.6 * mu
+            tr.append((f, random.gammavariate((mu / sd) ** 2, sd * sd / mu)))
+        m, a, b = V.fit_gamma(tr)
+        self.assertAlmostEqual(m, 0.9, delta=0.02)
+        self.assertAlmostEqual(a * 45 ** b, 0.6 * 45, delta=3.5)
+
 
 if __name__ == "__main__":
     unittest.main()

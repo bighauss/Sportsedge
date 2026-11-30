@@ -46,3 +46,23 @@ the SD alone (the power-law fit) barely helps. The shape has to change.
 3. Non-participation (DNP or in-game injury) is not in this data, so real downside is
    *larger* than shown.
 4. Correction to an earlier #57 estimate: pass_yds width was overstated (+18% measured, not +37%).
+
+## Gamma candidate (added Nov 30, same split, same proxy lines)
+Train-only fit: mean = m·f, where m is the train mean ratio; var = a·μ^b, with the same
+log-moment regression as the power law. Holdout ECE / log loss:
+
+| Stat | gamma ECE | gamma log loss | empirical ECE | power-normal ECE |
+|---|---|---|---|---|
+| pass_yds | 0.053 | 0.623 | 0.006 | 0.029 |
+| rush_yds | 0.039 | 0.670 | 0.014 | 0.051 |
+| rec_yds | 0.048 | 0.680 | 0.013 | 0.055 |
+| receptions | 0.034 | 0.653 | 0.015 | 0.030 |
+
+**Negative result:** gamma with power-law variance does **not** beat the empirical ratio on any
+stat. Its log loss is no better than the fixed-fraction normal. Skew alone is not enough; the
+width fit (log-moment, power law) is too narrow, which is the same failure as the power-normal.
+Recommendation stands: use the train-fitted empirical ratio quantiles for pricing. Don't use
+gamma unless its variance is refit (for example by MLE or by matching train ratio quantiles) and
+it is re-scored on this holdout. The fixed, power-normal and empirical numbers above reproduce
+byte-identically from the recorded inputs.
+The committed JSON predates the gamma keys. Re-run the script with `--out` to regenerate it (~1 s).

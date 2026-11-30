@@ -102,6 +102,44 @@ def fit_power(train):
     return a, b
 
 
+def gammainc_upper_reg(k, x):
+    """Q(k, x) = upper regularized incomplete gamma (Numerical Recipes series / Lentz CF)."""
+    if x <= 0:
+        return 1.0
+    lg = math.lgamma(k)
+    if x < k + 1:
+        ap, s, d = k, 1.0 / k, 1.0 / k
+        for _ in range(1000):
+            ap += 1; d *= x / ap; s += d
+            if abs(d) < abs(s) * 1e-14:
+                break
+        return max(0.0, 1.0 - s * math.exp(-x + k * math.log(x) - lg))
+    b = x + 1 - k; c = 1 / 1e-300; d = 1 / b; h = d
+    for i in range(1, 1000):
+        an = -i * (i - k); b += 2
+        d = an * d + b; d = 1e-300 if abs(d) < 1e-300 else d
+        c = b + an / c; c = 1e-300 if abs(c) < 1e-300 else c
+        d = 1 / d; de = d * c; h *= de
+        if abs(de - 1) < 1e-14:
+            break
+    return min(1.0, math.exp(-x + k * math.log(x) - lg) * h)
+
+
+def fit_gamma(train):
+    """Train-only gamma: mean = m*f (m = mean train ratio), var = a f^b fitted on residuals
+    around that mean by the same log-moment regression as fit_power."""
+    m = sum(y for _, y in train) / sum(f for f, _ in train)
+    a, b = fit_power([(m * f, y) for f, y in train])
+    return m, a, b
+
+
+def p_over_gamma(params, f, line):
+    m, a, b = params
+    mu = m * f; sd = max(1.0, a * mu ** b)
+    k, theta = (mu / sd) ** 2, sd * sd / mu
+    return gammainc_upper_reg(k, line / theta)
+
+
 def ratio_bins(train, edges=(0, 10, 25, 50, 100, 200, 1e9)):
     bins = defaultdict(list)
     for f, y in train:
@@ -136,14 +174,16 @@ def score(pairs):
     return {"n": n, "brier": round(br, 5), "logloss": round(ll, 5), "ece": round(ece, 4), "reliability": table}
 
 
-def evaluate(test, sd_fn=None, bins=None):
+def evaluate(test, sd_fn=None, bins=None, gamma=None):
     pairs = []
     for f, y in test:
         for d in DELTAS:
             line = math.floor(f * (1 + d)) + 0.5
             if line <= 0:
                 continue
-            if bins is not None:
+            if gamma is not None:
+                p = p_over_gamma(gamma, f, line)
+            elif bins is not None:
                 p = p_over_ratio(bins, f, line)
                 if p is None:
                     continue
@@ -178,6 +218,7 @@ def main(argv=None):
         mean_f = sum(f for f, _ in test) / len(test)
         bins = ratio_bins(train)
         frac = CURRENT_FRAC[stat]
+        g = fit_gamma(train)
         report["stats"][stat] = {
             "train_n": len(train), "holdout_n": len(test),
             "holdout_mean_forecast": round(mean_f, 2), "holdout_mae": round(mae, 2), "holdout_rmse": round(rmse, 2),
@@ -187,6 +228,8 @@ def main(argv=None):
             "fixed_frac": evaluate(test, lambda f: frac * f),
             "power_law_normal": evaluate(test, lambda f: a_ * f ** b_),
             "empirical_ratio": evaluate(test, bins=bins),
+            "gamma_fit": {"mean_ratio": round(g[0], 4), "a": round(g[1], 4), "b": round(g[2], 4)},
+            "gamma": evaluate(test, gamma=g),
         }
     js = json.dumps(report, indent=1)
     if a.out:
