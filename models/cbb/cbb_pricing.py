@@ -116,10 +116,14 @@ def patched_card(cfg):
         m = orig_price(proj, q)
         m["independent_model_prob"] = dict(m["model_prob"])
         m["probability_basis"] = "MODEL_INDEPENDENT"
+        a, b = m["sides"]
+        push_p = m["independent_model_prob"].get("push", 0.0)
+        m["independent_paper_ev_per_1u_at_price"] = {
+            a: NM.ev_per_unit(m["independent_model_prob"][a], push_p, q["price_a"]),
+            b: NM.ev_per_unit(m["independent_model_prob"][b], push_p, q["price_b"])}
         if q.get("market") == "moneyline":
             m["probability_basis"] = "MARKET_ANCHORED"
             m["model_prob"] = market_anchored_ml(m["model_prob"], m["market_novig_prob"], m["sides"], cfg)
-            a, b = m["sides"]
             m["paper_ev_per_1u_at_price"] = {
                 a: NM.ev_per_unit(m["model_prob"][a], 0.0, q["price_a"]),
                 b: NM.ev_per_unit(m["model_prob"][b], 0.0, q["price_b"])}

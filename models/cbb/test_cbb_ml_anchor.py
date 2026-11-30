@@ -32,5 +32,14 @@ def test_pricing_preserves_market_blind_probability_and_labels_anchor(monkeypatc
     assert a["independent_model_prob"] == raw
     assert a["model_prob"] == P.market_anchored_ml(raw, market, ("home", "away"), cfg)
     assert a["independent_model_prob"] is not a["model_prob"]
+    assert a["independent_paper_ev_per_1u_at_price"] == {
+        "home": P.NM.ev_per_unit(raw["home"], 0.0, -700),
+        "away": P.NM.ev_per_unit(raw["away"], 0.0, 600),
+    }
+    assert a["independent_paper_ev_per_1u_at_price"] != a["paper_ev_per_1u_at_price"]
     assert b["probability_basis"] == "MODEL_INDEPENDENT"
     assert b["independent_model_prob"] == b["model_prob"] == raw
+    assert b["independent_paper_ev_per_1u_at_price"] == {
+        "home": P.NM.ev_per_unit(raw["home"], 0.0, -110),
+        "away": P.NM.ev_per_unit(raw["away"], 0.0, -110),
+    }
