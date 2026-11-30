@@ -304,6 +304,16 @@ def price_props_independent(proj, ctx, prop_rows, decision_cutoff_utc=None, requ
             "rows": rows, "withheld": withheld}
 
 
+def price_props_for_decision(proj, ctx, prop_rows, decision_cutoff_utc=None):
+    """Runner / chronological-evaluation entry point: the decision cutoff is always required.
+
+    No opt-out: a missing cutoff withholds every quote (DECISION_CUTOFF_MISSING). cfb_run_it and
+    any replay must call this, passing the forecast freeze time, not price_props_independent.
+    """
+    return price_props_independent(proj, ctx, prop_rows, decision_cutoff_utc=decision_cutoff_utc,
+                                   require_decision_cutoff=True)
+
+
 # ---- quote-anchored helpers: diagnostics only, not reachable from the pricing path ----
 def market_implied_mean(market, threshold, over_odds, under_odds):
     """Mean implied by one two-sided quote (same construction as the pinned model)."""
