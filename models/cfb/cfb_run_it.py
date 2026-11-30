@@ -343,8 +343,25 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                   po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
             rows[-1]["player_id"] = pid
             rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} market-blind (one-sided, vig in mkt p)"
-    card = M.finalize(rows)
+    card = separate_selection_eligibility(M.finalize(rows))
     return card, projs, withheld, ctx
+
+ONE_SIDED_REASON = "ONE_SIDED_QUOTE_NO_PAIRED_PRICE"
+
+def separate_selection_eligibility(card):
+    """Coverage != selection (#57 P1). One-sided milestone props carry vig in p_market and no
+    paired quote, so they stay on the card for coverage/grading but are never ranked, starred or
+    flamed. Eligible rows are re-ranked 1..n; coverage rows get rank None."""
+    elig, cov = [], []
+    for r in card:
+        if str(r.get("market", "")).startswith("Prop"):
+            r.update(selection_eligible=False, ineligible_reason=ONE_SIDED_REASON,
+                     rank=None, stars=0, flames="", stack_flag="")
+            cov.append(r)
+        else:
+            r["selection_eligible"] = True; elig.append(r)
+    for i, r in enumerate(elig, 1): r["rank"] = i
+    return elig + cov
 
 INJURY_MAX_AGE_H = 6
 
@@ -403,7 +420,7 @@ def recheck(doc, now_utc):
             c["withheld"].append([r["game"], f"{r['market']} {r['pick']}: kicked off before publication"])
         else:
             keep.append(r)
-    for i, r in enumerate(keep, 1):
+    for i, r in enumerate([r for r in keep if r.get("selection_eligible", True)], 1):
         r["rank"] = i
     c["rows"] = keep; c["rechecked_utc"] = now_utc.isoformat()
     doc["model_projections"]["games"] = [g for g in doc["model_projections"]["games"] if g["game"] not in started]
@@ -428,10 +445,10 @@ def render(doc):
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
-        o.append(f"| {r['rank']} | {'*' * r['stars']}{' FIRE' if r['flames'] else ''} | {r['game']} | {r['market']} | {r['pick']} | "
+        o.append(f"| {r['rank'] if r['rank'] is not None else 'cov'} | {'*' * r['stars']}{' FIRE' if r['flames'] else ''} | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
                  f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% |")
-    o += ["", "\\* one-sided milestone price: market probability includes vig.", "", "## Withheld", ""]
+    o += ["", "\\* one-sided milestone price: market probability includes vig. `cov` = coverage only (ONE_SIDED_QUOTE_NO_PAIRED_PRICE): never ranked or selection-eligible.", "", "## Withheld", ""]
     o += [f"- {g}: {w}" for g, w in c["withheld"]] or ["- none"]
     o += ["", "## Source receipts", ""] + [f"- {r['source']}: {r['bytes']} bytes, sha256 {r['sha256'][:16]}…" for r in c["receipts"]]
     return "\n".join(o) + "\n"
