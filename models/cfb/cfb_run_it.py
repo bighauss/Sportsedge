@@ -334,16 +334,15 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             if not u:
                 withheld.append((label, f"prop {player} {p['market']}: no season usage")); continue
             mm, why = M.project_prop({"team": team, "market": p["market"], **u}, pj, ctx)
+            # Market-blind forecast (#57 P0): the DK quote feeds only the p_market comparison column.
             sd_f = M.PROP_SD_FRAC.get(p["market"], 0.45)
             p_imp = M.imp(p["overOdds"])
-            sd_line = max(1.0, sd_f * float(p["line"]))
-            mkt_mean = float(p["line"]) + sd_line * M.N.inv_cdf(min(max(p_imp, 1e-4), 1 - 1e-4))
-            mean = M.PROP_MODEL_W * mm + (1 - M.PROP_MODEL_W) * mkt_mean
+            mean = mm
             po = M.pgt(mean, float(p["line"]), max(1.0, sd_f * mean))
             M.bet(rows, pj, f"Prop {p['market']}", f"{player} Over {p['line']}", p["line"], p["overOdds"],
                   po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
             rows[-1]["player_id"] = pid
-            rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} / mkt {mkt_mean:.1f} (one-sided, vig in mkt p)"
+            rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} market-blind (one-sided, vig in mkt p)"
     card = M.finalize(rows)
     return card, projs, withheld, ctx
 
