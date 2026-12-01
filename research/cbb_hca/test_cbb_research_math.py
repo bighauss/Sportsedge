@@ -70,4 +70,18 @@ class SeasonalPace(unittest.TestCase):
         b=seasonal_residual_audit(self.fixture(),shrink=200)
         self.assertLess(abs(b["train_month_effects"][11]["pace"]),abs(a["train_month_effects"][11]["pace"]))
 
+    def test_paired_week_interval_reproducible_and_weighted(self):
+        from research.cbb_hca.public_pace_efficiency_challenger import paired_week_interval
+        blocks={(2024,1):[-1.,-1.],(2024,2):[2.]}
+        result=paired_week_interval(blocks,draws=200)
+        self.assertEqual(result,paired_week_interval(blocks,draws=200))
+        self.assertEqual(result["n"],3)
+        self.assertEqual(result["weeks"],2)
+        self.assertAlmostEqual(result["delta_mae"],0.)
+        self.assertLess(result["ci95"][0],0.)
+        self.assertGreater(result["ci95"][1],0.)
+    def test_single_week_interval_withheld(self):
+        from research.cbb_hca.public_pace_efficiency_challenger import paired_week_interval
+        self.assertIsNone(paired_week_interval({(2024,1):[-1.]})["ci95"])
+
 if __name__=="__main__":unittest.main()
