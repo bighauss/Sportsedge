@@ -112,6 +112,24 @@ class Metrics(unittest.TestCase):
 
 
 class Integrity(unittest.TestCase):
+    def test_mde_single_block_suppresses_precision(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.7,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, selection="b", outcome="L")]))
+        self.assertEqual(len(rows), 2)
+        report = H.mde(rows, lambda x: x.event)
+        self.assertEqual(report["blocks"], 1)
+        self.assertIsNone(report["mde_roi"])
+        self.assertEqual(report["state"], "INSUFFICIENT_BLOCKS")
+
+    def test_mde_few_blocks_is_exploratory(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.7,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", outcome="L")]))
+        report = H.mde(rows, lambda x: x.event)
+        self.assertEqual(report["blocks"], 2)
+        self.assertEqual(report["state"], "EXPLORATORY_FEW_BLOCKS")
+
     def test_odds_are_not_silently_truncated(self):
         good = dict(event_id="e1", market="m", selection="a", model_p=.5,
                     price=-110, opp_price=-110, outcome="W")
