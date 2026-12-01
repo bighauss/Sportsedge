@@ -130,5 +130,37 @@ class WeekBootstrap(unittest.TestCase):
             V.main(["unused", "--train", "2020-2023", "--holdout", "2023-2025"])
 
 
+class SeasonCoverage(unittest.TestCase):
+    def test_missing_required_season_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "player_stats_2020.csv"), "w") as f:
+                f.write("season,week,game_id,play_id\n")
+            with self.assertRaises(SystemExit) as error:
+                V.main([folder, "--train", "2020-2020", "--holdout", "2021-2021"])
+            self.assertEqual(error.exception.code, 2)
+
+    def test_empty_required_season_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for year in (2020, 2021):
+                with open(os.path.join(folder, f"player_stats_{year}.csv"), "w") as f:
+                    f.write("season,week,game_id,play_id\n")
+            with self.assertRaises(SystemExit) as error:
+                V.main([folder, "--train", "2020-2020", "--holdout", "2021-2021"])
+            self.assertEqual(error.exception.code, 2)
+
+    def test_mislabeled_season_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for year in (2020, 2021):
+                with open(os.path.join(folder, f"player_stats_{year}.csv"), "w", newline="") as f:
+                    w = csv.DictWriter(f, COLS)
+                    w.writeheader()
+                    w.writerow({**{c: "NA" for c in COLS},
+                                **play("1", rush_player_id="RB", rush_yds=10),
+                                "season": 2019 if year == 2020 else year})
+            with self.assertRaises(SystemExit) as error:
+                V.main([folder, "--train", "2020-2020", "--holdout", "2021-2021"])
+            self.assertEqual(error.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
