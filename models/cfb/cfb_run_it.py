@@ -526,19 +526,20 @@ def render(doc):
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
-          "| # | Stars | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
+          "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
+          "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
-        o.append(f"| {r['rank']} | {'*' * r['stars']}{' FIRE' if r['flames'] else ''} | {r['game']} | {r['market']} | {r['pick']} | "
+        o.append(f"| {r['rank']} | unvalidated | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
                  f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% | "
                  f"{_chal(r)} | {r.get('challenger_ev_basis', 'MODEL_INDEPENDENT')} |")
     o += ["", "\\* one-sided milestone price: market probability includes vig.",
           "Challenger EV blend: whole-number spreads/totals count pushes as refunds; moneylines are "
           "MARKET_ANCHORED (start from the no-vig price, move by the model-vs-market margin gap). "
-          "Frozen rank and stars are unchanged.", "", "## Withheld", ""]
+          "Frozen rank and internal JSON tier fields are unchanged.", "", "## Withheld", ""]
     o += [f"- {g}: {w}" for g, w in c["withheld"]] or ["- none"]
     o += ["", "## Source receipts", ""] + [f"- {r['source']}: {r['bytes']} bytes, sha256 {r['sha256'][:16]}…" for r in c["receipts"]]
     return "\n".join(o) + "\n"
