@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-11-30T20:23:00-06:00",
+  "status_values": ["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "IMPLEMENTED", "TESTED", "HISTORICALLY_VALIDATED", "INDEPENDENTLY_VALIDATED", "MERGE_READY", "MERGED", "PAPER_READY", "OWNER_APPROVAL_REQUIRED", "PRODUCTION_APPROVED"],
+  "lanes": {
+    "settlement_grading": {"status": "IN_PROGRESS", "prs": [574, 577, 579], "notes": "Core implemented in #574; needs rebase + ledger wiring"},
+    "independent_baselines": {"status": "IMPLEMENTED", "prs": [616, 617, 618], "notes": "Research only; private data not in repo"},
+    "prop_variance": {"status": "IN_PROGRESS", "prs": [571, 573, 575, 592, 594, 596, 607, 608, 610]},
+    "cfb_props": {"status": "IMPLEMENTED", "prs": [565]}
+  },
+  "paper_only": true,
+  "frozen_engine_untouched": true
+}
