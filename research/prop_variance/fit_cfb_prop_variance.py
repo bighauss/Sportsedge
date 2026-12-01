@@ -221,12 +221,140 @@ def evaluate(test, sd_fn=None, bins=None):
     return out
 
 
+# Git blob IDs retrieved from the exact source commit, not calculated from
+# a subsequently downloaded file. SHA-256 of the verified bytes is also reported.
+SCHEDULE_SOURCE_COMMIT = "caa610405ae5f30dd31f826de996d1adb36bbf92"
+SCHEDULE_BLOBS = {
+    2014: "a038573b225147d8dcb8002686d52ffbab2aa354",
+    2015: "a39f53238c411f80447f1b03aa6eec045eacd2d1",
+    2016: "e9fb04de764c84070d606250db38a1cb3d4988b2",
+    2017: "ef94de72c76c64b0a4a782ad29cf35d3b68c3e97",
+    2018: "e4fde7bba55bc62e50503ce8c330594ead07e482",
+    2019: "bb70aab3343cf646d888716fe79990f6495a2322",
+    2020: "4cbeebe51fd5f1850a286bd2af0735c24b8c485d",
+    2021: "599be79b44cb58aa2f4bc5aebb12c8c669441ace",
+    2022: "c9a29feb7537877224fe29cf0216af76787f872b",
+    2023: "219370abc93233b237f528b998fc08ea1008f875",
+    2024: "c89eb934c4ebbf8958f6385d4771870d7add6fba",
+    2025: "d26f9b9c6bcb747df7bbdd4945851de7f215eb08",
+}
+
+
+def load_schedule(folder, seasons, expected_blobs=None, rejected=None):
+    """Verify bytes, schema, identities and UTC timestamps; never use score fields."""
+    import hashlib
+    import io
+    from datetime import datetime, timezone
+    from pathlib import Path
+    expected = SCHEDULE_BLOBS if expected_blobs is None else expected_blobs
+    schedule, hashes = {}, {}
+    for season in seasons:
+        raw = (Path(folder) / f"cfb_schedules_{season}.csv").read_bytes()
+        blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+        if expected.get(season) != blob:
+            raise ValueError(f"SCHEDULE_BLOB_MISMATCH:{season}")
+        hashes[str(season)] = {"git_blob": blob, "sha256": hashlib.sha256(raw).hexdigest()}
+        reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
+        required = {"game_id", "season", "season_type", "start_date", "completed", "start_time_tbd"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"SCHEDULE_SCHEMA_MISMATCH:{season}")
+        for row in reader:
+            if row["season"] != str(season):
+                raise ValueError(f"SCHEDULE_SEASON_MISMATCH:{season}")
+            gid = row["game_id"].strip()
+            typ = row["season_type"].strip().lower()
+            key = (season, gid)
+            reason = None
+            if not gid or typ not in ("regular", "postseason"):
+                reason = "INVALID_ID_OR_SEASON_TYPE"
+            elif row["completed"].strip().lower() != "true":
+                reason = "NOT_CONFIRMED_COMPLETED"
+            elif row["start_time_tbd"].strip().lower() != "false":
+                reason = "KICKOFF_TBD_OR_UNKNOWN"
+            if reason:
+                if rejected is not None:
+                    rejected[key] = reason
+                continue
+            try:
+                dt = datetime.fromisoformat(row["start_date"].replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    raise ValueError("NAIVE_KICKOFF")
+                dt = dt.astimezone(timezone.utc)
+            except (TypeError, ValueError):
+                if rejected is not None:
+                    rejected[key] = "INVALID_KICKOFF_TIMESTAMP"
+                continue
+            value = (dt, typ)
+            if key in schedule and schedule[key] != value:
+                raise ValueError(f"SCHEDULE_CONFLICT:{season}:{gid}")
+            schedule[key] = value
+    return schedule, hashes
+
+
+def schedule_forecasts(games, schedule, diagnostics, rejected=None):
+    """Use only joined kickoff chronology; 24h lag is a conservative proxy,
+    not proof of boxscore publication. Abort metrics on any unjoined game.
+    Same-player games within 24h are scored only after prior history becomes
+    unambiguous; no current/future game can erase an earlier forecast.
+    """
+    from datetime import timedelta
+    by = defaultdict(list)
+    missing = defaultdict(int)
+    missing_games = defaultdict(int)
+    composition = defaultdict(int)
+    for (s, w, gid, p), totals in games.items():
+        entry = schedule.get((s, gid))
+        if entry is None:
+            missing[str(s)] += 1
+            missing_games[(s, gid)] += 1
+            continue
+        kickoff, typ = entry
+        by[p].append((kickoff, s, gid, totals))
+        composition[f"{s}:{typ}"] += 1
+    diagnostics.update({"unjoined_player_games": sum(missing.values()),
+                        "unjoined_by_season": dict(missing),
+                        "unjoined_games": [{"season": s, "game_id": gid, "player_games": count,
+                                            "reason": (rejected or {}).get((s, gid), "GAME_ID_ABSENT")}
+                                           for (s, gid), count in sorted(missing_games.items())],
+                        "joined_player_games": sum(composition.values()),
+                        "joined_by_season_type": dict(composition),
+                        "ordering": "UTC_KICKOFF_24H_PRIOR_LAG",
+                        "publication_time_verified": False})
+    if missing:
+        raise ValueError("UNJOINED_PLAYER_GAMES:" + json.dumps(diagnostics, sort_keys=True))
+    out = []
+    dropped = 0
+    for rows in by.values():
+        rows.sort(key=lambda row: row[0])
+        # If a player's chronology becomes ambiguous, truncate only at the
+        # collision, retaining predictions already made before it.
+        cutoff = next((i for i in range(1, len(rows))
+                       if rows[i][0] - rows[i-1][0] < timedelta(hours=24)), len(rows))
+        # Do not remove the preceding forecast; it was made before ambiguity.
+        dropped += len(rows) - cutoff
+        for stat, (opp, mn) in ELIG.items():
+            ew = ew_opp = None
+            n = 0
+            for kickoff, s, gid, totals in rows[:cutoff]:
+                y, o = totals.get(stat, 0.0), totals.get(opp, 0.0)
+                iso = kickoff.isocalendar()
+                calendar_week = iso.year * 100 + iso.week
+                if n >= MIN_PRIOR and ew is not None and ew > 0 and ew_opp >= mn:
+                    out.append((s, stat, ew, y, calendar_week))
+                ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
+                ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
+                n += 1
+    diagnostics["truncated_player_games"] = dropped
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("dir", help="folder with player_stats_<season>.csv")
     ap.add_argument("--train", default="2014-2021")
     ap.add_argument("--holdout", default="2022-2025")
     ap.add_argument("--out")
+    ap.add_argument("--schedule-dir", help="pinned cfb_schedules_<season>.csv directory")
     a = ap.parse_args(argv)
     t0, t1 = map(int, a.train.split("-")); h0, h1 = map(int, a.holdout.split("-"))
     if not t0 <= t1 < h0 <= h1:
@@ -248,8 +376,17 @@ def main(argv=None):
         coverage[str(s)] = len(season_games)
         games.update(season_games)
     chronology = {}
-    fc = forecasts(games, include_week=True, diagnostics=chronology)
-    rep = {"schema": "sportsedge-cfb-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
+    if not a.schedule_dir:
+        ap.error("verified schedule directory required for chronology-correct replay")
+    try:
+        rejected = {}
+        schedule, hashes = load_schedule(a.schedule_dir, paths, rejected=rejected)
+        chronology["source_commit"] = SCHEDULE_SOURCE_COMMIT
+        chronology["schedule_hashes"] = hashes
+        fc = schedule_forecasts(games, schedule, chronology, rejected=rejected)
+    except (OSError, ValueError) as error:
+        ap.error(str(error))
+    rep = {"schema": "sportsedge-cfb-prop-variance-v3-schedule-chronology", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
            "train": [t0, t1], "holdout": [h0, h1], "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
            "status": "PAPER_RESEARCH_ONLY", "player_games": len(games),
            "observed_player_games_by_season": coverage, "stats": {}}
