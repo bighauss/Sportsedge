@@ -1,0 +1,56 @@
+name: CFB prior-role variance replay
+on:
+  push:
+    branches: [chatgpt/cfb-prop-prior-only-20261130]
+  pull_request:
+    branches: [claude/cfb-prop-variance]
+permissions:
+  contents: read
+concurrency:
+  group: cfb-prior-role-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+jobs:
+  prior-role-tests:
+    if: github.ref == 'refs/heads/chatgpt/cfb-prop-prior-only-20261130' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'chatgpt/cfb-prop-prior-only-20261130')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: git rev-parse HEAD
+      - run: python -m unittest discover -s research/prop_variance -p 'test_fit_cfb_prop_variance.py' -v
+  historical-replay:
+    needs: prior-role-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce original data hashes and corrected forecasts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/variance-replay"
+          git rev-parse HEAD > "$RUNNER_TEMP/variance-replay/head.txt"
+          cd "$RUNNER_TEMP/variance-replay"
+          for year in {2014..2025}; do
+            curl --fail --location --retry 2 --max-time 180 -o "player_stats_${year}.csv" "https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/caa610405ae5f30dd31f826de996d1adb36bbf92/player_stats/csv/player_stats_${year}.csv"
+          done
+          sha256sum -c "$GITHUB_WORKSPACE/research/prop_variance/CFB_INPUT_SHA256SUMS"
+          python -u "$GITHUB_WORKSPACE/research/prop_variance/fit_cfb_prop_variance.py" . --out revised.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cfb-prior-role-replay
+          path: |
+            ${{ runner.temp }}/variance-replay/revised.json
+            ${{ runner.temp }}/variance-replay/head.txt
+          if-no-files-found: error
