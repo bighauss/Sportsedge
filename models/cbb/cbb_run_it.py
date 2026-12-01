@@ -380,8 +380,17 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
         if g:
             ev_games.setdefault(e, set()).add(g["game_id"])
             game_evs.setdefault(g["game_id"], set()).add(e)
+    # A direct board must contain at most one FG moneyline pair per matched
+    # game. Do not let timestamp selection or price sanity rescue a second
+    # potentially mislabeled period quote. The bridge reconciles legitimate
+    # quote updates before this adapter; ambiguous direct inputs are held.
+    ml_counts = Counter(g["game_id"] for b, g, _ in matched if b["market"] == "ML")
     out = []
     for b, g, order in matched:
+        if b["market"] == "ML" and ml_counts[g["game_id"]] > 1:
+            unmatched.append((f"{b['away']} @ {b['home']}", "ML",
+                              "DUPLICATE_FG_ML_SLOT: all copies withheld"))
+            continue
         e = board_event_id(b)
         if (e and (len(ev_games[e]) > 1 or len(game_evs[g["game_id"]]) > 1)) or (
                 not e and game_evs.get(g["game_id"])):
