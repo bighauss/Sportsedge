@@ -62,10 +62,24 @@ class Forecast(unittest.TestCase):
         b = self.rush(games([(1, 40), (2, 60), (3, 50), (4, 70), (5, 500)]))
         self.assertEqual(a[0], b[0])
 
-    def test_ineligible_games_skipped(self):
+    def test_role_collapse_is_scored_and_updates_next_forecast(self):
         g = games([(1, 40), (2, 60), (3, 50), (5, 70)])
         g[(2020, 4, "G4", "RB")] = {"rush_yds": 2, "carries": 1}
-        self.assertEqual([y for _, y in self.rush(g)], [70])
+        out = self.rush(g)
+        self.assertEqual([y for _, y in out], [2, 70])
+        self.assertAlmostEqual(out[1][0], .35 * 2 + .65 * out[0][0])
+
+    def test_current_opportunities_cannot_change_admission(self):
+        history = games([(1, 40), (2, 60), (3, 50)])
+        low = self.rush({**history, (2020, 4, "G4", "RB"): {"rush_yds": 0, "carries": 0}})
+        high = self.rush({**history, (2020, 4, "G4", "RB"): {"rush_yds": 90, "carries": 20}})
+        self.assertEqual(len(low), 1)
+        self.assertEqual(low[0][0], high[0][0])
+        self.assertEqual(low[0][1], 0)
+
+    def test_prior_low_usage_blocks_even_a_high_usage_game(self):
+        history = games([(1, 2), (2, 2), (3, 2)], n_opp=1)
+        self.assertEqual(self.rush({**history, (2020, 4, "G4", "RB"): {"rush_yds": 90, "carries": 20}}), [])
 
     def test_two_games_same_week_refused(self):
         g = games([(1, 40), (2, 60), (3, 50), (4, 70)])
