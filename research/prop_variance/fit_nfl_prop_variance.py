@@ -6,7 +6,7 @@ and do the fixed SD fractions used by SportsEdge prop pricing (e.g. CFB PROP_SD_
 produce calibrated over/under probabilities? NFL only; CFB must be fitted separately.
 
 Point forecast: EWMA (alpha=0.35) of the player's PRIOR games only (strict time order,
-regular + post season, no same-week or future data), after >= MIN_PRIOR prior eligible
+regular + post season, no same-week or future data), after >= MIN_PRIOR prior observed
 games. Eligibility (role filter) also uses prior games only.
 
 Fit on TRAIN seasons, evaluate on untouched HOLDOUT seasons:
@@ -58,7 +58,7 @@ def load(paths):
 
 
 def forecasts(rows):
-    """Yield (season, stat, f, y) with f from strictly prior eligible games."""
+    """Yield (season, stat, f, y) with f from strictly prior observed games."""
     by = defaultdict(list)
     for r in rows:
         pid = r.get("player_id")
@@ -73,16 +73,19 @@ def forecasts(rows):
         if len(keys) != len(set(keys)):
             continue  # duplicate player-week rows: refuse rather than guess
         for stat, (col, opp, mn) in STATS.items():
-            ew, n = None, 0
+            ew, ew_opp, n = None, None, 0
             for s, w, _, r in games:
                 y, o = num(r.get(col)), num(r.get(opp))
-                if y is None or o is None:
+                if y is None or o is None or o < 0:
                     continue
-                if n >= MIN_PRIOR and ew is not None and ew > 0 and o >= mn:
+                # Admission uses only prior observed games. A role collapse
+                # in the scored game is an outcome, not an exclusion.
+                if n >= MIN_PRIOR and ew is not None and ew > 0 and ew_opp >= mn:
                     out.append((s, stat, ew, y))
-                if o >= mn:  # update only from eligible-role games
-                    ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
-                    n += 1
+                # Update after scoring, including observed low/zero usage.
+                ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
+                ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
+                n += 1
     return out
 
 
@@ -203,7 +206,7 @@ def main(argv=None):
     tr = range(int(a.train.split("-")[0]), int(a.train.split("-")[1]) + 1)
     ho = range(int(a.holdout.split("-")[0]), int(a.holdout.split("-")[1]) + 1)
     fc = forecasts(load(a.files))
-    report = {"schema": "sportsedge-nfl-prop-variance-v1", "alpha": ALPHA, "min_prior": MIN_PRIOR,
+    report = {"schema": "sportsedge-nfl-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
               "train_seasons": list(tr), "holdout_seasons": list(ho), "status": "PAPER_RESEARCH_ONLY",
               "line_source": "PROXY_LINES_NOT_SPORTSBOOK", "stats": {}}
     for stat in STATS:
