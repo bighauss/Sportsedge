@@ -240,7 +240,7 @@ SCHEDULE_BLOBS = {
 }
 
 
-def load_schedule(folder, seasons, expected_blobs=None):
+def load_schedule(folder, seasons, expected_blobs=None, rejected=None):
     """Verify bytes, schema, identities and UTC timestamps; never use score fields."""
     import hashlib
     import io
@@ -263,18 +263,27 @@ def load_schedule(folder, seasons, expected_blobs=None):
                 raise ValueError(f"SCHEDULE_SEASON_MISMATCH:{season}")
             gid = row["game_id"].strip()
             typ = row["season_type"].strip().lower()
+            key = (season, gid)
+            reason = None
             if not gid or typ not in ("regular", "postseason"):
-                continue
-            if row["completed"].strip().lower() != "true" or row["start_time_tbd"].strip().lower() != "false":
+                reason = "INVALID_ID_OR_SEASON_TYPE"
+            elif row["completed"].strip().lower() != "true":
+                reason = "NOT_CONFIRMED_COMPLETED"
+            elif row["start_time_tbd"].strip().lower() != "false":
+                reason = "KICKOFF_TBD_OR_UNKNOWN"
+            if reason:
+                if rejected is not None:
+                    rejected[key] = reason
                 continue
             try:
                 dt = datetime.fromisoformat(row["start_date"].replace("Z", "+00:00"))
                 if dt.tzinfo is None:
-                    continue
+                    raise ValueError("NAIVE_KICKOFF")
                 dt = dt.astimezone(timezone.utc)
             except (TypeError, ValueError):
+                if rejected is not None:
+                    rejected[key] = "INVALID_KICKOFF_TIMESTAMP"
                 continue
-            key = (season, gid)
             value = (dt, typ)
             if key in schedule and schedule[key] != value:
                 raise ValueError(f"SCHEDULE_CONFLICT:{season}:{gid}")
@@ -282,7 +291,7 @@ def load_schedule(folder, seasons, expected_blobs=None):
     return schedule, hashes
 
 
-def schedule_forecasts(games, schedule, diagnostics):
+def schedule_forecasts(games, schedule, diagnostics, rejected=None):
     """Use only joined kickoff chronology; 24h lag is a conservative proxy,
     not proof of boxscore publication. Abort metrics on any unjoined game.
     Same-player games within 24h are scored only after prior history becomes
@@ -291,17 +300,22 @@ def schedule_forecasts(games, schedule, diagnostics):
     from datetime import timedelta
     by = defaultdict(list)
     missing = defaultdict(int)
+    missing_games = defaultdict(int)
     composition = defaultdict(int)
     for (s, w, gid, p), totals in games.items():
         entry = schedule.get((s, gid))
         if entry is None:
             missing[str(s)] += 1
+            missing_games[(s, gid)] += 1
             continue
         kickoff, typ = entry
         by[p].append((kickoff, s, gid, totals))
         composition[f"{s}:{typ}"] += 1
     diagnostics.update({"unjoined_player_games": sum(missing.values()),
                         "unjoined_by_season": dict(missing),
+                        "unjoined_games": [{"season": s, "game_id": gid, "player_games": count,
+                                            "reason": (rejected or {}).get((s, gid), "GAME_ID_ABSENT")}
+                                           for (s, gid), count in sorted(missing_games.items())],
                         "joined_player_games": sum(composition.values()),
                         "joined_by_season_type": dict(composition),
                         "ordering": "UTC_KICKOFF_24H_PRIOR_LAG",
@@ -365,10 +379,11 @@ def main(argv=None):
     if not a.schedule_dir:
         ap.error("verified schedule directory required for chronology-correct replay")
     try:
-        schedule, hashes = load_schedule(a.schedule_dir, paths)
+        rejected = {}
+        schedule, hashes = load_schedule(a.schedule_dir, paths, rejected=rejected)
         chronology["source_commit"] = SCHEDULE_SOURCE_COMMIT
         chronology["schedule_hashes"] = hashes
-        fc = schedule_forecasts(games, schedule, chronology)
+        fc = schedule_forecasts(games, schedule, chronology, rejected=rejected)
     except (OSError, ValueError) as error:
         ap.error(str(error))
     rep = {"schema": "sportsedge-cfb-prop-variance-v3-schedule-chronology", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
