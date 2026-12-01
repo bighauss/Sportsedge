@@ -212,15 +212,27 @@ def main(argv=None):
     t0, t1 = map(int, a.train.split("-")); h0, h1 = map(int, a.holdout.split("-"))
     if not t0 <= t1 < h0 <= h1:
         ap.error('training seasons must strictly precede holdout seasons')
-    games = {}
-    for s in range(t0, h1 + 1):
-        p = os.path.join(a.dir, f"player_stats_{s}.csv")
-        if os.path.exists(p):
-            games.update(aggregate(p))
+    # A missing or empty season must not silently shorten the advertised
+    # training/holdout interval or interrupt the prior-opportunity history.
+    paths = {s: os.path.join(a.dir, f"player_stats_{s}.csv")
+             for s in range(t0, h1 + 1)}
+    missing = [s for s, p in paths.items() if not os.path.isfile(p)]
+    if missing:
+        ap.error(f"missing required player-stat seasons: {missing}")
+    games, coverage = {}, {}
+    for s, p in paths.items():
+        season_games = aggregate(p)
+        if not season_games:
+            ap.error(f"no usable player-games for required season {s}")
+        if any(key[0] != s for key in season_games):
+            ap.error(f"player-stat season mismatch in {p}")
+        coverage[str(s)] = len(season_games)
+        games.update(season_games)
     fc = forecasts(games, include_week=True)
     rep = {"schema": "sportsedge-cfb-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
            "train": [t0, t1], "holdout": [h0, h1], "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
-           "status": "PAPER_RESEARCH_ONLY", "player_games": len(games), "stats": {}}
+           "status": "PAPER_RESEARCH_ONLY", "player_games": len(games),
+           "observed_player_games_by_season": coverage, "stats": {}}
     for stat in ELIG:
         train = [(f, y) for s, st, f, y, w in fc if st == stat and t0 <= s <= t1]
         test = [(f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1]
