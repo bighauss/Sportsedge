@@ -181,7 +181,8 @@ def projection_for(proj, market):
             "team_total_away": proj["away_pts"], "h1_total": H1_FRAC * proj["total"]}.get(market)
 
 def stars(ev):
-    return 5 if ev >= 0.08 else 4 if ev >= 0.05 else 3 if ev >= 0.03 else 2 if ev >= 0.015 else 1
+    """Legacy compatibility: unvalidated EV cannot establish a confidence rating."""
+    return None
 
 def price_row(p_model, price, opp_price):
     # Both *observed* sides are required: a single implied probability contains vig.
@@ -311,7 +312,10 @@ def run_card(inputs, out_dir="."):
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
     rows = [r for r in rows if r["blend_ev"] > 0]
     rows.sort(key=lambda r: -r["blend_ev"])
-    for r in rows: r["stars"] = stars(r["blend_ev"])
+    for r in rows:
+        r["stars"] = stars(r["blend_ev"])
+        r["confidence_label"] = "UNVALIDATED"
+        r["status"] = "PAPER_0U"
     stacks = _stacks(rows, projs)
     _write(rows, dropped, projs, stacks, out_dir)
     return dict(rows=rows, dropped=dropped, projections=projs, stacks=stacks)
@@ -335,20 +339,19 @@ def _stacks(rows, projs):
 
 def _write(rows, dropped, projs, stacks, out_dir):
     os.makedirs(out_dir, exist_ok=True)
-    cols = ["rank", "stars", "type", "bet", "price", "proj", "model_p", "market_p", "blend_p", "raw_ev", "blend_ev"]
+    cols = ["rank", "stars", "type", "bet", "price", "proj", "model_p", "market_p", "blend_p", "raw_ev", "blend_ev", "confidence_label", "status"]
     with open(os.path.join(out_dir, "cbb_card.csv"), "w", newline="") as fh:
         w = csv.writer(fh); w.writerow(cols)
         for i, r in enumerate(rows, 1):
             w.writerow([i, r["stars"], r["type"], r["bet"], r["price"], "" if r["proj"] is None else f"{r['proj']:.1f}"] +
-                       [f"{r[c]:.4f}" for c in cols[6:]])
+                       [f"{r[c]:.4f}" for c in cols[6:11]] + [r["confidence_label"], r["status"]])
     L = ["# SportsEdge CBB Run It Card", "", "## Projections", "| Game | Home | Away | Total | Poss | Notes |", "|---|---|---|---|---|---|"]
     for gid, (g, p) in projs.items():
         L.append(f"| {g['away']}@{g['home']} | {p['home_pts']:.1f} | {p['away_pts']:.1f} | {p['total']:.1f} | {p['poss']:.1f} | {'; '.join(p['notes'])} |")
-    L += ["", "## Plays (ranked by blended EV)", "| # | Stars | Bet | Price | Win% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
+    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence.", "| # | Rating | Bet | Price | Model blend% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        fl = " 🔥" if r["stars"] >= 4 else ""
-        L.append(f"| {i} | {'★'*r['stars']}{fl} | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
-    L += ["", "## Same-signal stacks (correlated, size down)"] + [f"- {k}: {', '.join(v)}" for k, v in stacks.items()]
+        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
+    L += ["", "## Same-signal stacks (correlated; research only)"] + [f"- {k}: {', '.join(v)}" for k, v in stacks.items()]
     L += ["", f"## Dropped (contradict projection): {len(dropped)}"] + [f"- {d}" for d in dropped]
     with open(os.path.join(out_dir, "cbb_card.md"), "w") as fh: fh.write("\n".join(L) + "\n")
 

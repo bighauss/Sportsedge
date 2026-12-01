@@ -108,14 +108,20 @@ def main():
     evs = [r["blend_ev"] for r in rows]
     assert evs == sorted(evs, reverse=True) and all(e > 0 for e in evs)
     for r in rows:
-        assert 1 <= r["stars"] <= 5
+        assert r["stars"] is None
+        assert r["confidence_label"] == "UNVALIDATED"
+        assert r["status"] == "PAPER_0U"
         assert abs(r["blend_p"] - (0.3 * r["model_p"] + 0.7 * r["market_p"])) < 1e-9
         assert not m.contradicts(r["side"], r["line"], r["proj"]), r
     assert not any(r["bet"].startswith("Star Beta") for r in rows), "OUT player must not get a prop"
     card = list(csv.DictReader(open(os.path.join(out, "cbb_card.csv"))))
     assert len(card) == len(rows)
+    assert all(r["stars"] == "" and r["confidence_label"] == "UNVALIDATED" and r["status"] == "PAPER_0U" for r in card)
+    assert all(m.stars(ev) is None for ev in (0, .08, .365, 1.0))
     md = open(os.path.join(out, "cbb_card.md")).read()
     assert "SportsEdge CBB Run It Card" in md
+    assert "UNRATED" in md and "PAPER / 0u" in md
+    assert "★" not in md and "🔥" not in md
     print(md)
     print("ALL TESTS PASSED: %d plays, %d dropped" % (len(rows), len(res["dropped"])))
 
