@@ -162,5 +162,28 @@ class SeasonCoverage(unittest.TestCase):
             self.assertEqual(error.exception.code, 2)
 
 
+class ReviewDiagnostics(unittest.TestCase):
+    def test_power_comparison_matches_equivalent_fixed_scale(self):
+        rows = [(2023, 1, 20., 0.), (2023, 2, 21., 25.), (2023, 3, 50., 0.)]
+        bins = {(10, 25): [0., .5, 1., 2.]}
+        fixed = V.paired_week_bootstrap(rows, bins, .5, draws=50)
+        power = V.paired_week_bootstrap(rows, bins, .9, draws=50, power=(.5, 1.))
+        self.assertEqual(power["direction"], "EMPIRICAL_MINUS_POWER_NORMAL")
+        self.assertEqual(fixed["n"], power["n"])
+        self.assertEqual(fixed["brier"], power["brier"])
+        self.assertEqual(fixed["logloss"], power["logloss"])
+
+    def test_collision_reports_entire_dropped_history(self):
+        g = games([(1, 40), (2, 60), (3, 50), (4, 70)])
+        g[(2020, 4, "G4b", "RB")] = {"rush_yds": 30, "carries": 8}
+        d = {}
+        self.assertEqual(V.forecasts(g, diagnostics=d), [])
+        self.assertEqual(d["dropped_players"], 1)
+        self.assertEqual(d["dropped_player_games"], 5)
+        self.assertEqual(d["dropped_player_games_by_season"], {2020: 5})
+        self.assertEqual(d["colliding_player_weeks"], {"2020:4": 1})
+        self.assertEqual(d["season_type_resolution"], "UNVERIFIED_NO_SCHEDULE_JOIN")
+
+
 if __name__ == "__main__":
     unittest.main()
