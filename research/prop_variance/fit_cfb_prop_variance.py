@@ -124,6 +124,11 @@ def p_over_ratio(bins, f, line):
     return None
 
 
+def common_ratio_support(test, bins):
+    """Use the identical forecast sample for all paired distribution metrics."""
+    return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
+
+
 def score(pairs):
     eps, n = 1e-6, len(pairs)
     br = sum((p - o) ** 2 for p, o in pairs) / n
@@ -179,8 +184,17 @@ def main(argv=None):
         mf = sum(f for f, _ in test) / len(test)
         rmse = math.sqrt(sum((y - f) ** 2 for f, y in test) / len(test))
         frac = CFB_PINNED_FRAC[stat]
+        bins = ratio_bins(train)
+        shared = common_ratio_support(test, bins)
+        paired = {"holdout_n": len(shared), "excluded_n": len(test) - len(shared)}
+        if shared:
+            paired.update({
+                "pinned_fixed_frac_normal": evaluate(shared, lambda f: frac * f),
+                "train_power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
+                "train_empirical_ratio": evaluate(shared, bins=bins),
+            })
         rep["stats"][stat] = {
-            "train_n": len(train), "holdout_n": len(test), "holdout_mean_forecast": round(mf, 2),
+            "train_n": len(train), "holdout_n": len(test), "common_support": paired, "holdout_mean_forecast": round(mf, 2),
             "holdout_mae": round(sum(abs(y - f) for f, y in test) / len(test), 2),
             "holdout_rmse": round(rmse, 2),
             "holdout_signed_bias_y_minus_f": round(sum(y - f for f, y in test) / len(test), 2),
