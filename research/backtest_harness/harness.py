@@ -32,6 +32,12 @@ def dec(a):
     return 1 + a / 100 if a > 0 else 1 + 100 / -a
 
 
+def parse_odds(value):
+    """Validate the original numeric odds before converting to int."""
+    dec(value)
+    return int(float(value))
+
+
 def imp(a):
     return 1 / dec(a)
 
@@ -53,19 +59,21 @@ def load(path):
             try:
                 x = Row()
                 x.event, x.date, x.market, x.sel = r["event_id"], r.get("date", ""), r["market"], r["selection"]
+                if not all(v and v.strip() for v in (x.event, x.market, x.sel)):
+                    raise ValueError("MISSING_SELECTION_IDENTITY")
                 x.line = r.get("line", "")
                 x.p = float(r["model_p"]); x.push = float(r.get("push_p") or 0)
                 if not (0 <= x.p <= 1 and 0 <= x.push < 1 and x.p + x.push <= 1 + 1e-9):
                     raise ValueError("INVALID_PROBABILITY")
-                x.price, x.opp = int(float(r["price"])), int(float(r["opp_price"]))
+                x.price, x.opp = parse_odds(r["price"]), parse_odds(r["opp_price"])
                 x.q = novig(x.price, x.opp)
                 x.out = r["outcome"].strip().upper()
                 if x.out not in ("W", "L", "P", "V"):
                     raise ValueError("INVALID_OUTCOME")
                 c, co = r.get("close_price"), r.get("close_opp_price")
-                x.close = int(float(c)) if c not in (None, "") else None
-                x.close_opp = int(float(co)) if co not in (None, "") else None
-            except (KeyError, ValueError, TypeError) as e:
+                x.close = parse_odds(c) if c not in (None, "") else None
+                x.close_opp = parse_odds(co) if co not in (None, "") else None
+            except (KeyError, ValueError, TypeError, OverflowError) as e:
                 rejected[str(e).split(":")[0][:40] or "INVALID_ROW"] += 1
                 continue
             rows.append(x)
@@ -102,10 +110,18 @@ def _ll(p, o):
 
 
 def block_bootstrap(diffs_by_block, reps=2000, seed=7):
-    blocks = list(diffs_by_block.values())
+    if not isinstance(reps, int) or reps < 2:
+        raise ValueError("INVALID_BOOTSTRAP_REPS")
+    blocks = [b for b in diffs_by_block.values() if b]
+    if any(not math.isfinite(v) for b in blocks for v in b):
+        raise ValueError("NONFINITE_BOOTSTRAP_DIFF")
+    if not blocks:
+        return {"mean": None, "ci95": None, "blocks": 0, "state": "INSUFFICIENT_BLOCKS"}
     rng = random.Random(seed)
     tot_n = sum(len(b) for b in blocks)
     point = sum(sum(b) for b in blocks) / tot_n
+    if len(blocks) < 2:
+        return {"mean": point, "ci95": None, "blocks": len(blocks), "state": "INSUFFICIENT_BLOCKS"}
     stats = []
     for _ in range(reps):
         s = n = 0
@@ -113,7 +129,8 @@ def block_bootstrap(diffs_by_block, reps=2000, seed=7):
             b = blocks[rng.randrange(len(blocks))]; s += sum(b); n += len(b)
         stats.append(s / n)
     stats.sort()
-    return {"mean": point, "ci95": [stats[int(.025 * reps)], stats[int(.975 * reps) - 1]], "blocks": len(blocks)}
+    return {"mean": point, "ci95": [stats[int(.025 * (reps - 1))], stats[math.ceil(.975 * (reps - 1))]], "blocks": len(blocks),
+            "state": "EXPLORATORY_FEW_BLOCKS" if len(blocks) < 30 else "RESEARCH_ONLY"}
 
 
 def returns(rows):
@@ -144,7 +161,9 @@ def clv(rows):
 
 
 def selection_null(rows, k, reps=500, seed=11):
-    """Top-k by EV under shuffled model_p within market (zero true edge by construction)."""
+    """Exploratory shuffle diagnostic; exchangeability within market is an assumption."""
+    if not isinstance(k, int) or not 1 <= k <= len(rows) or not isinstance(reps, int) or reps < 2:
+        raise ValueError("INVALID_SELECTION_NULL_PARAMETERS")
     rng = random.Random(seed)
     obs = sorted(rows, key=ev, reverse=True)[:k]
     obs_ev = sum(ev(x) for x in obs) / len(obs)
@@ -205,6 +224,12 @@ def mde(rows, block_key):
 
 
 def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
+    if not isinstance(k, int) or k < 1 or not isinstance(reps, int) or reps < 2:
+        raise ValueError("INVALID_BACKTEST_PARAMETERS")
+    if not math.isfinite(ev_threshold) or block not in ("event", "date"):
+        raise ValueError("INVALID_BACKTEST_PARAMETERS")
+    if block == "date" and any(not x.date.strip() for x in rows):
+        raise ValueError("MISSING_BLOCK_DATE")
     key = (lambda x: x.event) if block == "event" else (lambda x: x.date)
     dec_rows = [x for x in rows if x.out in ("W", "L")]
     mp = [(cond_p(x), 1 if x.out == "W" else 0) for x in dec_rows]
@@ -213,15 +238,19 @@ def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
     for x, (p, o), (q, _) in zip(dec_rows, mp, qp):
         dll[key(x)].append(_ll(p, o) - _ll(q, o)); dbr[key(x)].append((p - o) ** 2 - (q - o) ** 2)
     picked = [x for x in rows if ev(x) > ev_threshold]
+    # Input order is not a settlement-time series. Preserve legacy drawdown as
+    # descriptive only; consumers must not interpret it as chronological risk.
     return {
         "schema": "sportsedge-backtest-harness-v1", "status": "PAPER_RESEARCH_ONLY",
         "rows": len(rows), "voids": sum(x.out == "V" for x in rows), "block": block,
         "model": score(mp), "market_novig": score(qp),
         "paired_logloss_model_minus_market": block_bootstrap(dll, reps) if dll else None,
         "paired_brier_model_minus_market": block_bootstrap(dbr, reps) if dbr else None,
-        "flat_stake_ev_gt_threshold": {"threshold": ev_threshold, **roi_dd(picked)},
+        "flat_stake_ev_gt_threshold": {"threshold": ev_threshold, **roi_dd(picked),
+                                        "drawdown_order": "INPUT_ORDER_NOT_VERIFIED_CHRONOLOGICAL"},
         "clv_diagnostic": clv(picked),
         "selection_bias": selection_null(rows, min(k, len(rows))) if rows else None,
+        "selection_bias_limit": "WITHIN_MARKET_SHUFFLE_EXPLORATORY_NOT_CAUSAL",
         "power": mde(picked or rows, key),
         "interpretation": "Negative paired difference = model scores better than no-vig market. "
                           "CLV is a diagnostic, not proof. PAPER / 0u.",
