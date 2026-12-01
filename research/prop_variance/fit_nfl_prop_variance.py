@@ -162,6 +162,11 @@ def p_over_ratio(bins, f, line):
     return None
 
 
+def common_ratio_support(test, bins):
+    """Use the identical forecast sample for all paired distribution metrics."""
+    return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
+
+
 def score(pairs):
     """pairs: (p, outcome). Brier, log loss, and 10-bin reliability."""
     eps = 1e-6
@@ -222,8 +227,17 @@ def main(argv=None):
         bins = ratio_bins(train)
         frac = CURRENT_FRAC[stat]
         g = fit_gamma(train)
+        shared = common_ratio_support(test, bins)
+        paired = {"holdout_n": len(shared), "excluded_n": len(test) - len(shared)}
+        if shared:
+            paired.update({
+                "fixed_frac": evaluate(shared, lambda f: frac * f),
+                "power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
+                "empirical_ratio": evaluate(shared, bins=bins),
+                "gamma": evaluate(shared, gamma=g),
+            })
         report["stats"][stat] = {
-            "train_n": len(train), "holdout_n": len(test),
+            "train_n": len(train), "holdout_n": len(test), "common_support": paired,
             "holdout_mean_forecast": round(mean_f, 2), "holdout_mae": round(mae, 2), "holdout_rmse": round(rmse, 2),
             "holdout_signed_bias_y_minus_f": round(sum(y - f for f, y in test) / len(test), 2),
             "current_frac": frac, "implied_frac_at_mean": round(rmse / mean_f, 3),
