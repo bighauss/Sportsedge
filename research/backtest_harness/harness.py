@@ -156,8 +156,16 @@ def roi_dd(rows):
 
 
 def clv(rows):
-    v = [novig(x.close, x.close_opp) * dec(x.price) - 1 for x in rows if x.close is not None and x.close_opp is not None]
-    return {"n": len(v), "mean_clv_ev": sum(v) / len(v)} if v else {"n": 0}
+    # Closing two-way odds identify conditional-on-decision probabilities only.
+    # Model push mass is a proxy, not an independently observed closing push rate.
+    eligible = [x for x in rows if x.out != "V" and x.close is not None and x.close_opp is not None]
+    conditional = [novig(x.close, x.close_opp) * dec(x.price) - 1 for x in eligible]
+    adjusted = [v * (1 - x.push) for x, v in zip(eligible, conditional)]
+    return {"n": len(eligible),
+            "mean_clv_ev": sum(adjusted) / len(adjusted) if adjusted else None,
+            "mean_conditional_clv_ev": sum(conditional) / len(conditional) if conditional else None,
+            "push_source": "MODEL_PROXY_NOT_CLOSING_PUSH_RATE",
+            "quote_identity": "ASSUMED_SAME_LINE_NOT_AUTHENTICATED"}
 
 
 def selection_null(rows, k, reps=500, seed=11):
