@@ -1,17 +1,14 @@
-# Progress Log — updated 2026-11-30 20:53 CT
+# Progress Log — final refresh 2026-11-30 21:03 CT
 
 PAPER / 0u coordination branch `grok/completion-matrix-20261130`
 
-Commits:
-- 07efe1a — initial matrix
-- 59c98ff — settlement checklist + expanded matrix
-- 5597a8f — independent baseline notes
-- 34b53f0 — next actions + prop variance notes
-- 8da9c2d — CBB + CFB props notes
-- 7d4d712 — session summary
-- 876008d — parked sports notes
-- (this) — progress log refresh
+Recent commits include:
+- Selection-bias code review and confirmation for #625/#626
+- Updated completion matrix
+- Remaining blockers summary
+- Final session summary
+- Status checkpoints
 
-Comments posted on #57 and PRs #574, #565, #616, #617, #618, #577.
+All SHAs posted to Issue #57. Independent comments posted on key PRs (#574, #625, #626, #571, #573, #616, #618, #617, #565, #577, #579, #533, #576, #561).
 
-All research-only. No frozen engine changes. No promotion.
+No frozen engine changes. No promotion.
