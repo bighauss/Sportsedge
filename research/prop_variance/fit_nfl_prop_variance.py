@@ -6,7 +6,7 @@ and do the fixed SD fractions used by SportsEdge prop pricing (e.g. CFB PROP_SD_
 produce calibrated over/under probabilities? NFL only; CFB must be fitted separately.
 
 Point forecast: EWMA (alpha=0.35) of the player's PRIOR games only (strict time order,
-regular + post season, no same-week or future data), after >= MIN_PRIOR prior eligible
+regular + post season, no same-week or future data), after >= MIN_PRIOR prior observed
 games. Eligibility (role filter) also uses prior games only.
 
 Fit on TRAIN seasons, evaluate on untouched HOLDOUT seasons:
@@ -57,8 +57,8 @@ def load(paths):
     return rows
 
 
-def forecasts(rows):
-    """Yield (season, stat, f, y) with f from strictly prior eligible games."""
+def forecasts(rows, include_week=False):
+    """Yield (season, stat, f, y) with f from strictly prior observed games."""
     by = defaultdict(list)
     for r in rows:
         pid = r.get("player_id")
@@ -73,16 +73,19 @@ def forecasts(rows):
         if len(keys) != len(set(keys)):
             continue  # duplicate player-week rows: refuse rather than guess
         for stat, (col, opp, mn) in STATS.items():
-            ew, n = None, 0
+            ew, ew_opp, n = None, None, 0
             for s, w, _, r in games:
                 y, o = num(r.get(col)), num(r.get(opp))
-                if y is None or o is None:
+                if y is None or o is None or o < 0:
                     continue
-                if n >= MIN_PRIOR and ew is not None and ew > 0 and o >= mn:
-                    out.append((s, stat, ew, y))
-                if o >= mn:  # update only from eligible-role games
-                    ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
-                    n += 1
+                # Admission uses only prior observed games. A role collapse
+                # in the scored game is an outcome, not an exclusion.
+                if n >= MIN_PRIOR and ew is not None and ew > 0 and ew_opp >= mn:
+                    out.append((s, stat, ew, y, w) if include_week else (s, stat, ew, y))
+                # Update after scoring, including observed low/zero usage.
+                ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
+                ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
+                n += 1
     return out
 
 
@@ -159,6 +162,57 @@ def p_over_ratio(bins, f, line):
     return None
 
 
+def common_ratio_support(test, bins):
+    """Use the identical forecast sample for all paired distribution metrics."""
+    return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
+
+
+def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130, power=None):
+    """Paired challenger-minus-fixed loss; resample whole season/week clusters.
+
+    All proxy thresholds for a player-game stay together, as do other
+    player-games in the same week. Conditional on the fixed historical fit;
+    this does not model training uncertainty or cross-week dependence.
+    """
+    import random
+    clusters = defaultdict(lambda: [0, 0.0, 0.0])
+    for season, week, f, y in rows:
+        for d in DELTAS:
+            line = math.floor(f * (1 + d)) + 0.5
+            if line <= 0:
+                continue
+            p = p_over_ratio(bins, f, line)
+            if p is None:
+                continue
+            sd = frac * f if power is None else power[0] * f ** power[1]
+            q = 1 - NormalDist(f, max(1.0, sd)).cdf(line)
+            p, q = [min(max(v, 1e-6), 1 - 1e-6) for v in (p, q)]
+            o = int(y > line)
+            cell = clusters[(season, week)]
+            cell[0] += 1
+            cell[1] += (p - o)**2 - (q - o)**2
+            cell[2] += -math.log(p if o else 1-p) + math.log(q if o else 1-q)
+    cells = [clusters[k] for k in sorted(clusters)]
+    n = sum(c[0] for c in cells)
+    result = {"clusters": len(cells), "n": n, "unit": "SEASON_WEEK",
+              "direction": "EMPIRICAL_MINUS_FIXED" if power is None else "EMPIRICAL_MINUS_POWER_NORMAL", "draws": draws, "seed": seed}
+    if len(cells) < 2 or draws < 2:
+        return {**result, "state": "INSUFFICIENT_CLUSTERS"}
+    rng = random.Random(seed)
+    br, ll = [], []
+    for _ in range(draws):
+        sample = rng.choices(cells, k=len(cells))
+        count = sum(c[0] for c in sample)
+        br.append(sum(c[1] for c in sample) / count)
+        ll.append(sum(c[2] for c in sample) / count)
+    def summary(values, col):
+        values.sort()
+        return {"delta": sum(c[col] for c in cells) / n,
+                "ci95": [values[int(.025*(draws-1))], values[int(.975*(draws-1))]]}
+    return {**result, "state": "RESEARCH_ONLY", "brier": summary(br, 1),
+            "logloss": summary(ll, 2)}
+
+
 def score(pairs):
     """pairs: (p, outcome). Brier, log loss, and 10-bin reliability."""
     eps = 1e-6
@@ -193,6 +247,34 @@ def evaluate(test, sd_fn=None, bins=None, gamma=None):
     return score(pairs)
 
 
+def replay_provenance(paths):
+    """Hash actual inputs; compare the complete set against the pinned manifest."""
+    import hashlib
+    import subprocess
+    from pathlib import Path
+    script = Path(__file__).resolve()
+    def digest(path):
+        with open(path, "rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    manifest = script.with_name("INPUT_SHA256SUMS")
+    expected = {}
+    if manifest.is_file():
+        for line in manifest.read_text().splitlines():
+            if line.strip():
+                checksum, filename = line.split(maxsplit=1)
+                expected[Path(filename.lstrip("*")).name] = checksum
+    actual = {Path(path).name: digest(path) for path in paths}
+    try:
+        head = subprocess.check_output(["git", "-C", str(script.parent), "rev-parse", "HEAD"],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        head = None
+    return {"git_head": head, "script_sha256": digest(script),
+            "manifest_sha256": digest(manifest) if manifest.is_file() else None,
+            "input_sha256": actual, "input_hash_verification":
+            "MATCH" if expected and actual == expected else "NOT_VERIFIED"}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
@@ -202,13 +284,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
     tr = range(int(a.train.split("-")[0]), int(a.train.split("-")[1]) + 1)
     ho = range(int(a.holdout.split("-")[0]), int(a.holdout.split("-")[1]) + 1)
-    fc = forecasts(load(a.files))
-    report = {"schema": "sportsedge-nfl-prop-variance-v1", "alpha": ALPHA, "min_prior": MIN_PRIOR,
+    if not tr or not ho or max(tr) >= min(ho):
+        ap.error('training seasons must strictly precede holdout seasons')
+    fc = forecasts(load(a.files), include_week=True)
+    report = {"schema": "sportsedge-nfl-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
               "train_seasons": list(tr), "holdout_seasons": list(ho), "status": "PAPER_RESEARCH_ONLY",
               "line_source": "PROXY_LINES_NOT_SPORTSBOOK", "stats": {}}
+    report["provenance"] = replay_provenance(a.files)
     for stat in STATS:
-        train = [(f, y) for s, st, f, y in fc if st == stat and s in tr]
-        test = [(f, y) for s, st, f, y in fc if st == stat and s in ho]
+        train = [(f, y) for s, st, f, y, w in fc if st == stat and s in tr]
+        test = [(f, y) for s, st, f, y, w in fc if st == stat and s in ho]
         if len(train) < 500 or len(test) < 200:
             report["stats"][stat] = {"state": "INSUFFICIENT_SAMPLE", "train": len(train), "test": len(test)}
             continue
@@ -219,8 +304,23 @@ def main(argv=None):
         bins = ratio_bins(train)
         frac = CURRENT_FRAC[stat]
         g = fit_gamma(train)
+        shared = common_ratio_support(test, bins)
+        excluded = [f for f, _ in test if not any(lo <= f < hi for lo, hi in bins)]
+        paired = {"holdout_n": len(shared), "excluded_n": len(excluded),
+                  "excluded_forecast_range": [min(excluded), max(excluded)] if excluded else None,
+                  "retained_forecast_range": [min(f for f, _ in shared), max(f for f, _ in shared)] if shared else None,
+                  "supported_bins": [{"lo": lo, "hi": hi, "train_n": len(v)} for (lo, hi), v in sorted(bins.items())]}
+        if shared:
+            paired["week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and s in ho], bins, frac)
+            paired["power_normal_week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and s in ho], bins, frac, power=(a_, b_))
+            paired.update({
+                "fixed_frac": evaluate(shared, lambda f: frac * f),
+                "power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
+                "empirical_ratio": evaluate(shared, bins=bins),
+                "gamma": evaluate(shared, gamma=g),
+            })
         report["stats"][stat] = {
-            "train_n": len(train), "holdout_n": len(test),
+            "train_n": len(train), "holdout_n": len(test), "common_support": paired,
             "holdout_mean_forecast": round(mean_f, 2), "holdout_mae": round(mae, 2), "holdout_rmse": round(rmse, 2),
             "holdout_signed_bias_y_minus_f": round(sum(y - f for f, y in test) / len(test), 2),
             "current_frac": frac, "implied_frac_at_mean": round(rmse / mean_f, 3),
