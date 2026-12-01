@@ -1,0 +1,407 @@
+{
+ "schema": "sportsedge-cfb-prop-variance-v2-prior-role",
+ "alpha": 0.35,
+ "min_prior": 3,
+ "eligibility": "PRIOR_OPPORTUNITY_EWMA",
+ "train": [
+  2014,
+  2021
+ ],
+ "holdout": [
+  2022,
+  2025
+ ],
+ "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
+ "status": "PAPER_RESEARCH_ONLY",
+ "player_games": 252464,
+ "stats": {
+  "pass_yds": {
+   "train_n": 8986,
+   "holdout_n": 5521,
+   "common_support": {
+    "holdout_n": 5520,
+    "excluded_n": 1,
+    "pinned_fixed_frac_normal": {
+     "n": 27600,
+     "brier": 0.24424,
+     "logloss": 0.68759,
+     "ece": 0.0859,
+     "p_over_bias_by_line": {
+      "0.75f": 0.1574,
+      "0.90f": 0.0964,
+      "1.00f": 0.0271,
+      "1.10f": -0.0337,
+      "1.25f": -0.1151
+     }
+    },
+    "train_power_law_normal": {
+     "n": 27600,
+     "brier": 0.23372,
+     "logloss": 0.65967,
+     "ece": 0.0264,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0171,
+      "0.90f": 0.029,
+      "1.00f": 0.0272,
+      "1.10f": 0.0338,
+      "1.25f": 0.0252
+     }
+    },
+    "train_empirical_ratio": {
+     "n": 27600,
+     "brier": 0.23159,
+     "logloss": 0.65493,
+     "ece": 0.0315,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0348,
+      "0.90f": 0.034,
+      "1.00f": 0.0321,
+      "1.10f": 0.0324,
+      "1.25f": 0.0241
+     }
+    }
+   },
+   "holdout_mean_forecast": 181.52,
+   "holdout_mae": 76.51,
+   "holdout_rmse": 95.49,
+   "holdout_signed_bias_y_minus_f": -4.72,
+   "holdout_median_ratio": 0.962,
+   "pinned_frac": 0.28,
+   "implied_frac_at_mean": 0.526,
+   "power_fit_train": {
+    "a": 88.7666,
+    "b": 0.0224
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 27605,
+    "brier": 0.24422,
+    "logloss": 0.68754,
+    "ece": 0.0859,
+    "p_over_bias_by_line": {
+     "0.75f": 0.1573,
+     "0.90f": 0.0963,
+     "1.00f": 0.0272,
+     "1.10f": -0.0336,
+     "1.25f": -0.115
+    }
+   },
+   "train_power_law_normal": {
+    "n": 27605,
+    "brier": 0.23372,
+    "logloss": 0.65966,
+    "ece": 0.0264,
+    "p_over_bias_by_line": {
+     "0.75f": 0.017,
+     "0.90f": 0.0289,
+     "1.00f": 0.0272,
+     "1.10f": 0.0338,
+     "1.25f": 0.0252
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 27600,
+    "brier": 0.23159,
+    "logloss": 0.65493,
+    "ece": 0.0315,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0348,
+     "0.90f": 0.034,
+     "1.00f": 0.0321,
+     "1.10f": 0.0324,
+     "1.25f": 0.0241
+    }
+   }
+  },
+  "rush_yds": {
+   "train_n": 25564,
+   "holdout_n": 15050,
+   "common_support": {
+    "holdout_n": 15016,
+    "excluded_n": 34,
+    "pinned_fixed_frac_normal": {
+     "n": 75080,
+     "brier": 0.24874,
+     "logloss": 0.69173,
+     "ece": 0.0981,
+     "p_over_bias_by_line": {
+      "0.75f": 0.1847,
+      "0.90f": 0.141,
+      "1.00f": 0.0995,
+      "1.10f": 0.0527,
+      "1.25f": -0.0111
+     }
+    },
+    "train_power_law_normal": {
+     "n": 75080,
+     "brier": 0.24395,
+     "logloss": 0.68094,
+     "ece": 0.0934,
+     "p_over_bias_by_line": {
+      "0.75f": 0.09,
+      "0.90f": 0.1001,
+      "1.00f": 0.0995,
+      "1.10f": 0.0936,
+      "1.25f": 0.0836
+     }
+    },
+    "train_empirical_ratio": {
+     "n": 75080,
+     "brier": 0.23395,
+     "logloss": 0.66018,
+     "ece": 0.0179,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0135,
+      "0.90f": 0.0195,
+      "1.00f": 0.0188,
+      "1.10f": 0.0166,
+      "1.25f": 0.0208
+     }
+    }
+   },
+   "holdout_mean_forecast": 49.1,
+   "holdout_mae": 29.91,
+   "holdout_rmse": 39.54,
+   "holdout_signed_bias_y_minus_f": -1.83,
+   "holdout_median_ratio": 0.796,
+   "pinned_frac": 0.45,
+   "implied_frac_at_mean": 0.805,
+   "power_fit_train": {
+    "a": 4.666,
+    "b": 0.5539
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 75250,
+    "brier": 0.24876,
+    "logloss": 0.69177,
+    "ece": 0.098,
+    "p_over_bias_by_line": {
+     "0.75f": 0.1845,
+     "0.90f": 0.1407,
+     "1.00f": 0.0992,
+     "1.10f": 0.0523,
+     "1.25f": -0.0115
+    }
+   },
+   "train_power_law_normal": {
+    "n": 75250,
+    "brier": 0.24396,
+    "logloss": 0.68095,
+    "ece": 0.093,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0896,
+     "0.90f": 0.0998,
+     "1.00f": 0.0992,
+     "1.10f": 0.0932,
+     "1.25f": 0.0833
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 75080,
+    "brier": 0.23395,
+    "logloss": 0.66018,
+    "ece": 0.0179,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0135,
+     "0.90f": 0.0195,
+     "1.00f": 0.0188,
+     "1.10f": 0.0166,
+     "1.25f": 0.0208
+    }
+   }
+  },
+  "rec_yds": {
+   "train_n": 32172,
+   "holdout_n": 16992,
+   "common_support": {
+    "holdout_n": 16931,
+    "excluded_n": 61,
+    "pinned_fixed_frac_normal": {
+     "n": 84655,
+     "brier": 0.24725,
+     "logloss": 0.68823,
+     "ece": 0.1001,
+     "p_over_bias_by_line": {
+      "0.75f": 0.1725,
+      "0.90f": 0.1369,
+      "1.00f": 0.102,
+      "1.10f": 0.0661,
+      "1.25f": 0.0132
+     }
+    },
+    "train_power_law_normal": {
+     "n": 84655,
+     "brier": 0.24416,
+     "logloss": 0.68137,
+     "ece": 0.0981,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0997,
+      "0.90f": 0.1058,
+      "1.00f": 0.102,
+      "1.10f": 0.0972,
+      "1.25f": 0.0859
+     }
+    },
+    "train_empirical_ratio": {
+     "n": 84655,
+     "brier": 0.23157,
+     "logloss": 0.65492,
+     "ece": 0.0224,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0243,
+      "0.90f": 0.0242,
+      "1.00f": 0.0199,
+      "1.10f": 0.0206,
+      "1.25f": 0.0223
+     }
+    }
+   },
+   "holdout_mean_forecast": 44.55,
+   "holdout_mae": 27.26,
+   "holdout_rmse": 35.79,
+   "holdout_signed_bias_y_minus_f": -2.52,
+   "holdout_median_ratio": 0.787,
+   "pinned_frac": 0.5,
+   "implied_frac_at_mean": 0.804,
+   "power_fit_train": {
+    "a": 3.9644,
+    "b": 0.5807
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 84960,
+    "brier": 0.24728,
+    "logloss": 0.68828,
+    "ece": 0.0996,
+    "p_over_bias_by_line": {
+     "0.75f": 0.172,
+     "0.90f": 0.1363,
+     "1.00f": 0.1013,
+     "1.10f": 0.0654,
+     "1.25f": 0.0124
+    }
+   },
+   "train_power_law_normal": {
+    "n": 84960,
+    "brier": 0.24417,
+    "logloss": 0.6814,
+    "ece": 0.0975,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0991,
+     "0.90f": 0.1051,
+     "1.00f": 0.1014,
+     "1.10f": 0.0966,
+     "1.25f": 0.0853
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 84655,
+    "brier": 0.23157,
+    "logloss": 0.65492,
+    "ece": 0.0224,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0243,
+     "0.90f": 0.0242,
+     "1.00f": 0.0199,
+     "1.10f": 0.0206,
+     "1.25f": 0.0223
+    }
+   }
+  },
+  "receptions": {
+   "train_n": 32173,
+   "holdout_n": 16993,
+   "common_support": {
+    "holdout_n": 16977,
+    "excluded_n": 16,
+    "pinned_fixed_frac_normal": {
+     "n": 84885,
+     "brier": 0.24151,
+     "logloss": 0.67795,
+     "ece": 0.0922,
+     "p_over_bias_by_line": {
+      "0.75f": 0.1583,
+      "0.90f": 0.1248,
+      "1.00f": 0.0917,
+      "1.10f": 0.059,
+      "1.25f": -0.0014
+     }
+    },
+    "train_power_law_normal": {
+     "n": 84885,
+     "brier": 0.23761,
+     "logloss": 0.66795,
+     "ece": 0.0865,
+     "p_over_bias_by_line": {
+      "0.75f": 0.0848,
+      "0.90f": 0.0925,
+      "1.00f": 0.0923,
+      "1.10f": 0.0913,
+      "1.25f": 0.0717
+     }
+    },
+    "train_empirical_ratio": {
+     "n": 84885,
+     "brier": 0.23039,
+     "logloss": 0.65294,
+     "ece": 0.0217,
+     "p_over_bias_by_line": {
+      "0.75f": 0.022,
+      "0.90f": 0.0211,
+      "1.00f": 0.0206,
+      "1.10f": 0.0239,
+      "1.25f": 0.0186
+     }
+    }
+   },
+   "holdout_mean_forecast": 3.56,
+   "holdout_mae": 1.74,
+   "holdout_rmse": 2.23,
+   "holdout_signed_bias_y_minus_f": -0.2,
+   "holdout_median_ratio": 0.851,
+   "pinned_frac": 0.4,
+   "implied_frac_at_mean": 0.627,
+   "power_fit_train": {
+    "a": 1.0417,
+    "b": 0.6108
+   },
+   "pinned_fixed_frac_normal": {
+    "n": 84965,
+    "brier": 0.24148,
+    "logloss": 0.67788,
+    "ece": 0.0923,
+    "p_over_bias_by_line": {
+     "0.75f": 0.1582,
+     "0.90f": 0.1249,
+     "1.00f": 0.0919,
+     "1.10f": 0.0592,
+     "1.25f": -0.0012
+    }
+   },
+   "train_power_law_normal": {
+    "n": 84965,
+    "brier": 0.23759,
+    "logloss": 0.66789,
+    "ece": 0.0867,
+    "p_over_bias_by_line": {
+     "0.75f": 0.0848,
+     "0.90f": 0.0927,
+     "1.00f": 0.0924,
+     "1.10f": 0.0915,
+     "1.25f": 0.0719
+    }
+   },
+   "train_empirical_ratio": {
+    "n": 84885,
+    "brier": 0.23039,
+    "logloss": 0.65294,
+    "ece": 0.0217,
+    "p_over_bias_by_line": {
+     "0.75f": 0.022,
+     "0.90f": 0.0211,
+     "1.00f": 0.0206,
+     "1.10f": 0.0239,
+     "1.25f": 0.0186
+    }
+   }
+  }
+ }
+}
