@@ -167,7 +167,7 @@ def common_ratio_support(test, bins):
     return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
 
 
-def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
+def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130, power=None):
     """Paired challenger-minus-fixed loss; resample whole season/week clusters.
 
     All proxy thresholds for a player-game stay together, as do other
@@ -184,7 +184,8 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
             p = p_over_ratio(bins, f, line)
             if p is None:
                 continue
-            q = 1 - NormalDist(f, max(1.0, frac * f)).cdf(line)
+            sd = frac * f if power is None else power[0] * f ** power[1]
+            q = 1 - NormalDist(f, max(1.0, sd)).cdf(line)
             p, q = [min(max(v, 1e-6), 1 - 1e-6) for v in (p, q)]
             o = int(y > line)
             cell = clusters[(season, week)]
@@ -194,7 +195,7 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
     cells = [clusters[k] for k in sorted(clusters)]
     n = sum(c[0] for c in cells)
     result = {"clusters": len(cells), "n": n, "unit": "SEASON_WEEK",
-              "direction": "EMPIRICAL_MINUS_FIXED", "draws": draws, "seed": seed}
+              "direction": "EMPIRICAL_MINUS_FIXED" if power is None else "EMPIRICAL_MINUS_POWER_NORMAL", "draws": draws, "seed": seed}
     if len(cells) < 2 or draws < 2:
         return {**result, "state": "INSUFFICIENT_CLUSTERS"}
     rng = random.Random(seed)
@@ -246,6 +247,34 @@ def evaluate(test, sd_fn=None, bins=None, gamma=None):
     return score(pairs)
 
 
+def replay_provenance(paths):
+    """Hash actual inputs; compare the complete set against the pinned manifest."""
+    import hashlib
+    import subprocess
+    from pathlib import Path
+    script = Path(__file__).resolve()
+    def digest(path):
+        with open(path, "rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    manifest = script.with_name("INPUT_SHA256SUMS")
+    expected = {}
+    if manifest.is_file():
+        for line in manifest.read_text().splitlines():
+            if line.strip():
+                checksum, filename = line.split(maxsplit=1)
+                expected[Path(filename.lstrip("*")).name] = checksum
+    actual = {Path(path).name: digest(path) for path in paths}
+    try:
+        head = subprocess.check_output(["git", "-C", str(script.parent), "rev-parse", "HEAD"],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        head = None
+    return {"git_head": head, "script_sha256": digest(script),
+            "manifest_sha256": digest(manifest) if manifest.is_file() else None,
+            "input_sha256": actual, "input_hash_verification":
+            "MATCH" if expected and actual == expected else "NOT_VERIFIED"}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
@@ -261,6 +290,7 @@ def main(argv=None):
     report = {"schema": "sportsedge-nfl-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
               "train_seasons": list(tr), "holdout_seasons": list(ho), "status": "PAPER_RESEARCH_ONLY",
               "line_source": "PROXY_LINES_NOT_SPORTSBOOK", "stats": {}}
+    report["provenance"] = replay_provenance(a.files)
     for stat in STATS:
         train = [(f, y) for s, st, f, y, w in fc if st == stat and s in tr]
         test = [(f, y) for s, st, f, y, w in fc if st == stat and s in ho]
@@ -275,9 +305,14 @@ def main(argv=None):
         frac = CURRENT_FRAC[stat]
         g = fit_gamma(train)
         shared = common_ratio_support(test, bins)
-        paired = {"holdout_n": len(shared), "excluded_n": len(test) - len(shared)}
+        excluded = [f for f, _ in test if not any(lo <= f < hi for lo, hi in bins)]
+        paired = {"holdout_n": len(shared), "excluded_n": len(excluded),
+                  "excluded_forecast_range": [min(excluded), max(excluded)] if excluded else None,
+                  "retained_forecast_range": [min(f for f, _ in shared), max(f for f, _ in shared)] if shared else None,
+                  "supported_bins": [{"lo": lo, "hi": hi, "train_n": len(v)} for (lo, hi), v in sorted(bins.items())]}
         if shared:
             paired["week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and s in ho], bins, frac)
+            paired["power_normal_week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and s in ho], bins, frac, power=(a_, b_))
             paired.update({
                 "fixed_frac": evaluate(shared, lambda f: frac * f),
                 "power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
