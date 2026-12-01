@@ -133,5 +133,26 @@ class WeekBootstrap(unittest.TestCase):
             V.main(["unused", "--train", "2020-2023", "--holdout", "2023-2025"])
 
 
+class ReviewDiagnostics(unittest.TestCase):
+    def test_power_comparison_matches_equivalent_fixed_scale(self):
+        rows = [(2023, 1, 20., 0.), (2023, 2, 21., 25.), (2023, 3, 50., 0.)]
+        bins = {(10, 25): [0., .5, 1., 2.]}
+        fixed = V.paired_week_bootstrap(rows, bins, .5, draws=50)
+        power = V.paired_week_bootstrap(rows, bins, .9, draws=50, power=(.5, 1.))
+        self.assertEqual(power["direction"], "EMPIRICAL_MINUS_POWER_NORMAL")
+        self.assertEqual(fixed["n"], power["n"])
+        self.assertEqual(fixed["brier"], power["brier"])
+        self.assertEqual(fixed["logloss"], power["logloss"])
+
+    def test_unpinned_input_not_claimed_verified(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "unexpected.csv")
+            with open(path, "wb") as stream:
+                stream.write(b"test")
+            result = V.replay_provenance([path])
+            self.assertEqual(result["input_hash_verification"], "NOT_VERIFIED")
+            self.assertEqual(len(result["input_sha256"]["unexpected.csv"]), 64)
+
+
 if __name__ == "__main__":
     unittest.main()
