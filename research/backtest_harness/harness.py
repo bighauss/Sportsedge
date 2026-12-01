@@ -211,6 +211,8 @@ def mde(rows, block_key):
         groups[block_key(x)].append(v)
     # one-way ANOVA estimate of intra-block correlation
     g = len(groups); mbar = n / g
+    if g < 2:
+        return {"n": n, "blocks": g, "mde_roi": None, "state": "INSUFFICIENT_BLOCKS"}
     if g > 1 and mbar > 1:
         msb = sum(len(v) * (sum(v) / len(v) - m) ** 2 for v in groups.values()) / (g - 1)
         msw = sum(sum((u - sum(v) / len(v)) ** 2 for u in v) for v in groups.values()) / max(n - g, 1)
@@ -220,6 +222,7 @@ def mde(rows, block_key):
     deff = 1 + (mbar - 1) * icc
     neff = n / deff
     return {"n": n, "blocks": g, "icc": icc, "design_effect": deff, "n_effective": neff,
+            "state": "EXPLORATORY_FEW_BLOCKS" if g < 30 else "RESEARCH_ONLY",
             "sd_per_bet_u": sd, "mde_roi": (1.96 + 0.8416) * sd / math.sqrt(neff)}
 
 
