@@ -151,9 +151,20 @@ def main():
                plays=plays, model_market_disagree=disagree, calibration=cal, not_modeled=lines["not_modeled"])
     od = os.path.join(HERE, "out"); os.makedirs(od, exist_ok=True)
     json.dump(out, open(os.path.join(od, f"{cfg['tag']}_ev.json"), "w"), indent=1)
-    print("proj", out["proj"], "plays", len(plays), "sized total", round(used, 2))
+    print(format_summary_line(out["proj"], len(plays)))
     for x in plays[:40]:
-        print(f"{x['play'][:44]:44s} {x['price']:+5d} pM {x['p_model']:.3f} nv {x['p_market_nv']:.3f} rawEV {x['raw_ev']*100:5.1f}% blEV {x['blended_ev']*100:4.1f}% {x['stars']}* {x['conf']:6s} {x['size_u']}u")
+        print(format_play_line(x))
+
+def format_summary_line(proj, n_plays):
+    """Console summary line. The summed quarter-Kelly units are unvalidated (#57 P1), so the
+    card shows PAPER 0u instead of a sized total; per-play size_u stays in the JSON."""
+    return f"proj {proj} plays {n_plays} sized total PAPER 0u (unvalidated sizing hidden)"
+
+def format_play_line(x):
+    """Console card line. Stars and quarter-Kelly size are unvalidated (#57 P1), so the
+    card shows them as 'unvalidated' and PAPER 0u; the JSON keeps stars/size_u for research."""
+    return (f"{x['play'][:44]:44s} {x['price']:+5d} pM {x['p_model']:.3f} nv {x['p_market_nv']:.3f} "
+            f"rawEV {x['raw_ev']*100:5.1f}% blEV {x['blended_ev']*100:4.1f}% tier=unvalidated {x['conf']:6s} PAPER 0u")
 
 if __name__ == "__main__":
     main()
