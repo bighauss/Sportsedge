@@ -1,3 +1,5 @@
+> **Superseded evaluation:** Numerical tables below and the existing v1 JSON were generated using realized-game eligibility. They are retained for provenance only and cannot support calibration or promotion. The v2 script now admits forecasts from prior observed opportunity EWMA and updates with all observed player-games after scoring. Re-run against the original hashed inputs before interpreting any revised results; absence of a player-game record remains unobserved, not a zero.
+
 # NFL player-prop variance: walk-forward calibration (Nov 28 2026)
 
 PAPER research only. These are proxy lines, not sportsbook lines; this measures the
