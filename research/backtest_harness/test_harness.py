@@ -112,6 +112,19 @@ class Metrics(unittest.TestCase):
 
 
 class Integrity(unittest.TestCase):
+    def test_clv_push_adjustment_and_void_exclusion(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.4,
+                    push_p=.2, price=120, opp_price=-130, outcome="P",
+                    close_price=-110, close_opp_price=-110)
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", outcome="V"),
+                                      dict(good, event_id="e3", close_opp_price="")]))
+        report = H.clv(rows)
+        self.assertEqual(report["n"], 1)
+        self.assertAlmostEqual(report["mean_conditional_clv_ev"], .1)
+        self.assertAlmostEqual(report["mean_clv_ev"], .08)
+        self.assertEqual(report["push_source"], "MODEL_PROXY_NOT_CLOSING_PUSH_RATE")
+        self.assertIsNone(H.clv([])["mean_clv_ev"])
+
     def test_mde_single_block_suppresses_precision(self):
         good = dict(event_id="e1", market="m", selection="a", model_p=.7,
                     price=-110, opp_price=-110, outcome="W")
