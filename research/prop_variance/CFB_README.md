@@ -1,3 +1,5 @@
+> **Superseded evaluation:** The numerical tables below and existing v1 JSON used realized-game role eligibility. Retain them for provenance only; they do not establish calibration. The v2 script uses prior observed opportunity EWMA and updates after scoring, including observed low/zero usage. Re-run original hashed inputs before interpreting corrected results. PBP coverage does not establish participation for absent player-game records; do not impute these as zero.
+
 # CFB player-prop variance: walk-forward calibration (Nov 28 2026)
 
 PAPER research only. This is CFB-specific and refits nothing from the NFL study. Lines are
