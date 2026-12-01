@@ -222,6 +222,11 @@ class ScheduleChronology(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "UNJOINED_PLAYER_GAMES"):
             V.schedule_forecasts(self.games, {}, d)
         self.assertEqual(d["unjoined_player_games"], 4)
+        self.assertEqual(len(d["unjoined_games"]), 4)
+        self.assertEqual(d["unjoined_games"][0]["reason"], "GAME_ID_ABSENT")
+        with self.assertRaisesRegex(ValueError, "UNJOINED_PLAYER_GAMES"):
+            V.schedule_forecasts(self.games, {}, d, rejected={(2020, "G1"): "KICKOFF_TBD_OR_UNKNOWN"})
+        self.assertEqual(d["unjoined_games"][0]["reason"], "KICKOFF_TBD_OR_UNKNOWN")
 
     def test_schedule_blob_verification_and_timezone(self):
         import hashlib
