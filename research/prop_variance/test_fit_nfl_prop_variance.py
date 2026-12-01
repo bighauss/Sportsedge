@@ -109,5 +109,29 @@ class CommonSupport(unittest.TestCase):
                          V.evaluate(shared, bins=bins)["n"])
 
 
+class WeekBootstrap(unittest.TestCase):
+    def test_seeded_cluster_intervals_and_common_support(self):
+        rows = [(2023, 1, 20., 0.), (2023, 1, 21., 0.),
+                (2023, 2, 22., 0.), (2023, 3, 50., 50.)]
+        bins = {(10, 25): [0.] * 100}
+        first = V.paired_week_bootstrap(rows, bins, .5, draws=200, seed=7)
+        second = V.paired_week_bootstrap(rows, bins, .5, draws=200, seed=7)
+        self.assertEqual(first, second)
+        self.assertEqual(first["clusters"], 2)
+        self.assertEqual(first["n"], 15)
+        self.assertLess(first["brier"]["ci95"][1], 0)
+        self.assertLess(first["logloss"]["ci95"][1], 0)
+
+    def test_single_week_cannot_claim_confidence(self):
+        result = V.paired_week_bootstrap([(2023, 1, 20., 0.)],
+                                         {(10, 25): [0., 1.]}, .5)
+        self.assertEqual(result["state"], "INSUFFICIENT_CLUSTERS")
+        self.assertNotIn("brier", result)
+
+    def test_overlapping_training_and_holdout_rejected_before_io(self):
+        with self.assertRaises(SystemExit):
+            V.main(["unused", "--train", "2020-2023", "--holdout", "2023-2025"])
+
+
 if __name__ == "__main__":
     unittest.main()
