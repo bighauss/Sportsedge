@@ -72,7 +72,7 @@ def aggregate(path):
     return g
 
 
-def forecasts(games):
+def forecasts(games, include_week=False):
     """games: {(season, week, game_id, player): totals}. Yield (season, stat, f, y)."""
     by = defaultdict(list)
     for (s, w, gid, p), t in games.items():
@@ -88,7 +88,7 @@ def forecasts(games):
             for s, w, gid, t in rows:
                 y, o = t.get(stat, 0.0), t.get(opp, 0.0)
                 if n >= MIN_PRIOR and ew is not None and ew > 0 and ew_opp >= mn:
-                    out.append((s, stat, ew, y))
+                    out.append((s, stat, ew, y, w) if include_week else (s, stat, ew, y))
                 # Update only after scoring; retain observed role collapse.
                 ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
                 ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
@@ -129,6 +129,51 @@ def common_ratio_support(test, bins):
     return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
 
 
+def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
+    """Paired challenger-minus-fixed loss; resample whole season/week clusters.
+
+    All proxy thresholds for a player-game stay together, as do other
+    player-games in the same week. Conditional on the fixed historical fit;
+    this does not model training uncertainty or cross-week dependence.
+    """
+    import random
+    clusters = defaultdict(lambda: [0, 0.0, 0.0])
+    for season, week, f, y in rows:
+        for d in DELTAS:
+            line = math.floor(f * (1 + d)) + 0.5
+            if line <= 0:
+                continue
+            p = p_over_ratio(bins, f, line)
+            if p is None:
+                continue
+            q = 1 - NormalDist(f, max(1.0, frac * f)).cdf(line)
+            p, q = [min(max(v, 1e-6), 1 - 1e-6) for v in (p, q)]
+            o = int(y > line)
+            cell = clusters[(season, week)]
+            cell[0] += 1
+            cell[1] += (p - o)**2 - (q - o)**2
+            cell[2] += -math.log(p if o else 1-p) + math.log(q if o else 1-q)
+    cells = [clusters[k] for k in sorted(clusters)]
+    n = sum(c[0] for c in cells)
+    result = {"clusters": len(cells), "n": n, "unit": "SEASON_WEEK",
+              "direction": "EMPIRICAL_MINUS_FIXED", "draws": draws, "seed": seed}
+    if len(cells) < 2 or draws < 2:
+        return {**result, "state": "INSUFFICIENT_CLUSTERS"}
+    rng = random.Random(seed)
+    br, ll = [], []
+    for _ in range(draws):
+        sample = rng.choices(cells, k=len(cells))
+        count = sum(c[0] for c in sample)
+        br.append(sum(c[1] for c in sample) / count)
+        ll.append(sum(c[2] for c in sample) / count)
+    def summary(values, col):
+        values.sort()
+        return {"delta": sum(c[col] for c in cells) / n,
+                "ci95": [values[int(.025*(draws-1))], values[int(.975*(draws-1))]]}
+    return {**result, "state": "RESEARCH_ONLY", "brier": summary(br, 1),
+            "logloss": summary(ll, 2)}
+
+
 def score(pairs):
     eps, n = 1e-6, len(pairs)
     br = sum((p - o) ** 2 for p, o in pairs) / n
@@ -165,18 +210,20 @@ def main(argv=None):
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     t0, t1 = map(int, a.train.split("-")); h0, h1 = map(int, a.holdout.split("-"))
+    if not t0 <= t1 < h0 <= h1:
+        ap.error('training seasons must strictly precede holdout seasons')
     games = {}
     for s in range(t0, h1 + 1):
         p = os.path.join(a.dir, f"player_stats_{s}.csv")
         if os.path.exists(p):
             games.update(aggregate(p))
-    fc = forecasts(games)
+    fc = forecasts(games, include_week=True)
     rep = {"schema": "sportsedge-cfb-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
            "train": [t0, t1], "holdout": [h0, h1], "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
            "status": "PAPER_RESEARCH_ONLY", "player_games": len(games), "stats": {}}
     for stat in ELIG:
-        train = [(f, y) for s, st, f, y in fc if st == stat and t0 <= s <= t1]
-        test = [(f, y) for s, st, f, y in fc if st == stat and h0 <= s <= h1]
+        train = [(f, y) for s, st, f, y, w in fc if st == stat and t0 <= s <= t1]
+        test = [(f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1]
         if len(train) < 500 or len(test) < 200:
             rep["stats"][stat] = {"state": "INSUFFICIENT_SAMPLE", "train": len(train), "test": len(test)}
             continue
@@ -188,6 +235,7 @@ def main(argv=None):
         shared = common_ratio_support(test, bins)
         paired = {"holdout_n": len(shared), "excluded_n": len(test) - len(shared)}
         if shared:
+            paired["week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1], bins, frac)
             paired.update({
                 "pinned_fixed_frac_normal": evaluate(shared, lambda f: frac * f),
                 "train_power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
