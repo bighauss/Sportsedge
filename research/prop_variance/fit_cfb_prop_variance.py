@@ -11,7 +11,7 @@ Rows are de-duplicated by (play_id, role). PBP-derived totals can differ from of
 scores (missing or penalty-nullified plays), so treat this as research data.
 
 Question: are the pinned CFB PROP_SD_FRAC normal distributions calibrated around a
-pre-game point forecast? Forecast = EWMA(alpha 0.35) of the player's PRIOR eligible games
+pre-game point forecast? Forecast = EWMA(alpha 0.35) of the player's PRIOR observed games
 only (strict season/week/game order), after >= 3 of them. Fit on TRAIN seasons only and
 score on untouched HOLDOUT seasons. Proxy lines f*(1+d) rounded to .5; these are NOT
 sportsbook lines, so this measures distribution calibration, not edge. Non-participation
@@ -84,14 +84,14 @@ def forecasts(games):
         if len(keys) != len(set(keys)):
             continue  # two games for one player in one week: refuse rather than guess
         for stat, (opp, mn) in ELIG.items():
-            ew, n = None, 0
+            ew, ew_opp, n = None, None, 0
             for s, w, gid, t in rows:
                 y, o = t.get(stat, 0.0), t.get(opp, 0.0)
-                if o < mn:
-                    continue  # ineligible role game: neither scored nor used to update
-                if n >= MIN_PRIOR and ew is not None and ew > 0:
+                if n >= MIN_PRIOR and ew is not None and ew > 0 and ew_opp >= mn:
                     out.append((s, stat, ew, y))
+                # Update only after scoring; retain observed role collapse.
                 ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
+                ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
                 n += 1
     return out
 
@@ -166,7 +166,7 @@ def main(argv=None):
         if os.path.exists(p):
             games.update(aggregate(p))
     fc = forecasts(games)
-    rep = {"schema": "sportsedge-cfb-prop-variance-v1", "alpha": ALPHA, "min_prior": MIN_PRIOR,
+    rep = {"schema": "sportsedge-cfb-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
            "train": [t0, t1], "holdout": [h0, h1], "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
            "status": "PAPER_RESEARCH_ONLY", "player_games": len(games), "stats": {}}
     for stat in ELIG:
