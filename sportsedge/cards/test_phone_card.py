@@ -181,6 +181,15 @@ class PhoneCardTests(unittest.TestCase):
         self.assertIn("% MODEL",svg)
         self.assertIn("RESEARCH ONLY",svg)
 
+    def test_cbb_accepts_unrated_rows(self):
+        d=fixture()
+        d["game"]["sport"]="CBB"
+        d["plays"][0]["stars"]=None
+        d["plays"][1].pop("stars")
+        svg=m.render(d,self.root)
+        self.assertIn("UNRATED",svg)
+        self.assertNotIn("★",svg)
+
     def test_non_cbb_legacy_card_star_render_is_unchanged(self):
         d=fixture()
         svg=m.render(d,self.root)
