@@ -111,5 +111,44 @@ class Metrics(unittest.TestCase):
             H.load(write([good, good]))
 
 
+class Integrity(unittest.TestCase):
+    def test_odds_are_not_silently_truncated(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.5,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", price=-110.5),
+                                      dict(good, event_id="e3", opp_price="inf"),
+                                      dict(good, event_id="e4", close_price=110.5),
+                                      dict(good, event_id="")]))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(sum(rejected.values()), 4)
+
+    def test_single_event_cannot_claim_interval(self):
+        out = H.block_bootstrap({"event": [0.1, -0.2]})
+        self.assertIsNone(out["ci95"])
+        self.assertEqual(out["state"], "INSUFFICIENT_BLOCKS")
+        self.assertIsNone(H.block_bootstrap({})["mean"])
+
+    def test_small_cluster_sample_explicitly_exploratory(self):
+        out = H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50)
+        self.assertEqual(out["state"], "EXPLORATORY_FEW_BLOCKS")
+        self.assertEqual(out, H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50))
+
+    def test_invalid_parameters_rejected(self):
+        for kwargs in ({"k": 0}, {"reps": 1}, {"ev_threshold": float("nan")}, {"block": "invalid"}):
+            with self.assertRaisesRegex(ValueError, "INVALID_BACKTEST_PARAMETERS"):
+                H.run([], **kwargs)
+        with self.assertRaises(ValueError):
+            H.block_bootstrap({"a": [float("nan")]})
+
+    def test_missing_dates_not_collapsed_into_one_block(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.5,
+                    price=-110, opp_price=-110, outcome="W")
+        with self.assertRaisesRegex(ValueError, "MISSING_BLOCK_DATE"):
+            H.run(H.load(write([good]))[0], block="date")
+        report = H.run(H.load(write([good]))[0], reps=10)
+        self.assertEqual(report["flat_stake_ev_gt_threshold"]["drawdown_order"],
+                         "INPUT_ORDER_NOT_VERIFIED_CHRONOLOGICAL")
+
+
 if __name__ == "__main__":
     unittest.main()
