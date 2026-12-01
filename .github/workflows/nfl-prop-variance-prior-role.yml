@@ -1,0 +1,58 @@
+name: NFL prior-role variance replay
+on:
+  push:
+    branches: [chatgpt/nfl-prop-prior-only-20261130]
+  pull_request:
+    branches: [claude/nfl-prop-variance-walkforward]
+permissions:
+  contents: read
+concurrency:
+  group: nfl-prior-role-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+jobs:
+  prior-role-tests:
+    if: github.ref == 'refs/heads/chatgpt/nfl-prop-prior-only-20261130' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'chatgpt/nfl-prop-prior-only-20261130')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: git rev-parse HEAD
+      - run: python -m unittest discover -s research/prop_variance -p 'test_fit_nfl_prop_variance.py' -v
+  historical-replay:
+    needs: prior-role-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce original data hashes and corrected forecasts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/variance-replay"
+          git rev-parse HEAD > "$RUNNER_TEMP/variance-replay/head.txt"
+          cd "$RUNNER_TEMP/variance-replay"
+          mkdir -p nflv
+          for year in {2018..2024}; do
+            curl --fail --location --retry 2 --max-time 180 -o "nflv/ps_${year}.csv.gz" "https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats_${year}.csv.gz"
+          done
+          curl --fail --location --retry 2 --max-time 180 -o nflv/ps_2025.csv.gz https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2025.csv.gz
+          sha256sum -c "$GITHUB_WORKSPACE/research/prop_variance/INPUT_SHA256SUMS"
+          python -u "$GITHUB_WORKSPACE/research/prop_variance/fit_nfl_prop_variance.py" nflv/ps_*.csv.gz --out revised.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfl-prior-role-replay
+          path: |
+            ${{ runner.temp }}/variance-replay/revised.json
+            ${{ runner.temp }}/variance-replay/head.txt
+          if-no-files-found: error
