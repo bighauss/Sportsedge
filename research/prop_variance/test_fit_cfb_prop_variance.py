@@ -90,5 +90,21 @@ class Forecast(unittest.TestCase):
         self.assertEqual(V.CFB_PINNED_FRAC, {"rush_yds": 0.45, "rec_yds": 0.50, "pass_yds": 0.28, "receptions": 0.40})
 
 
+class CommonSupport(unittest.TestCase):
+    def test_common_support_preserves_outcomes_and_half_open_bins(self):
+        rows = [(4., 0.), (10., 20.), (24., 0.), (25., 30.), (50., 1.)]
+        bins = {(10, 25): [0., 1.], (50, 100): [0., 1.]}
+        self.assertEqual(V.common_ratio_support(rows, bins), [rows[1], rows[2], rows[4]])
+
+    def test_empty_support_is_explicit(self):
+        self.assertEqual(V.common_ratio_support([(40., 0.)], {}), [])
+
+    def test_all_distributions_score_identical_number_of_proxy_lines(self):
+        bins = {(10, 25): [0., .5, 1., 2.]}
+        shared = V.common_ratio_support([(12., 0.), (18., 20.), (40., 30.)], bins)
+        self.assertEqual(V.evaluate(shared, lambda f: .5 * f)["n"],
+                         V.evaluate(shared, bins=bins)["n"])
+
+
 if __name__ == "__main__":
     unittest.main()
