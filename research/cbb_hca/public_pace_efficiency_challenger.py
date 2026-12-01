@@ -88,6 +88,29 @@ def metrics(rows,f):
     keys=("total_mae","total_bias","margin_mae","team_score_mae","pace_mae")
     return {n:dict(zip(keys,map(mean,zip(*v)))) for n,v in out.items()}
 
+def paired_week_interval(blocks, draws=2000, seed=627):
+    """Conditional paired MAE uncertainty; resample whole calendar weeks."""
+    import random
+    cells=[(sum(v),len(v)) for _,v in sorted(blocks.items()) if v]
+    n=sum(c[1] for c in cells)
+    if not n:
+        return {"n":0,"weeks":0,"delta_mae":None,"ci95":None}
+    delta=sum(c[0] for c in cells)/n
+    if len(cells)<2:
+        return {"n":n,"weeks":len(cells),"delta_mae":delta,"ci95":None}
+    if draws<2:
+        raise ValueError("INSUFFICIENT_DRAWS")
+    rng=random.Random(seed)
+    values=[]
+    for _ in range(draws):
+        sample=rng.choices(cells,k=len(cells))
+        values.append(sum(c[0] for c in sample)/sum(c[1] for c in sample))
+    values.sort()
+    return {"n":n,"weeks":len(cells),"delta_mae":delta,
+            "ci95":[values[int(.025*(draws-1))],values[int(.975*(draws-1))]],
+            "draws":draws,"seed":seed}
+
+
 def seasonal_residual_audit(rows, shrink=200):
     """Train-only month effects beyond the existing affine pace/efficiency fit.
 
@@ -113,6 +136,7 @@ def seasonal_residual_audit(rows, shrink=200):
                    "combined_ppp":sum(x[1] for x in v)/(len(v)+shrink)}
                for m,v in sorted(residuals.items())}
     groups = defaultdict(list)
+    blocks = defaultdict(lambda: defaultdict(list))
     for r in te:
         p,e = base(r)
         effect = effects.get(r["day"].month, {"pace":0., "combined_ppp":0.})
@@ -130,6 +154,8 @@ def seasonal_residual_audit(rows, shrink=200):
                  pp-r["ap"],abs(pe-r["ae"]),
                  (abs((t+m)/2-(r["at"]+r["am"])/2)+
                   abs((t-m)/2-(r["at"]-r["am"])/2))/2)
+            if name != "global":
+                blocks[name][r["day"].isocalendar()[:2]].append(rec[0]-abs(p*e-r["at"]))
             groups[("all",name)].append(rec)
             groups[(str(r["day"].month),name)].append(rec)
     keys=("total_mae","total_bias","pace_mae","pace_bias","combined_ppp_mae","team_score_mae")
@@ -149,6 +175,7 @@ def seasonal_residual_audit(rows, shrink=200):
     return {"status":"RECONSTRUCTED_RESEARCH_ONLY","shrink":shrink,
             "train_n":len(tr),"evaluation_n":len(te),"train_month_effects":effects,
             "raw_monthly_descriptive":raw,"common_sample_metrics":metrics,
+            "paired_week_intervals":{name:paired_week_interval(v) for name,v in sorted(blocks.items())},
             "limitations":["Matched complete-box sample, includes overtime; no verified Division I membership filter.",
                            "Previously examined seasons; no untouched evaluation or actual DK forecast comparison.",
                            "Month effects may reflect schedule and opponent composition; not causal."]}
