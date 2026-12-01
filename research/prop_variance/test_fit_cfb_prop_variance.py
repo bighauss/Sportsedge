@@ -185,5 +185,60 @@ class ReviewDiagnostics(unittest.TestCase):
         self.assertEqual(d["season_type_resolution"], "UNVERIFIED_NO_SCHEDULE_JOIN")
 
 
+class ScheduleChronology(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime, timedelta, timezone
+        self.start = datetime(2020, 9, 1, tzinfo=timezone.utc)
+        self.delta = timedelta
+        self.games = games([(1, 40), (2, 60), (3, 50), (4, 70)])
+        self.schedule = {(2020, f"G{i}"): (self.start + timedelta(days=7*i), "regular")
+                         for i in range(1, 5)}
+
+    def test_postseason_week_reset_does_not_erase_prior_predictions(self):
+        before = V.schedule_forecasts(self.games, self.schedule, {})
+        g = dict(self.games)
+        g[(2020, 1, "BOWL", "RB")] = {"rush_yds": 99, "carries": 8}
+        schedule = dict(self.schedule)
+        schedule[(2020, "BOWL")] = (self.start + self.delta(days=120), "postseason")
+        d = {}
+        after = V.schedule_forecasts(g, schedule, d)
+        self.assertEqual(after[:len(before)], before)
+        self.assertEqual(d["joined_by_season_type"]["2020:postseason"], 1)
+        self.assertEqual(d["truncated_player_games"], 0)
+        self.assertEqual(after[-1][3], 99)
+
+    def test_future_short_gap_retains_earlier_forecasts(self):
+        before = V.schedule_forecasts(self.games, self.schedule, {})
+        g = dict(self.games)
+        g[(2020, 5, "G5", "RB")] = {"rush_yds": 500, "carries": 99}
+        schedule = dict(self.schedule)
+        schedule[(2020, "G5")] = (self.schedule[(2020, "G4")][0] + self.delta(hours=1), "regular")
+        d = {}
+        self.assertEqual(V.schedule_forecasts(g, schedule, d), before)
+        self.assertEqual(d["truncated_player_games"], 1)
+
+    def test_missing_join_fails_closed(self):
+        d = {}
+        with self.assertRaisesRegex(ValueError, "UNJOINED_PLAYER_GAMES"):
+            V.schedule_forecasts(self.games, {}, d)
+        self.assertEqual(d["unjoined_player_games"], 4)
+
+    def test_schedule_blob_verification_and_timezone(self):
+        import hashlib
+        from pathlib import Path
+        raw = (b"game_id,season,season_type,start_date,completed,start_time_tbd\n"
+               b"G1,2020,regular,2020-09-01T12:00:00-05:00,TRUE,FALSE\n")
+        digest = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / "cfb_schedules_2020.csv"
+            p.write_bytes(raw)
+            schedule, hashes = V.load_schedule(folder, [2020], {2020: digest})
+            self.assertEqual(schedule[(2020, "G1")][0].hour, 17)
+            self.assertEqual(hashes["2020"]["sha256"], hashlib.sha256(raw).hexdigest())
+            p.write_bytes(raw + b"\n")
+            with self.assertRaisesRegex(ValueError, "SCHEDULE_BLOB_MISMATCH"):
+                V.load_schedule(folder, [2020], {2020: digest})
+
+
 if __name__ == "__main__":
     unittest.main()
