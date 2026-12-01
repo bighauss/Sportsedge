@@ -31,4 +31,43 @@ class ResearchMath(unittest.TestCase):
     def test_duplicate_pairs_rejected(self):
         with self.assertRaisesRegex(ValueError,"UNIQUE"):score_pairs([self.row(),self.row()])
 
+class SeasonalPace(unittest.TestCase):
+    def fixture(self):
+        from datetime import date
+        out=[]
+        for s in (2019,2020,2023,2024):
+            for month,shift in ((11,2.),(3,-2.)):
+                for i in range(60):
+                    p=64.+i%12
+                    e=1.8+(i%7)*.06
+                    actual_p=p+shift
+                    actual_e=e-.04*shift
+                    out.append(dict(season=s,day=date(s-1 if month==11 else s,month,1),
+                                    neutral=False,pp=p,ap=actual_p,pe=e,ae=actual_e,
+                                    pt=p*e,at=actual_p*actual_e,pm=4.,am=4.,hca=2.))
+        return out
+    def test_seasonal_effect_is_incremental_and_train_only(self):
+        from research.cbb_hca.public_pace_efficiency_challenger import seasonal_residual_audit
+        r=seasonal_residual_audit(self.fixture(),shrink=0)
+        self.assertAlmostEqual(r["train_month_effects"][11]["pace"],2.)
+        self.assertAlmostEqual(r["train_month_effects"][3]["pace"],-2.)
+        self.assertLess(r["common_sample_metrics"]["all"]["month_joint"]["total_mae"],
+                        r["common_sample_metrics"]["all"]["global"]["total_mae"])
+        rows=self.fixture()
+        for x in rows:
+            if x["season"]>=2023: x["ap"]+=5.
+        self.assertEqual(r["train_month_effects"],seasonal_residual_audit(rows,shrink=0)["train_month_effects"])
+    def test_missing_month_has_no_effect(self):
+        from research.cbb_hca.public_pace_efficiency_challenger import seasonal_residual_audit
+        rows=[r for r in self.fixture() if r["season"]>=2023 or r["day"].month==11]
+        r=seasonal_residual_audit(rows)
+        self.assertNotIn(3,r["train_month_effects"])
+        m=r["common_sample_metrics"]["3"]
+        self.assertEqual(m["global"],m["month_joint"])
+    def test_shrinkage_reduces_effect(self):
+        from research.cbb_hca.public_pace_efficiency_challenger import seasonal_residual_audit
+        a=seasonal_residual_audit(self.fixture(),shrink=0)
+        b=seasonal_residual_audit(self.fixture(),shrink=200)
+        self.assertLess(abs(b["train_month_effects"][11]["pace"]),abs(a["train_month_effects"][11]["pace"]))
+
 if __name__=="__main__":unittest.main()
