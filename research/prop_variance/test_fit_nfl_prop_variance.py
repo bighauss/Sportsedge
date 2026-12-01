@@ -41,9 +41,22 @@ class T(unittest.TestCase):
         rows = [wr(1, 40), wr(2, 60), wr(3, 50), wr(4, 70), wr(5, 20)]
         self.assertEqual(self.rec(rows), self.rec(list(reversed(rows))))
 
-    def test_ineligible_role_games_do_not_update_or_score(self):
+    def test_role_collapse_is_scored_and_updates_next_forecast(self):
         out = self.rec([wr(1, 40), wr(2, 60), wr(3, 50), wr(4, 5, tgt=1), wr(5, 70)])
-        self.assertEqual([y for _, y in out], [70])
+        self.assertEqual([y for _, y in out], [5, 70])
+        self.assertAlmostEqual(out[1][0], .35 * 5 + .65 * out[0][0])
+
+    def test_current_opportunities_cannot_change_admission(self):
+        history = [wr(1, 40), wr(2, 60), wr(3, 50)]
+        low = self.rec(history + [wr(4, 0, tgt=0)])
+        high = self.rec(history + [wr(4, 90, tgt=12)])
+        self.assertEqual(len(low), 1)
+        self.assertEqual(low[0][0], high[0][0])
+        self.assertEqual(low[0][1], 0)
+
+    def test_prior_low_usage_blocks_even_a_high_usage_game(self):
+        history = [wr(1, 5, tgt=1), wr(2, 5, tgt=1), wr(3, 5, tgt=1)]
+        self.assertEqual(self.rec(history + [wr(4, 90, tgt=12)]), [])
 
     def test_duplicate_player_week_refused(self):
         self.assertEqual(self.rec([wr(1, 40), wr(1, 41), wr(2, 60), wr(3, 50), wr(4, 70)]), [])
