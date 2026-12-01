@@ -72,17 +72,28 @@ def aggregate(path):
     return g
 
 
-def forecasts(games, include_week=False):
+def forecasts(games, include_week=False, diagnostics=None):
     """games: {(season, week, game_id, player): totals}. Yield (season, stat, f, y)."""
     by = defaultdict(list)
     for (s, w, gid, p), t in games.items():
         by[p].append((s, w, gid, t))
     out = []
+    dropped_players = 0
+    dropped_games = defaultdict(int)
+    colliding_weeks = defaultdict(int)
     for p, rows in by.items():
         rows.sort(key=lambda x: (x[0], x[1], x[2]))
         keys = [(s, w) for s, w, _, _ in rows]
         if len(keys) != len(set(keys)):
-            continue  # two games for one player in one week: refuse rather than guess
+            dropped_players += 1
+            counts = defaultdict(int)
+            for s, w, _, _ in rows:
+                dropped_games[s] += 1
+                counts[(s, w)] += 1
+            for (s, w), count in counts.items():
+                if count > 1:
+                    colliding_weeks[f"{s}:{w}"] += 1
+            continue  # refuse ambiguous chronology; do not guess
         for stat, (opp, mn) in ELIG.items():
             ew, ew_opp, n = None, None, 0
             for s, w, gid, t in rows:
@@ -93,6 +104,13 @@ def forecasts(games, include_week=False):
                 ew = y if ew is None else ALPHA * y + (1 - ALPHA) * ew
                 ew_opp = o if ew_opp is None else ALPHA * o + (1 - ALPHA) * ew_opp
                 n += 1
+    if diagnostics is not None:
+        diagnostics.update({"dropped_players": dropped_players,
+                            "dropped_player_games": sum(dropped_games.values()),
+                            "dropped_player_games_by_season": dict(sorted(dropped_games.items())),
+                            "colliding_player_weeks": dict(sorted(colliding_weeks.items())),
+                            "players_total": len(by),
+                            "season_type_resolution": "UNVERIFIED_NO_SCHEDULE_JOIN"})
     return out
 
 
@@ -129,7 +147,7 @@ def common_ratio_support(test, bins):
     return [(f, y) for f, y in test if any(lo <= f < hi for lo, hi in bins)]
 
 
-def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
+def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130, power=None):
     """Paired challenger-minus-fixed loss; resample whole season/week clusters.
 
     All proxy thresholds for a player-game stay together, as do other
@@ -146,7 +164,8 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
             p = p_over_ratio(bins, f, line)
             if p is None:
                 continue
-            q = 1 - NormalDist(f, max(1.0, frac * f)).cdf(line)
+            sd = frac * f if power is None else power[0] * f ** power[1]
+            q = 1 - NormalDist(f, max(1.0, sd)).cdf(line)
             p, q = [min(max(v, 1e-6), 1 - 1e-6) for v in (p, q)]
             o = int(y > line)
             cell = clusters[(season, week)]
@@ -156,7 +175,7 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130):
     cells = [clusters[k] for k in sorted(clusters)]
     n = sum(c[0] for c in cells)
     result = {"clusters": len(cells), "n": n, "unit": "SEASON_WEEK",
-              "direction": "EMPIRICAL_MINUS_FIXED", "draws": draws, "seed": seed}
+              "direction": "EMPIRICAL_MINUS_FIXED" if power is None else "EMPIRICAL_MINUS_POWER_NORMAL", "draws": draws, "seed": seed}
     if len(cells) < 2 or draws < 2:
         return {**result, "state": "INSUFFICIENT_CLUSTERS"}
     rng = random.Random(seed)
@@ -228,11 +247,13 @@ def main(argv=None):
             ap.error(f"player-stat season mismatch in {p}")
         coverage[str(s)] = len(season_games)
         games.update(season_games)
-    fc = forecasts(games, include_week=True)
+    chronology = {}
+    fc = forecasts(games, include_week=True, diagnostics=chronology)
     rep = {"schema": "sportsedge-cfb-prop-variance-v2-prior-role", "alpha": ALPHA, "min_prior": MIN_PRIOR, "eligibility": "PRIOR_OPPORTUNITY_EWMA",
            "train": [t0, t1], "holdout": [h0, h1], "line_source": "PROXY_LINES_NOT_SPORTSBOOK",
            "status": "PAPER_RESEARCH_ONLY", "player_games": len(games),
            "observed_player_games_by_season": coverage, "stats": {}}
+    rep["chronology"] = chronology
     for stat in ELIG:
         train = [(f, y) for s, st, f, y, w in fc if st == stat and t0 <= s <= t1]
         test = [(f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1]
@@ -245,9 +266,17 @@ def main(argv=None):
         frac = CFB_PINNED_FRAC[stat]
         bins = ratio_bins(train)
         shared = common_ratio_support(test, bins)
-        paired = {"holdout_n": len(shared), "excluded_n": len(test) - len(shared)}
+        excluded = [f for f, _ in test if not any(lo <= f < hi for lo, hi in bins)]
+        paired = {"holdout_n": len(shared), "excluded_n": len(excluded),
+                  "excluded_forecast_range": [min(excluded), max(excluded)] if excluded else None}
         if shared:
             paired["week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1], bins, frac)
+            paired["power_normal_week_bootstrap"] = paired_week_bootstrap([(s, w, f, y) for s, st, f, y, w in fc if st == stat and h0 <= s <= h1], bins, frac, power=(a_, b_))
+            cluster_counts = defaultdict(int)
+            for season, st, f, y, week in fc:
+                if st == stat and h0 <= season <= h1 and any(lo <= f < hi for lo, hi in bins):
+                    cluster_counts[f"{season}:{week}"] += 1
+            paired["cluster_player_games"] = dict(sorted(cluster_counts.items()))
             paired.update({
                 "pinned_fixed_frac_normal": evaluate(shared, lambda f: frac * f),
                 "train_power_law_normal": evaluate(shared, lambda f: a_ * f ** b_),
