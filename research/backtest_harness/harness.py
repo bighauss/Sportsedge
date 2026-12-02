@@ -13,9 +13,7 @@ Outputs (JSON):
     blocks = event_id by default (or date), so same-game selections are not independent
   * flat-stake ROI and max drawdown for selections with EV > threshold
   * CLV diagnostic when close prices are present (not proof of profit)
-  * selection-bias null: shuffle model_p within market (breaks model-outcome link but keeps
-    the EV distribution), pick top-k by EV, repeat; report observed top-k EV net of the
-    null's expected max fake edge, and realized ROI vs the null's
+  * descriptive top-k EV and ROI; permutation inference withheld without verified exchangeability
   * minimum detectable ROI given n, effective n under clustering, alpha .05, power .80
 """
 from __future__ import annotations
@@ -169,41 +167,21 @@ def clv(rows):
 
 
 def selection_null(rows, k, reps=500, seed=11):
-    """Exploratory shuffle diagnostic; exchangeability within market is an assumption."""
+    """Descriptive top-k only; withhold invalid permutation inference."""
     if not isinstance(k, int) or not 1 <= k <= len(rows) or not isinstance(reps, int) or reps < 2:
         raise ValueError("INVALID_SELECTION_NULL_PARAMETERS")
-    rng = random.Random(seed)
+    # Legacy CSV has no authenticated exchangeability strata or joint outcome
+    # structure. Shuffling raw probabilities across unequal market prices
+    # manufactures apparent edge even when the model equals the market.
     obs = sorted(rows, key=ev, reverse=True)[:k]
-    obs_ev = sum(ev(x) for x in obs) / len(obs)
-    obs_roi = roi_dd(obs).get("roi")
-    by_m = defaultdict(list)
-    for x in rows:
-        by_m[x.market].append(x)
-    null_ev, null_roi = [], []
-    for _ in range(reps):
-        shuffled = []
-        for xs in by_m.values():
-            ps = [(x.p, x.push) for x in xs]; rng.shuffle(ps)
-            for x, (p, pu) in zip(xs, ps):
-                y = Row()
-                for s in Row.__slots__:
-                    setattr(y, s, getattr(x, s))
-                y.p, y.push = p, pu
-                if y.p + y.push > 1:
-                    y.p = 1 - y.push
-                shuffled.append(y)
-        top = sorted(shuffled, key=ev, reverse=True)[:k]
-        null_ev.append(sum(ev(x) for x in top) / k)
-        rr = roi_dd(top).get("roi")
-        if rr is not None:
-            null_roi.append(rr)
-    ne = sum(null_ev) / reps
-    out = {"k": k, "M": len(rows), "observed_topk_mean_ev": obs_ev, "null_expected_topk_ev": ne,
-           "ev_net_of_selection_bias": obs_ev - ne, "observed_topk_roi": obs_roi,
-           "null_topk_roi_mean": sum(null_roi) / len(null_roi) if null_roi else None}
-    if null_roi and obs_roi is not None:
-        out["p_value_roi_vs_null"] = (1 + sum(r >= obs_roi for r in null_roi)) / (1 + len(null_roi))
-    return out
+    return {"k": k, "M": len(rows),
+            "observed_topk_mean_ev": sum(ev(x) for x in obs) / k,
+            "observed_topk_roi": roi_dd(obs).get("roi"),
+            "null_expected_topk_ev": None,
+            "ev_net_of_selection_bias": None,
+            "null_topk_roi_mean": None,
+            "p_value_roi_vs_null": None,
+            "state": "WITHHELD_UNVERIFIED_EXCHANGEABILITY"}
 
 
 def mde(rows, block_key):
@@ -261,7 +239,7 @@ def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
                                         "drawdown_order": "INPUT_ORDER_NOT_VERIFIED_CHRONOLOGICAL"},
         "clv_diagnostic": clv(picked),
         "selection_bias": selection_null(rows, min(k, len(rows))) if rows else None,
-        "selection_bias_limit": "WITHIN_MARKET_SHUFFLE_EXPLORATORY_NOT_CAUSAL",
+        "selection_bias_limit": "WITHHELD_UNVERIFIED_EXCHANGEABILITY",
         "power": mde(picked or rows, key),
         "interpretation": "Negative paired difference = model scores better than no-vig market. "
                           "CLV is a diagnostic, not proof. PAPER / 0u.",
