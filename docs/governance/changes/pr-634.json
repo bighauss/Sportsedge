@@ -27,8 +27,8 @@
     "source_state": "UNKNOWN"
   },
   "golden": {
-    "sha256": "sha256:b92ac58d5582139b6f4c8bd65e7ca921c1f42ef22122eebc20bbc0fc2427b676",
-    "cases": 8,
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
     "suite": "SYNTHETIC_AGENT_SAFETY"
   },
   "evaluation": {
