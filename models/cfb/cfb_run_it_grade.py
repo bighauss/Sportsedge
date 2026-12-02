@@ -24,7 +24,11 @@ from models.cfb import cfb_ledger as ledger            # noqa: E402
 STAT = {"rush_yds": ("rushing", "YDS"), "pass_yds": ("passing", "YDS"),
         "rec_yds": ("receiving", "YDS"), "receptions": ("receiving", "REC")}
 
-def dec(am): am = float(am); return 1 + (am / 100 if am > 0 else 100 / -am)
+def dec(am):
+    am = float(am)
+    if not math.isfinite(am) or abs(am) < 100 or not am.is_integer():
+        raise ValueError("INVALID_AMERICAN_ODDS")
+    return 1 + (am / 100 if am > 0 else 100 / -am)
 
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
@@ -37,7 +41,9 @@ def player_stats(players_payload):
                     for a in typ.get("athletes", []):
                         try: v = float(a.get("stat"))
                         except (TypeError, ValueError): continue
-                        out.setdefault((gid, str(a.get("id"))), {})[f"{cat.get('name')}.{typ.get('name')}"] = v
+                        stats = out.setdefault((gid, str(a.get("id"))), {})
+                        if math.isfinite(v):
+                            stats[f"{cat.get('name')}.{typ.get('name')}"] = v
     return out
 
 _SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+(-?\d+(?:\.\d+)?)\s*$")
@@ -57,6 +63,7 @@ def result(row, g, pstats):
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     m, pick = row["market"], row["pick"]
     if m == "ML":
+        if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread"):
@@ -65,6 +72,7 @@ def result(row, g, pstats):
             if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
             hp, ap = sum(hl[:2]), sum(al[:2])
         team, line = pick.rsplit(" ", 1); line = float(line)
+        if line != float(row["line"]): return None, "PICK_LINE_MISMATCH"
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
@@ -90,12 +98,17 @@ def result(row, g, pstats):
         return _ou(pick, v, float(row["line"]))
     return None, "MARKET_UNSUPPORTED"
 
-def _safe_result(row, g, pstats):
-    """One malformed row is recorded UNGRADED; it must not block grading of the rest."""
+def _safe_grade(row, game, pstats):
+    """Resolve outcome and paper return together so bad rows cannot abort grading."""
     try:
-        return result(row, g, pstats)
-    except (ValueError, KeyError, TypeError, IndexError) as exc:
-        return None, "ROW_MALFORMED:" + type(exc).__name__
+        outcome, reason = result(row, game, pstats)
+        if outcome is None:
+            return None, reason, None
+        payout = dec(row["odds"]) - 1
+        units = {"W": payout, "L": -1.0, "P": 0.0}[outcome]
+        return outcome, None, units
+    except (ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
+        return None, "ROW_MALFORMED:" + type(exc).__name__, None
 
 def _graded_entries(entries):
     return [e for e in entries if e.get("type") == "GAME_GRADED" and e.get("source") == "cfb_run_it"]
@@ -121,18 +134,14 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
             if prev is not None and prev.get("result") is not None: census["already_graded"] += 1; continue
             gs = by_id.get(str(r.get("cfbd_game_id")), [])
             if len(gs) != 1: census["pending_or_ambiguous_final"] += 1; continue
-            res, why = _safe_result(r, gs[0], pstats)
+            res, why, units = _safe_grade(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
             if res is None and prev is not None and prev.get("ungraded_reason") == why:
                 census["still_ungraded:" + why] += 1; continue
-            units = None
-            if res == "W": units = dec(r["odds"]) - 1
-            elif res == "L": units = -1.0
-            elif res == "P": units = 0.0
             ledger.append(ledger_path, {
                 "type": "GAME_GRADED", "source": "cfb_run_it", "card_sha256": e["card_sha256"], "row_index": i,
-                "game_id": str(r["cfbd_game_id"]), "market": r["market"], "pick": r["pick"], "line": r.get("line"),
-                "odds": r["odds"], "p_model": r["p_model"], "p_market": r["p_market"], "p_blend": r["p_blend"],
+                "game_id": str(r["cfbd_game_id"]), "market": r.get("market"), "pick": r.get("pick"), "line": r.get("line"),
+                "odds": r.get("odds"), "p_model": r.get("p_model"), "p_market": r.get("p_market"), "p_blend": r.get("p_blend"),
                 "result": res, "ungraded_reason": why, "paper_units_1u": units,
                 "final": {"home": gs[0]["homeTeam"], "away": gs[0]["awayTeam"],
                           "home_points": gs[0].get("homePoints"), "away_points": gs[0].get("awayPoints")},
