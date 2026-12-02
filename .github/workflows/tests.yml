@@ -30,6 +30,8 @@ jobs:
       - name: NBA
         working-directory: models/nba
         run: python make_samples.py && python test_sportsedge_nba_model.py
+      - name: NBA prop opportunity replay (offline)
+        run: python -m unittest models.nba.test_prop_opportunity_replay -v
       - name: CFB
         working-directory: models/cfb
         run: python make_samples.py && python test_cfb_model.py
