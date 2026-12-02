@@ -81,7 +81,7 @@ def is_blowout(market, line, cfg):
     return market == "spread" and line is not None and abs(line) > cfg["blowout_spread_abs"]
 
 
-ML_LOGIT_SCALE_PTS = 7.8  # logistic scale matching normal slope at pick'em (sd 12.5)
+ML_LOGIT_SCALE_PER_SD = 7.8 / DEFAULT_CONFIG["sd_margin"]
 
 
 def market_anchored_ml(pm, mk, sides, cfg):
@@ -95,7 +95,8 @@ def market_anchored_ml(pm, mk, sides, cfg):
     p0, k0 = clip(pm[s0]), clip(mk[s0])
     nd = NormalDist()
     gap_pts = (nd.inv_cdf(p0) - nd.inv_cdf(k0)) * float(cfg["sd_margin"])
-    lg = math.log(k0 / (1 - k0)) + gap_pts / ML_LOGIT_SCALE_PTS
+    logit_scale_pts = float(cfg["sd_margin"]) * ML_LOGIT_SCALE_PER_SD
+    lg = math.log(k0 / (1 - k0)) + gap_pts / logit_scale_pts
     q0 = 1 / (1 + math.exp(-lg))
     out = dict(pm); out[s0] = q0; out[s1] = 1 - q0
     return out
@@ -129,7 +130,7 @@ def patched_card(cfg):
                 b: NM.ev_per_unit(m["model_prob"][b], 0.0, q["price_b"])}
         s0, s1 = m["sides"]
         w = cfg["blend_weight_model"]
-        pm, mk = m["model_prob"], m["market_novig_prob"]
+        pm, mk = m["independent_model_prob"], m["market_novig_prob"]
         bp = {s0: blend(pm[s0], mk[s0], w, push=pm["push"]),
               s1: blend(pm[s1], mk[s1], w, push=pm["push"])}
         m["blend"] = {"label": "EXPERIMENTAL", "weight_model": w, "prob": bp, "push": pm["push"],

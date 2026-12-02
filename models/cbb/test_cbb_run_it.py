@@ -520,7 +520,7 @@ class EVReporting(unittest.TestCase):
                 self.assertEqual(row["approved_stake_u"],0)
                 self.assertTrue(row["captured_utc"])
                 self.assertEqual(row["external_consensus"],"BLOCKED_NO_EXTERNAL_CONSENSUS")
-                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["independent_ev"]>0 else "NO_POSITIVE_INDEPENDENT_EV")
+                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["priced_ev"]>0 else "NO_POSITIVE_PRICED_EV")
             md=R.render(card,names,extra)
             for token in ("Estimated EV delivery","Captured UTC","95/5","100/0","BLOCKED_NO_EXTERNAL_CONSENSUS","approved bets: 0"):
                 self.assertIn(token,md)
