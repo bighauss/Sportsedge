@@ -132,6 +132,18 @@ class Integrity(unittest.TestCase):
         self.assertEqual(report["push_source"], "MODEL_PROXY_NOT_CLOSING_PUSH_RATE")
         self.assertIsNone(H.clv([])["mean_clv_ev"])
 
+    def test_bad_closing_quote_only_excludes_clv(self):
+        win = dict(event_id="e1", market="m", selection="a", model_p=.7, price=-110,
+                   opp_price=-110, outcome="W", close_price=-110, close_opp_price=-110)
+        loss = dict(win, event_id="e2", outcome="L", close_price="bad")
+        rows, rejected = H.load(write([win, loss]))
+        report = H.run(rows, reps=20)
+        self.assertEqual(rejected, {})
+        self.assertEqual(report["model"]["n"], 2)
+        self.assertEqual(report["flat_stake_ev_gt_threshold"]["n"], 2)
+        self.assertEqual(report["clv_diagnostic"]["n"], 1)
+        self.assertEqual(report["clv_diagnostic"]["invalid_closing_odds_rows"], 1)
+
     def test_mde_single_block_suppresses_precision(self):
         good = dict(event_id="e1", market="m", selection="a", model_p=.7,
                     price=-110, opp_price=-110, outcome="W")
