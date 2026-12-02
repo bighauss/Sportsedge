@@ -47,7 +47,7 @@ def novig(a, b):
 
 class Row:
     __slots__ = ("event", "date", "market", "sel", "line", "p", "push", "price", "opp", "out",
-                 "close", "close_opp", "q")
+                 "close", "close_opp", "close_invalid", "q")
 
 
 def load(path):
@@ -68,12 +68,18 @@ def load(path):
                 x.out = r["outcome"].strip().upper()
                 if x.out not in ("W", "L", "P", "V"):
                     raise ValueError("INVALID_OUTCOME")
-                c, co = r.get("close_price"), r.get("close_opp_price")
-                x.close = parse_odds(c) if c not in (None, "") else None
-                x.close_opp = parse_odds(co) if co not in (None, "") else None
             except (KeyError, ValueError, TypeError, OverflowError) as e:
                 rejected[str(e).split(":")[0][:40] or "INVALID_ROW"] += 1
                 continue
+            # Optional close fields must not select the entry-time sample.
+            c, co = r.get("close_price"), r.get("close_opp_price")
+            x.close_invalid = False
+            try:
+                x.close = parse_odds(c) if c not in (None, "") else None
+                x.close_opp = parse_odds(co) if co not in (None, "") else None
+            except (ValueError, TypeError, OverflowError):
+                x.close = x.close_opp = None
+                x.close_invalid = True
             rows.append(x)
     keys = [(x.event, x.market, x.sel, x.line) for x in rows]
     if len(keys) != len(set(keys)):
@@ -160,6 +166,7 @@ def clv(rows):
     conditional = [novig(x.close, x.close_opp) * dec(x.price) - 1 for x in eligible]
     adjusted = [v * (1 - x.push) for x, v in zip(eligible, conditional)]
     return {"n": len(eligible),
+            "invalid_closing_odds_rows": sum(x.close_invalid for x in rows if x.out != "V"),
             "mean_clv_ev": sum(adjusted) / len(adjusted) if adjusted else None,
             "mean_conditional_clv_ev": sum(conditional) / len(conditional) if conditional else None,
             "push_source": "MODEL_PROXY_NOT_CLOSING_PUSH_RATE",

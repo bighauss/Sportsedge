@@ -169,8 +169,9 @@ class Integrity(unittest.TestCase):
                                       dict(good, event_id="e3", opp_price="inf"),
                                       dict(good, event_id="e4", close_price=110.5),
                                       dict(good, event_id="")]))
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(sum(rejected.values()), 4)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(sum(rejected.values()), 3)
+        self.assertEqual(H.clv(rows)["invalid_closing_odds_rows"], 1)
 
     def test_single_event_cannot_claim_interval(self):
         out = H.block_bootstrap({"event": [0.1, -0.2]})
