@@ -58,6 +58,38 @@ class Regrade(unittest.TestCase):
         self.assertEqual(G.result(row, g, {}), (None, "PICK_LINE_MISMATCH"))
         self.assertEqual(G.result(dict(ROWS[1], pick="Under 36.5"), g, {}), ("W", None))
 
+    def test_spread_pick_line_must_match_frozen_line(self):
+        for market in ("Spread", "1H Spread"):
+            with self.subTest(market=market):
+                row = dict(ROWS[0], market=market, line=-14.5)
+                self.assertEqual(G.result(row, FINALS[0], {}), (None, "PICK_LINE_MISMATCH"))
+
+    def test_malformed_odds_and_missing_pick_do_not_block_valid_rows(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "priv", "ledger.jsonl")
+            missing_pick = {k: v for k, v in ROWS[0].items() if k != "pick"}
+            ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "e" * 64,
+                              "rows": [dict(ROWS[0], odds=0), missing_pick, ROWS[1]]},
+                          now=NOW - dt.timedelta(hours=30))
+            self.assertEqual(G.grade(p, FINALS, PLAYERS, [], now=NOW),
+                             {"ungraded:ROW_MALFORMED:ValueError": 1,
+                              "ungraded:ROW_MALFORMED:KeyError": 1, "graded": 1})
+            self.assertEqual([e["result"] for e in graded(p)], [None, None, "W"])
+
+    def test_unrecognized_moneyline_team_does_not_settle(self):
+        row = dict(ROWS[2], pick="Other")
+        self.assertEqual(G.result(row, FINALS[0], {}), (None, "PICK_TEAM_UNMATCHED"))
+
+    def test_explicit_zero_and_missing_or_nonfinite_player_stat(self):
+        row = dict(ROWS[4], pick="Anthony Woods Under 29.5")
+        for stat, expected in (("0", ("W", None)), ("NaN", (None, "PROP_STAT_MISSING"))):
+            with self.subTest(stat=stat):
+                payload = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [
+                    {"name": "YDS", "athletes": [{"id": 77, "stat": stat}]},
+                ]}]}]}]
+                self.assertEqual(G.result(row, FINALS[0], G.player_stats(payload)), expected)
+        self.assertEqual(G.result(row, FINALS[0], {}), (None, "PROP_PLAYER_NO_GAME_STATS"))
+
     def test_unsupported_prop_market_has_its_own_reason(self):
         row = dict(ROWS[4], market="Prop pass_tds")
         self.assertEqual(G.result(row, FINALS[0], G.player_stats(PLAYERS)),
