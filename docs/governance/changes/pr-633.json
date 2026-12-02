@@ -5,10 +5,11 @@
   "protected_paths": [
     ".github/workflows/tests.yml",
     "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/test_cfb_run_it_grade.py",
     "models/cfb/test_cfb_run_it_regrade.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "Retry CFB paper grades when source stats arrive, enforce frozen line and team identity, isolate malformed rows and run grading regressions in PR CI.",
+  "change_summary": "Retry CFB paper grades when source stats arrive, enforce frozen line and team identity, isolate malformed rows and run grading regressions in PR CI. Reconcile the missing final-identity hold from PR #634.",
   "assumptions": [
     "Absent CFBD stats remain ungraded. Explicit zero is retained when reported.",
     "Supported stat markets retain existing settlement scope and no historical ledger rows are changed.",
