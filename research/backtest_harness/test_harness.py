@@ -89,11 +89,18 @@ class Metrics(unittest.TestCase):
         c = H.clv(H.load(write(rows))[0])
         self.assertEqual(c["n"], 1); self.assertGreater(c["mean_clv_ev"], 0)
 
-    def test_selection_bias_null_shows_fake_edge_without_real_edge(self):
+    def test_selection_null_withholds_inference_for_heterogeneous_prices(self):
         rows = H.load(write(synth(2000, edge=0.0)))[0]
-        s = H.selection_null(rows, k=20, reps=100)
-        self.assertGreater(s["null_expected_topk_ev"], 0.02)  # top-20 of 2000 looks +EV under zero edge
-        self.assertLess(abs(s["ev_net_of_selection_bias"]), s["null_expected_topk_ev"])
+        for row in rows:
+            row.p = row.q
+        report = H.selection_null(rows, k=20, reps=100)
+        self.assertLess(report["observed_topk_mean_ev"], 0)
+        self.assertEqual(report["state"], "WITHHELD_UNVERIFIED_EXCHANGEABILITY")
+        for key in ("null_expected_topk_ev", "ev_net_of_selection_bias",
+                    "null_topk_roi_mean", "p_value_roi_vs_null"):
+            self.assertIsNone(report[key])
+        self.assertEqual(H.run(rows, reps=10)["selection_bias_limit"],
+                         "WITHHELD_UNVERIFIED_EXCHANGEABILITY")
 
     def test_mde_grows_with_clustering(self):
         ind = H.mde(H.load(write(synth(2000, per_game=1)))[0], lambda x: x.event)
