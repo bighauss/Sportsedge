@@ -38,6 +38,12 @@ FIELDS = (
 ID_FIELDS = ("sport", "event_id", "team", "player_id", "market", "period", "selection", "line", "model_version")
 HARNESS_COLUMNS = ["event_id", "date", "market", "selection", "line", "model_p", "push_p",
                    "price", "opp_price", "outcome"]
+CBB_SETTLEMENT_MARKETS = {
+    "alt_spread": ("spread", None),
+    "alt_total": ("total", None),
+    "team_total_home": ("team_total", "home"),
+    "team_total_away": ("team_total", "away"),
+}
 
 
 class LogError(ValueError):
@@ -212,9 +218,16 @@ def grade_log(log_path, results_path, events, players=None, settled_utc=None):
         ev = events.get(r["event_id"])
         if ev is None:
             census["no_event"] += 1; continue
-        sel = {"event_id": r["event_id"], "market": r["market"], "period": r["period"],
+        market, team = r["market"], r["team"]
+        if r["sport"] == "CBB" and market in CBB_SETTLEMENT_MARKETS:
+            market, side_team = CBB_SETTLEMENT_MARKETS[market]
+            if side_team is not None:
+                if team is not None and team != side_team:
+                    raise LogError("TEAM_TOTAL_SIDE_CONFLICT")
+                team = side_team
+        sel = {"sport": r["sport"], "event_id": r["event_id"], "market": market, "period": r["period"],
                "side": r["selection"], "line": r["line"], "price": r["price"],
-               "team": r["team"], "player_id": r["player_id"]}
+               "team": team, "player_id": r["player_id"]}
         g = settle(sel, ev, (players or {}).get(r["event_id"]))
         new.append({"selection_id": sid, "outcome": g.result, "settlement_reason": g.reason,
                     "research_pnl_units": g.profit_units, "graded_value": g.graded_value,
@@ -229,17 +242,19 @@ def grade_log(log_path, results_path, events, players=None, settled_utc=None):
 
 
 def export_harness(log_path, results_path, out_csv):
-    """Latest final result per selection, joined to its pregame row. VOID is passed as V."""
+    """Export joined final results. Keep explicitly market-anchored rows in the ledger."""
     rows = read(log_path)
     latest = {}
     for r in read_results(results_path):
         latest[r["selection_id"]] = r["outcome"]
-    census = {"exported": 0, "withheld_not_exported": 0, "ungraded": 0}
+    census = {"exported": 0, "withheld_not_exported": 0, "ungraded": 0, "market_anchored_not_exported": 0}
     with open(out_csv, "w", newline="") as f:
         w = csv.DictWriter(f, HARNESS_COLUMNS); w.writeheader()
         for r in rows:
             if r["selection_state"] == "WITHHELD":
                 census["withheld_not_exported"] += 1; continue
+            if r["source_provenance"].get("probability_basis") == "MARKET_ANCHORED":
+                census["market_anchored_not_exported"] += 1; continue
             o = latest.get(selection_id(r))
             if o not in ("W", "L", "P", "VOID"):
                 census["ungraded"] += 1; continue
@@ -306,6 +321,7 @@ def rows_from_cbb_card(card, names, extra=None, commit_sha=None):
                                 "rejection_reason": str(m.get("pass_reason") or m["status"])})
                 continue
             q = m["quote"]; prices = (int(q["price_a"]), int(q["price_b"]))
+            basis = "MARKET_ANCHORED" if m["market"] == "moneyline" else "MODEL_INDEPENDENT"
             for i, side in enumerate(m["sides"]):
                 other = m["sides"][1 - i]
                 line = q["line"]
@@ -317,6 +333,7 @@ def rows_from_cbb_card(card, names, extra=None, commit_sha=None):
                             "quote_captured_utc": q["captured_utc"], "game_start_utc": start,
                             "book": q["book"], "line": line, "price": prices[i], "opp_price": prices[1 - i],
                             "novig_p": m["market_novig_prob"][side], "projection": proj,
+                            "source_provenance": {**prov, "probability_basis": basis},
                             "distribution_id": dist, "win_p": m["model_prob"][side],
                             "push_p": m["model_prob"]["push"], "loss_p": m["model_prob"][other],
                             "raw_ev": ev, "selection_state": st, "rejection_reason": why})
