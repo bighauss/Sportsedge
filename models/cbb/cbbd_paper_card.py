@@ -103,8 +103,15 @@ def _num_or_none(value):
 
 
 def _price(value):
-    if isinstance(value, str) and value.strip().lstrip("+-").isdecimal():
-        value = int(value.strip())
+    if isinstance(value, str):
+        token = value.strip()
+        digits = token[1:] if token.startswith(("+", "-")) else token
+        if not digits.isdecimal():
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER")
+        try:
+            value = int(token)
+        except ValueError as exc:
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER") from exc
     decimal_odds(value)  # validates type and range
     return value
 
