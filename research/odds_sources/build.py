@@ -5,7 +5,7 @@
 from __future__ import annotations
 import json, sys, time
 from .adapters import (jdsb123_oddsapi, theoddsgap_sample, sbro_finned, sbr_beckettrj, nflverse_games,
-                       minmaxxxer_consensus, oddsapiio_sample, archangel_kaggle, misc_kaggle, propline_props, espn_core)
+                       minmaxxxer_consensus, oddsapiio_sample, archangel_kaggle, misc_kaggle, propline_props, espn_core, cfbfastr_lines)
 from .adapters._base import DATA_ROOT
 from .schema import to_frame
 
@@ -22,6 +22,7 @@ ADAPTERS = {
     "minmaxxxer_consensus": minmaxxxer_consensus.load,
     "oddsapiio_closing_sample": oddsapiio_sample.load,
     "archangel0x01_kaggle": archangel_kaggle.load,
+    "cfbfastr_cfb_line_odds": cfbfastr_lines.load,
     "archangel0x01_line_history": lambda: archangel_kaggle.load(sports=("LH",)),
     "cviaxmiwnptr_nba": misc_kaggle.load_cviax,
     "spreadspoke_nfl": misc_kaggle.load_spreadspoke,
