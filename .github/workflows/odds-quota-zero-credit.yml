@@ -5,7 +5,7 @@ name: Odds API zero-credit quota read (PAPER, no odds requested)
 on:
   push:
     branches: [grok-proj/odds-quota-check-20261203]
-    paths: ['.github/workflows/odds-quota-zero-credit.yml']
+    paths: ['.github/workflows/odds-quota-zero-credit.yml', 'research/proj_capture/dk_capture.py']
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -36,3 +36,19 @@ jobs:
               v = h.get(k) if h is not None else None
               print(k, v if v is not None and all(c.isdigit() or c == "." for c in v) else "UNAVAILABLE")
           print("Endpoint /v4/sports is documented as zero-cost; no odds requested. PAPER/0u.")
+  capture-dry-run:
+    # Zero-credit live check of research/proj_capture/dk_capture.py: --dry-run calls only /v4/sports and
+    # /v4/sports/{sport}/events, both documented as not counting against the usage quota. No odds endpoint is called.
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Dry runs (free endpoints only; aggregate output)
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          PYTHONPATH: .
+        run: |
+          python -m research.proj_capture.dk_capture --line cbb_lines --out "$RUNNER_TEMP/c1" --dry-run
+          python -m research.proj_capture.dk_capture --line nfl_props --out "$RUNNER_TEMP/c2" --dry-run
