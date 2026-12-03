@@ -1,0 +1,18 @@
+John Metchie III       receiving_yards  over   10 actual   5.0 L  p_model 0.628 p_mkt 0.512 EV 0.173
+Tyler Shough           passing_tds      over    2 actual   1.0 L  p_model 0.441 p_mkt 0.36 EV 0.172
+Alvin Kamara           receptions       over    2 actual   1.0 L  p_model 0.682 p_mkt 0.562 EV 0.163
+Quinshon Judkins       receiving_yards  over    8 actual  24.0 W  p_model 0.619 p_mkt 0.51 EV 0.162
+Tyler Allgeier         receptions       over    2 actual   1.0 L  p_model 0.492 p_mkt 0.405 EV 0.162
+Alvin Kamara           receiving_yards  over   10 actual  13.0 W  p_model 0.563 p_mkt 0.467 EV 0.155
+Kirk Cousins           rushing_yards    over    1 actual  -2.0 L  p_model 0.61 p_mkt 0.506 EV 0.155
+Sam Darnold            passing_tds      over    2 actual   2.0 P  p_model 0.46 p_mkt 0.386 EV 0.141
+Nate Boerkircher       receiving_yards  over   11 actual   3.0 L  p_model 0.588 p_mkt 0.495 EV 0.138
+Tez Johnson            receiving_yards  over   15 actual  23.0 W  p_model 0.551 p_mkt 0.465 EV 0.135
+Michael Penix Jr.      passing_yards    over  200 actual 175.0 L  p_model 0.562 p_mkt 0.476 EV 0.129
+Samaje Perine          receiving_yards  over   10 actual   0.0 L  p_model 0.547 p_mkt 0.465 EV 0.127
+Mitchell Evans         receptions       over    2 actual   3.0 W  p_model 0.5 p_mkt 0.425 EV 0.126
+Michael Penix Jr.      passing_tds      over    1 actual   0.0 L  p_model 0.783 p_mkt 0.667 EV 0.123
+Elijah Higgins         receiving_yards  over   10 actual   0.0 L  p_model 0.583 p_mkt 0.497 EV 0.122
+graded 15 of 15 unmatched []
+W-L-P 4 10 1 | paper P/L at 1u flat -5.763 u, ROI -0.384
+mean p_model 0.582 mean p_mkt 0.487 hit rate 0.286 | LL model 0.8275 LL mkt (one-sided, assumed vig) 0.7151
