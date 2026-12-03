@@ -212,7 +212,9 @@ def run(data, final=False):
     allrows = c.load(data)
     if final:
         rows = allrows
-        starts = {2027: date(2026, 11, 10)}
+        # 2025-26 is walked forward too so that recalibration / sigma histories carry into the holdout
+        # (only PRIOR-day residuals are ever used); ONLY season 2027 rows are scored.
+        starts = {2026: date(2025, 11, 17), 2027: date(2026, 11, 10)}
     else:
         rows = [r for r in allrows if r["season"] in (2025, 2026)]
         starts = {2025: date(2024, 12, 15), 2026: date(2025, 11, 17)}
