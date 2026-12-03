@@ -42,3 +42,8 @@ both versions reported).
 | GROK-PROJ-D13 | low, REPORT ONLY | proj_challengers runners (run_tt1, run_xb1) | `guard_spent` is fed UTC dates (`commence[:10]`), the same class as D12 | No exposure: their data ends Jan 2026. Feed ET dates before any 2026-27 CBB data is used |
 
 D4/D5/D6 re-checked: unchanged, report-only (D4 frozen-pinned; D5 NFL report-only; D6 still under open #633).
+
+## Slice 4 (2026-12-03)
+- **D14**: Risk Lock's `pull_request.paths` left out the frozen model files, so #630 changed the frozen CBB model without the pin check running on its PR. Failing test `1f04789`, fix `4d600e4`, draft **#659** (with an owner proposal for the freeze identity itself).
+- **D15**: CBB v2.2 `prospective.grade()` looked up finals on the UTC date, but ESPN boards are keyed by Eastern date. Confirmed live: the Dec 2 capture graded 0 of 1. Failing test `92e2d79`, fix `6156f6d`, draft **#660**, stacked on #644. This is the same root cause as the grok-cbb lane's D17, which is already fixed in v2.3.
+- **Rebuild audit** (#655 branch, `f656afc`): before the D7/D8/D11/D12 fixes, the normalized files had 277,680 mislabelled PropLine rows, 540 ESPN CBB rows (47 events) inside the spent holdout by ET date, and game_date ≠ ET date on 89,544 (PropLine), 179,172 (theoddsgap), 64,158 (oddsapiio), 3,976 (beckettrj) and 77,082 (ESPN CBB) rows. All are 0 after the rebuild. See `research/odds_sources/REBUILD_20261203.md`.
