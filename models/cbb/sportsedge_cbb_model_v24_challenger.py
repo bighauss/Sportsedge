@@ -7,6 +7,7 @@ Addresses Dec 3 2026 audit findings (Issue #57):
 - Push probability not explicitly modeled
 - Rigid HCA, simplistic 47% first-half, fixed injury deductions
 - Prop means blended with market before probability blend
+- Exaggerated high-EV / 5-star cards
 
 All weights remain UNTESTED. Do not use for staking. Requires independent holdout validation against matched DK prices.
 
@@ -165,7 +166,7 @@ def _push_prob(mean, line, sd):
     if abs(line - round(line)) > 1e-6:  # half-point lines have ~0 push
         return 0.0
     z = (round(line) - mean) / sd
-    return npdf(z) / sd  # density width ~1 point
+    return min(0.25, npdf(z) / sd)  # cap density contribution
 
 def model_prob(proj, market, side, line):
     tempo_scale = math.sqrt(proj["poss"] / LEAGUE["tempo"])
@@ -175,11 +176,15 @@ def model_prob(proj, market, side, line):
     if market == "spread":
         mm = m if side == "home" else -m
         p_cover = 1 - ncdf((-line - mm) / SD_MARGIN)
-        return p_cover
+        push = _push_prob(mm, -line, SD_MARGIN)
+        # reduce cover probability by half the push mass (symmetric)
+        return max(0.0, min(1.0, p_cover - 0.5 * push))
     if market == "total":
         sd = SD_TOTAL * tempo_scale
         p = p_over(t, line, sd)
-        return p if side == "over" else 1 - p
+        push = _push_prob(t, line, sd)
+        p_adj = max(0.0, min(1.0, p - 0.5 * push))
+        return p_adj if side == "over" else 1 - p_adj
     if market.startswith("team_total"):
         mean = proj["home_pts"] if market.endswith("home") else proj["away_pts"]
         p = p_over(mean, line, SD_TT)
@@ -197,7 +202,8 @@ def projection_for(proj, market):
             "team_total_away": proj["away_pts"], "h1_total": H1_FRAC * proj["total"]}.get(market)
 
 def stars(ev):
-    return None
+    """Force unvalidated status: no stars until calibration proven."""
+    return 0
 
 def price_row(p_model, price, opp_price):
     if opp_price in (None, "") or price in (None, ""):
@@ -315,6 +321,7 @@ def run_card(inputs, out_dir="."):
             if contradicts(sd, line, mean): dropped.append(lab); continue
             pr = price_row(pm, price, opp_price)
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
+    # Rank by raw independent EV only when blend is 0; still filter >0
     rows = [r for r in rows if r["blend_ev"] > 0]
     rows.sort(key=lambda r: -r["blend_ev"])
     for r in rows:
@@ -352,12 +359,12 @@ def _write(rows, dropped, projs, stacks, out_dir):
     L = ["# SportsEdge CBB v2.4 Research Challenger Card", "", "PAPER / 0u — unvalidated calibration adjustments from Dec 3 audit", "", "## Projections", "| Game | Home | Away | Total | Poss | Notes |", "|---|---|---|---|---|---|"]
     for gid, (g, p) in projs.items():
         L.append(f"| {g['away']}@{g['home']} | {p['home_pts']:.1f} | {p['away_pts']:.1f} | {p['total']:.1f} | {p['poss']:.1f} | {'; '.join(p['notes'])} |")
-    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence.", "| # | Rating | Bet | Price | Model blend% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
+    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence. Stars forced to 0.", "| # | Rating | Bet | Price | Model blend% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
+        L.append(f"| {i} | 0 | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
     with open(os.path.join(out_dir, "cbb_card.md"), "w") as fh:
         fh.write("\n".join(L) + "\n")
     print(f"Wrote {len(rows)} plays to {out_dir}")
 
 if __name__ == "__main__":
-    print("CBB v2.4 research challenger loaded. PAPER / 0u.")
+    print("CBB v2.4 research challenger loaded. PAPER / 0u. Stars forced to 0 until validated.")
