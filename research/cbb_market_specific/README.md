@@ -20,7 +20,7 @@ DraftKings rows only, last snapshot strictly before commence. This is not a cert
 
 * DK beats the model in every market, both seasons, with every CI excluding 0. The 2025-26 rows run Nov–Jan only, so they are early-heavy and the gaps are larger.
 * **Distributions:**
-  * FG totals are right-skewed (0.33–0.36) and fat-tailed (excess kurtosis 0.7–1.0), consistent with overtime. A normal total distribution overstates under probabilities in the tail.
+  * FG totals are right-skewed (0.33–0.36) and fat-tailed (excess kurtosis 0.7–1.0), consistent with overtime, so a symmetric normal total distribution is misspecified for totals pricing; not yet corrected.
   * 1H markets are close to normal.
   * FG totals also show a mean actual-minus-line of +0.90 (2024-25) and +0.49 (2025-26).
 * **Validation of ESPN "close" (D20):** ESPN DK close vs these timestamped DK snapshots (n=1,381): identical 89.0%, within 1 point 98.8%, mean absolute difference 0.13 points.
