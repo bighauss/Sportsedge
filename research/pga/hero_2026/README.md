@@ -95,3 +95,6 @@ Rulings: matchups = REJECTED family (ruled 2026-11-19, record in another agent's
 Gate: provider NOT attested -> `validate_snapshot(provider_verified=False)` BLOCKED -> `diagnose.py` emits DIAGNOSTIC ONLY (no selections, no counted EV).
 Re-run if owner attests OTIS:
 `python -m research.pga.hero_2026.diagnose research/pga/hero_2026/artifacts/hero2026_predictions_2026-12-03T042519Z.json research/pga/hero_2026/captures/pga_lines_20261202_wednesday_close.csv research/pga/hero_2026/captures/pga_lines_20261130_monday_open.csv OUTDIR --provider-verified`
+
+## Update 2: attested, full card (all captured rows priced)
+Owner attested OTIS for this card (`artifacts/ATTESTATION.md`). Gate with provider_verified=True: 19/20 PASS (PREGAME_EVIDENCE_ONLY_UNCALIBRATED); Woods fails. `full_card.py` prices every row incl. all 30 matchups (diagnostics under the Nov-19 rejected-family ruling; tie_offered UNKNOWN → push and dead-heat both shown, stability uses the worse). Woods = UNPRICEABLE. Output: `artifacts/hero2026_full_card_PAPER.{json,csv}`.
