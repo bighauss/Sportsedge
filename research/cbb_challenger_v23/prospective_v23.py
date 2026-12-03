@@ -133,12 +133,24 @@ def capture(day, games_path, out_dir):
     print(path, len(recs), hashlib.sha256(open(path, "rb").read()).hexdigest())
 
 
+def grade_dates(rows):
+    """D17: ESPN scoreboards are keyed by US (Eastern) date, so an evening tip such as 2026-12-03T03:30Z sits on the
+    2026-12-02 board. Querying only the UTC tip date (as v2.2 grade did) silently drops every game tipping after
+    00:00Z (6 PM CT). Query both the UTC date and the previous day; ids are unique so double hits are harmless."""
+    out = set()
+    for r in rows:
+        t = datetime.strptime(r["tip_utc"], "%Y-%m-%dT%H:%MZ")
+        out.add(t.date().isoformat())
+        out.add((t - timedelta(days=1)).date().isoformat())
+    return sorted(out)
+
+
 def grade(capture_files, out):
     rows = []
     for f in capture_files:
         rows += [json.loads(l) for l in open(f)]
     finals = {}
-    for d in sorted({r["tip_utc"][:10] for r in rows} | {(datetime.strptime(r["tip_utc"], "%Y-%m-%dT%H:%MZ").date().isoformat()) for r in rows}):
+    for d in grade_dates(rows):
         for dd in (d.replace("-", ""),):
             sb = get(f"{B}/scoreboard?dates={dd}&groups=50&limit=500")
             for e_ in sb.get("events", []):

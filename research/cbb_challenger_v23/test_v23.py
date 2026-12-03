@@ -38,3 +38,10 @@ class Residual(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_d17_grade_dates_include_us_evening_board():
+    import prospective_v23 as p
+    rows = [{"tip_utc": "2026-12-03T03:30Z"}, {"tip_utc": "2026-12-03T17:00Z"}]
+    d = p.grade_dates(rows)
+    assert "2026-12-02" in d and "2026-12-03" in d
