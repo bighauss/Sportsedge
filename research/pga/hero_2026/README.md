@@ -98,3 +98,9 @@ Re-run if owner attests OTIS:
 
 ## Update 2: attested, full card (all captured rows priced)
 Owner attested OTIS for this card (`artifacts/ATTESTATION.md`). Gate with provider_verified=True: 19/20 PASS (PREGAME_EVIDENCE_ONLY_UNCALIBRATED); Woods fails. `full_card.py` prices every row incl. all 30 matchups (diagnostics under the Nov-19 rejected-family ruling; tie_offered UNKNOWN → push and dead-heat both shown, stability uses the worse). Woods = UNPRICEABLE. Output: `artifacts/hero2026_full_card_PAPER.{json,csv}`.
+
+## Update 3: Round-1 / DK "Round" tab (owner screenshots, 2026-12-02 22:36 CT)
+Transcription verified against both images: 20/20 rows correct, no fixes. Image sha256: dk_round_tab_1 `1b220023…bd20`, dk_round_tab_2 `c740782d…ccb`; CSV `3ac72898…51cd` (`captures/`).
+Column inference (headers not visible): col1 implied sum 1.321 (≈1 slot, vig 32%) = Round 1 Leader (high confidence; Scheffler +510). col2 sum 5.795 → ≈5 slots ×1.16 = Round 1 Top 5; col3 sum 11.312 → ≈10 slots ×1.13 = Round 1 Top 10 (medium-high confidence; Top 3 would sum ≈3.5; owner can confirm on phone). Ties assumed dead-heat reduction (no "(Inc. ties)" shown).
+`frl_card.py` → `artifacts/hero2026_frl_round1_PAPER.json`: 200k sims, 1 round, 15 scenarios. Leader ties = dead heat, no playoff. A shared daily swing has no effect on a single round's ranking (sanity scenario only). Tee sheet: one wave, 9:51–11:30 AM CT; no wave bias, weather timing not modeled.
+Unknown-source SG table (`xtable_crosscheck.py`) is NOT used in the model; it differs from OTIS 2026 by >0.75 total for Bhatia (-1.01 vs +0.64), MacIntyre (-1.23 vs +0.64), Fitzpatrick (-0.01 vs +1.36), Young (-0.18 vs +0.93), Bridgeman (+1.95 vs +1.08): different period/definition likely. X-thread course facts unverified, not modeled.
