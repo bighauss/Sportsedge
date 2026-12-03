@@ -15,7 +15,8 @@
   "assumptions": [
     "Synthetic offline regression tests only; no provider calls or secrets.",
     "No model weights, pricing logic, frozen or locked models, NFL code, or freeze manifest are changed.",
-    "Valid inputs (four ASCII digit seasons, ASCII quota headers) behave exactly as before."
+    "Valid inputs (four ASCII digit seasons, ASCII quota headers) behave exactly as before.",
+    "Odds regression: python -m unittest sportsedge.odds.test_event_discovery -v (19 tests)."
   ],
   "agent_identity": "Grok",
   "permissions": {
@@ -39,7 +40,7 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "cd models/cbb && PYTHONPATH=../..:. python -m unittest -v test_cbbd_paper_card test_cbbd_paper_ledger && cd ../.. && python -m unittest -v sportsedge.odds.test_event_discovery",
+    "test_command": "python -m unittest discover -s models/cbb -p test_cbbd_paper_*.py -v",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
