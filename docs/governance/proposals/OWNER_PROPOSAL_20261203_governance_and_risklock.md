@@ -36,3 +36,21 @@ Nothing in this file has been carried out. Both decisions belong to the owner (I
   - `models/cbb/test_cbb_option_b_display.py` (6 tests): the restored engine and the wrapper reproduce goldens generated from the #630 engine (blob 40a0559). That covers every projection, probability, price and EV as an exact float repr, and both card files byte-for-byte: `cbb_card.csv` sha256 b95ab893… and `cbb_card.md` sha256 c9480db9….
   - `research/cbb_option_b/prove_bit_identity.py`: over 300 random slates (seed 20261203, 561 priced rows), the rows, projections, stacks and dropped lists are identical, and the csv and md are byte-identical.
 - The production CBB card (`models/cbb/cbb_run_it.py`) never imported the frozen `stars()`/`run_card`, so it is unaffected.
+
+## Governance: verification and audit, 2026-12-03 ~06:00 CT (owner decision: keep `pull_request_target`)
+- **The restriction is real.** The live run page for run 47029056473 shows the annotation "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." The GitHub docs (docs.github.com/en/actions/reference/security/securely-using-pull_request_target, "Default policy for pull_request_target") say: "On December 2, 2026, GitHub will enforce the default policy for affected repositories". They also say that a workflow which must keep the event should "create or update an applicable Actions event policy that explicitly allows `pull_request_target`".
+- **Run data for this workflow (last 100 runs):**
+  - pull_request_target: 6 success and 3 failure up to 2026-12-01 22:43 CT, then **45 startup_failure** from 2026-12-02 21:37 CT. The latest at the time of this audit was 2026-12-03 05:46 CT, so the policy is not configured yet.
+  - pull_request: **46 success**.
+  - **Correction to section 1 above:** only the `pull_request_target` runs fail to start. The `pull_request` contract-tests job keeps running and passing.
+- **Audit of `agent-high-risk-governance.yml`.** Result: no untrusted code is executed with privileged credentials.
+  - The workflow-level `permissions: contents: read` gives a read-only GITHUB_TOKEN, and no `secrets.*` are referenced.
+  - The trusted job checks out `github.event.pull_request.base.sha` (the base, never the PR head) with `persist-credentials: false`, so the token is not left in `.git/config`.
+  - The PR head is fetched as git objects only (`git fetch origin refs/pull/N/head`). The job checks that `FETCH_HEAD` equals `pull_request.head.sha` and fails if the head moved. The PR head is never checked out or built, and never put on `PYTHONPATH`.
+  - The validator and the golden fixture both come from the base working tree (`python -m tools.agent_change_governance`, `--golden` from the base path).
+    - `inspect_pr` reads PR content only through `git diff --name-only` and `git show <head>:docs/governance/changes/pr-N.json`, which is then validated as JSON.
+    - It has no `exec`/`eval`/import of PR files, and it runs no subprocess other than read-only `git -C`.
+  - Event values (PR number, base and head SHAs) reach the shell through `env:`, never by inline `${{ }}` interpolation into scripts. PR title and body are never used, so there is no script-injection path.
+  - Because the job never checks out PR-head refs, the docs' `actions/checkout` fork-ref protection is not relevant to it, and `allow-unsafe-pr-checkout` is not needed and must not be added.
+  - Optional hardening, not required and not done here: pin `actions/checkout` to a full commit SHA.
+- **What the owner needs to do.** In Settings → Actions (or the REST Actions-policies endpoints), create an event policy that **allows `pull_request_target` for bighauss/Sportsedge**. After that, re-run the latest `pull_request_target` run on each open PR. No workflow change is needed.
