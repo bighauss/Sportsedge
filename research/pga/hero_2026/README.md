@@ -85,3 +85,13 @@ in the golf section but push to 2-selection ties in the general section — conf
 * "PGA head-to-head is a rejected family": **not found** in repo docs/governance on main or PGA branches;
   the only trace is the archived `pga_h2h_screen` package (not in repo; tests skip). Matchups are
   rejected here for settlement ambiguity + missing prices, not by a governance rule.
+
+## Update: captures + gated diagnostic (Dec 3 ~04:50 UTC)
+Captures (posted by Muse on Issue #57; extracted verbatim from the ```csv blocks, row counts match the stated 90/40):
+* Wed close, 90 rows — comment 7367685369 — sha256 `098b75a3…575a6` (`captures/pga_lines_20261202_wednesday_close.csv`), capture time 2026-12-02 18:00 CT.
+* Mon open, 40 rows — comment 7367699518 — sha256 `edd6941f…9fb9a` (`captures/pga_lines_20261130_monday_open.csv`), capture time 2026-11-30 09:14 CT.
+The CSVs do not name the sportsbook ("DraftKings" is per the owner); source is labelled accordingly.
+Rulings: matchups = REJECTED family (ruled 2026-11-19, record in another agent's workspace pga_build_20261112; **this repo has no record of it — record gap**). Woods markets rejected.
+Gate: provider NOT attested -> `validate_snapshot(provider_verified=False)` BLOCKED -> `diagnose.py` emits DIAGNOSTIC ONLY (no selections, no counted EV).
+Re-run if owner attests OTIS:
+`python -m research.pga.hero_2026.diagnose research/pga/hero_2026/artifacts/hero2026_predictions_2026-12-03T042519Z.json research/pga/hero_2026/captures/pga_lines_20261202_wednesday_close.csv research/pga/hero_2026/captures/pga_lines_20261130_monday_open.csv OUTDIR --provider-verified`
