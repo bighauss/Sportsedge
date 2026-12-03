@@ -31,3 +31,14 @@ scores, swapped team ids, finals captured before kickoff, and conflicting regrad
 Own-code bugs found and fixed inside slice-2 runners (not repo defects; disclosed in each RESULTS.md): NP1 opp-factor
 floor, over/under pairing on `event:outcome` ids (NP1 and MK1), NP1 abbreviated-name join, MK1 date join (post-result,
 both versions reported).
+
+## Slice 3 (Dec 3 2026 CT)
+| ID | Severity | Where | Repro | Status |
+|---|---|---|---|---|
+| GROK-PROJ-D9 | medium (statistics) | research/proj_challengers/common/evalkit.py `day_block_bootstrap` | 2 blocks (the 2 NFL weeks in the PropLine window) give a degenerate CI: NP1 - DK came out [+0.217, +0.242]; pair-level gives [+0.174, +0.284] | FIXED draft #654 (05b53dd test, 2a214bb fix): refuses < 5 blocks; NP1/NP2 runners fall back to labelled pair-level blocks |
+| GROK-PROJ-D10 | low | evalkit `profit` | `profit(None,-110)` / `'VOID'` / `'w'` -> 0.0 (silent push) | FIXED draft #654: only W/L/P accepted |
+| GROK-PROJ-D11 | medium (timezone / leakage) | research/odds_sources/adapters/theoddsgap_sample.py | pregame by ISO string compare: snapshot 0.5 s after commence marked `snapshot_pre_commence` | FIXED draft #655 (bf9201b test, 7381155 fix) |
+| GROK-PROJ-D12 | high (spent-holdout leak) | odds_sources adapters espn_core, theoddsgap, propline, oddsapiio, sbr_beckettrj | `game_date` = UTC date; espn_core holdout exclusion uses it, so Dec 1 evening CBB games pass. On disk: `espn_core_odds_cbb.parquet` holds 47 events / 540 rows dated 2026-12-01 ET | FIXED draft #655 (`_base.et_date`). Parquets NOT rebuilt (rebuild after #647 lands); until then filter on the ET date |
+| GROK-PROJ-D13 | low, REPORT ONLY | proj_challengers runners (run_tt1, run_xb1) | `guard_spent` is fed UTC dates (`commence[:10]`), the same class as D12 | No exposure: their data ends Jan 2026. Feed ET dates before any 2026-27 CBB data is used |
+
+D4/D5/D6 re-checked: unchanged, report-only (D4 frozen-pinned; D5 NFL report-only; D6 still under open #633).

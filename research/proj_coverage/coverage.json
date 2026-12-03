@@ -219,7 +219,7 @@
    "status": "FROZEN_PROD (LOCKED) + RESEARCH",
    "code": "models/nfl/props_p1/props_model.py, runit_ledger.py PROP_MARKETS; #571/#575/#592-#608 open",
    "tests": "test_runit_ledger.py, test_prop_baseline_compare.py",
-   "evidence": "props_p1/backtest_2025_2026.json (projection-only). NP1 challenger REJECT (P1 better MAE); both P1 and NP1 lose to DK at closes (log loss 0.91-0.92 vs 0.69, 894 pairs); P1 audit A1-A5 in research/proj_challengers/nfl_props/NFL_LOCKED_P1_AUDIT.md. NFL LOCKED (audit only, no edits to locked models). Challengers allowed as new files.",
+   "evidence": "props_p1/backtest_2025_2026.json (projection-only). NP1 challenger REJECT (P1 better MAE). NP2 (P1 means + prop-eligible ratio distribution) fixes P(over) level: DK-pair log loss 0.746 vs P1 0.913 (CI [-0.217,-0.117]) but still loses to DK 0.694 -> no edge; P1 audit A1-A5 in research/proj_challengers/nfl_props/NFL_LOCKED_P1_AUDIT.md. NFL LOCKED (audit only, no edits to locked models). Challengers allowed as new files.",
    "data_gap": "",
    "next": ""
   },
@@ -285,7 +285,7 @@
    "status": "CHALLENGER K1 (PASS vs baselines; FAILS vs DK)",
    "code": "research/proj_challengers/mlb_pitcher_k/k1.py (new)",
    "tests": "research/proj_challengers/tests/test_k1.py",
-   "evidence": "K1 test 2025+2026: MAE 1.819 vs B0 1.896. MK1 vs DK closes Sep 15-27 2026 (307): log loss 0.740 vs DK 0.686, diff CI [+0.032, +0.079] -> REJECT.",
+   "evidence": "K1 test 2025+2026: MAE 1.819 vs B0 1.896. MK1 vs DK closes Sep 15-27 2026 (307): log loss 0.740 vs DK 0.686 -> REJECT. MA1 DK-anchored: -0.0014 [-0.0032, +0.0000], beta negative -> REJECT (null).",
    "data_gap": "14 days of DK props only",
    "next": "forward capture of pitcher_strikeouts"
   },
@@ -307,7 +307,7 @@
    "status": "CHALLENGER HB1 (PASS vs baselines; FAILS vs DK)",
    "code": "research/proj_challengers/mlb_batter_outs/hb1.py (new)",
    "tests": "test_slice2.py",
-   "evidence": "HB1 hits MAE 0.6854 vs 0.7024 (pitcher term dropped), TB 1.3447 vs 1.3638, slopes 0.96. MK1 vs DK (hits 2,996 / TB 704): log loss worse, ROI -5.2% / -4.1%.",
+   "evidence": "HB1 hits MAE 0.6854 vs 0.7024 (pitcher term dropped), TB 1.3447 vs 1.3638, slopes 0.96. MK1 vs DK (hits 2,996 / TB 704): log loss worse, ROI -5.2% / -4.1%. MA1 DK-anchored: no gain (pooled CI [-0.0006, +0.0003]).",
    "data_gap": "14 days of DK props",
    "next": "forward capture"
   },
