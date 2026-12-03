@@ -67,6 +67,10 @@ for src_, bk, lab in (("nflverse_nfldata_games", "unattributed:nflverse", "nflve
 CHECKS.append(("MLB ESPN-ESPNBET close vs minmaxxxer consensus close", "MLB", "espn_bet", "close", "minmaxxxer_consensus", None, "close", None, ("spread", "total"), "fg"))
 for sp in ("NFL", "NBA", "NHL", "MLB"):
     CHECKS.append((f"{sp} ESPN-DK close vs minmaxxxer consensus close", sp, "draftkings", "close", "minmaxxxer_consensus", None, "close", None, ("spread", "total"), "fg"))
+for rb, cb in (("draftkings", "draftkings"), ("espn_bet", "espn_bet")):
+    for rk, ck in (("close", "last_listed"), ("open", "open"), ("open", "last_listed")):
+        CHECKS.append((f"CFB ESPN-{rb} {rk} vs cfbfastR {cb} {ck}", "CFB", rb, rk, "cfbfastr_cfb_line_odds", cb, ck, None,
+                       ("spread", "total", "moneyline"), "fg"))
 # CBB (ESPN cache, holdout excluded at load)
 for b in ("draftkings", "fanduel", "betmgm", "bovada"):
     for rk in ("close", "open"):

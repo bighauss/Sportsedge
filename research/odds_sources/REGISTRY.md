@@ -42,6 +42,7 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 | oddsapiio_closing_sample | OK - parsed | CC BY 4.0 (c) Outlier AS | none | NBA, NHL | asserted_close_untimed | SMALL (NBA ~954, NHL ~915 DK games, 2025-26) | USABLE as independent DK close check for NBA/NHL 2025-26 |
 | hf_other | oliviersportsdata: ~20-26-row paid samples, full data single-commercial license; abetco: no license, Odds-API-like Oct-Dec 2026 incl. live rows; kennyhyder: Kalshi only; Publicrecords: fake demo data; michaelmallari/SmartStake gated (not requested); resfunny717 no license, skipped; Oronto: OddsPortal MLB ML, no license | various | gated ones need login | various | unknown | NOT USABLE | NOT USABLE |
 | espn_core_odds | OK - CBB cache reused read-only from the other worker; NBA/NHL/NFL/MLB/CFB sample windows fetched by fetch_espn_sample.py | ESPN terms; facts only, raw kept outside repo | none | CBB, NBA, NHL, NFL, MLB, CFB | asserted_close_untimed | existing primary source | reference; holdout 2026-11-10..12-01 excluded from every load |
+| cfbfastr_cfb_line_odds | OK - parsed; 2006-2025 CFB, books incl. DraftKings 2023-2025, ESPN Bet 2023-2025, Bovada 2020-2025, William Hill NJ 2020-2023 | No LICENSE file in repo; cfbfastR package docs state CC BY 4.0 for the data repos. Odds originate with the listed books / upstream feed; research inspection only, do not commit raw rows. | none | CFB | archived_final_untimed | USABLE (research only) for CFB DK lines 2023-2025 (~750-810 games/season) as archived_final_untimed; NOT a verified close | Grading/market-baseline only until a timestamped DK source confirms; ESPN Bet rows usable as ESPN-close proxy |
 
 ## DraftKings full-game coverage (games per season, spread|total|moneyline max)
 
@@ -57,6 +58,12 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 | CBB | jdsb123_ncaam_oddsapi | 2024 | snapshot | snapshot_pre_commence | 5359 | 5359 | 5359 | 2023-11-06 | 2024-04-09 |
 | CBB | jdsb123_ncaam_oddsapi | 2025 | snapshot | snapshot_pre_commence | 5712 | 5712 | 5712 | 2024-11-04 | 2025-04-08 |
 | CBB | jdsb123_ncaam_oddsapi | 2026 | snapshot | snapshot_pre_commence | 2376 | 0 | 2376 | 2025-11-03 | 2026-01-07 |
+| CFB | cfbfastr_cfb_line_odds | 2023 | last_listed | archived_final_untimed | 754 | 719 | 0 | 2023-08-26 | 2024-01-02 |
+| CFB | cfbfastr_cfb_line_odds | 2023 | open | opening | 753 | 0 | 0 | 2023-08-26 | 2024-01-02 |
+| CFB | cfbfastr_cfb_line_odds | 2024 | last_listed | archived_final_untimed | 811 | 786 | 0 | 2024-08-24 | 2025-01-21 |
+| CFB | cfbfastr_cfb_line_odds | 2024 | open | opening | 714 | 0 | 0 | 2024-08-24 | 2025-01-21 |
+| CFB | cfbfastr_cfb_line_odds | 2025 | last_listed | archived_final_untimed | 813 | 764 | 0 | 2025-08-23 | 2026-01-20 |
+| CFB | cfbfastr_cfb_line_odds | 2025 | open | opening | 683 | 0 | 0 | 2025-08-23 | 2026-01-03 |
 | CFB | espn_core_odds | 2026 | close | asserted_close_untimed | 52 | 52 | 0 | 2026-10-22 | 2026-10-25 |
 | CFB | espn_core_odds | 2026 | open | opening | 52 | 52 | 0 | 2026-10-22 | 2026-10-25 |
 | CFB | theoddsgap_sample_week | 2026 | snapshot | snapshot_pre_commence | 68 | 68 | 68 | 2026-10-20 | 2026-10-31 |
@@ -167,6 +174,37 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 | CBB | archangel0x01_kaggle_cbb | duelbits | 63 | 2025-03-18 | 2026-04-07 |
 | CBB | archangel0x01_kaggle_cbb | rainbet | 60 | 2026-03-19 | 2026-04-07 |
 | CBB | archangel0x01_kaggle_cbb | sbobet | 54 | 2021-03-18 | 2021-04-06 |
+| CFB | cfbfastr_cfb_line_odds | espn_bet | 1548 | 2023-10-31 | 2025-12-13 |
+| CFB | cfbfastr_cfb_line_odds | william_hill__new_jersey | 1408 | 2020-12-10 | 2023-10-29 |
+| CFB | cfbfastr_cfb_line_odds | consensus:cfbfastr_listed | 1244 | 2020-09-04 | 2023-09-05 |
+| CFB | cfbfastr_cfb_line_odds | bovada | 934 | 2020-09-04 | 2026-01-20 |
+| CFB | cfbfastr_cfb_line_odds | 5dimes___sportbet | 858 | 2006-10-05 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | jazz | 850 | 2007-08-30 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | heritage | 846 | 2011-11-03 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | wagerweb | 846 | 2013-08-29 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | gt_bets | 834 | 2015-09-03 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | betphoenix | 829 | 2008-09-30 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | bet365 | 824 | 2006-10-05 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | betmania | 823 | 2016-12-02 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | skybook | 823 | 2016-12-02 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | youwager_eu | 821 | 2010-09-02 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | betonline___sports_betting | 803 | 2007-09-06 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | my_bookie | 786 | 2015-10-22 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | sports_interaction | 770 | 2009-09-03 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | consensus:teamrankings | 769 | 2020-09-04 | 2023-09-05 |
+| CFB | cfbfastr_cfb_line_odds | betcris___bookmaker | 762 | 2006-10-05 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | consensus:sbr_listed | 762 | 2011-12-17 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | justbet | 762 | 2007-08-30 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | bovada___bodog | 761 | 2006-10-05 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | pinnacle | 761 | 2006-10-05 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | matchbook | 760 | 2006-10-20 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | intertops | 759 | 2008-09-30 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | nitrogen_sports | 753 | 2018-08-25 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | cloudbet | 672 | 2019-08-24 | 2020-01-13 |
+| CFB | cfbfastr_cfb_line_odds | consensus:numberfire_projection | 534 | 2020-09-04 | 2021-09-19 |
+| CFB | cfbfastr_cfb_line_odds | caesars | 439 | 2020-09-04 | 2020-12-07 |
+| CFB | cfbfastr_cfb_line_odds | sugarhouse | 94 | 2020-10-08 | 2020-11-01 |
+| CFB | cfbfastr_cfb_line_odds | caesars_sportsbook__colorado | 76 | 2021-09-18 | 2023-10-28 |
 | CFB | theoddsgap_sample_week | kalshi | 72 | 2026-10-20 | 2026-10-31 |
 | CFB | theoddsgap_sample_week | fanduel | 61 | 2026-10-20 | 2026-10-31 |
 | CFB | theoddsgap_sample_week | ballybet | 56 | 2026-10-20 | 2026-10-25 |
@@ -182,8 +220,10 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 | CFB | theoddsgap_sample_week | espnbet | 55 | 2026-10-20 | 2026-10-25 |
 | CFB | theoddsgap_sample_week | mybookieag | 55 | 2026-10-20 | 2026-10-25 |
 | CFB | theoddsgap_sample_week | lowvig | 54 | 2026-10-20 | 2026-10-25 |
+| CFB | espn_core_odds | espn_bet | 51 | 2025-10-23 | 2025-10-26 |
 | CFB | theoddsgap_sample_week | polymarket_us | 49 | 2026-10-22 | 2026-10-25 |
 | CFB | theoddsgap_sample_week | fliff | 25 | 2026-10-20 | 2026-10-25 |
+| CFB | cfbfastr_cfb_line_odds | caesars__pennsylvania | 15 | 2020-12-12 | 2021-12-31 |
 | MLB | archangel0x01_kaggle_mlb | espn_bet | 2478 | 2022-08-01 | 2025-11-01 |
 | MLB | minmaxxxer_consensus | consensus:median_brands | 2477 | 2025-03-18 | 2025-11-01 |
 | MLB | sbro_via_finned_tech | unattributed:sbro | 2467 | 2011-03-31 | 2021-10-31 |
@@ -502,6 +542,14 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 | NBA ESPN-DK close vs minmaxxxer consensus close | total | 91 | 0 | 0.7143 | 0.7143 | 0.297 | 2 |  |  |  |  |  |  |  |  | 2026-01-10..2026-10-26 |
 | NHL ESPN-DK close vs minmaxxxer consensus close | spread | 80 | 0 | 0.9375 | 0.9375 | 0.188 | 3 |  |  |  |  |  |  |  |  | 2026-01-22..2026-10-25 |
 | NHL ESPN-DK close vs minmaxxxer consensus close | total | 80 | 0 | 0.8375 | 1 | 0.081 | 0.5 |  |  |  |  |  |  |  |  | 2026-01-22..2026-10-25 |
+| CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed | spread | 51 | 0 | 1 | 1 | 0 | 0 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed | total | 51 | 0 | 1 | 1 | 0 | 0 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed | moneyline | 45 | 0 |  |  |  |  | 45 | 0.4 | 0.7111 |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet open vs cfbfastR espn_bet open | spread | 49 | 0 | 0.8776 | 0.8776 | 0.561 | 8 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet open vs cfbfastR espn_bet open | total | 46 | 0 | 0.8478 | 0.8478 | 0.348 | 5 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed | spread | 51 | 0 | 0.1569 | 0.1569 | 1.539 | 5 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed | total | 51 | 0 | 0.1765 | 0.1765 | 1.647 | 10 |  |  |  |  |  |  |  |  | 2025-10-23..2025-10-26 |
+| CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed | moneyline | 45 | 0 |  |  |  |  | 45 | 0.1778 | 0.3778 |  |  |  |  |  | 2025-10-23..2025-10-26 |
 | CBB ESPN-DK close vs JDSB123 draftkings snapshot | spread | 1431 | 49 | 0.8875 | 0.8875 | 0.134 | 5 |  |  |  | 4.4 | 0.8959 | 1402 | 0.4828 | 29 | 2025-11-25..2026-01-07 |
 | CBB ESPN-DK close vs JDSB123 draftkings snapshot | total | 1477 | 52 | 0.8714 | 0.8714 | 0.16 | 7 |  |  |  | 4.4 | 0.8805 | 1448 | 0.4138 | 29 | 2025-11-24..2026-01-07 |
 | CBB ESPN-DK open vs JDSB123 draftkings snapshot | spread | 1454 | 54 | 0.2868 | 0.2868 | 1.367 | 18 |  |  |  | 4.4 | 0.2849 | 1425 | 0.3793 | 29 | 2025-11-24..2026-01-07 |
@@ -558,3 +606,8 @@ Numbers below are measured from the normalized build (`build.py`) - nothing is e
 - oddsapiio_closing_sample: sample only (2025-12 .. 2026-06)
 - espn_core_odds: some close/open blocks carry a PRICE in the pointSpread/total field (CBB: a decimal price; NFL 2023 provider-58 rows: American prices) - rejected by the line-plausibility guard
 - espn_core_odds: ESPN carried ESPN BET (not DK) for CBB 2024-25
+- cfbfastr_cfb_line_odds: DK spread/total rows have lines but NO prices (DK moneyline priced)
+- cfbfastr_cfb_line_odds: 'Draft Kings' and 'DraftKings' both present for the same games (de-duplicated)
+- cfbfastr_cfb_line_odds: 155,078 rows without game_id; 180,463 rows whose side could not be resolved exactly (mostly pre-2020 abbreviations) - dropped, never guessed
+- cfbfastr_cfb_line_odds: pre-2020 date_time has no timezone
+- cfbfastr_cfb_line_odds: opening lines on ~10% of rows

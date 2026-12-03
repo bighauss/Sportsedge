@@ -106,3 +106,8 @@ events and 26 book keys.
   2H total from cviax.
 * DK closes for NFL before 2023 exist only as ESPN-derived archangel
   `last_listed`.
+
+## CFB update (2026-12-02, model-input pass)
+- New source `cfbfastr_cfb_line_odds` (sportsdataverse/cfbfastR-data betting CSV, 1,183,529 raw rows, 2006-2025): 821,187 normalized rows emitted; dropped 155,078 without game_id, 180,463 with no exact side match (never guessed), 102,355 duplicate "Draft Kings"/"DraftKings" alias rows, 799 validator rejects.
+- DK CFB 2023/2024/2025: spread 754/811/813 games, ML 719/786/764, total 646/810/811 (raw counts). DK spread/total have **no prices**; DK ML priced.
+- Cross-check vs ESPN core (Oct 23-25 2025, 51 games): cfbfastR **ESPN Bet** last-listed = ESPN close **100%** spread & total (opening 88%/85%) -> ESPN-derived, untimed. ESPN only listed ESPN Bet pregame in 2023-25, so cfbfastR **DK** rows cannot be checked against ESPN; they differ from ESPN Bet (spread equal 37%, total 40%, n≈3.5k), i.e. a distinct feed. Trust: `archived_final_untimed`.
