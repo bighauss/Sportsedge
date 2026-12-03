@@ -13,6 +13,14 @@ ODDS CSV: game_id, market, side, line, price_american, opp_price_american
   market in: ml, spread, total, team_total_home, team_total_away, h1_total, h1_spread
   side in: home/away/over/under.  For spread line is from `side` perspective (home -5.5).
 PROP ODDS CSV: game_id, player, stat (pts/reb/ast/tpm), line, over_price, under_price
+
+Change log (2026-12-03, PAPER / 0u / NON_COUNTED; no weights or coefficients changed):
+  * Integer lines now price win / PUSH / loss explicitly (model_outcomes, price_row p_push).
+    Model and no-vig probabilities are compared on the same non-push conditional basis;
+    EV stays unconditional across win/push/loss (frozen push-basis rule).
+  * Player props no longer fold the market-implied mean into the model mean. The model
+    probability is now independent of the line's price, and the 30/70 blend with the
+    no-vig market is applied exactly once (in price_row), not twice.
 """
 import csv, math, os, sys
 
@@ -81,6 +89,16 @@ def am_to_imp(a): return 1 / am_to_dec(a)
 def novig(a, b):
     pa, pb = am_to_imp(a), am_to_imp(b); return pa / (pa + pb)
 def p_over(mean, line, sd): return 1 - ncdf((line - mean) / sd)
+
+def _win_push(mean, thresh, sd):
+    """(P(X > thresh), P(X == thresh)) for an integer-valued X ~ N(mean, sd) with continuity
+    correction. Half-point thresholds cannot push, so the push term is 0 and the win term is the
+    plain normal tail (identical to the legacy continuous formula)."""
+    if float(thresh).is_integer():
+        hi = ncdf((thresh + 0.5 - mean) / sd)
+        lo = ncdf((thresh - 0.5 - mean) / sd)
+        return 1 - hi, hi - lo
+    return 1 - ncdf((thresh - mean) / sd), 0.0
 
 def regress(val, lg, games, k):
     if val is None: return lg
@@ -157,6 +175,8 @@ def project_game(game, teams, inj, players):
 
 # ---------- pricing ----------
 def model_prob(proj, market, side, line):
+    """Legacy continuous win probability (no push). Kept for backward compatibility;
+    run_card uses model_outcomes, which prices integer lines with an explicit push term."""
     tempo_scale = math.sqrt(proj["poss"] / LEAGUE["tempo"])
     m, t = proj["margin"], proj["total"]
     if market == "ml":
@@ -176,6 +196,30 @@ def model_prob(proj, market, side, line):
         return 1 - ncdf((-line - mm) / (SD_H1 * 0.85))
     raise ValueError(market)
 
+def model_outcomes(proj, market, side, line):
+    """(p_win, p_push) for the bet. Moneyline has no push; half-point lines have no push;
+    integer lines reserve the exact-number mass as a push (loss = 1 - win - push)."""
+    tempo_scale = math.sqrt(proj["poss"] / LEAGUE["tempo"])
+    m, t = proj["margin"], proj["total"]
+    if market == "ml":
+        p = 1 - ncdf(-m / SD_MARGIN); return (p if side == "home" else 1 - p), 0.0
+    if market == "spread":
+        mm = m if side == "home" else -m
+        return _win_push(mm, -line, SD_MARGIN)
+    if market == "h1_spread":
+        mm = H1_FRAC * (m if side == "home" else -m)
+        return _win_push(mm, -line, SD_H1 * 0.85)
+    if market == "total":
+        w, pp = _win_push(t, line, SD_TOTAL * tempo_scale)
+    elif market.startswith("team_total"):
+        mean = proj["home_pts"] if market.endswith("home") else proj["away_pts"]
+        w, pp = _win_push(mean, line, SD_TT)
+    elif market == "h1_total":
+        w, pp = _win_push(H1_FRAC * t, line, SD_H1)
+    else:
+        raise ValueError(market)
+    return (w, pp) if side == "over" else (1 - w - pp, pp)
+
 def projection_for(proj, market):
     return {"total": proj["total"], "team_total_home": proj["home_pts"],
             "team_total_away": proj["away_pts"], "h1_total": H1_FRAC * proj["total"]}.get(market)
@@ -184,7 +228,11 @@ def stars(ev):
     """Legacy compatibility: unvalidated EV cannot establish a confidence rating."""
     return None
 
-def price_row(p_model, price, opp_price):
+def price_row(p_model, price, opp_price, p_push=0.0):
+    """p_model is the unconditional win probability; p_push the push probability (0 for half-point
+    lines and moneylines). The two-sided no-vig price is conditional on no push, so model and
+    market are compared (and blended) on the non-push conditional basis. EV is unconditional:
+    EV = p_win*dec - (1 - p_push), and blend_ev = (1 - p_push) * (blend_p*dec - 1)."""
     # Both *observed* sides are required: a single implied probability contains vig.
     if opp_price in (None, "") or price in (None, ""):
         raise ValueError("NO_VIG_REQUIRES_TWO_CAPTURED_PRICES")
@@ -192,10 +240,15 @@ def price_row(p_model, price, opp_price):
         v = float(item)
         if not math.isfinite(v) or v != int(v) or abs(v) < 100:
             raise ValueError("INVALID_AMERICAN_PRICE")
+    if not (0.0 <= p_push < 1.0) or p_model < 0.0 or p_model + p_push > 1.0 + 1e-9:
+        raise ValueError("INVALID_OUTCOME_PROBABILITIES")
     dec = am_to_dec(price)
     pm = novig(price, opp_price)
-    pb = W_MODEL_MKT * p_model + (1 - W_MODEL_MKT) * pm
-    return dict(model_p=p_model, market_p=pm, blend_p=pb, raw_ev=p_model * dec - 1, blend_ev=pb * dec - 1)
+    p_cond = p_model / (1.0 - p_push)
+    pb = W_MODEL_MKT * p_cond + (1 - W_MODEL_MKT) * pm
+    live = 1.0 - p_push
+    return dict(model_p=p_cond, push_p=p_push, market_p=pm, blend_p=pb,
+                raw_ev=p_model * dec - live, blend_ev=live * (pb * dec - 1))
 
 
 def captured_opposite(o, odds):
@@ -277,7 +330,8 @@ def run_card(inputs, out_dir="."):
         if contradicts(sd, line, pv): dropped.append(label); continue
         try:
             opposite_price = captured_opposite(o, odds)
-            pr = price_row(model_prob(pj, mk, sd, line), o["price_american"], opposite_price)
+            p_win, p_push = model_outcomes(pj, mk, sd, line)
+            pr = price_row(p_win, o["price_american"], opposite_price, p_push)
         except (ValueError, TypeError, OverflowError) as exc:
             dropped.append(f"{label} NO_PRICE_PAIR:{exc}")
             continue
@@ -298,17 +352,21 @@ def run_card(inputs, out_dir="."):
         opp = teams[g["away"] if home_side else g["home"]]
         own = teams[pl["team"]]; o_, _, _, _ = team_eff(own)
         base_pts = o_ / 100 * pj["poss"]
-        mean_model = project_prop(pl, p["stat"], tp, base_pts, opp, players.get(pl["team"]))
-        line = _f(p["line"]); po_mkt = novig(p["over_price"], p["under_price"])
-        sdv = max(0.8, PROP_SD_FRAC[p["stat"]] * max(mean_model, line))
-        # market-implied mean: solve p_over(mu,line,sd)=po_mkt
-        mu_mkt = line + sdv * _inv_ncdf(po_mkt)
-        mean = 0.7 * mean_model + 0.3 * mu_mkt
-        po = p_over(mean, line, sdv)
-        for sd, price, opp_price, pm in (("over", p["over_price"], p["under_price"], po), ("under", p["under_price"], p["over_price"], 1 - po)):
+        # Independent projection: the market line/price is NOT folded into this mean. The
+        # single 30/70 market blend happens once, in price_row.
+        mean = project_prop(pl, p["stat"], tp, base_pts, opp, players.get(pl["team"]))
+        line = _f(p["line"])
+        sdv = max(0.8, PROP_SD_FRAC[p["stat"]] * max(mean, line))
+        w_over, p_push = _win_push(mean, line, sdv)
+        for sd, price, opp_price, p_win in (("over", p["over_price"], p["under_price"], w_over),
+                                            ("under", p["under_price"], p["over_price"], 1 - w_over - p_push)):
             lab = f"{p['player']} {sd} {line:g} {p['stat']}"
             if contradicts(sd, line, mean): dropped.append(lab); continue
-            pr = price_row(pm, price, opp_price)
+            try:
+                pr = price_row(p_win, price, opp_price, p_push)
+            except (ValueError, TypeError, OverflowError) as exc:
+                dropped.append(f"{lab} NO_PRICE_PAIR:{exc}")
+                continue
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
     rows = [r for r in rows if r["blend_ev"] > 0]
     rows.sort(key=lambda r: -r["blend_ev"])
