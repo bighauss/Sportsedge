@@ -2,11 +2,21 @@
 
 Run: python3 test_cbb.py   (stdlib only, network off) -> prints card and ALL TESTS PASSED.
 """
-import csv, os, socket, sys, tempfile
+import contextlib, csv, os, socket, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-socket.socket = None  # hard network OFF
 import sportsedge_cbb_model as m
+
+
+@contextlib.contextmanager
+def network_off():
+    """Hard network OFF for the duration of main() only (never at import: GROK-PROJ-D1)."""
+    saved = socket.socket
+    socket.socket = None
+    try:
+        yield
+    finally:
+        socket.socket = saved
 
 SAMPLES = os.path.join(HERE, "samples")
 
@@ -59,6 +69,11 @@ def make_samples():
 
 
 def main():
+    with network_off():
+        _main()
+
+
+def _main():
     inputs = make_samples()
     out = tempfile.mkdtemp()
     res = m.run_card(inputs, out_dir=out)
