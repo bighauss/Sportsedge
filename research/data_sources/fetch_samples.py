@@ -25,8 +25,9 @@ RELEASES = [  # (repo, tag, asset pattern)
     ("sportsdataverse/sportsdataverse-data", "nhl_pregame_snapshots", "nhl_pregame_snapshots_2027.parquet"),
     ("array-carpenter/golfastr", "holes", "holes_2025.parquet"),
     ("array-carpenter/golfastr", "leaderboards", "leaderboards_2025.parquet"),
-    ("array-carpenter/golfastr", "schedules", "schedules_2025.parquet"),
+    ("array-carpenter/golfastr", "schedules", "schedule_2025.parquet"),
     ("array-carpenter/golfastr", "skill_ratings", "skill_ratings_latest.parquet"),
+    ("array-carpenter/golfastr", "skill_ratings", "skill_ratings.parquet"),
 ]
 CONTENTS = [  # (repo, path)
     ("sportsdataverse/cfbfastR-data", "betting/csv/cfb_line_odds.csv.gz"),
