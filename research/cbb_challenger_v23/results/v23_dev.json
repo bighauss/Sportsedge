@@ -1,0 +1,322 @@
+{
+ "margin/intercepts_only": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 8.628790153107175,
+   "challenger_mae": 8.64387412744492,
+   "market_rmse": 10.998249772060737,
+   "challenger_rmse": 11.020441141794201,
+   "paper_bets": 175,
+   "paper_roi": -0.09808388528885424,
+   "paper_win_rate": 0.4742857142857143
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 8.758213552361397,
+   "challenger_mae": 8.762907928861484,
+   "market_rmse": 11.016111963510893,
+   "challenger_rmse": 11.022037824156282,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  },
+  "2025-26_early_DK": {
+   "n": 725,
+   "market_mae": 9.315172413793103,
+   "challenger_mae": 9.311780769310364,
+   "market_rmse": 11.876795690002796,
+   "challenger_rmse": 11.87019152827318,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "margin/model_disagreement": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 8.628790153107175,
+   "challenger_mae": 8.64520372984432,
+   "market_rmse": 10.998249772060737,
+   "challenger_rmse": 11.022787691600048,
+   "paper_bets": 135,
+   "paper_roi": -0.11158785152343928,
+   "paper_win_rate": 0.4666666666666667
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 8.758213552361397,
+   "challenger_mae": 8.763403269830336,
+   "market_rmse": 11.016111963510893,
+   "challenger_rmse": 11.022242864732432,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  },
+  "2025-26_early_DK": {
+   "n": 725,
+   "market_mae": 9.315172413793103,
+   "challenger_mae": 9.317826897515163,
+   "market_rmse": 11.876795690002796,
+   "challenger_rmse": 11.876302346868336,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "margin/team_offsets_lam50": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 8.628790153107175,
+   "challenger_mae": 8.692718929934502,
+   "market_rmse": 10.998249772060737,
+   "challenger_rmse": 11.058311525697492,
+   "paper_bets": 402,
+   "paper_roi": -0.10220586529260553,
+   "paper_win_rate": 0.4701492537313433
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 8.758213552361397,
+   "challenger_mae": 8.824561269024969,
+   "market_rmse": 11.016111963510893,
+   "challenger_rmse": 11.108778414960542,
+   "paper_bets": 601,
+   "paper_roi": -0.10619910502222404,
+   "paper_win_rate": 0.46755407653910147
+  },
+  "2025-26_early_DK": {
+   "n": 725,
+   "market_mae": 9.315172413793103,
+   "challenger_mae": 9.35310379579308,
+   "market_rmse": 11.876795690002796,
+   "challenger_rmse": 11.92736868964742,
+   "paper_bets": 101,
+   "paper_roi": 0.08107936537208447,
+   "paper_win_rate": 0.5643564356435643
+  }
+ },
+ "margin/team_offsets_lam200": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 8.628790153107175,
+   "challenger_mae": 8.652120742001454,
+   "market_rmse": 10.998249772060737,
+   "challenger_rmse": 11.024938685985143,
+   "paper_bets": 119,
+   "paper_roi": -0.12063393649071397,
+   "paper_win_rate": 0.46218487394957986
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 8.758213552361397,
+   "challenger_mae": 8.77652390174279,
+   "market_rmse": 11.016111963510893,
+   "challenger_rmse": 11.042397668754736,
+   "paper_bets": 1,
+   "paper_roi": 0.9523809523809523,
+   "paper_win_rate": 1.0
+  },
+  "2025-26_early_DK": {
+   "n": 725,
+   "market_mae": 9.315172413793103,
+   "challenger_mae": 9.315502654964169,
+   "market_rmse": 11.876795690002796,
+   "challenger_rmse": 11.879964043086112,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "margin/full_lam200": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 8.628790153107175,
+   "challenger_mae": 8.652265093395094,
+   "market_rmse": 10.998249772060737,
+   "challenger_rmse": 11.027029449998732,
+   "paper_bets": 119,
+   "paper_roi": -0.13710851051004502,
+   "paper_win_rate": 0.453781512605042
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 8.758213552361397,
+   "challenger_mae": 8.777049103712638,
+   "market_rmse": 11.016111963510893,
+   "challenger_rmse": 11.042478131775805,
+   "paper_bets": 1,
+   "paper_roi": 0.9523809523809523,
+   "paper_win_rate": 1.0
+  },
+  "2025-26_early_DK": {
+   "n": 725,
+   "market_mae": 9.315172413793103,
+   "challenger_mae": 9.321633606511286,
+   "market_rmse": 11.876795690002796,
+   "challenger_rmse": 11.886366048181852,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "total/intercepts_only": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 12.765986190333233,
+   "challenger_mae": 12.777522364180836,
+   "market_rmse": 16.397098230518317,
+   "challenger_rmse": 16.3922617685175,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 13.390400410677618,
+   "challenger_mae": 13.407643004225333,
+   "market_rmse": 16.85901497825306,
+   "challenger_rmse": 16.847674750767954,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  },
+  "2025-26_early_DK": {
+   "n": 714,
+   "market_mae": 13.155462184873949,
+   "challenger_mae": 13.187142727728268,
+   "market_rmse": 16.760150985728792,
+   "challenger_rmse": 16.77058114870297,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "total/model_disagreement": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 12.765986190333233,
+   "challenger_mae": 12.7802208833131,
+   "market_rmse": 16.397098230518317,
+   "challenger_rmse": 16.397137717715033,
+   "paper_bets": 144,
+   "paper_roi": -0.03403938050677182,
+   "paper_win_rate": 0.5069444444444444
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 13.390400410677618,
+   "challenger_mae": 13.407447392188988,
+   "market_rmse": 16.85901497825306,
+   "challenger_rmse": 16.84902030780821,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  },
+  "2025-26_early_DK": {
+   "n": 714,
+   "market_mae": 13.155462184873949,
+   "challenger_mae": 13.188275017745347,
+   "market_rmse": 16.760150985728792,
+   "challenger_rmse": 16.778662450513842,
+   "paper_bets": 0,
+   "paper_roi": null,
+   "paper_win_rate": null
+  }
+ },
+ "total/team_offsets_lam50": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 12.765986190333233,
+   "challenger_mae": 12.785633414542943,
+   "market_rmse": 16.397098230518317,
+   "challenger_rmse": 16.424850499567384,
+   "paper_bets": 668,
+   "paper_roi": 0.0019763972901176733,
+   "paper_win_rate": 0.5254491017964071
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 13.390400410677618,
+   "challenger_mae": 13.437916046438135,
+   "market_rmse": 16.85901497825306,
+   "challenger_rmse": 16.90333661990598,
+   "paper_bets": 1066,
+   "paper_roi": -0.0515527388696323,
+   "paper_win_rate": 0.4971857410881801
+  },
+  "2025-26_early_DK": {
+   "n": 714,
+   "market_mae": 13.155462184873949,
+   "challenger_mae": 13.254574900419023,
+   "market_rmse": 16.760150985728792,
+   "challenger_rmse": 16.82829068426378,
+   "paper_bets": 193,
+   "paper_roi": 0.008475940386280556,
+   "paper_win_rate": 0.5284974093264249
+  }
+ },
+ "total/team_offsets_lam200": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 12.765986190333233,
+   "challenger_mae": 12.769946669112537,
+   "market_rmse": 16.397098230518317,
+   "challenger_rmse": 16.392583194250044,
+   "paper_bets": 54,
+   "paper_roi": -0.11867118388857517,
+   "paper_win_rate": 0.46296296296296297
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 13.390400410677618,
+   "challenger_mae": 13.405423036567074,
+   "market_rmse": 16.85901497825306,
+   "challenger_rmse": 16.848938411422733,
+   "paper_bets": 84,
+   "paper_roi": -0.02289314569335274,
+   "paper_win_rate": 0.5119047619047619
+  },
+  "2025-26_early_DK": {
+   "n": 714,
+   "market_mae": 13.155462184873949,
+   "challenger_mae": 13.192331638776885,
+   "market_rmse": 16.760150985728792,
+   "challenger_rmse": 16.77309669173988,
+   "paper_bets": 10,
+   "paper_roi": 0.15489417989417992,
+   "paper_win_rate": 0.6
+  }
+ },
+ "total/full_lam200": {
+  "2024-25_Jan1+_ESPNBET": {
+   "n": 3331,
+   "market_mae": 12.765986190333233,
+   "challenger_mae": 12.77397259536171,
+   "market_rmse": 16.397098230518317,
+   "challenger_rmse": 16.397719148544766,
+   "paper_bets": 254,
+   "paper_roi": -0.06226339562525802,
+   "paper_win_rate": 0.4921259842519685
+  },
+  "2025-26_Dec15+_DK": {
+   "n": 3896,
+   "market_mae": 13.390400410677618,
+   "challenger_mae": 13.405551319635492,
+   "market_rmse": 16.85901497825306,
+   "challenger_rmse": 16.850077293414863,
+   "paper_bets": 84,
+   "paper_roi": 0.0012208623751066836,
+   "paper_win_rate": 0.5238095238095238
+  },
+  "2025-26_early_DK": {
+   "n": 714,
+   "market_mae": 13.155462184873949,
+   "challenger_mae": 13.19321595077593,
+   "market_rmse": 16.760150985728792,
+   "challenger_rmse": 16.77861405968644,
+   "paper_bets": 9,
+   "paper_roi": 0.2766019988242211,
+   "paper_win_rate": 0.6666666666666666
+  }
+ }
+}
