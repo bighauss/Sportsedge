@@ -61,7 +61,8 @@ def make_samples():
 def main():
     inputs = make_samples()
     out = tempfile.mkdtemp()
-    res = m.run_card(inputs, out_dir=out)
+    import cbb_card_display as display  # Risk Lock option B: display policy outside the frozen engine
+    res = display.run_card(inputs, out_dir=out)
     rows, projs = res["rows"], res["projections"]
     g1, p1 = projs["C1"]; g2, p2 = projs["C2"]
     assert p1["margin"] > 0, p1                       # strong home team favored
@@ -117,7 +118,9 @@ def main():
     card = list(csv.DictReader(open(os.path.join(out, "cbb_card.csv"))))
     assert len(card) == len(rows)
     assert all(r["stars"] == "" and r["confidence_label"] == "UNVALIDATED" and r["status"] == "PAPER_0U" for r in card)
-    assert all(m.stars(ev) is None for ev in (0, .08, .365, 1.0))
+    # Frozen engine keeps its original tiers; the display wrapper applies the documented thresholds only when certified.
+    assert [m.stars(ev) for ev in (0, .015, .03, .05, .08, .365)] == [1, 2, 3, 4, 5, 5]
+    assert [display.display_stars(ev) for ev in (0, .0149, .015, .03, .05, .08, 1.0)] == [1, 1, 2, 3, 4, 5, 5]
     md = open(os.path.join(out, "cbb_card.md")).read()
     assert "SportsEdge CBB Run It Card" in md
     assert "UNRATED" in md and "PAPER / 0u" in md

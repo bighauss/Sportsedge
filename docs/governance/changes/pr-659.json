@@ -4,13 +4,19 @@
   "base_commit": "145a0487239f14041a93b1946efe0e3d474b30e1",
   "protected_paths": [
     ".github/workflows/risk-lock-research.yml",
+    "models/cbb/cbb_card_display.py",
+    "models/cbb/option_b_golden_630.json",
+    "models/cbb/sportsedge_cbb_model.py",
+    "models/cbb/test_cbb.py",
+    "models/cbb/test_cbb_option_b_display.py",
     "research/freezes/test_risk_lock_pr_triggers.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "Add the 10 frozen model files to risk-lock-research.yml pull_request paths so the pin check runs on PRs touching them (D14, #630 bypass); stdlib regression test. No check removed; no frozen file edited.",
+  "change_summary": "Risk Lock option B (owner decision 2026-12-03): restore frozen models/cbb/sportsedge_cbb_model.py to verified blob 8bbe83b (pre-#630) and move #630's star/flame suppression into models/cbb/cbb_card_display.py (documented thresholds, uncertified by default); outputs proven bit-identical to #630 (goldens + 300-slate proof). Also D14: frozen model files added to risk-lock pull_request paths. No check removed.",
   "assumptions": [
-    "Frozen file list is read from research/freezes/frozen_baselines_20261115.json.",
-    "PRs touching the CBB model will fail Risk Lock until the owner resolves the #630 freeze identity (intended)."
+    "The frozen engine bytes equal git blob 8bbe83b7a17d184b3521094b40e00be66ba0f852; no freeze JSON or transition is changed.",
+    "Goldens were generated from the #630 engine (blob 40a0559) on the synthetic test_cbb slate before the restore.",
+    "Production cbb_run_it.py does not use the frozen stars()/run_card display path."
   ],
   "agent_identity": "Grok",
   "permissions": {
@@ -34,7 +40,7 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m unittest research.freezes.test_risk_lock_pr_triggers -v",
+    "test_command": "python -m unittest discover -s models/cbb -p test_cbb_option_b_display.py -v",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },

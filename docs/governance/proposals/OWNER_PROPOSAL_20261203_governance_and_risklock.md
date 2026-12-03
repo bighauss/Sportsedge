@@ -28,3 +28,11 @@ Nothing in this file has been carried out. Both decisions belong to the owner (I
     - Rationale: the change only removes a display signal (stars) and adds labels; it does not change probabilities or prices. This should be confirmed against the diff before approval.
   - **(b) Revert and wrap.** Restore blob `8bbe83b` in the frozen file. Then move star suppression and the confidence labels into a non-frozen wrapper, such as card output code outside the frozen module. This keeps the original freeze identity, but it reverts a safety-motivated #630 behaviour until the wrapper lands.
 - **Recommendation.** (a) if the owner accepts the #630 behaviour as a research candidate. Otherwise (b). Either way, someone (any agent) can prepare it as a draft PR after the owner names the option.
+
+## Owner decision, 2026-12-03 (relayed): Option B, implemented on this branch (#659)
+- `models/cbb/sportsedge_cbb_model.py` is restored byte-for-byte to the verified frozen fingerprint, git blob `8bbe83b7a17d184b3521094b40e00be66ba0f852` (round-1 candidate, PR 292). The freeze was **not** redefined. `verify_versioned_transition.py` passes locally on a full clone.
+- The presentation policy now lives in `models/cbb/cbb_card_display.py`. It has the documented thresholds from `docs/models/CBB_README.md` (8/5/3/1.5%; flame at 4+ stars). By default it keeps #630's behaviour: `stars=None`, `UNVALIDATED`, `PAPER_0U`, UNRATED. Stars are shown only when a caller passes `rating_certified=True` explicitly, and nothing does.
+- **Proof that outputs are unchanged.**
+  - `models/cbb/test_cbb_option_b_display.py` (6 tests): the restored engine and the wrapper reproduce goldens generated from the #630 engine (blob 40a0559). That covers every projection, probability, price and EV as an exact float repr, and both card files byte-for-byte: `cbb_card.csv` sha256 b95ab893… and `cbb_card.md` sha256 c9480db9….
+  - `research/cbb_option_b/prove_bit_identity.py`: over 300 random slates (seed 20261203, 561 priced rows), the rows, projections, stacks and dropped lists are identical, and the csv and md are byte-identical.
+- The production CBB card (`models/cbb/cbb_run_it.py`) never imported the frozen `stars()`/`run_card`, so it is unaffected.
