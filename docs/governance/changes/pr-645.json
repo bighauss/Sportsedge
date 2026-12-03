@@ -34,7 +34,7 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m pytest models/cbb/test_price_parser_ascii_only.py -q",
+    "test_command": "python -m unittest discover -s models/cbb -p test_price_parser_ascii_only.py -v",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
