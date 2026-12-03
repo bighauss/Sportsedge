@@ -1,0 +1,31 @@
+# DRAFT ONLY - not an active workflow (lives outside .github/workflows). Owner approval required to enable.
+name: DK capture (free plan, guarded) DRAFT
+on:
+  workflow_dispatch:
+    inputs:
+      line: {description: "nfl_props | cbb_lines", required: true}
+      dry_run: {description: "true = free calls only", required: true, default: "true"}
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    env:
+      RESERVE: "94"
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Quota gate (free call)
+        env: {ODDS_API_KEY: "${{ secrets.ODDS_API_KEY }}"}
+        run: |
+          set -euo pipefail
+          rem=$(curl -sS -D - -o /dev/null -H "x-api-key: $ODDS_API_KEY" https://api.the-odds-api.com/v4/sports/ \
+                | tr -d '\r' | awk -F': ' 'tolower($1)=="x-requests-remaining"{print $2}' | tr -cd '0-9')
+          echo "remaining=$rem"; echo "REMAINING=$rem" >> "$GITHUB_ENV"
+      - name: Capture (guarded; aborts below reserve)
+        if: ${{ inputs.dry_run != 'true' }}
+        env: {ODDS_API_KEY: "${{ secrets.ODDS_API_KEY }}"}
+        run: |
+          # cost: nfl_props = 4 per event in [T-20m,T-5m]; cbb_lines = 4 per call
+          # python -m research.proj_capture.dk_capture --line "${{ inputs.line }}" --reserve "$RESERVE" --remaining "$REMAINING"
+          echo "capture module not implemented in this draft"; exit 1
