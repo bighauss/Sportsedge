@@ -35,6 +35,18 @@ def cfb():
     return cfg, res
 
 
+def nfl():
+    from research.eval_harness.adapters.nfl import NFLAdapter, K, HFA, PPE, SD, REG
+    recs = NFLAdapter().records(); res = {}
+    S = [r for r in recs if 2018 <= r["season"] <= 2023]
+    res["consensus_tr_2018_2023_DEV_spread"] = evaluate_market([r for r in S if r["market"] == "spread"], point_arms=("elo",), prob_arms=("elo",), bet_arms=("elo",))
+    res["consensus_tr_2018_2023_DEV_moneyline"] = evaluate_market([r for r in S if r["market"] == "moneyline"], prob_arms=("elo",), bet_arms=("elo",))
+    cfg = dict(sport="NFL", mode="AUDIT_ONLY (frozen NFL code untouched; naive Elo baseline only)", adapter="nfl_archangel_naive_audit",
+               naive=dict(K=K, HFA=HFA, pts_per_elo=PPE, sd=SD, season_regression=REG, tuned=False), burn_in="2017 partial season",
+               bootstrap=dict(kind="day_block", reps=2000, seed=20261202))
+    return cfg, res
+
+
 if __name__ == "__main__":
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(H, "reports")
     which = sys.argv[1] if len(sys.argv) > 1 else "mlb"
