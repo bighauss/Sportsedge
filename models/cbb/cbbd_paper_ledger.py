@@ -272,7 +272,9 @@ def final_entries(finals, provider_raw, provider_manifest):
                 census["blocked:" + why] += 1
                 continue
             try:
-                if not r["season"].isdecimal():
+                # ASCII 4-digit only: isdecimal() accepted Unicode digits ("２０２７" attached a final) and a 5000-digit
+                # season surfaced as an int() limit message instead of CARD_SEASON_INVALID.
+                if not (isinstance(r["season"], str) and len(r["season"]) == 4 and r["season"].isascii() and r["season"].isdigit()):
                     raise Blocked("CARD_SEASON_INVALID")
                 p = {"id": gid, "season": int(r["season"]), "home": r["home_team_id"],
                      "away": r["away_team_id"], "tip": utc(r["tipoff_utc"], "tip")}

@@ -99,6 +99,15 @@ class CardGameGateTest(CardBase):
         c = self.card(slate_kw={"season": 2026})
         self.assertTrue(all(r["pass_reason"] == "WRONG_SEASON" for r in c["rows"]))
 
+    def test_non_ascii_or_oversized_season_is_wrong_season_not_crash(self):
+        # regression: str.isdecimal() accepted full-width / Arabic-Indic seasons, and a 5000-digit
+        # season raised ValueError from int() that aborted the whole card instead of passing one row.
+        for bad in ("\uff12\uff10\uff12\uff17", "\u0662\u0660\u0662\u0667", "9" * 5000, "02027", " 2027"):
+            c = self.card(slate_kw={"season": bad})
+            self.assertTrue(all(r["pass_reason"] == "WRONG_SEASON" for r in c["rows"]), bad[:8])
+        ok = self.card(slate_kw={"season": str(SEASON)})
+        self.assertEqual(self.row(ok, "9001")["status"], "PROJECTED")
+
     def test_neutral_site_unknown(self):
         c = self.card(slate_kw={"registry_skip": ("9001",)})
         self.assertTrue(self.row(c, "9001")["pass_reason"].startswith("NEUTRAL_SITE_UNVERIFIED"))
