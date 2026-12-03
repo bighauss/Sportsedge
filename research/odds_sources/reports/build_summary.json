@@ -1,0 +1,169 @@
+{
+ "jdsb123_ncaam_oddsapi": {
+  "rows": 2326610,
+  "rejected": {
+   "non#positive total line (price in line field?)": 38
+  },
+  "seconds": 54.6,
+  "sportsbooks": 26
+ },
+ "theoddsgap_sample_week": {
+  "rows": 674914,
+  "rejected": {},
+  "seconds": 20.1,
+  "sportsbooks": 20
+ },
+ "sbro_via_finned_tech": {
+  "rows": 425214,
+  "rejected": {
+   "impossible American price #": 55,
+   "implausible spread line (price in line field?)": 1880,
+   "line not a multiple of # (decimal price in line field?)": 2,
+   "non#positive total line (price in line field?)": 1,
+   "bad_date": 10,
+   "row carries neither line nor price": 16
+  },
+  "seconds": 9.7,
+  "sportsbooks": 1
+ },
+ "sbr_via_beckettrj": {
+  "rows": 4852,
+  "rejected": {},
+  "seconds": 0.2,
+  "sportsbooks": 4
+ },
+ "nflverse_nfldata_games": {
+  "rows": 40768,
+  "rejected": {},
+  "seconds": 0.7,
+  "sportsbooks": 1
+ },
+ "minmaxxxer_consensus": {
+  "rows": 46128,
+  "rejected": {},
+  "seconds": 0.8,
+  "sportsbooks": 1
+ },
+ "oddsapiio_closing_sample": {
+  "rows": 92058,
+  "rejected": {},
+  "seconds": 2.0,
+  "sportsbooks": 11
+ },
+ "archangel0x01_kaggle": {
+  "rows": 1687806,
+  "rejected": {
+   "spread row without a line": 70,
+   "non#positive total line (price in line field?)": 3934,
+   "implausible spread line (price in line field?)": 4170,
+   "total row without a line": 34,
+   "row carries neither line nor price": 1798,
+   "cbb_market:1x2": 44
+  },
+  "seconds": 37.2,
+  "sportsbooks": 55
+ },
+ "archangel0x01_line_history": {
+  "rows": 988414,
+  "rejected": {
+   "implausible spread line (price in line field?)": 2
+  },
+  "seconds": 23.5,
+  "sportsbooks": 1
+ },
+ "cviaxmiwnptr_nba": {
+  "rows": 132750,
+  "rejected": {
+   "h2_spread_unsigned_skipped": 19822,
+   "line not a multiple of # (decimal price in line field?)": 1
+  },
+  "seconds": 3.6,
+  "sportsbooks": 3
+ },
+ "spreadspoke_nfl": {
+  "rows": 40574,
+  "rejected": {
+   "line not a multiple of # (decimal price in line field?)": 2
+  },
+  "seconds": 0.8,
+  "sportsbooks": 1
+ },
+ "mgm_via_yahoo": {
+  "rows": 44636,
+  "rejected": {},
+  "seconds": 0.8,
+  "sportsbooks": 1
+ },
+ "propline_props_kaggle": {
+  "rows": 369608,
+  "rejected": {
+   "non_sportsbook_excluded": 281475,
+   "milestone_outcome_skipped": 127197
+  },
+  "seconds": 10.7,
+  "sportsbooks": 16
+ },
+ "espn_core_odds_cbb": {
+  "rows": 141980,
+  "rejected": {
+   "live_provider_excluded": 6966,
+   "row carries neither line nor price": 22,
+   "excluded_date_window": 1179
+  },
+  "seconds": 7.3,
+  "sportsbooks": 2
+ },
+ "espn_core_odds_nba": {
+  "rows": 1092,
+  "rejected": {},
+  "seconds": 0.1,
+  "sportsbooks": 1
+ },
+ "espn_core_odds_nhl": {
+  "rows": 960,
+  "rejected": {},
+  "seconds": 0.0,
+  "sportsbooks": 1
+ },
+ "espn_core_odds_nfl": {
+  "rows": 616,
+  "rejected": {
+   "provider_2000": 28,
+   "provider_31": 29,
+   "provider_52": 32,
+   "provider_45": 32,
+   "provider_46": 32,
+   "provider_57": 32,
+   "provider_40": 32,
+   "implausible spread line (price in line field?)": 58,
+   "non#positive total line (price in line field?)": 64,
+   "provider_55": 16,
+   "provider_47": 32,
+   "provider_48": 32,
+   "provider_41": 32,
+   "provider_53": 32,
+   "provider_36": 32,
+   "provider_1001": 27,
+   "provider_1004": 16,
+   "provider_1002": 17,
+   "provider_1005": 8,
+   "live_provider_excluded": 32
+  },
+  "seconds": 0.0,
+  "sportsbooks": 2
+ },
+ "espn_core_odds_mlb": {
+  "rows": 588,
+  "rejected": {
+   "live_provider_excluded": 22
+  },
+  "seconds": 0.0,
+  "sportsbooks": 2
+ },
+ "espn_core_odds_cfb": {
+  "rows": 624,
+  "rejected": {},
+  "seconds": 0.0,
+  "sportsbooks": 1
+ }
+}
