@@ -1,0 +1,36 @@
+{
+ "inputs": {
+  "n_teams": 577,
+  "source": "sportsdataverse-data espn_mens_college_basketball_player_boxscores 2025 + rosters_2026 (MIT)"
+ },
+ "nov03_nov16_ESPNBET": {
+  "n": 609,
+  "market_mae": 9.14696223316913,
+  "hb_default": 10.802879797246476,
+  "hb_ret": 11.09611199164894,
+  "hb_ret_tr": 11.048502652060975,
+  "hb_ret_minus_default_CI95": [
+   0.05480643480814341,
+   0.5135745562807231
+  ],
+  "hb_ret_tr_minus_default_CI95": [
+   0.023042590740004077,
+   0.4452859504635542
+  ]
+ },
+ "nov17_dec14_DK": {
+  "n": 725,
+  "market_mae": 9.315172413793103,
+  "hb_default": 9.866605796668301,
+  "hb_ret": 9.929890493937668,
+  "hb_ret_tr": 9.899790013126642,
+  "hb_ret_minus_default_CI95": [
+   -0.07998123297316159,
+   0.22091554370205488
+  ],
+  "hb_ret_tr_minus_default_CI95": [
+   -0.06491023316033817,
+   0.1414423864575537
+  ]
+ }
+}
