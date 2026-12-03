@@ -1,0 +1,5892 @@
+{
+ "meta": {
+  "name": "nba_nhl_baseline",
+  "label": "PAPER / 0u / NON_COUNTED - research only; no production change; spent holdouts refused at load.",
+  "config": {
+   "sports": [
+    "NBA",
+    "NHL"
+   ],
+   "adapter": "sbro_naive",
+   "naive": {
+    "params": {
+     "NBA": [
+      20.0,
+      100.0
+     ],
+     "NHL": [
+      6.0,
+      33.0
+     ]
+    },
+    "season_regression": 0.3333333333333333,
+    "tuned": false
+   },
+   "burn_in": "2011 season",
+   "lines": "unattributed SBRO close, untimed (NOT development-grade)",
+   "bootstrap": {
+    "kind": "day_block",
+    "reps": 2000,
+    "seed": 20261202
+   }
+  },
+  "config_sha256": "5a4b67154fd62655e84f176883c059d17eac2549296227cda8a3a09e6de112e1",
+  "harness_code_sha256": "f6a4912471939e124c7ece3879d53179a6c670a4fb2998b667e8b57ae1d0b944",
+  "git_head": "c4875baa3a7c206eb8399075f711b7c83322ddf1",
+  "generated": "2026-12-02 23:09 CST"
+ },
+ "results": {
+  "NBA_sbro_2012_2022_moneyline_NONDEV": {
+   "provenance": [
+    {
+     "book": "unattributed:sbro",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 12818,
+     "development_grade": false
+    }
+   ],
+   "n_day_clusters": 2046,
+   "prob": {
+    "all": {
+     "n": 12818,
+     "base_rate": 0.5774,
+     "q_logloss": 0.59439,
+     "q_brier": 0.20455,
+     "q_ece10": 0.0091,
+     "elo_logloss": 0.62335,
+     "elo_brier": 0.2172,
+     "elo_ece10": 0.047,
+     "elo_price_mae_vs_market": 0.0877,
+     "elo_minus_q_logloss_ci95": [
+      0.02477,
+      0.03333
+     ],
+     "elo_minus_q_brier_ci95": [
+      0.01084,
+      0.01456
+     ]
+    },
+    "by_phase": {
+     "2012-10": {
+      "n": 12,
+      "base_rate": 0.5833,
+      "q_logloss": 0.63439,
+      "q_brier": 0.21936,
+      "q_ece10": 0.3585,
+      "elo_logloss": 0.64611,
+      "elo_brier": 0.22571,
+      "elo_ece10": 0.2351,
+      "elo_price_mae_vs_market": 0.0836
+     },
+     "2012-11": {
+      "n": 220,
+      "base_rate": 0.6227,
+      "q_logloss": 0.59,
+      "q_brier": 0.20152,
+      "q_ece10": 0.0795,
+      "elo_logloss": 0.59942,
+      "elo_brier": 0.2058,
+      "elo_ece10": 0.0323,
+      "elo_price_mae_vs_market": 0.0678,
+      "elo_minus_q_logloss_ci95": [
+       -0.02028,
+       0.03685
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00891,
+       0.01649
+      ]
+     },
+     "2012-12": {
+      "n": 223,
+      "base_rate": 0.6278,
+      "q_logloss": 0.56515,
+      "q_brier": 0.19126,
+      "q_ece10": 0.0381,
+      "elo_logloss": 0.57876,
+      "elo_brier": 0.19812,
+      "elo_ece10": 0.0598,
+      "elo_price_mae_vs_market": 0.0665,
+      "elo_minus_q_logloss_ci95": [
+       -0.00882,
+       0.03497
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00182,
+       0.01576
+      ]
+     },
+     "2013-01": {
+      "n": 226,
+      "base_rate": 0.5929,
+      "q_logloss": 0.62414,
+      "q_brier": 0.21751,
+      "q_ece10": 0.0631,
+      "elo_logloss": 0.63463,
+      "elo_brier": 0.22212,
+      "elo_ece10": 0.0417,
+      "elo_price_mae_vs_market": 0.0627,
+      "elo_minus_q_logloss_ci95": [
+       -0.00958,
+       0.03053
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00312,
+       0.01267
+      ]
+     },
+     "2013-02": {
+      "n": 180,
+      "base_rate": 0.5833,
+      "q_logloss": 0.60034,
+      "q_brier": 0.2075,
+      "q_ece10": 0.0916,
+      "elo_logloss": 0.61391,
+      "elo_brier": 0.21347,
+      "elo_ece10": 0.0676,
+      "elo_price_mae_vs_market": 0.0598,
+      "elo_minus_q_logloss_ci95": [
+       -0.01281,
+       0.04129
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00506,
+       0.01749
+      ]
+     },
+     "2013-03": {
+      "n": 236,
+      "base_rate": 0.6398,
+      "q_logloss": 0.54449,
+      "q_brier": 0.18487,
+      "q_ece10": 0.0856,
+      "elo_logloss": 0.54148,
+      "elo_brier": 0.18261,
+      "elo_ece10": 0.1045,
+      "elo_price_mae_vs_market": 0.0636,
+      "elo_minus_q_logloss_ci95": [
+       -0.02295,
+       0.0153
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01037,
+       0.00568
+      ]
+     },
+     "2013-04": {
+      "n": 165,
+      "base_rate": 0.6303,
+      "q_logloss": 0.52621,
+      "q_brier": 0.17553,
+      "q_ece10": 0.0679,
+      "elo_logloss": 0.57029,
+      "elo_brier": 0.19397,
+      "elo_ece10": 0.0527,
+      "elo_price_mae_vs_market": 0.0808,
+      "elo_minus_q_logloss_ci95": [
+       0.01307,
+       0.07623
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00577,
+       0.03117
+      ]
+     },
+     "2013-05": {
+      "n": 41,
+      "base_rate": 0.5122,
+      "q_logloss": 0.68553,
+      "q_brier": 0.2408,
+      "q_ece10": 0.2016,
+      "elo_logloss": 0.72751,
+      "elo_brier": 0.26037,
+      "elo_ece10": 0.146,
+      "elo_price_mae_vs_market": 0.0486,
+      "elo_minus_q_logloss_ci95": [
+       0.00416,
+       0.08116
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00377,
+       0.03588
+      ]
+     },
+     "2013-06": {
+      "n": 8,
+      "base_rate": 0.75,
+      "q_logloss": 0.59401,
+      "q_brier": 0.20434,
+      "q_ece10": 0.316,
+      "elo_logloss": 0.6388,
+      "elo_brier": 0.22488,
+      "elo_ece10": 0.1802,
+      "elo_price_mae_vs_market": 0.0709
+     },
+     "2013-10": {
+      "n": 19,
+      "base_rate": 0.8947,
+      "q_logloss": 0.56089,
+      "q_brier": 0.18692,
+      "q_ece10": 0.3188,
+      "elo_logloss": 0.49463,
+      "elo_brier": 0.15856,
+      "elo_ece10": 0.2735,
+      "elo_price_mae_vs_market": 0.1269
+     },
+     "2013-11": {
+      "n": 228,
+      "base_rate": 0.5877,
+      "q_logloss": 0.59717,
+      "q_brier": 0.20599,
+      "q_ece10": 0.0621,
+      "elo_logloss": 0.61915,
+      "elo_brier": 0.2155,
+      "elo_ece10": 0.0542,
+      "elo_price_mae_vs_market": 0.1006,
+      "elo_minus_q_logloss_ci95": [
+       -0.00547,
+       0.0457
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00147,
+       0.01918
+      ]
+     },
+     "2013-12": {
+      "n": 219,
+      "base_rate": 0.516,
+      "q_logloss": 0.61472,
+      "q_brier": 0.21438,
+      "q_ece10": 0.0795,
+      "elo_logloss": 0.67343,
+      "elo_brier": 0.23926,
+      "elo_ece10": 0.1189,
+      "elo_price_mae_vs_market": 0.0777,
+      "elo_minus_q_logloss_ci95": [
+       0.03072,
+       0.08836
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.0119,
+       0.03845
+      ]
+     },
+     "2014-01": {
+      "n": 228,
+      "base_rate": 0.5351,
+      "q_logloss": 0.61755,
+      "q_brier": 0.21473,
+      "q_ece10": 0.065,
+      "elo_logloss": 0.63999,
+      "elo_brier": 0.2254,
+      "elo_ece10": 0.1091,
+      "elo_price_mae_vs_market": 0.0736,
+      "elo_minus_q_logloss_ci95": [
+       -0.00942,
+       0.05487
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00349,
+       0.02536
+      ]
+     },
+     "2014-02": {
+      "n": 177,
+      "base_rate": 0.5932,
+      "q_logloss": 0.57638,
+      "q_brier": 0.19506,
+      "q_ece10": 0.0727,
+      "elo_logloss": 0.59404,
+      "elo_brier": 0.20472,
+      "elo_ece10": 0.0845,
+      "elo_price_mae_vs_market": 0.0691,
+      "elo_minus_q_logloss_ci95": [
+       -0.00539,
+       0.04241
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00061,
+       0.02083
+      ]
+     },
+     "2014-03": {
+      "n": 237,
+      "base_rate": 0.6371,
+      "q_logloss": 0.51145,
+      "q_brier": 0.16986,
+      "q_ece10": 0.0736,
+      "elo_logloss": 0.52852,
+      "elo_brier": 0.1771,
+      "elo_ece10": 0.0446,
+      "elo_price_mae_vs_market": 0.0614,
+      "elo_minus_q_logloss_ci95": [
+       -0.01517,
+       0.04508
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00693,
+       0.01964
+      ]
+     },
+     "2014-04": {
+      "n": 161,
+      "base_rate": 0.559,
+      "q_logloss": 0.64001,
+      "q_brier": 0.22762,
+      "q_ece10": 0.1812,
+      "elo_logloss": 0.6742,
+      "elo_brier": 0.23945,
+      "elo_ece10": 0.1127,
+      "elo_price_mae_vs_market": 0.0787,
+      "elo_minus_q_logloss_ci95": [
+       0.00613,
+       0.06094
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00123,
+       0.02411
+      ]
+     },
+     "2014-05": {
+      "n": 45,
+      "base_rate": 0.6667,
+      "q_logloss": 0.58894,
+      "q_brier": 0.20238,
+      "q_ece10": 0.174,
+      "elo_logloss": 0.61421,
+      "elo_brier": 0.21345,
+      "elo_ece10": 0.1604,
+      "elo_price_mae_vs_market": 0.0448,
+      "elo_minus_q_logloss_ci95": [
+       -0.00444,
+       0.05342
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00279,
+       0.02448
+      ]
+     },
+     "2014-06": {
+      "n": 4,
+      "base_rate": 0.25,
+      "q_logloss": 0.8679,
+      "q_brier": 0.33476,
+      "q_ece10": 0.4008,
+      "elo_logloss": 0.80977,
+      "elo_brier": 0.30292,
+      "elo_ece10": 0.3921,
+      "elo_price_mae_vs_market": 0.1121
+     },
+     "2014-10": {
+      "n": 26,
+      "base_rate": 0.6538,
+      "q_logloss": 0.47736,
+      "q_brier": 0.14629,
+      "q_ece10": 0.1825,
+      "elo_logloss": 0.52321,
+      "elo_brier": 0.172,
+      "elo_ece10": 0.145,
+      "elo_price_mae_vs_market": 0.1177
+     },
+     "2014-11": {
+      "n": 222,
+      "base_rate": 0.5135,
+      "q_logloss": 0.57503,
+      "q_brier": 0.19546,
+      "q_ece10": 0.0776,
+      "elo_logloss": 0.6308,
+      "elo_brier": 0.21995,
+      "elo_ece10": 0.1081,
+      "elo_price_mae_vs_market": 0.105,
+      "elo_minus_q_logloss_ci95": [
+       0.01319,
+       0.09996
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00674,
+       0.04323
+      ]
+     },
+     "2014-12": {
+      "n": 233,
+      "base_rate": 0.5494,
+      "q_logloss": 0.58806,
+      "q_brier": 0.20287,
+      "q_ece10": 0.1166,
+      "elo_logloss": 0.64025,
+      "elo_brier": 0.22348,
+      "elo_ece10": 0.0969,
+      "elo_price_mae_vs_market": 0.0839,
+      "elo_minus_q_logloss_ci95": [
+       0.02814,
+       0.07723
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00977,
+       0.0324
+      ]
+     },
+     "2015-01": {
+      "n": 232,
+      "base_rate": 0.5517,
+      "q_logloss": 0.59906,
+      "q_brier": 0.20788,
+      "q_ece10": 0.0616,
+      "elo_logloss": 0.62311,
+      "elo_brier": 0.21707,
+      "elo_ece10": 0.0833,
+      "elo_price_mae_vs_market": 0.0852,
+      "elo_minus_q_logloss_ci95": [
+       -0.00168,
+       0.04881
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00204,
+       0.01982
+      ]
+     },
+     "2015-02": {
+      "n": 161,
+      "base_rate": 0.646,
+      "q_logloss": 0.61625,
+      "q_brier": 0.21472,
+      "q_ece10": 0.1062,
+      "elo_logloss": 0.61937,
+      "elo_brier": 0.21661,
+      "elo_ece10": 0.1155,
+      "elo_price_mae_vs_market": 0.0859,
+      "elo_minus_q_logloss_ci95": [
+       -0.03181,
+       0.03403
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0136,
+       0.01523
+      ]
+     },
+     "2015-03": {
+      "n": 236,
+      "base_rate": 0.6144,
+      "q_logloss": 0.56182,
+      "q_brier": 0.19142,
+      "q_ece10": 0.0474,
+      "elo_logloss": 0.58151,
+      "elo_brier": 0.20086,
+      "elo_ece10": 0.0862,
+      "elo_price_mae_vs_market": 0.0817,
+      "elo_minus_q_logloss_ci95": [
+       -0.0035,
+       0.04267
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00062,
+       0.01957
+      ]
+     },
+     "2015-04": {
+      "n": 159,
+      "base_rate": 0.5975,
+      "q_logloss": 0.49689,
+      "q_brier": 0.16248,
+      "q_ece10": 0.0976,
+      "elo_logloss": 0.54523,
+      "elo_brier": 0.18122,
+      "elo_ece10": 0.1189,
+      "elo_price_mae_vs_market": 0.0857,
+      "elo_minus_q_logloss_ci95": [
+       0.01642,
+       0.07918
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00491,
+       0.03252
+      ]
+     },
+     "2015-05": {
+      "n": 36,
+      "base_rate": 0.5833,
+      "q_logloss": 0.63962,
+      "q_brier": 0.22487,
+      "q_ece10": 0.1153,
+      "elo_logloss": 0.63615,
+      "elo_brier": 0.22249,
+      "elo_ece10": 0.0709,
+      "elo_price_mae_vs_market": 0.0864,
+      "elo_minus_q_logloss_ci95": [
+       -0.08076,
+       0.07622
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0392,
+       0.03442
+      ]
+     },
+     "2015-06": {
+      "n": 5,
+      "base_rate": 0.6,
+      "q_logloss": 0.64561,
+      "q_brier": 0.22616,
+      "q_ece10": 0.3533,
+      "elo_logloss": 0.69541,
+      "elo_brier": 0.24882,
+      "elo_ece10": 0.0704,
+      "elo_price_mae_vs_market": 0.085
+     },
+     "2015-10": {
+      "n": 38,
+      "base_rate": 0.4474,
+      "q_logloss": 0.60151,
+      "q_brier": 0.20828,
+      "q_ece10": 0.1795,
+      "elo_logloss": 0.69583,
+      "elo_brier": 0.24773,
+      "elo_ece10": 0.1832,
+      "elo_price_mae_vs_market": 0.0879
+     },
+     "2015-11": {
+      "n": 223,
+      "base_rate": 0.6233,
+      "q_logloss": 0.56069,
+      "q_brier": 0.19212,
+      "q_ece10": 0.0746,
+      "elo_logloss": 0.58824,
+      "elo_brier": 0.20221,
+      "elo_ece10": 0.053,
+      "elo_price_mae_vs_market": 0.0766,
+      "elo_minus_q_logloss_ci95": [
+       -0.00067,
+       0.05421
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00246,
+       0.02211
+      ]
+     },
+     "2015-12": {
+      "n": 228,
+      "base_rate": 0.5921,
+      "q_logloss": 0.60908,
+      "q_brier": 0.21205,
+      "q_ece10": 0.0673,
+      "elo_logloss": 0.61338,
+      "elo_brier": 0.21336,
+      "elo_ece10": 0.0604,
+      "elo_price_mae_vs_market": 0.0765,
+      "elo_minus_q_logloss_ci95": [
+       -0.02226,
+       0.02946
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0107,
+       0.0126
+      ]
+     },
+     "2016-01": {
+      "n": 230,
+      "base_rate": 0.5826,
+      "q_logloss": 0.54702,
+      "q_brier": 0.18512,
+      "q_ece10": 0.0578,
+      "elo_logloss": 0.55179,
+      "elo_brier": 0.18652,
+      "elo_ece10": 0.0636,
+      "elo_price_mae_vs_market": 0.0811,
+      "elo_minus_q_logloss_ci95": [
+       -0.03163,
+       0.03905
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01365,
+       0.01566
+      ]
+     },
+     "2016-02": {
+      "n": 171,
+      "base_rate": 0.5263,
+      "q_logloss": 0.58893,
+      "q_brier": 0.20249,
+      "q_ece10": 0.0477,
+      "elo_logloss": 0.60668,
+      "elo_brier": 0.20949,
+      "elo_ece10": 0.062,
+      "elo_price_mae_vs_market": 0.0711,
+      "elo_minus_q_logloss_ci95": [
+       -0.01885,
+       0.04906
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00853,
+       0.02112
+      ]
+     },
+     "2016-03": {
+      "n": 237,
+      "base_rate": 0.6371,
+      "q_logloss": 0.54775,
+      "q_brier": 0.18298,
+      "q_ece10": 0.0624,
+      "elo_logloss": 0.56034,
+      "elo_brier": 0.18939,
+      "elo_ece10": 0.0633,
+      "elo_price_mae_vs_market": 0.0791,
+      "elo_minus_q_logloss_ci95": [
+       -0.01819,
+       0.04375
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0057,
+       0.01907
+      ]
+     },
+     "2016-04": {
+      "n": 146,
+      "base_rate": 0.5959,
+      "q_logloss": 0.54644,
+      "q_brier": 0.18112,
+      "q_ece10": 0.0621,
+      "elo_logloss": 0.58816,
+      "elo_brier": 0.19823,
+      "elo_ece10": 0.0909,
+      "elo_price_mae_vs_market": 0.1004,
+      "elo_minus_q_logloss_ci95": [
+       0.00209,
+       0.08026
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00187,
+       0.03357
+      ]
+     },
+     "2016-05": {
+      "n": 36,
+      "base_rate": 0.6944,
+      "q_logloss": 0.57806,
+      "q_brier": 0.19869,
+      "q_ece10": 0.1023,
+      "elo_logloss": 0.6094,
+      "elo_brier": 0.21024,
+      "elo_ece10": 0.0907,
+      "elo_price_mae_vs_market": 0.079,
+      "elo_minus_q_logloss_ci95": [
+       -0.04045,
+       0.09424
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.02203,
+       0.04119
+      ]
+     },
+     "2016-06": {
+      "n": 6,
+      "base_rate": 0.6667,
+      "q_logloss": 0.65699,
+      "q_brier": 0.23234,
+      "q_ece10": 0.0666,
+      "elo_logloss": 0.69842,
+      "elo_brier": 0.24968,
+      "elo_ece10": 0.1485,
+      "elo_price_mae_vs_market": 0.0819
+     },
+     "2016-10": {
+      "n": 45,
+      "base_rate": 0.6,
+      "q_logloss": 0.48817,
+      "q_brier": 0.15741,
+      "q_ece10": 0.2011,
+      "elo_logloss": 0.49766,
+      "elo_brier": 0.16322,
+      "elo_ece10": 0.1791,
+      "elo_price_mae_vs_market": 0.0815
+     },
+     "2016-11": {
+      "n": 229,
+      "base_rate": 0.5502,
+      "q_logloss": 0.62529,
+      "q_brier": 0.21751,
+      "q_ece10": 0.0629,
+      "elo_logloss": 0.6581,
+      "elo_brier": 0.23269,
+      "elo_ece10": 0.0747,
+      "elo_price_mae_vs_market": 0.0788,
+      "elo_minus_q_logloss_ci95": [
+       0.00067,
+       0.06298
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.0013,
+       0.02856
+      ]
+     },
+     "2016-12": {
+      "n": 232,
+      "base_rate": 0.5905,
+      "q_logloss": 0.57482,
+      "q_brier": 0.19702,
+      "q_ece10": 0.0663,
+      "elo_logloss": 0.60089,
+      "elo_brier": 0.20809,
+      "elo_ece10": 0.0571,
+      "elo_price_mae_vs_market": 0.0816,
+      "elo_minus_q_logloss_ci95": [
+       0.00037,
+       0.05041
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00025,
+       0.02142
+      ]
+     },
+     "2017-01": {
+      "n": 223,
+      "base_rate": 0.6009,
+      "q_logloss": 0.64748,
+      "q_brier": 0.22728,
+      "q_ece10": 0.0994,
+      "elo_logloss": 0.65087,
+      "elo_brier": 0.22873,
+      "elo_ece10": 0.0907,
+      "elo_price_mae_vs_market": 0.0626,
+      "elo_minus_q_logloss_ci95": [
+       -0.02344,
+       0.03203
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00962,
+       0.01325
+      ]
+     },
+     "2017-02": {
+      "n": 165,
+      "base_rate": 0.5515,
+      "q_logloss": 0.61464,
+      "q_brier": 0.21311,
+      "q_ece10": 0.0726,
+      "elo_logloss": 0.60771,
+      "elo_brier": 0.2121,
+      "elo_ece10": 0.1073,
+      "elo_price_mae_vs_market": 0.0709,
+      "elo_minus_q_logloss_ci95": [
+       -0.04,
+       0.03122
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01515,
+       0.01533
+      ]
+     },
+     "2017-03": {
+      "n": 241,
+      "base_rate": 0.6058,
+      "q_logloss": 0.6033,
+      "q_brier": 0.21026,
+      "q_ece10": 0.0596,
+      "elo_logloss": 0.63238,
+      "elo_brier": 0.22159,
+      "elo_ece10": 0.0522,
+      "elo_price_mae_vs_market": 0.0749,
+      "elo_minus_q_logloss_ci95": [
+       0.00071,
+       0.05838
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00113,
+       0.02408
+      ]
+     },
+     "2017-04": {
+      "n": 140,
+      "base_rate": 0.5857,
+      "q_logloss": 0.62798,
+      "q_brier": 0.21777,
+      "q_ece10": 0.0675,
+      "elo_logloss": 0.65749,
+      "elo_brier": 0.23144,
+      "elo_ece10": 0.0802,
+      "elo_price_mae_vs_market": 0.0836,
+      "elo_minus_q_logloss_ci95": [
+       -0.01789,
+       0.07422
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00386,
+       0.03104
+      ]
+     },
+     "2017-05": {
+      "n": 29,
+      "base_rate": 0.5517,
+      "q_logloss": 0.56538,
+      "q_brier": 0.1825,
+      "q_ece10": 0.1613,
+      "elo_logloss": 0.59142,
+      "elo_brier": 0.20284,
+      "elo_ece10": 0.135,
+      "elo_price_mae_vs_market": 0.1502
+     },
+     "2017-06": {
+      "n": 4,
+      "base_rate": 0.75,
+      "q_logloss": 0.5319,
+      "q_brier": 0.17717,
+      "q_ece10": 0.3858,
+      "elo_logloss": 0.46929,
+      "elo_brier": 0.15318,
+      "elo_ece10": 0.1496,
+      "elo_price_mae_vs_market": 0.044
+     },
+     "2017-10": {
+      "n": 104,
+      "base_rate": 0.5481,
+      "q_logloss": 0.67299,
+      "q_brier": 0.23882,
+      "q_ece10": 0.0938,
+      "elo_logloss": 0.70439,
+      "elo_brier": 0.2523,
+      "elo_ece10": 0.1217,
+      "elo_price_mae_vs_market": 0.099,
+      "elo_minus_q_logloss_ci95": [
+       -0.01709,
+       0.0872
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00878,
+       0.03888
+      ]
+     },
+     "2017-11": {
+      "n": 213,
+      "base_rate": 0.5822,
+      "q_logloss": 0.60618,
+      "q_brier": 0.20933,
+      "q_ece10": 0.0527,
+      "elo_logloss": 0.62404,
+      "elo_brier": 0.21719,
+      "elo_ece10": 0.0909,
+      "elo_price_mae_vs_market": 0.0896,
+      "elo_minus_q_logloss_ci95": [
+       -0.01893,
+       0.05453
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00889,
+       0.02457
+      ]
+     },
+     "2017-12": {
+      "n": 227,
+      "base_rate": 0.5947,
+      "q_logloss": 0.62528,
+      "q_brier": 0.21808,
+      "q_ece10": 0.0458,
+      "elo_logloss": 0.64129,
+      "elo_brier": 0.22477,
+      "elo_ece10": 0.0724,
+      "elo_price_mae_vs_market": 0.0864,
+      "elo_minus_q_logloss_ci95": [
+       -0.01839,
+       0.05285
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00792,
+       0.02196
+      ]
+     },
+     "2018-01": {
+      "n": 216,
+      "base_rate": 0.6065,
+      "q_logloss": 0.62347,
+      "q_brier": 0.21741,
+      "q_ece10": 0.0562,
+      "elo_logloss": 0.62924,
+      "elo_brier": 0.21891,
+      "elo_ece10": 0.034,
+      "elo_price_mae_vs_market": 0.0685,
+      "elo_minus_q_logloss_ci95": [
+       -0.01936,
+       0.03127
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01018,
+       0.01289
+      ]
+     },
+     "2018-02": {
+      "n": 160,
+      "base_rate": 0.5375,
+      "q_logloss": 0.53774,
+      "q_brier": 0.18023,
+      "q_ece10": 0.0649,
+      "elo_logloss": 0.57838,
+      "elo_brier": 0.19796,
+      "elo_ece10": 0.1168,
+      "elo_price_mae_vs_market": 0.0741,
+      "elo_minus_q_logloss_ci95": [
+       0.01834,
+       0.06456
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.0073,
+       0.02869
+      ]
+     },
+     "2018-03": {
+      "n": 222,
+      "base_rate": 0.5721,
+      "q_logloss": 0.52485,
+      "q_brier": 0.17353,
+      "q_ece10": 0.0619,
+      "elo_logloss": 0.5624,
+      "elo_brier": 0.18931,
+      "elo_ece10": 0.0592,
+      "elo_price_mae_vs_market": 0.0868,
+      "elo_minus_q_logloss_ci95": [
+       0.01524,
+       0.06022
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00659,
+       0.02462
+      ]
+     },
+     "2018-04": {
+      "n": 136,
+      "base_rate": 0.6544,
+      "q_logloss": 0.55667,
+      "q_brier": 0.18899,
+      "q_ece10": 0.1104,
+      "elo_logloss": 0.6273,
+      "elo_brier": 0.21724,
+      "elo_ece10": 0.071,
+      "elo_price_mae_vs_market": 0.1026,
+      "elo_minus_q_logloss_ci95": [
+       0.01747,
+       0.13477
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00503,
+       0.05621
+      ]
+     },
+     "2018-05": {
+      "n": 31,
+      "base_rate": 0.6452,
+      "q_logloss": 0.6483,
+      "q_brier": 0.22624,
+      "q_ece10": 0.1615,
+      "elo_logloss": 0.66362,
+      "elo_brier": 0.2339,
+      "elo_ece10": 0.1336,
+      "elo_price_mae_vs_market": 0.1525,
+      "elo_minus_q_logloss_ci95": [
+       -0.1181,
+       0.15429
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.04873,
+       0.06856
+      ]
+     },
+     "2018-06": {
+      "n": 2,
+      "base_rate": 0.5,
+      "q_logloss": 0.36917,
+      "q_brier": 0.10372,
+      "q_ece10": 0.298,
+      "elo_logloss": 0.55627,
+      "elo_brier": 0.18659,
+      "elo_ece10": 0.4125,
+      "elo_price_mae_vs_market": 0.1145
+     },
+     "2018-10": {
+      "n": 110,
+      "base_rate": 0.6273,
+      "q_logloss": 0.56185,
+      "q_brier": 0.19005,
+      "q_ece10": 0.0676,
+      "elo_logloss": 0.60801,
+      "elo_brier": 0.20863,
+      "elo_ece10": 0.0678,
+      "elo_price_mae_vs_market": 0.0898,
+      "elo_minus_q_logloss_ci95": [
+       0.01386,
+       0.0734
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00328,
+       0.03158
+      ]
+     },
+     "2018-11": {
+      "n": 219,
+      "base_rate": 0.5936,
+      "q_logloss": 0.62105,
+      "q_brier": 0.21625,
+      "q_ece10": 0.0497,
+      "elo_logloss": 0.65618,
+      "elo_brier": 0.23189,
+      "elo_ece10": 0.0706,
+      "elo_price_mae_vs_market": 0.0908,
+      "elo_minus_q_logloss_ci95": [
+       0.00538,
+       0.0623
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00204,
+       0.02823
+      ]
+     },
+     "2018-12": {
+      "n": 219,
+      "base_rate": 0.621,
+      "q_logloss": 0.62076,
+      "q_brier": 0.21629,
+      "q_ece10": 0.0652,
+      "elo_logloss": 0.63508,
+      "elo_brier": 0.22183,
+      "elo_ece10": 0.0358,
+      "elo_price_mae_vs_market": 0.0808,
+      "elo_minus_q_logloss_ci95": [
+       -0.01433,
+       0.04012
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00725,
+       0.01715
+      ]
+     },
+     "2019-01": {
+      "n": 221,
+      "base_rate": 0.5747,
+      "q_logloss": 0.55504,
+      "q_brier": 0.18667,
+      "q_ece10": 0.0597,
+      "elo_logloss": 0.58029,
+      "elo_brier": 0.19874,
+      "elo_ece10": 0.0837,
+      "elo_price_mae_vs_market": 0.0838,
+      "elo_minus_q_logloss_ci95": [
+       -0.00741,
+       0.05653
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00167,
+       0.02568
+      ]
+     },
+     "2019-02": {
+      "n": 158,
+      "base_rate": 0.5696,
+      "q_logloss": 0.60839,
+      "q_brier": 0.21176,
+      "q_ece10": 0.1206,
+      "elo_logloss": 0.62244,
+      "elo_brier": 0.21612,
+      "elo_ece10": 0.0633,
+      "elo_price_mae_vs_market": 0.0763,
+      "elo_minus_q_logloss_ci95": [
+       -0.01545,
+       0.03798
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00761,
+       0.01424
+      ]
+     },
+     "2019-03": {
+      "n": 224,
+      "base_rate": 0.5982,
+      "q_logloss": 0.59207,
+      "q_brier": 0.20094,
+      "q_ece10": 0.0766,
+      "elo_logloss": 0.61711,
+      "elo_brier": 0.21325,
+      "elo_ece10": 0.0385,
+      "elo_price_mae_vs_market": 0.0713,
+      "elo_minus_q_logloss_ci95": [
+       -0.003,
+       0.05239
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00037,
+       0.02483
+      ]
+     },
+     "2019-04": {
+      "n": 127,
+      "base_rate": 0.5512,
+      "q_logloss": 0.5716,
+      "q_brier": 0.19202,
+      "q_ece10": 0.0645,
+      "elo_logloss": 0.62051,
+      "elo_brier": 0.21697,
+      "elo_ece10": 0.0872,
+      "elo_price_mae_vs_market": 0.0994,
+      "elo_minus_q_logloss_ci95": [
+       0.00636,
+       0.09668
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.01018,
+       0.04285
+      ]
+     },
+     "2019-05": {
+      "n": 29,
+      "base_rate": 0.6552,
+      "q_logloss": 0.6567,
+      "q_brier": 0.232,
+      "q_ece10": 0.17,
+      "elo_logloss": 0.61941,
+      "elo_brier": 0.21455,
+      "elo_ece10": 0.0436,
+      "elo_price_mae_vs_market": 0.0575
+     },
+     "2019-06": {
+      "n": 4,
+      "base_rate": 0.0,
+      "q_logloss": 0.85914,
+      "q_brier": 0.33054,
+      "q_ece10": 0.5716,
+      "elo_logloss": 1.07258,
+      "elo_brier": 0.43149,
+      "elo_ece10": 0.6558,
+      "elo_price_mae_vs_market": 0.085
+     },
+     "2019-08": {
+      "n": 123,
+      "base_rate": 0.561,
+      "q_logloss": 0.63452,
+      "q_brier": 0.22035,
+      "q_ece10": 0.1034,
+      "elo_logloss": 0.69933,
+      "elo_brier": 0.24973,
+      "elo_ece10": 0.1223,
+      "elo_price_mae_vs_market": 0.1774,
+      "elo_minus_q_logloss_ci95": [
+       -0.0196,
+       0.15066
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00635,
+       0.06492
+      ]
+     },
+     "2019-09": {
+      "n": 36,
+      "base_rate": 0.4167,
+      "q_logloss": 0.71044,
+      "q_brier": 0.25558,
+      "q_ece10": 0.1919,
+      "elo_logloss": 0.83661,
+      "elo_brier": 0.31666,
+      "elo_ece10": 0.2553,
+      "elo_price_mae_vs_market": 0.1824,
+      "elo_minus_q_logloss_ci95": [
+       -0.05026,
+       0.28703
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0219,
+       0.13595
+      ]
+     },
+     "2019-10": {
+      "n": 72,
+      "base_rate": 0.5972,
+      "q_logloss": 0.60728,
+      "q_brier": 0.21176,
+      "q_ece10": 0.0997,
+      "elo_logloss": 0.62385,
+      "elo_brier": 0.21822,
+      "elo_ece10": 0.0745,
+      "elo_price_mae_vs_market": 0.1395,
+      "elo_minus_q_logloss_ci95": [
+       -0.07709,
+       0.11459
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.03357,
+       0.05002
+      ]
+     },
+     "2019-11": {
+      "n": 215,
+      "base_rate": 0.6,
+      "q_logloss": 0.5494,
+      "q_brier": 0.18408,
+      "q_ece10": 0.0726,
+      "elo_logloss": 0.58349,
+      "elo_brier": 0.19986,
+      "elo_ece10": 0.0391,
+      "elo_price_mae_vs_market": 0.1141,
+      "elo_minus_q_logloss_ci95": [
+       0.00179,
+       0.07126
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00139,
+       0.03262
+      ]
+     },
+     "2019-12": {
+      "n": 220,
+      "base_rate": 0.5318,
+      "q_logloss": 0.61791,
+      "q_brier": 0.21379,
+      "q_ece10": 0.0597,
+      "elo_logloss": 0.65563,
+      "elo_brier": 0.23176,
+      "elo_ece10": 0.1084,
+      "elo_price_mae_vs_market": 0.1026,
+      "elo_minus_q_logloss_ci95": [
+       7e-05,
+       0.07414
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00179,
+       0.0337
+      ]
+     },
+     "2020-01": {
+      "n": 222,
+      "base_rate": 0.5045,
+      "q_logloss": 0.6318,
+      "q_brier": 0.21934,
+      "q_ece10": 0.0913,
+      "elo_logloss": 0.63917,
+      "elo_brier": 0.22367,
+      "elo_ece10": 0.1105,
+      "elo_price_mae_vs_market": 0.0852,
+      "elo_minus_q_logloss_ci95": [
+       -0.02073,
+       0.03267
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00691,
+       0.01484
+      ]
+     },
+     "2020-02": {
+      "n": 168,
+      "base_rate": 0.5952,
+      "q_logloss": 0.59277,
+      "q_brier": 0.20346,
+      "q_ece10": 0.0604,
+      "elo_logloss": 0.61211,
+      "elo_brier": 0.21281,
+      "elo_ece10": 0.0813,
+      "elo_price_mae_vs_market": 0.0814,
+      "elo_minus_q_logloss_ci95": [
+       -0.01356,
+       0.05354
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.006,
+       0.02512
+      ]
+     },
+     "2020-03": {
+      "n": 78,
+      "base_rate": 0.4615,
+      "q_logloss": 0.69781,
+      "q_brier": 0.24598,
+      "q_ece10": 0.1188,
+      "elo_logloss": 0.72143,
+      "elo_brier": 0.25695,
+      "elo_ece10": 0.1585,
+      "elo_price_mae_vs_market": 0.0833,
+      "elo_minus_q_logloss_ci95": [
+       -0.01154,
+       0.05904
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00347,
+       0.02584
+      ]
+     },
+     "2020-07": {
+      "n": 8,
+      "base_rate": 0.5,
+      "q_logloss": 0.56063,
+      "q_brier": 0.1875,
+      "q_ece10": 0.3152,
+      "elo_logloss": 0.64085,
+      "elo_brier": 0.22635,
+      "elo_ece10": 0.2962,
+      "elo_price_mae_vs_market": 0.1671
+     },
+     "2020-12": {
+      "n": 67,
+      "base_rate": 0.4925,
+      "q_logloss": 0.67978,
+      "q_brier": 0.2405,
+      "q_ece10": 0.1234,
+      "elo_logloss": 0.76148,
+      "elo_brier": 0.28075,
+      "elo_ece10": 0.2246,
+      "elo_price_mae_vs_market": 0.1298
+     },
+     "2021-01": {
+      "n": 222,
+      "base_rate": 0.5315,
+      "q_logloss": 0.65142,
+      "q_brier": 0.23163,
+      "q_ece10": 0.1004,
+      "elo_logloss": 0.68426,
+      "elo_brier": 0.2456,
+      "elo_ece10": 0.1055,
+      "elo_price_mae_vs_market": 0.1178,
+      "elo_minus_q_logloss_ci95": [
+       -0.00346,
+       0.07121
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00249,
+       0.03074
+      ]
+     },
+     "2021-02": {
+      "n": 212,
+      "base_rate": 0.566,
+      "q_logloss": 0.64097,
+      "q_brier": 0.22561,
+      "q_ece10": 0.0857,
+      "elo_logloss": 0.67432,
+      "elo_brier": 0.23873,
+      "elo_ece10": 0.0957,
+      "elo_price_mae_vs_market": 0.1193,
+      "elo_minus_q_logloss_ci95": [
+       -0.00307,
+       0.07498
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00252,
+       0.0312
+      ]
+     },
+     "2021-03": {
+      "n": 204,
+      "base_rate": 0.5245,
+      "q_logloss": 0.60854,
+      "q_brier": 0.20971,
+      "q_ece10": 0.0951,
+      "elo_logloss": 0.6689,
+      "elo_brier": 0.23749,
+      "elo_ece10": 0.123,
+      "elo_price_mae_vs_market": 0.1273,
+      "elo_minus_q_logloss_ci95": [
+       0.0272,
+       0.09501
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.01287,
+       0.04282
+      ]
+     },
+     "2021-04": {
+      "n": 240,
+      "base_rate": 0.5458,
+      "q_logloss": 0.61688,
+      "q_brier": 0.21406,
+      "q_ece10": 0.0644,
+      "elo_logloss": 0.66938,
+      "elo_brier": 0.23782,
+      "elo_ece10": 0.1007,
+      "elo_price_mae_vs_market": 0.1162,
+      "elo_minus_q_logloss_ci95": [
+       0.01493,
+       0.09232
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00684,
+       0.04162
+      ]
+     },
+     "2021-05": {
+      "n": 173,
+      "base_rate": 0.5723,
+      "q_logloss": 0.52801,
+      "q_brier": 0.17612,
+      "q_ece10": 0.095,
+      "elo_logloss": 0.58252,
+      "elo_brier": 0.20124,
+      "elo_ece10": 0.1075,
+      "elo_price_mae_vs_market": 0.1167,
+      "elo_minus_q_logloss_ci95": [
+       0.02601,
+       0.08528
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.01207,
+       0.03902
+      ]
+     },
+     "2021-06": {
+      "n": 45,
+      "base_rate": 0.5778,
+      "q_logloss": 0.70698,
+      "q_brier": 0.25482,
+      "q_ece10": 0.1727,
+      "elo_logloss": 0.66533,
+      "elo_brier": 0.23704,
+      "elo_ece10": 0.0936,
+      "elo_price_mae_vs_market": 0.0944,
+      "elo_minus_q_logloss_ci95": [
+       -0.10661,
+       0.0291
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.04765,
+       0.0159
+      ]
+     },
+     "2021-07": {
+      "n": 7,
+      "base_rate": 0.7143,
+      "q_logloss": 0.57968,
+      "q_brier": 0.19513,
+      "q_ece10": 0.2524,
+      "elo_logloss": 0.59035,
+      "elo_brier": 0.20056,
+      "elo_ece10": 0.0786,
+      "elo_price_mae_vs_market": 0.051
+     },
+     "2021-10": {
+      "n": 93,
+      "base_rate": 0.5269,
+      "q_logloss": 0.62522,
+      "q_brier": 0.21793,
+      "q_ece10": 0.0603,
+      "elo_logloss": 0.68711,
+      "elo_brier": 0.24393,
+      "elo_ece10": 0.1301,
+      "elo_price_mae_vs_market": 0.0847,
+      "elo_minus_q_logloss_ci95": [
+       0.03156,
+       0.09433
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.01373,
+       0.03825
+      ]
+     },
+     "2021-11": {
+      "n": 225,
+      "base_rate": 0.5778,
+      "q_logloss": 0.60971,
+      "q_brier": 0.21073,
+      "q_ece10": 0.0751,
+      "elo_logloss": 0.63199,
+      "elo_brier": 0.22076,
+      "elo_ece10": 0.0804,
+      "elo_price_mae_vs_market": 0.0846,
+      "elo_minus_q_logloss_ci95": [
+       0.00042,
+       0.04394
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00055,
+       0.01965
+      ]
+     },
+     "2021-12": {
+      "n": 209,
+      "base_rate": 0.512,
+      "q_logloss": 0.62068,
+      "q_brier": 0.21694,
+      "q_ece10": 0.0971,
+      "elo_logloss": 0.69104,
+      "elo_brier": 0.24766,
+      "elo_ece10": 0.1314,
+      "elo_price_mae_vs_market": 0.1004,
+      "elo_minus_q_logloss_ci95": [
+       0.03396,
+       0.10852
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.01558,
+       0.04616
+      ]
+     },
+     "2022-01": {
+      "n": 231,
+      "base_rate": 0.5844,
+      "q_logloss": 0.62132,
+      "q_brier": 0.21452,
+      "q_ece10": 0.0379,
+      "elo_logloss": 0.64225,
+      "elo_brier": 0.22461,
+      "elo_ece10": 0.0541,
+      "elo_price_mae_vs_market": 0.0904,
+      "elo_minus_q_logloss_ci95": [
+       -0.01221,
+       0.05345
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00494,
+       0.02436
+      ]
+     },
+     "2022-02": {
+      "n": 163,
+      "base_rate": 0.4847,
+      "q_logloss": 0.60538,
+      "q_brier": 0.20784,
+      "q_ece10": 0.1101,
+      "elo_logloss": 0.66338,
+      "elo_brier": 0.23293,
+      "elo_ece10": 0.135,
+      "elo_price_mae_vs_market": 0.0955,
+      "elo_minus_q_logloss_ci95": [
+       0.00997,
+       0.10147
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.0037,
+       0.04481
+      ]
+     },
+     "2022-03": {
+      "n": 229,
+      "base_rate": 0.5459,
+      "q_logloss": 0.58455,
+      "q_brier": 0.20103,
+      "q_ece10": 0.0727,
+      "elo_logloss": 0.62878,
+      "elo_brier": 0.21901,
+      "elo_ece10": 0.0898,
+      "elo_price_mae_vs_market": 0.1049,
+      "elo_minus_q_logloss_ci95": [
+       0.00666,
+       0.08025
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00088,
+       0.03425
+      ]
+     },
+     "2022-04": {
+      "n": 129,
+      "base_rate": 0.5581,
+      "q_logloss": 0.57253,
+      "q_brier": 0.1951,
+      "q_ece10": 0.0646,
+      "elo_logloss": 0.63745,
+      "elo_brier": 0.22186,
+      "elo_ece10": 0.0993,
+      "elo_price_mae_vs_market": 0.1104,
+      "elo_minus_q_logloss_ci95": [
+       -0.00106,
+       0.12827
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0008,
+       0.05185
+      ]
+     },
+     "2022-05": {
+      "n": 38,
+      "base_rate": 0.6579,
+      "q_logloss": 0.62459,
+      "q_brier": 0.21755,
+      "q_ece10": 0.0634,
+      "elo_logloss": 0.6752,
+      "elo_brier": 0.24033,
+      "elo_ece10": 0.0943,
+      "elo_price_mae_vs_market": 0.0952,
+      "elo_minus_q_logloss_ci95": [
+       -0.02053,
+       0.1309
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01083,
+       0.0604
+      ]
+     },
+     "2022-06": {
+      "n": 5,
+      "base_rate": 0.6,
+      "q_logloss": 0.66459,
+      "q_brier": 0.23613,
+      "q_ece10": 0.1742,
+      "elo_logloss": 0.79396,
+      "elo_brier": 0.29825,
+      "elo_ece10": 0.3997,
+      "elo_price_mae_vs_market": 0.0907
+     }
+    },
+    "calibration": {
+     "elo": {
+      "ece": 0.047,
+      "table": [
+       {
+        "bin": "0.0-0.1",
+        "n": 3,
+        "mean_p": 0.0806,
+        "rate": 0.3333
+       },
+       {
+        "bin": "0.1-0.2",
+        "n": 80,
+        "mean_p": 0.1689,
+        "rate": 0.1625
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 429,
+        "mean_p": 0.256,
+        "rate": 0.2517
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 912,
+        "mean_p": 0.3525,
+        "rate": 0.3136
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 1627,
+        "mean_p": 0.4535,
+        "rate": 0.4032
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 2236,
+        "mean_p": 0.552,
+        "rate": 0.4987
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 2777,
+        "mean_p": 0.6509,
+        "rate": 0.588
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 2700,
+        "mean_p": 0.7483,
+        "rate": 0.697
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 1757,
+        "mean_p": 0.8444,
+        "rate": 0.8162
+       },
+       {
+        "bin": "0.9-1.0",
+        "n": 297,
+        "mean_p": 0.9211,
+        "rate": 0.9192
+       }
+      ]
+     }
+    }
+   },
+   "betting_elo": {
+    "all": {
+     "n": 10879,
+     "win_rate": 0.4169,
+     "roi": -0.0235,
+     "roi_ci95": [
+      -0.051,
+      0.0046
+     ],
+     "model_p": 0.5146,
+     "market_novig_p": 0.4134,
+     "mean_claimed_ev": 0.2893,
+     "mean_clv": -0.0365
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 2130,
+      "win_rate": 0.5455,
+      "roi": -0.0603,
+      "roi_ci95": [
+       -0.1045,
+       -0.0176
+      ],
+      "model_p": 0.5872,
+      "market_novig_p": 0.5528,
+      "mean_claimed_ev": 0.0237,
+      "mean_clv": -0.0367
+     },
+     "5-10%": {
+      "n": 1618,
+      "win_rate": 0.5198,
+      "roi": -0.0095,
+      "roi_ci95": [
+       -0.0672,
+       0.0456
+      ],
+      "model_p": 0.5692,
+      "market_novig_p": 0.5111,
+      "mean_claimed_ev": 0.0736,
+      "mean_clv": -0.0363
+     },
+     "10-20%": {
+      "n": 2366,
+      "win_rate": 0.4489,
+      "roi": -0.0231,
+      "roi_ci95": [
+       -0.0762,
+       0.0312
+      ],
+      "model_p": 0.5306,
+      "market_novig_p": 0.4465,
+      "mean_claimed_ev": 0.1468,
+      "mean_clv": -0.0365
+     },
+     "20%+": {
+      "n": 4765,
+      "win_rate": 0.3085,
+      "roi": -0.012,
+      "roi_ci95": [
+       -0.061,
+       0.0396
+      ],
+      "model_p": 0.4558,
+      "market_novig_p": 0.3015,
+      "mean_claimed_ev": 0.5519,
+      "mean_clv": -0.0366
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 3755,
+      "win_rate": 0.6336,
+      "roi": -0.0436,
+      "roi_ci95": [
+       -0.0669,
+       -0.0201
+      ],
+      "model_p": 0.7233,
+      "market_novig_p": 0.6375,
+      "mean_claimed_ev": 0.0986,
+      "mean_clv": -0.0365
+     },
+     "underdog": {
+      "n": 7124,
+      "win_rate": 0.3026,
+      "roi": -0.0129,
+      "roi_ci95": [
+       -0.0554,
+       0.0297
+      ],
+      "model_p": 0.4046,
+      "market_novig_p": 0.2953,
+      "mean_claimed_ev": 0.3898,
+      "mean_clv": -0.0366
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 752,
+      "win_rate": 0.7753,
+      "roi": -0.038,
+      "roi_ci95": [
+       -0.0749,
+       -0.002
+      ],
+      "model_p": 0.841,
+      "market_novig_p": 0.7758,
+      "mean_claimed_ev": 0.045,
+      "mean_clv": -0.0367
+     },
+     "-299..-150": {
+      "n": 1900,
+      "win_rate": 0.6337,
+      "roi": -0.047,
+      "roi_ci95": [
+       -0.0805,
+       -0.0144
+      ],
+      "model_p": 0.7264,
+      "market_novig_p": 0.6409,
+      "mean_claimed_ev": 0.0958,
+      "mean_clv": -0.0342
+     },
+     "-149..+149": {
+      "n": 2992,
+      "win_rate": 0.4746,
+      "roi": -0.0408,
+      "roi_ci95": [
+       -0.0765,
+       -0.0029
+      ],
+      "model_p": 0.5867,
+      "market_novig_p": 0.4758,
+      "mean_claimed_ev": 0.1905,
+      "mean_clv": -0.0383
+     },
+     "+150..+299": {
+      "n": 2748,
+      "win_rate": 0.3377,
+      "roi": 0.0223,
+      "roi_ci95": [
+       -0.0291,
+       0.0753
+      ],
+      "model_p": 0.4359,
+      "market_novig_p": 0.3193,
+      "mean_claimed_ev": 0.3223,
+      "mean_clv": -0.0355
+     },
+     "+300..+599": {
+      "n": 1553,
+      "win_rate": 0.1996,
+      "roi": 0.0012,
+      "roi_ci95": [
+       -0.0982,
+       0.1041
+      ],
+      "model_p": 0.2983,
+      "market_novig_p": 0.1941,
+      "mean_claimed_ev": 0.4861,
+      "mean_clv": -0.0371
+     },
+     "+600+": {
+      "n": 934,
+      "win_rate": 0.0964,
+      "roi": -0.0843,
+      "roi_ci95": [
+       -0.2653,
+       0.1059
+      ],
+      "model_p": 0.1816,
+      "market_novig_p": 0.1004,
+      "mean_claimed_ev": 0.7715,
+      "mean_clv": -0.0375
+     }
+    },
+    "by_phase": {
+     "2012-10": {
+      "n": 10,
+      "win_rate": 0.4,
+      "roi": 0.0614,
+      "roi_ci95": null,
+      "model_p": 0.502,
+      "market_novig_p": 0.4017,
+      "mean_claimed_ev": 0.2461,
+      "mean_clv": -0.0346
+     },
+     "2012-11": {
+      "n": 182,
+      "win_rate": 0.4396,
+      "roi": -0.016,
+      "roi_ci95": [
+       -0.2546,
+       0.2266
+      ],
+      "model_p": 0.5102,
+      "market_novig_p": 0.4305,
+      "mean_claimed_ev": 0.1993,
+      "mean_clv": -0.0344
+     },
+     "2012-12": {
+      "n": 173,
+      "win_rate": 0.3815,
+      "roi": -0.1282,
+      "roi_ci95": [
+       -0.3048,
+       0.0777
+      ],
+      "model_p": 0.4863,
+      "market_novig_p": 0.4062,
+      "mean_claimed_ev": 0.2194,
+      "mean_clv": -0.0355
+     },
+     "2013-01": {
+      "n": 187,
+      "win_rate": 0.4439,
+      "roi": -0.021,
+      "roi_ci95": [
+       -0.2281,
+       0.2068
+      ],
+      "model_p": 0.5298,
+      "market_novig_p": 0.4566,
+      "mean_claimed_ev": 0.1593,
+      "mean_clv": -0.0343
+     },
+     "2013-02": {
+      "n": 147,
+      "win_rate": 0.3946,
+      "roi": -0.0185,
+      "roi_ci95": [
+       -0.3338,
+       0.3858
+      ],
+      "model_p": 0.477,
+      "market_novig_p": 0.406,
+      "mean_claimed_ev": 0.1919,
+      "mean_clv": -0.0338
+     },
+     "2013-03": {
+      "n": 200,
+      "win_rate": 0.43,
+      "roi": 0.0338,
+      "roi_ci95": [
+       -0.134,
+       0.2096
+      ],
+      "model_p": 0.4381,
+      "market_novig_p": 0.3653,
+      "mean_claimed_ev": 0.257,
+      "mean_clv": -0.0344
+     },
+     "2013-04": {
+      "n": 135,
+      "win_rate": 0.4222,
+      "roi": -0.1446,
+      "roi_ci95": [
+       -0.3326,
+       0.0573
+      ],
+      "model_p": 0.5251,
+      "market_novig_p": 0.4285,
+      "mean_claimed_ev": 0.2722,
+      "mean_clv": -0.0336
+     },
+     "2013-05": {
+      "n": 33,
+      "win_rate": 0.3333,
+      "roi": 0.0037,
+      "roi_ci95": [
+       -0.538,
+       0.6874
+      ],
+      "model_p": 0.4616,
+      "market_novig_p": 0.4041,
+      "mean_claimed_ev": 0.1528,
+      "mean_clv": -0.036
+     },
+     "2013-06": {
+      "n": 7,
+      "win_rate": 0.4286,
+      "roi": -0.2833,
+      "roi_ci95": null,
+      "model_p": 0.5676,
+      "market_novig_p": 0.4882,
+      "mean_claimed_ev": 0.1425,
+      "mean_clv": -0.039
+     },
+     "2013-10": {
+      "n": 16,
+      "win_rate": 0.4375,
+      "roi": 0.3512,
+      "roi_ci95": null,
+      "model_p": 0.4499,
+      "market_novig_p": 0.3008,
+      "mean_claimed_ev": 0.6387,
+      "mean_clv": -0.0394
+     },
+     "2013-11": {
+      "n": 200,
+      "win_rate": 0.385,
+      "roi": -0.0128,
+      "roi_ci95": [
+       -0.1682,
+       0.1719
+      ],
+      "model_p": 0.4997,
+      "market_novig_p": 0.3867,
+      "mean_claimed_ev": 0.359,
+      "mean_clv": -0.0367
+     },
+     "2013-12": {
+      "n": 186,
+      "win_rate": 0.3495,
+      "roi": -0.2701,
+      "roi_ci95": [
+       -0.4189,
+       -0.1049
+      ],
+      "model_p": 0.529,
+      "market_novig_p": 0.4395,
+      "mean_claimed_ev": 0.2245,
+      "mean_clv": -0.0366
+     },
+     "2014-01": {
+      "n": 187,
+      "win_rate": 0.4225,
+      "roi": -0.0011,
+      "roi_ci95": [
+       -0.2604,
+       0.2745
+      ],
+      "model_p": 0.5009,
+      "market_novig_p": 0.4153,
+      "mean_claimed_ev": 0.2091,
+      "mean_clv": -0.0375
+     },
+     "2014-02": {
+      "n": 148,
+      "win_rate": 0.4054,
+      "roi": -0.0605,
+      "roi_ci95": [
+       -0.2978,
+       0.2102
+      ],
+      "model_p": 0.5151,
+      "market_novig_p": 0.4343,
+      "mean_claimed_ev": 0.1991,
+      "mean_clv": -0.0363
+     },
+     "2014-03": {
+      "n": 180,
+      "win_rate": 0.4167,
+      "roi": -0.1139,
+      "roi_ci95": [
+       -0.3439,
+       0.1505
+      ],
+      "model_p": 0.4898,
+      "market_novig_p": 0.4124,
+      "mean_claimed_ev": 0.2514,
+      "mean_clv": -0.0362
+     },
+     "2014-04": {
+      "n": 128,
+      "win_rate": 0.4219,
+      "roi": 0.0771,
+      "roi_ci95": [
+       -0.1563,
+       0.3026
+      ],
+      "model_p": 0.5035,
+      "market_novig_p": 0.4072,
+      "mean_claimed_ev": 0.2718,
+      "mean_clv": -0.0363
+     },
+     "2014-05": {
+      "n": 30,
+      "win_rate": 0.4,
+      "roi": -0.1543,
+      "roi_ci95": [
+       -0.5016,
+       0.2556
+      ],
+      "model_p": 0.4584,
+      "market_novig_p": 0.3965,
+      "mean_claimed_ev": 0.1352,
+      "mean_clv": -0.0374
+     },
+     "2014-06": {
+      "n": 4,
+      "win_rate": 0.75,
+      "roi": 0.7692,
+      "roi_ci95": null,
+      "model_p": 0.6042,
+      "market_novig_p": 0.4922,
+      "mean_claimed_ev": 0.2159,
+      "mean_clv": -0.0365
+     },
+     "2014-10": {
+      "n": 23,
+      "win_rate": 0.3913,
+      "roi": -0.0515,
+      "roi_ci95": null,
+      "model_p": 0.5304,
+      "market_novig_p": 0.3988,
+      "mean_claimed_ev": 0.562,
+      "mean_clv": -0.0356
+     },
+     "2014-11": {
+      "n": 190,
+      "win_rate": 0.3526,
+      "roi": -0.1987,
+      "roi_ci95": [
+       -0.3855,
+       0.029
+      ],
+      "model_p": 0.526,
+      "market_novig_p": 0.4051,
+      "mean_claimed_ev": 0.3498,
+      "mean_clv": -0.036
+     },
+     "2014-12": {
+      "n": 194,
+      "win_rate": 0.3608,
+      "roi": -0.2048,
+      "roi_ci95": [
+       -0.397,
+       -0.016
+      ],
+      "model_p": 0.5259,
+      "market_novig_p": 0.4272,
+      "mean_claimed_ev": 0.2922,
+      "mean_clv": -0.0361
+     },
+     "2015-01": {
+      "n": 202,
+      "win_rate": 0.3812,
+      "roi": 0.0117,
+      "roi_ci95": [
+       -0.1525,
+       0.2003
+      ],
+      "model_p": 0.4613,
+      "market_novig_p": 0.3649,
+      "mean_claimed_ev": 0.3126,
+      "mean_clv": -0.0353
+     },
+     "2015-02": {
+      "n": 141,
+      "win_rate": 0.461,
+      "roi": 0.0552,
+      "roi_ci95": [
+       -0.1375,
+       0.2546
+      ],
+      "model_p": 0.5273,
+      "market_novig_p": 0.4307,
+      "mean_claimed_ev": 0.293,
+      "mean_clv": -0.0348
+     },
+     "2015-03": {
+      "n": 205,
+      "win_rate": 0.4146,
+      "roi": -0.072,
+      "roi_ci95": [
+       -0.2394,
+       0.1183
+      ],
+      "model_p": 0.5082,
+      "market_novig_p": 0.4157,
+      "mean_claimed_ev": 0.2606,
+      "mean_clv": -0.0359
+     },
+     "2015-04": {
+      "n": 133,
+      "win_rate": 0.3534,
+      "roi": -0.2396,
+      "roi_ci95": [
+       -0.4542,
+       0.0178
+      ],
+      "model_p": 0.4556,
+      "market_novig_p": 0.3555,
+      "mean_claimed_ev": 0.3983,
+      "mean_clv": -0.0358
+     },
+     "2015-05": {
+      "n": 34,
+      "win_rate": 0.4118,
+      "roi": 0.1499,
+      "roi_ci95": [
+       -0.3685,
+       0.6655
+      ],
+      "model_p": 0.4453,
+      "market_novig_p": 0.3548,
+      "mean_claimed_ev": 0.2568,
+      "mean_clv": -0.0358
+     },
+     "2015-06": {
+      "n": 4,
+      "win_rate": 0.5,
+      "roi": -0.125,
+      "roi_ci95": null,
+      "model_p": 0.5344,
+      "market_novig_p": 0.4301,
+      "mean_claimed_ev": 0.2411,
+      "mean_clv": -0.0367
+     },
+     "2015-10": {
+      "n": 33,
+      "win_rate": 0.2424,
+      "roi": -0.3635,
+      "roi_ci95": null,
+      "model_p": 0.4953,
+      "market_novig_p": 0.396,
+      "mean_claimed_ev": 0.2819,
+      "mean_clv": -0.0357
+     },
+     "2015-11": {
+      "n": 187,
+      "win_rate": 0.385,
+      "roi": -0.1744,
+      "roi_ci95": [
+       -0.3493,
+       0.0215
+      ],
+      "model_p": 0.5064,
+      "market_novig_p": 0.4174,
+      "mean_claimed_ev": 0.2441,
+      "mean_clv": -0.0343
+     },
+     "2015-12": {
+      "n": 186,
+      "win_rate": 0.4516,
+      "roi": 0.0955,
+      "roi_ci95": [
+       -0.0856,
+       0.2836
+      ],
+      "model_p": 0.5002,
+      "market_novig_p": 0.4088,
+      "mean_claimed_ev": 0.2508,
+      "mean_clv": -0.0356
+     },
+     "2016-01": {
+      "n": 187,
+      "win_rate": 0.4225,
+      "roi": -0.0183,
+      "roi_ci95": [
+       -0.2257,
+       0.2248
+      ],
+      "model_p": 0.4973,
+      "market_novig_p": 0.3998,
+      "mean_claimed_ev": 0.334,
+      "mean_clv": -0.035
+     },
+     "2016-02": {
+      "n": 145,
+      "win_rate": 0.4207,
+      "roi": -0.105,
+      "roi_ci95": [
+       -0.3031,
+       0.1289
+      ],
+      "model_p": 0.5177,
+      "market_novig_p": 0.4357,
+      "mean_claimed_ev": 0.2078,
+      "mean_clv": -0.0344
+     },
+     "2016-03": {
+      "n": 197,
+      "win_rate": 0.4112,
+      "roi": 0.0694,
+      "roi_ci95": [
+       -0.2184,
+       0.41
+      ],
+      "model_p": 0.4921,
+      "market_novig_p": 0.3997,
+      "mean_claimed_ev": 0.3299,
+      "mean_clv": -0.0356
+     },
+     "2016-04": {
+      "n": 124,
+      "win_rate": 0.3629,
+      "roi": -0.0849,
+      "roi_ci95": [
+       -0.3144,
+       0.1833
+      ],
+      "model_p": 0.4815,
+      "market_novig_p": 0.3651,
+      "mean_claimed_ev": 0.4402,
+      "mean_clv": -0.0348
+     },
+     "2016-05": {
+      "n": 32,
+      "win_rate": 0.375,
+      "roi": -0.2271,
+      "roi_ci95": [
+       -0.569,
+       0.1998
+      ],
+      "model_p": 0.4929,
+      "market_novig_p": 0.4054,
+      "mean_claimed_ev": 0.291,
+      "mean_clv": -0.0355
+     },
+     "2016-06": {
+      "n": 6,
+      "win_rate": 0.5,
+      "roi": -0.1659,
+      "roi_ci95": null,
+      "model_p": 0.6485,
+      "market_novig_p": 0.5666,
+      "mean_claimed_ev": 0.1005,
+      "mean_clv": -0.0368
+     },
+     "2016-10": {
+      "n": 37,
+      "win_rate": 0.4865,
+      "roi": -0.0428,
+      "roi_ci95": null,
+      "model_p": 0.5241,
+      "market_novig_p": 0.4272,
+      "mean_claimed_ev": 0.2311,
+      "mean_clv": -0.0383
+     },
+     "2016-11": {
+      "n": 198,
+      "win_rate": 0.3788,
+      "roi": -0.0926,
+      "roi_ci95": [
+       -0.3279,
+       0.1765
+      ],
+      "model_p": 0.512,
+      "market_novig_p": 0.4227,
+      "mean_claimed_ev": 0.2521,
+      "mean_clv": -0.0358
+     },
+     "2016-12": {
+      "n": 200,
+      "win_rate": 0.455,
+      "roi": -0.0522,
+      "roi_ci95": [
+       -0.2204,
+       0.1245
+      ],
+      "model_p": 0.5314,
+      "market_novig_p": 0.4385,
+      "mean_claimed_ev": 0.2387,
+      "mean_clv": -0.0354
+     },
+     "2017-01": {
+      "n": 177,
+      "win_rate": 0.4915,
+      "roi": 0.2043,
+      "roi_ci95": [
+       -0.0603,
+       0.4954
+      ],
+      "model_p": 0.5101,
+      "market_novig_p": 0.4341,
+      "mean_claimed_ev": 0.1871,
+      "mean_clv": -0.0353
+     },
+     "2017-02": {
+      "n": 141,
+      "win_rate": 0.5035,
+      "roi": 0.2143,
+      "roi_ci95": [
+       -0.0229,
+       0.4631
+      ],
+      "model_p": 0.5194,
+      "market_novig_p": 0.438,
+      "mean_claimed_ev": 0.2169,
+      "mean_clv": -0.0346
+     },
+     "2017-03": {
+      "n": 203,
+      "win_rate": 0.4335,
+      "roi": -0.0527,
+      "roi_ci95": [
+       -0.2443,
+       0.1329
+      ],
+      "model_p": 0.5215,
+      "market_novig_p": 0.4347,
+      "mean_claimed_ev": 0.2468,
+      "mean_clv": -0.0345
+     },
+     "2017-04": {
+      "n": 117,
+      "win_rate": 0.3419,
+      "roi": 0.0042,
+      "roi_ci95": [
+       -0.3438,
+       0.4533
+      ],
+      "model_p": 0.5015,
+      "market_novig_p": 0.4036,
+      "mean_claimed_ev": 0.3545,
+      "mean_clv": -0.0352
+     },
+     "2017-05": {
+      "n": 27,
+      "win_rate": 0.2963,
+      "roi": 0.356,
+      "roi_ci95": [
+       -0.5232,
+       1.8513
+      ],
+      "model_p": 0.4286,
+      "market_novig_p": 0.2682,
+      "mean_claimed_ev": 0.8122,
+      "mean_clv": -0.0376
+     },
+     "2017-06": {
+      "n": 3,
+      "win_rate": 1.0,
+      "roi": 0.4022,
+      "roi_ci95": null,
+      "model_p": 0.7564,
+      "market_novig_p": 0.6999,
+      "mean_claimed_ev": 0.0404,
+      "mean_clv": -0.0373
+     },
+     "2017-10": {
+      "n": 91,
+      "win_rate": 0.4945,
+      "roi": 0.1973,
+      "roi_ci95": [
+       -0.1074,
+       0.5072
+      ],
+      "model_p": 0.5127,
+      "market_novig_p": 0.4011,
+      "mean_claimed_ev": 0.3452,
+      "mean_clv": -0.0391
+     },
+     "2017-11": {
+      "n": 187,
+      "win_rate": 0.4011,
+      "roi": -0.0696,
+      "roi_ci95": [
+       -0.2774,
+       0.1358
+      ],
+      "model_p": 0.5109,
+      "market_novig_p": 0.4104,
+      "mean_claimed_ev": 0.2675,
+      "mean_clv": -0.0401
+     },
+     "2017-12": {
+      "n": 195,
+      "win_rate": 0.4667,
+      "roi": 0.1246,
+      "roi_ci95": [
+       -0.1187,
+       0.3801
+      ],
+      "model_p": 0.5198,
+      "market_novig_p": 0.421,
+      "mean_claimed_ev": 0.2358,
+      "mean_clv": -0.0407
+     },
+     "2018-01": {
+      "n": 167,
+      "win_rate": 0.4311,
+      "roi": -0.0397,
+      "roi_ci95": [
+       -0.2233,
+       0.1584
+      ],
+      "model_p": 0.5136,
+      "market_novig_p": 0.4282,
+      "mean_claimed_ev": 0.1768,
+      "mean_clv": -0.0399
+     },
+     "2018-02": {
+      "n": 129,
+      "win_rate": 0.3488,
+      "roi": -0.2949,
+      "roi_ci95": [
+       -0.4597,
+       -0.1347
+      ],
+      "model_p": 0.4958,
+      "market_novig_p": 0.4069,
+      "mean_claimed_ev": 0.2245,
+      "mean_clv": -0.0401
+     },
+     "2018-03": {
+      "n": 184,
+      "win_rate": 0.3859,
+      "roi": -0.1504,
+      "roi_ci95": [
+       -0.3029,
+       0.0392
+      ],
+      "model_p": 0.5222,
+      "market_novig_p": 0.4198,
+      "mean_claimed_ev": 0.2827,
+      "mean_clv": -0.0405
+     },
+     "2018-04": {
+      "n": 121,
+      "win_rate": 0.3636,
+      "roi": -0.187,
+      "roi_ci95": [
+       -0.4483,
+       0.0284
+      ],
+      "model_p": 0.5109,
+      "market_novig_p": 0.3971,
+      "mean_claimed_ev": 0.3274,
+      "mean_clv": -0.0401
+     },
+     "2018-05": {
+      "n": 28,
+      "win_rate": 0.4286,
+      "roi": 0.3336,
+      "roi_ci95": [
+       -0.3733,
+       1.1108
+      ],
+      "model_p": 0.4889,
+      "market_novig_p": 0.3204,
+      "mean_claimed_ev": 0.6439,
+      "mean_clv": -0.0406
+     },
+     "2018-06": {
+      "n": 2,
+      "win_rate": 0.0,
+      "roi": -1.0,
+      "roi_ci95": null,
+      "model_p": 0.4125,
+      "market_novig_p": 0.298,
+      "mean_claimed_ev": 0.3995,
+      "mean_clv": -0.036
+     },
+     "2018-10": {
+      "n": 84,
+      "win_rate": 0.381,
+      "roi": -0.0908,
+      "roi_ci95": [
+       -0.3252,
+       0.1873
+      ],
+      "model_p": 0.4923,
+      "market_novig_p": 0.3779,
+      "mean_claimed_ev": 0.3559,
+      "mean_clv": -0.0392
+     },
+     "2018-11": {
+      "n": 187,
+      "win_rate": 0.4064,
+      "roi": -0.0273,
+      "roi_ci95": [
+       -0.2407,
+       0.1862
+      ],
+      "model_p": 0.51,
+      "market_novig_p": 0.4058,
+      "mean_claimed_ev": 0.2851,
+      "mean_clv": -0.0399
+     },
+     "2018-12": {
+      "n": 187,
+      "win_rate": 0.4278,
+      "roi": 0.0054,
+      "roi_ci95": [
+       -0.1838,
+       0.234
+      ],
+      "model_p": 0.4952,
+      "market_novig_p": 0.402,
+      "mean_claimed_ev": 0.2485,
+      "mean_clv": -0.0401
+     },
+     "2019-01": {
+      "n": 189,
+      "win_rate": 0.4074,
+      "roi": -0.0694,
+      "roi_ci95": [
+       -0.2928,
+       0.1695
+      ],
+      "model_p": 0.4948,
+      "market_novig_p": 0.399,
+      "mean_claimed_ev": 0.282,
+      "mean_clv": -0.0408
+     },
+     "2019-02": {
+      "n": 136,
+      "win_rate": 0.4118,
+      "roi": -0.0347,
+      "roi_ci95": [
+       -0.2237,
+       0.1713
+      ],
+      "model_p": 0.5017,
+      "market_novig_p": 0.4145,
+      "mean_claimed_ev": 0.2375,
+      "mean_clv": -0.0404
+     },
+     "2019-03": {
+      "n": 186,
+      "win_rate": 0.4247,
+      "roi": 0.0941,
+      "roi_ci95": [
+       -0.1925,
+       0.4044
+      ],
+      "model_p": 0.5013,
+      "market_novig_p": 0.4179,
+      "mean_claimed_ev": 0.2165,
+      "mean_clv": -0.0406
+     },
+     "2019-04": {
+      "n": 107,
+      "win_rate": 0.2991,
+      "roi": 0.0452,
+      "roi_ci95": [
+       -0.3305,
+       0.4411
+      ],
+      "model_p": 0.4311,
+      "market_novig_p": 0.3145,
+      "mean_claimed_ev": 0.4557,
+      "mean_clv": -0.0399
+     },
+     "2019-05": {
+      "n": 21,
+      "win_rate": 0.5714,
+      "roi": 0.3409,
+      "roi_ci95": [
+       -0.2058,
+       0.94
+      ],
+      "model_p": 0.5049,
+      "market_novig_p": 0.4292,
+      "mean_claimed_ev": 0.1458,
+      "mean_clv": -0.0383
+     },
+     "2019-06": {
+      "n": 3,
+      "win_rate": 0.0,
+      "roi": -1.0,
+      "roi_ci95": null,
+      "model_p": 0.6506,
+      "market_novig_p": 0.5379,
+      "mean_claimed_ev": 0.1626,
+      "mean_clv": -0.0404
+     },
+     "2019-08": {
+      "n": 118,
+      "win_rate": 0.4492,
+      "roi": 0.2004,
+      "roi_ci95": [
+       -0.1564,
+       0.6246
+      ],
+      "model_p": 0.5736,
+      "market_novig_p": 0.389,
+      "mean_claimed_ev": 0.6463,
+      "mean_clv": -0.0336
+     },
+     "2019-09": {
+      "n": 32,
+      "win_rate": 0.3438,
+      "roi": 0.0764,
+      "roi_ci95": [
+       -0.4728,
+       0.624
+      ],
+      "model_p": 0.5736,
+      "market_novig_p": 0.3688,
+      "mean_claimed_ev": 0.5848,
+      "mean_clv": -0.0339
+     },
+     "2019-10": {
+      "n": 68,
+      "win_rate": 0.3971,
+      "roi": 0.0023,
+      "roi_ci95": [
+       -0.3332,
+       0.3972
+      ],
+      "model_p": 0.5258,
+      "market_novig_p": 0.3793,
+      "mean_claimed_ev": 0.4653,
+      "mean_clv": -0.0404
+     },
+     "2019-11": {
+      "n": 186,
+      "win_rate": 0.414,
+      "roi": -0.0618,
+      "roi_ci95": [
+       -0.2119,
+       0.0801
+      ],
+      "model_p": 0.5216,
+      "market_novig_p": 0.3911,
+      "mean_claimed_ev": 0.4089,
+      "mean_clv": -0.0404
+     },
+     "2019-12": {
+      "n": 193,
+      "win_rate": 0.4456,
+      "roi": 0.0904,
+      "roi_ci95": [
+       -0.0882,
+       0.2993
+      ],
+      "model_p": 0.5485,
+      "market_novig_p": 0.434,
+      "mean_claimed_ev": 0.2902,
+      "mean_clv": -0.0402
+     },
+     "2020-01": {
+      "n": 186,
+      "win_rate": 0.4624,
+      "roi": 0.1431,
+      "roi_ci95": [
+       -0.1014,
+       0.4526
+      ],
+      "model_p": 0.5244,
+      "market_novig_p": 0.4252,
+      "mean_claimed_ev": 0.2529,
+      "mean_clv": -0.0405
+     },
+     "2020-02": {
+      "n": 134,
+      "win_rate": 0.4478,
+      "roi": -0.0534,
+      "roi_ci95": [
+       -0.2726,
+       0.1558
+      ],
+      "model_p": 0.5407,
+      "market_novig_p": 0.442,
+      "mean_claimed_ev": 0.2336,
+      "mean_clv": -0.0408
+     },
+     "2020-03": {
+      "n": 63,
+      "win_rate": 0.4444,
+      "roi": 0.3455,
+      "roi_ci95": [
+       -0.1675,
+       0.8524
+      ],
+      "model_p": 0.4745,
+      "market_novig_p": 0.3744,
+      "mean_claimed_ev": 0.2962,
+      "mean_clv": -0.0407
+     },
+     "2020-07": {
+      "n": 7,
+      "win_rate": 0.5714,
+      "roi": 0.116,
+      "roi_ci95": null,
+      "model_p": 0.6293,
+      "market_novig_p": 0.4396,
+      "mean_claimed_ev": 0.5263,
+      "mean_clv": -0.0328
+     },
+     "2020-12": {
+      "n": 62,
+      "win_rate": 0.4677,
+      "roi": 0.1081,
+      "roi_ci95": null,
+      "model_p": 0.6079,
+      "market_novig_p": 0.4681,
+      "mean_claimed_ev": 0.3578,
+      "mean_clv": -0.0345
+     },
+     "2021-01": {
+      "n": 205,
+      "win_rate": 0.4439,
+      "roi": 0.032,
+      "roi_ci95": [
+       -0.1181,
+       0.1817
+      ],
+      "model_p": 0.5407,
+      "market_novig_p": 0.4139,
+      "mean_claimed_ev": 0.3654,
+      "mean_clv": -0.0338
+     },
+     "2021-02": {
+      "n": 192,
+      "win_rate": 0.4844,
+      "roi": 0.0564,
+      "roi_ci95": [
+       -0.0832,
+       0.2111
+      ],
+      "model_p": 0.5734,
+      "market_novig_p": 0.443,
+      "mean_claimed_ev": 0.3135,
+      "mean_clv": -0.0351
+     },
+     "2021-03": {
+      "n": 183,
+      "win_rate": 0.4317,
+      "roi": -0.0433,
+      "roi_ci95": [
+       -0.2097,
+       0.119
+      ],
+      "model_p": 0.5835,
+      "market_novig_p": 0.4428,
+      "mean_claimed_ev": 0.3899,
+      "mean_clv": -0.0338
+     },
+     "2021-04": {
+      "n": 213,
+      "win_rate": 0.4272,
+      "roi": 0.0255,
+      "roi_ci95": [
+       -0.159,
+       0.2271
+      ],
+      "model_p": 0.5454,
+      "market_novig_p": 0.4159,
+      "mean_claimed_ev": 0.3568,
+      "mean_clv": -0.0347
+     },
+     "2021-05": {
+      "n": 158,
+      "win_rate": 0.4494,
+      "roi": 0.0216,
+      "roi_ci95": [
+       -0.1364,
+       0.1825
+      ],
+      "model_p": 0.5116,
+      "market_novig_p": 0.3846,
+      "mean_claimed_ev": 0.431,
+      "mean_clv": -0.0345
+     },
+     "2021-06": {
+      "n": 42,
+      "win_rate": 0.5714,
+      "roi": 0.3846,
+      "roi_ci95": [
+       -0.059,
+       0.8432
+      ],
+      "model_p": 0.5342,
+      "market_novig_p": 0.4332,
+      "mean_claimed_ev": 0.2311,
+      "mean_clv": -0.034
+     },
+     "2021-07": {
+      "n": 6,
+      "win_rate": 0.5,
+      "roi": -0.084,
+      "roi_ci95": null,
+      "model_p": 0.5546,
+      "market_novig_p": 0.4966,
+      "mean_claimed_ev": 0.0933,
+      "mean_clv": -0.0284
+     },
+     "2021-10": {
+      "n": 81,
+      "win_rate": 0.4074,
+      "roi": -0.1335,
+      "roi_ci95": [
+       -0.2694,
+       0.0729
+      ],
+      "model_p": 0.5474,
+      "market_novig_p": 0.4515,
+      "mean_claimed_ev": 0.2255,
+      "mean_clv": -0.0346
+     },
+     "2021-11": {
+      "n": 192,
+      "win_rate": 0.4792,
+      "roi": 0.0686,
+      "roi_ci95": [
+       -0.0772,
+       0.229
+      ],
+      "model_p": 0.5429,
+      "market_novig_p": 0.4455,
+      "mean_claimed_ev": 0.2301,
+      "mean_clv": -0.0343
+     },
+     "2021-12": {
+      "n": 184,
+      "win_rate": 0.3696,
+      "roi": -0.2682,
+      "roi_ci95": [
+       -0.3748,
+       -0.1422
+      ],
+      "model_p": 0.5773,
+      "market_novig_p": 0.4647,
+      "mean_claimed_ev": 0.2628,
+      "mean_clv": -0.0349
+     },
+     "2022-01": {
+      "n": 201,
+      "win_rate": 0.4627,
+      "roi": 0.0763,
+      "roi_ci95": [
+       -0.0969,
+       0.2737
+      ],
+      "model_p": 0.5355,
+      "market_novig_p": 0.4334,
+      "mean_claimed_ev": 0.2462,
+      "mean_clv": -0.0342
+     },
+     "2022-02": {
+      "n": 135,
+      "win_rate": 0.4,
+      "roi": -0.0684,
+      "roi_ci95": [
+       -0.3041,
+       0.1917
+      ],
+      "model_p": 0.5204,
+      "market_novig_p": 0.4075,
+      "mean_claimed_ev": 0.3046,
+      "mean_clv": -0.0346
+     },
+     "2022-03": {
+      "n": 202,
+      "win_rate": 0.4257,
+      "roi": -0.0334,
+      "roi_ci95": [
+       -0.2209,
+       0.1787
+      ],
+      "model_p": 0.5332,
+      "market_novig_p": 0.4157,
+      "mean_claimed_ev": 0.3636,
+      "mean_clv": -0.0341
+     },
+     "2022-04": {
+      "n": 116,
+      "win_rate": 0.3534,
+      "roi": -0.1347,
+      "roi_ci95": [
+       -0.4151,
+       0.1504
+      ],
+      "model_p": 0.5032,
+      "market_novig_p": 0.3816,
+      "mean_claimed_ev": 0.3971,
+      "mean_clv": -0.0351
+     },
+     "2022-05": {
+      "n": 33,
+      "win_rate": 0.3939,
+      "roi": -0.1423,
+      "roi_ci95": [
+       -0.5068,
+       0.2648
+      ],
+      "model_p": 0.5314,
+      "market_novig_p": 0.4234,
+      "mean_claimed_ev": 0.2614,
+      "mean_clv": -0.0346
+     },
+     "2022-06": {
+      "n": 4,
+      "win_rate": 0.25,
+      "roi": -0.5887,
+      "roi_ci95": null,
+      "model_p": 0.5966,
+      "market_novig_p": 0.4853,
+      "mean_claimed_ev": 0.211,
+      "mean_clv": -0.0304
+     }
+    },
+    "by_model_prob": {
+     "0-10%": {
+      "n": 106,
+      "win_rate": 0.0472,
+      "roi": -0.2458,
+      "roi_ci95": [
+       -0.8436,
+       0.4671
+      ],
+      "model_p": 0.0829,
+      "market_novig_p": 0.0615,
+      "mean_claimed_ev": 0.3604,
+      "mean_clv": -0.0333
+     },
+     "10-20%": {
+      "n": 703,
+      "win_rate": 0.1053,
+      "roi": -0.1975,
+      "roi_ci95": [
+       -0.367,
+       -0.0195
+      ],
+      "model_p": 0.1568,
+      "market_novig_p": 0.1145,
+      "mean_claimed_ev": 0.3984,
+      "mean_clv": -0.038
+     },
+     "20-30%": {
+      "n": 1103,
+      "win_rate": 0.2022,
+      "roi": 0.1074,
+      "roi_ci95": [
+       -0.0329,
+       0.255
+      ],
+      "model_p": 0.2512,
+      "market_novig_p": 0.1844,
+      "mean_claimed_ev": 0.4132,
+      "mean_clv": -0.0375
+     },
+     "30-40%": {
+      "n": 1430,
+      "win_rate": 0.2776,
+      "roi": 0.0091,
+      "roi_ci95": [
+       -0.0777,
+       0.1022
+      ],
+      "model_p": 0.3514,
+      "market_novig_p": 0.2656,
+      "mean_claimed_ev": 0.3558,
+      "mean_clv": -0.0367
+     },
+     "40-50%": {
+      "n": 1698,
+      "win_rate": 0.3598,
+      "roi": 0.009,
+      "roi_ci95": [
+       -0.0556,
+       0.0737
+      ],
+      "model_p": 0.4511,
+      "market_novig_p": 0.3451,
+      "mean_claimed_ev": 0.3361,
+      "mean_clv": -0.035
+     },
+     "50-60%": {
+      "n": 1735,
+      "win_rate": 0.4369,
+      "roi": -0.0163,
+      "roi_ci95": [
+       -0.0724,
+       0.0361
+      ],
+      "model_p": 0.5503,
+      "market_novig_p": 0.4271,
+      "mean_claimed_ev": 0.3028,
+      "mean_clv": -0.0378
+     },
+     "60-70%": {
+      "n": 1757,
+      "win_rate": 0.5083,
+      "roi": -0.0713,
+      "roi_ci95": [
+       -0.1158,
+       -0.0248
+      ],
+      "model_p": 0.6507,
+      "market_novig_p": 0.5279,
+      "mean_claimed_ev": 0.234,
+      "mean_clv": -0.0363
+     },
+     "70-80%": {
+      "n": 1525,
+      "win_rate": 0.6282,
+      "roi": -0.0339,
+      "roi_ci95": [
+       -0.072,
+       0.0024
+      ],
+      "model_p": 0.7464,
+      "market_novig_p": 0.6284,
+      "mean_claimed_ev": 0.1733,
+      "mean_clv": -0.0359
+     },
+     "80-90%": {
+      "n": 740,
+      "win_rate": 0.7392,
+      "roi": -0.0407,
+      "roi_ci95": [
+       -0.0831,
+       0.0001
+      ],
+      "model_p": 0.8412,
+      "market_novig_p": 0.7383,
+      "mean_claimed_ev": 0.1176,
+      "mean_clv": -0.0362
+     },
+     "90-100%": {
+      "n": 82,
+      "win_rate": 0.8415,
+      "roi": -0.0252,
+      "roi_ci95": [
+       -0.132,
+       0.0692
+      ],
+      "model_p": 0.9181,
+      "market_novig_p": 0.8299,
+      "mean_claimed_ev": 0.07,
+      "mean_clv": -0.0376
+     }
+    }
+   }
+  },
+  "NHL_sbro_2012_2022_moneyline_NONDEV": {
+   "provenance": [
+    {
+     "book": "unattributed:sbro",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 12352,
+     "development_grade": false
+    }
+   ],
+   "n_day_clusters": 2023,
+   "prob": {
+    "all": {
+     "n": 12352,
+     "base_rate": 0.5437,
+     "q_logloss": 0.66799,
+     "q_brier": 0.23768,
+     "q_ece10": 0.0095,
+     "elo_logloss": 0.67484,
+     "elo_brier": 0.24099,
+     "elo_ece10": 0.0118,
+     "elo_price_mae_vs_market": 0.0417,
+     "elo_minus_q_logloss_ci95": [
+      0.00489,
+      0.00865
+     ],
+     "elo_minus_q_brier_ci95": [
+      0.00236,
+      0.00417
+     ]
+    },
+    "by_phase": {
+     "2013-01": {
+      "n": 100,
+      "base_rate": 0.58,
+      "q_logloss": 0.65879,
+      "q_brier": 0.23301,
+      "q_ece10": 0.0591,
+      "elo_logloss": 0.68365,
+      "elo_brier": 0.24521,
+      "elo_ece10": 0.0967,
+      "elo_price_mae_vs_market": 0.0362,
+      "elo_minus_q_logloss_ci95": [
+       0.00414,
+       0.04453
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00197,
+       0.0219
+      ]
+     },
+     "2013-02": {
+      "n": 197,
+      "base_rate": 0.5076,
+      "q_logloss": 0.68715,
+      "q_brier": 0.24708,
+      "q_ece10": 0.0405,
+      "elo_logloss": 0.68965,
+      "elo_brier": 0.24829,
+      "elo_ece10": 0.0456,
+      "elo_price_mae_vs_market": 0.0348,
+      "elo_minus_q_logloss_ci95": [
+       -0.00712,
+       0.01308
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00348,
+       0.00634
+      ]
+     },
+     "2013-03": {
+      "n": 223,
+      "base_rate": 0.6099,
+      "q_logloss": 0.66125,
+      "q_brier": 0.23429,
+      "q_ece10": 0.0732,
+      "elo_logloss": 0.66976,
+      "elo_brier": 0.23849,
+      "elo_ece10": 0.0619,
+      "elo_price_mae_vs_market": 0.0296,
+      "elo_minus_q_logloss_ci95": [
+       0.00091,
+       0.01645
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00046,
+       0.008
+      ]
+     },
+     "2013-04": {
+      "n": 203,
+      "base_rate": 0.5813,
+      "q_logloss": 0.66373,
+      "q_brier": 0.23564,
+      "q_ece10": 0.0593,
+      "elo_logloss": 0.66562,
+      "elo_brier": 0.23644,
+      "elo_ece10": 0.043,
+      "elo_price_mae_vs_market": 0.0414,
+      "elo_minus_q_logloss_ci95": [
+       -0.01569,
+       0.01864
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00771,
+       0.00907
+      ]
+     },
+     "2013-05": {
+      "n": 68,
+      "base_rate": 0.6912,
+      "q_logloss": 0.63566,
+      "q_brier": 0.22176,
+      "q_ece10": 0.1329,
+      "elo_logloss": 0.64992,
+      "elo_brier": 0.22866,
+      "elo_ece10": 0.1417,
+      "elo_price_mae_vs_market": 0.0305,
+      "elo_minus_q_logloss_ci95": [
+       0.00057,
+       0.02905
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00033,
+       0.01408
+      ]
+     },
+     "2013-06": {
+      "n": 14,
+      "base_rate": 0.6429,
+      "q_logloss": 0.68076,
+      "q_brier": 0.24374,
+      "q_ece10": 0.0862,
+      "elo_logloss": 0.68714,
+      "elo_brier": 0.24689,
+      "elo_ece10": 0.2041,
+      "elo_price_mae_vs_market": 0.0264
+     },
+     "2013-10": {
+      "n": 190,
+      "base_rate": 0.5316,
+      "q_logloss": 0.65764,
+      "q_brier": 0.2326,
+      "q_ece10": 0.0672,
+      "elo_logloss": 0.67404,
+      "elo_brier": 0.2405,
+      "elo_ece10": 0.0268,
+      "elo_price_mae_vs_market": 0.0374,
+      "elo_minus_q_logloss_ci95": [
+       0.0032,
+       0.02883
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00149,
+       0.01399
+      ]
+     },
+     "2013-11": {
+      "n": 212,
+      "base_rate": 0.533,
+      "q_logloss": 0.66936,
+      "q_brier": 0.23822,
+      "q_ece10": 0.0555,
+      "elo_logloss": 0.67114,
+      "elo_brier": 0.23918,
+      "elo_ece10": 0.0241,
+      "elo_price_mae_vs_market": 0.0333,
+      "elo_minus_q_logloss_ci95": [
+       -0.0107,
+       0.01456
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00496,
+       0.00698
+      ]
+     },
+     "2013-12": {
+      "n": 207,
+      "base_rate": 0.5604,
+      "q_logloss": 0.6718,
+      "q_brier": 0.23951,
+      "q_ece10": 0.0323,
+      "elo_logloss": 0.67002,
+      "elo_brier": 0.23867,
+      "elo_ece10": 0.0539,
+      "elo_price_mae_vs_market": 0.0286,
+      "elo_minus_q_logloss_ci95": [
+       -0.00953,
+       0.00512
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00464,
+       0.00257
+      ]
+     },
+     "2014-01": {
+      "n": 213,
+      "base_rate": 0.5399,
+      "q_logloss": 0.68844,
+      "q_brier": 0.2476,
+      "q_ece10": 0.0442,
+      "elo_logloss": 0.68602,
+      "elo_brier": 0.24648,
+      "elo_ece10": 0.0339,
+      "elo_price_mae_vs_market": 0.023,
+      "elo_minus_q_logloss_ci95": [
+       -0.00909,
+       0.00437
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00437,
+       0.00227
+      ]
+     },
+     "2014-02": {
+      "n": 79,
+      "base_rate": 0.5949,
+      "q_logloss": 0.68428,
+      "q_brier": 0.2456,
+      "q_ece10": 0.0506,
+      "elo_logloss": 0.68064,
+      "elo_brier": 0.24379,
+      "elo_ece10": 0.0454,
+      "elo_price_mae_vs_market": 0.0281,
+      "elo_minus_q_logloss_ci95": [
+       -0.02003,
+       0.01464
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00979,
+       0.00718
+      ]
+     },
+     "2014-03": {
+      "n": 226,
+      "base_rate": 0.5,
+      "q_logloss": 0.67056,
+      "q_brier": 0.23889,
+      "q_ece10": 0.0554,
+      "elo_logloss": 0.67174,
+      "elo_brier": 0.23939,
+      "elo_ece10": 0.0668,
+      "elo_price_mae_vs_market": 0.03,
+      "elo_minus_q_logloss_ci95": [
+       -0.0083,
+       0.01022
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00413,
+       0.00488
+      ]
+     },
+     "2014-04": {
+      "n": 150,
+      "base_rate": 0.58,
+      "q_logloss": 0.67982,
+      "q_brier": 0.24359,
+      "q_ece10": 0.095,
+      "elo_logloss": 0.68465,
+      "elo_brier": 0.2459,
+      "elo_ece10": 0.0838,
+      "elo_price_mae_vs_market": 0.0321,
+      "elo_minus_q_logloss_ci95": [
+       -0.00915,
+       0.01997
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00453,
+       0.00975
+      ]
+     },
+     "2014-05": {
+      "n": 39,
+      "base_rate": 0.5128,
+      "q_logloss": 0.6969,
+      "q_brier": 0.25208,
+      "q_ece10": 0.1123,
+      "elo_logloss": 0.70759,
+      "elo_brier": 0.25713,
+      "elo_ece10": 0.0933,
+      "elo_price_mae_vs_market": 0.0337,
+      "elo_minus_q_logloss_ci95": [
+       -0.01337,
+       0.03429
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00676,
+       0.01649
+      ]
+     },
+     "2014-06": {
+      "n": 5,
+      "base_rate": 0.6,
+      "q_logloss": 0.67203,
+      "q_brier": 0.2395,
+      "q_ece10": 0.0235,
+      "elo_logloss": 0.68234,
+      "elo_brier": 0.2446,
+      "elo_ece10": 0.0552,
+      "elo_price_mae_vs_market": 0.0335
+     },
+     "2014-10": {
+      "n": 151,
+      "base_rate": 0.5298,
+      "q_logloss": 0.66341,
+      "q_brier": 0.2354,
+      "q_ece10": 0.0641,
+      "elo_logloss": 0.67712,
+      "elo_brier": 0.2421,
+      "elo_ece10": 0.0243,
+      "elo_price_mae_vs_market": 0.0348,
+      "elo_minus_q_logloss_ci95": [
+       0.00212,
+       0.02675
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00106,
+       0.01305
+      ]
+     },
+     "2014-11": {
+      "n": 205,
+      "base_rate": 0.5415,
+      "q_logloss": 0.66727,
+      "q_brier": 0.23726,
+      "q_ece10": 0.0388,
+      "elo_logloss": 0.67931,
+      "elo_brier": 0.24313,
+      "elo_ece10": 0.0218,
+      "elo_price_mae_vs_market": 0.0382,
+      "elo_minus_q_logloss_ci95": [
+       -0.00296,
+       0.02492
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00131,
+       0.01204
+      ]
+     },
+     "2014-12": {
+      "n": 200,
+      "base_rate": 0.6,
+      "q_logloss": 0.66341,
+      "q_brier": 0.23556,
+      "q_ece10": 0.052,
+      "elo_logloss": 0.66134,
+      "elo_brier": 0.23453,
+      "elo_ece10": 0.056,
+      "elo_price_mae_vs_market": 0.042,
+      "elo_minus_q_logloss_ci95": [
+       -0.01355,
+       0.00899
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0066,
+       0.00434
+      ]
+     },
+     "2015-01": {
+      "n": 182,
+      "base_rate": 0.5769,
+      "q_logloss": 0.64508,
+      "q_brier": 0.22661,
+      "q_ece10": 0.0808,
+      "elo_logloss": 0.65838,
+      "elo_brier": 0.233,
+      "elo_ece10": 0.0539,
+      "elo_price_mae_vs_market": 0.0412,
+      "elo_minus_q_logloss_ci95": [
+       0.001,
+       0.02653
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00039,
+       0.01288
+      ]
+     },
+     "2015-02": {
+      "n": 195,
+      "base_rate": 0.4821,
+      "q_logloss": 0.67789,
+      "q_brier": 0.24226,
+      "q_ece10": 0.0721,
+      "elo_logloss": 0.69248,
+      "elo_brier": 0.24935,
+      "elo_ece10": 0.0676,
+      "elo_price_mae_vs_market": 0.0401,
+      "elo_minus_q_logloss_ci95": [
+       0.00224,
+       0.0262
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00127,
+       0.01265
+      ]
+     },
+     "2015-03": {
+      "n": 216,
+      "base_rate": 0.4954,
+      "q_logloss": 0.67443,
+      "q_brier": 0.24127,
+      "q_ece10": 0.0955,
+      "elo_logloss": 0.67549,
+      "elo_brier": 0.24159,
+      "elo_ece10": 0.1226,
+      "elo_price_mae_vs_market": 0.0443,
+      "elo_minus_q_logloss_ci95": [
+       -0.01481,
+       0.01735
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0069,
+       0.00779
+      ]
+     },
+     "2015-04": {
+      "n": 130,
+      "base_rate": 0.6,
+      "q_logloss": 0.66027,
+      "q_brier": 0.23481,
+      "q_ece10": 0.0651,
+      "elo_logloss": 0.65251,
+      "elo_brier": 0.23029,
+      "elo_ece10": 0.0728,
+      "elo_price_mae_vs_market": 0.0432,
+      "elo_minus_q_logloss_ci95": [
+       -0.02339,
+       0.0057
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01198,
+       0.00204
+      ]
+     },
+     "2015-05": {
+      "n": 34,
+      "base_rate": 0.5588,
+      "q_logloss": 0.66575,
+      "q_brier": 0.23675,
+      "q_ece10": 0.0871,
+      "elo_logloss": 0.67806,
+      "elo_brier": 0.24265,
+      "elo_ece10": 0.1048,
+      "elo_price_mae_vs_market": 0.0289,
+      "elo_minus_q_logloss_ci95": [
+       -0.01105,
+       0.03557
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0056,
+       0.01734
+      ]
+     },
+     "2015-06": {
+      "n": 5,
+      "base_rate": 0.4,
+      "q_logloss": 0.70639,
+      "q_brier": 0.25674,
+      "q_ece10": 0.1737,
+      "elo_logloss": 0.7153,
+      "elo_brier": 0.26102,
+      "elo_ece10": 0.1396,
+      "elo_price_mae_vs_market": 0.035
+     },
+     "2015-10": {
+      "n": 163,
+      "base_rate": 0.4785,
+      "q_logloss": 0.67315,
+      "q_brier": 0.24018,
+      "q_ece10": 0.0728,
+      "elo_logloss": 0.68537,
+      "elo_brier": 0.24621,
+      "elo_ece10": 0.0695,
+      "elo_price_mae_vs_market": 0.0342,
+      "elo_minus_q_logloss_ci95": [
+       -0.00037,
+       0.02517
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00011,
+       0.01225
+      ]
+     },
+     "2015-11": {
+      "n": 195,
+      "base_rate": 0.5436,
+      "q_logloss": 0.6854,
+      "q_brier": 0.24605,
+      "q_ece10": 0.0407,
+      "elo_logloss": 0.68262,
+      "elo_brier": 0.24464,
+      "elo_ece10": 0.0482,
+      "elo_price_mae_vs_market": 0.0299,
+      "elo_minus_q_logloss_ci95": [
+       -0.01609,
+       0.01214
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00775,
+       0.00578
+      ]
+     },
+     "2015-12": {
+      "n": 206,
+      "base_rate": 0.5825,
+      "q_logloss": 0.67966,
+      "q_brier": 0.24337,
+      "q_ece10": 0.0636,
+      "elo_logloss": 0.69088,
+      "elo_brier": 0.24878,
+      "elo_ece10": 0.0629,
+      "elo_price_mae_vs_market": 0.0343,
+      "elo_minus_q_logloss_ci95": [
+       0.00318,
+       0.01998
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00152,
+       0.00967
+      ]
+     },
+     "2016-01": {
+      "n": 176,
+      "base_rate": 0.5284,
+      "q_logloss": 0.68707,
+      "q_brier": 0.24696,
+      "q_ece10": 0.0253,
+      "elo_logloss": 0.6889,
+      "elo_brier": 0.24792,
+      "elo_ece10": 0.0286,
+      "elo_price_mae_vs_market": 0.0327,
+      "elo_minus_q_logloss_ci95": [
+       -0.01265,
+       0.01526
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00609,
+       0.00752
+      ]
+     },
+     "2016-02": {
+      "n": 199,
+      "base_rate": 0.5126,
+      "q_logloss": 0.66407,
+      "q_brier": 0.23579,
+      "q_ece10": 0.0639,
+      "elo_logloss": 0.66574,
+      "elo_brier": 0.23665,
+      "elo_ece10": 0.0715,
+      "elo_price_mae_vs_market": 0.0424,
+      "elo_minus_q_logloss_ci95": [
+       -0.01679,
+       0.01812
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00796,
+       0.0088
+      ]
+     },
+     "2016-03": {
+      "n": 220,
+      "base_rate": 0.5455,
+      "q_logloss": 0.66947,
+      "q_brier": 0.23813,
+      "q_ece10": 0.0448,
+      "elo_logloss": 0.68098,
+      "elo_brier": 0.24408,
+      "elo_ece10": 0.0257,
+      "elo_price_mae_vs_market": 0.0467,
+      "elo_minus_q_logloss_ci95": [
+       -0.0044,
+       0.028
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00172,
+       0.01391
+      ]
+     },
+     "2016-04": {
+      "n": 124,
+      "base_rate": 0.4597,
+      "q_logloss": 0.69602,
+      "q_brier": 0.25094,
+      "q_ece10": 0.1015,
+      "elo_logloss": 0.70595,
+      "elo_brier": 0.25605,
+      "elo_ece10": 0.1023,
+      "elo_price_mae_vs_market": 0.0417,
+      "elo_minus_q_logloss_ci95": [
+       -0.00782,
+       0.02786
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00348,
+       0.0138
+      ]
+     },
+     "2016-05": {
+      "n": 33,
+      "base_rate": 0.5758,
+      "q_logloss": 0.67017,
+      "q_brier": 0.23863,
+      "q_ece10": 0.05,
+      "elo_logloss": 0.68624,
+      "elo_brier": 0.24656,
+      "elo_ece10": 0.0282,
+      "elo_price_mae_vs_market": 0.0462,
+      "elo_minus_q_logloss_ci95": [
+       -0.02684,
+       0.05631
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01317,
+       0.02768
+      ]
+     },
+     "2016-06": {
+      "n": 4,
+      "base_rate": 0.5,
+      "q_logloss": 0.73101,
+      "q_brier": 0.26848,
+      "q_ece10": 0.2339,
+      "elo_logloss": 0.70869,
+      "elo_brier": 0.25766,
+      "elo_ece10": 0.0475,
+      "elo_price_mae_vs_market": 0.0503
+     },
+     "2016-10": {
+      "n": 130,
+      "base_rate": 0.6538,
+      "q_logloss": 0.66716,
+      "q_brier": 0.23711,
+      "q_ece10": 0.1303,
+      "elo_logloss": 0.66212,
+      "elo_brier": 0.23465,
+      "elo_ece10": 0.1046,
+      "elo_price_mae_vs_market": 0.0333,
+      "elo_minus_q_logloss_ci95": [
+       -0.02073,
+       0.00815
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01023,
+       0.00401
+      ]
+     },
+     "2016-11": {
+      "n": 214,
+      "base_rate": 0.5935,
+      "q_logloss": 0.67108,
+      "q_brier": 0.23909,
+      "q_ece10": 0.0486,
+      "elo_logloss": 0.67879,
+      "elo_brier": 0.24298,
+      "elo_ece10": 0.0459,
+      "elo_price_mae_vs_market": 0.0388,
+      "elo_minus_q_logloss_ci95": [
+       -0.0055,
+       0.02137
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00253,
+       0.01048
+      ]
+     },
+     "2016-12": {
+      "n": 213,
+      "base_rate": 0.5164,
+      "q_logloss": 0.66667,
+      "q_brier": 0.23695,
+      "q_ece10": 0.0625,
+      "elo_logloss": 0.67802,
+      "elo_brier": 0.24255,
+      "elo_ece10": 0.0333,
+      "elo_price_mae_vs_market": 0.047,
+      "elo_minus_q_logloss_ci95": [
+       -0.00344,
+       0.0272
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00161,
+       0.01331
+      ]
+     },
+     "2017-01": {
+      "n": 196,
+      "base_rate": 0.551,
+      "q_logloss": 0.67063,
+      "q_brier": 0.23913,
+      "q_ece10": 0.0413,
+      "elo_logloss": 0.6819,
+      "elo_brier": 0.24446,
+      "elo_ece10": 0.0075,
+      "elo_price_mae_vs_market": 0.0455,
+      "elo_minus_q_logloss_ci95": [
+       -0.00371,
+       0.02554
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00207,
+       0.0123
+      ]
+     },
+     "2017-02": {
+      "n": 179,
+      "base_rate": 0.5028,
+      "q_logloss": 0.67529,
+      "q_brier": 0.24126,
+      "q_ece10": 0.0518,
+      "elo_logloss": 0.67674,
+      "elo_brier": 0.24189,
+      "elo_ece10": 0.0668,
+      "elo_price_mae_vs_market": 0.0418,
+      "elo_minus_q_logloss_ci95": [
+       -0.0107,
+       0.0142
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00523,
+       0.00688
+      ]
+     },
+     "2017-03": {
+      "n": 224,
+      "base_rate": 0.5714,
+      "q_logloss": 0.66469,
+      "q_brier": 0.23605,
+      "q_ece10": 0.0462,
+      "elo_logloss": 0.66937,
+      "elo_brier": 0.2383,
+      "elo_ece10": 0.0541,
+      "elo_price_mae_vs_market": 0.044,
+      "elo_minus_q_logloss_ci95": [
+       -0.01024,
+       0.01893
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00498,
+       0.00902
+      ]
+     },
+     "2017-04": {
+      "n": 126,
+      "base_rate": 0.5,
+      "q_logloss": 0.67683,
+      "q_brier": 0.24206,
+      "q_ece10": 0.0564,
+      "elo_logloss": 0.67661,
+      "elo_brier": 0.24183,
+      "elo_ece10": 0.0652,
+      "elo_price_mae_vs_market": 0.0491,
+      "elo_minus_q_logloss_ci95": [
+       -0.02076,
+       0.0193
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01015,
+       0.00916
+      ]
+     },
+     "2017-05": {
+      "n": 31,
+      "base_rate": 0.6774,
+      "q_logloss": 0.6636,
+      "q_brier": 0.23542,
+      "q_ece10": 0.1199,
+      "elo_logloss": 0.66288,
+      "elo_brier": 0.23504,
+      "elo_ece10": 0.1248,
+      "elo_price_mae_vs_market": 0.0472,
+      "elo_minus_q_logloss_ci95": [
+       -0.04049,
+       0.04413
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01988,
+       0.02169
+      ]
+     },
+     "2017-06": {
+      "n": 3,
+      "base_rate": 1.0,
+      "q_logloss": 0.5419,
+      "q_brier": 0.17511,
+      "q_ece10": 0.4181,
+      "elo_logloss": 0.65056,
+      "elo_brier": 0.22899,
+      "elo_ece10": 0.4762,
+      "elo_price_mae_vs_market": 0.0581
+     },
+     "2017-10": {
+      "n": 180,
+      "base_rate": 0.5278,
+      "q_logloss": 0.69331,
+      "q_brier": 0.25003,
+      "q_ece10": 0.0352,
+      "elo_logloss": 0.69023,
+      "elo_brier": 0.2485,
+      "elo_ece10": 0.0196,
+      "elo_price_mae_vs_market": 0.0397,
+      "elo_minus_q_logloss_ci95": [
+       -0.01732,
+       0.01126
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00847,
+       0.00549
+      ]
+     },
+     "2017-11": {
+      "n": 207,
+      "base_rate": 0.5411,
+      "q_logloss": 0.68109,
+      "q_brier": 0.24406,
+      "q_ece10": 0.0404,
+      "elo_logloss": 0.67795,
+      "elo_brier": 0.24252,
+      "elo_ece10": 0.0407,
+      "elo_price_mae_vs_market": 0.0387,
+      "elo_minus_q_logloss_ci95": [
+       -0.0148,
+       0.01085
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00725,
+       0.00532
+      ]
+     },
+     "2017-12": {
+      "n": 213,
+      "base_rate": 0.6385,
+      "q_logloss": 0.65211,
+      "q_brier": 0.22993,
+      "q_ece10": 0.1067,
+      "elo_logloss": 0.65841,
+      "elo_brier": 0.23296,
+      "elo_ece10": 0.0969,
+      "elo_price_mae_vs_market": 0.0376,
+      "elo_minus_q_logloss_ci95": [
+       -0.00414,
+       0.0176
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00209,
+       0.00852
+      ]
+     },
+     "2018-01": {
+      "n": 174,
+      "base_rate": 0.5,
+      "q_logloss": 0.68382,
+      "q_brier": 0.24537,
+      "q_ece10": 0.0605,
+      "elo_logloss": 0.68691,
+      "elo_brier": 0.24688,
+      "elo_ece10": 0.0559,
+      "elo_price_mae_vs_market": 0.0361,
+      "elo_minus_q_logloss_ci95": [
+       -0.00965,
+       0.01599
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00461,
+       0.00774
+      ]
+     },
+     "2018-02": {
+      "n": 207,
+      "base_rate": 0.5556,
+      "q_logloss": 0.671,
+      "q_brier": 0.23872,
+      "q_ece10": 0.062,
+      "elo_logloss": 0.68002,
+      "elo_brier": 0.24329,
+      "elo_ece10": 0.0418,
+      "elo_price_mae_vs_market": 0.036,
+      "elo_minus_q_logloss_ci95": [
+       -0.00277,
+       0.02016
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0012,
+       0.01
+      ]
+     },
+     "2018-03": {
+      "n": 235,
+      "base_rate": 0.583,
+      "q_logloss": 0.64689,
+      "q_brier": 0.22721,
+      "q_ece10": 0.0722,
+      "elo_logloss": 0.65875,
+      "elo_brier": 0.23284,
+      "elo_ece10": 0.0514,
+      "elo_price_mae_vs_market": 0.0396,
+      "elo_minus_q_logloss_ci95": [
+       -0.00019,
+       0.02494
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0001,
+       0.01202
+      ]
+     },
+     "2018-04": {
+      "n": 107,
+      "base_rate": 0.5701,
+      "q_logloss": 0.64397,
+      "q_brier": 0.22602,
+      "q_ece10": 0.0864,
+      "elo_logloss": 0.64841,
+      "elo_brier": 0.22825,
+      "elo_ece10": 0.0615,
+      "elo_price_mae_vs_market": 0.0419,
+      "elo_minus_q_logloss_ci95": [
+       -0.01636,
+       0.02021
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00743,
+       0.00963
+      ]
+     },
+     "2018-05": {
+      "n": 29,
+      "base_rate": 0.4138,
+      "q_logloss": 0.75144,
+      "q_brier": 0.27849,
+      "q_ece10": 0.1682,
+      "elo_logloss": 0.70931,
+      "elo_brier": 0.25807,
+      "elo_ece10": 0.1304,
+      "elo_price_mae_vs_market": 0.0454
+     },
+     "2018-06": {
+      "n": 2,
+      "base_rate": 1.0,
+      "q_logloss": 0.6267,
+      "q_brier": 0.21684,
+      "q_ece10": 0.4656,
+      "elo_logloss": 0.5622,
+      "elo_brier": 0.18494,
+      "elo_ece10": 0.43,
+      "elo_price_mae_vs_market": 0.0356
+     },
+     "2018-10": {
+      "n": 178,
+      "base_rate": 0.5169,
+      "q_logloss": 0.69055,
+      "q_brier": 0.24841,
+      "q_ece10": 0.0594,
+      "elo_logloss": 0.69399,
+      "elo_brier": 0.2503,
+      "elo_ece10": 0.0438,
+      "elo_price_mae_vs_market": 0.0398,
+      "elo_minus_q_logloss_ci95": [
+       -0.01139,
+       0.01896
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00525,
+       0.00921
+      ]
+     },
+     "2018-11": {
+      "n": 216,
+      "base_rate": 0.5972,
+      "q_logloss": 0.67717,
+      "q_brier": 0.24192,
+      "q_ece10": 0.0651,
+      "elo_logloss": 0.67454,
+      "elo_brier": 0.24068,
+      "elo_ece10": 0.0641,
+      "elo_price_mae_vs_market": 0.0409,
+      "elo_minus_q_logloss_ci95": [
+       -0.01553,
+       0.00991
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00762,
+       0.0049
+      ]
+     },
+     "2018-12": {
+      "n": 217,
+      "base_rate": 0.4931,
+      "q_logloss": 0.67382,
+      "q_brier": 0.24042,
+      "q_ece10": 0.0687,
+      "elo_logloss": 0.67611,
+      "elo_brier": 0.24169,
+      "elo_ece10": 0.0517,
+      "elo_price_mae_vs_market": 0.0382,
+      "elo_minus_q_logloss_ci95": [
+       -0.00906,
+       0.01538
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00426,
+       0.00759
+      ]
+     },
+     "2019-01": {
+      "n": 169,
+      "base_rate": 0.5266,
+      "q_logloss": 0.68156,
+      "q_brier": 0.24424,
+      "q_ece10": 0.0735,
+      "elo_logloss": 0.69093,
+      "elo_brier": 0.24893,
+      "elo_ece10": 0.0447,
+      "elo_price_mae_vs_market": 0.0377,
+      "elo_minus_q_logloss_ci95": [
+       -0.00467,
+       0.02367
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00209,
+       0.01161
+      ]
+     },
+     "2019-02": {
+      "n": 210,
+      "base_rate": 0.5381,
+      "q_logloss": 0.64893,
+      "q_brier": 0.22871,
+      "q_ece10": 0.0511,
+      "elo_logloss": 0.66405,
+      "elo_brier": 0.23578,
+      "elo_ece10": 0.0529,
+      "elo_price_mae_vs_market": 0.0375,
+      "elo_minus_q_logloss_ci95": [
+       0.00233,
+       0.02803
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00096,
+       0.01333
+      ]
+     },
+     "2019-03": {
+      "n": 230,
+      "base_rate": 0.5435,
+      "q_logloss": 0.67276,
+      "q_brier": 0.23997,
+      "q_ece10": 0.037,
+      "elo_logloss": 0.67124,
+      "elo_brier": 0.23927,
+      "elo_ece10": 0.0413,
+      "elo_price_mae_vs_market": 0.0464,
+      "elo_minus_q_logloss_ci95": [
+       -0.0157,
+       0.01199
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00691,
+       0.00536
+      ]
+     },
+     "2019-04": {
+      "n": 108,
+      "base_rate": 0.5185,
+      "q_logloss": 0.70202,
+      "q_brier": 0.25426,
+      "q_ece10": 0.0564,
+      "elo_logloss": 0.70218,
+      "elo_brier": 0.25447,
+      "elo_ece10": 0.1078,
+      "elo_price_mae_vs_market": 0.0414,
+      "elo_minus_q_logloss_ci95": [
+       -0.02307,
+       0.01606
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01093,
+       0.00787
+      ]
+     },
+     "2019-05": {
+      "n": 25,
+      "base_rate": 0.6,
+      "q_logloss": 0.65836,
+      "q_brier": 0.23283,
+      "q_ece10": 0.0737,
+      "elo_logloss": 0.66867,
+      "elo_brier": 0.2379,
+      "elo_ece10": 0.0509,
+      "elo_price_mae_vs_market": 0.0226
+     },
+     "2019-06": {
+      "n": 4,
+      "base_rate": 0.25,
+      "q_logloss": 0.7698,
+      "q_brier": 0.28791,
+      "q_ece10": 0.2886,
+      "elo_logloss": 0.75365,
+      "elo_brier": 0.28007,
+      "elo_ece10": 0.283,
+      "elo_price_mae_vs_market": 0.0092
+     },
+     "2019-08": {
+      "n": 105,
+      "base_rate": 0.4667,
+      "q_logloss": 0.68288,
+      "q_brier": 0.24502,
+      "q_ece10": 0.0534,
+      "elo_logloss": 0.70313,
+      "elo_brier": 0.2549,
+      "elo_ece10": 0.0832,
+      "elo_price_mae_vs_market": 0.0607,
+      "elo_minus_q_logloss_ci95": [
+       -0.00563,
+       0.04572
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00281,
+       0.02239
+      ]
+     },
+     "2019-09": {
+      "n": 24,
+      "base_rate": 0.4167,
+      "q_logloss": 0.73544,
+      "q_brier": 0.27015,
+      "q_ece10": 0.2261,
+      "elo_logloss": 0.72265,
+      "elo_brier": 0.26436,
+      "elo_ece10": 0.1355,
+      "elo_price_mae_vs_market": 0.059
+     },
+     "2019-10": {
+      "n": 195,
+      "base_rate": 0.5641,
+      "q_logloss": 0.67664,
+      "q_brier": 0.24189,
+      "q_ece10": 0.0355,
+      "elo_logloss": 0.67818,
+      "elo_brier": 0.2426,
+      "elo_ece10": 0.0219,
+      "elo_price_mae_vs_market": 0.0391,
+      "elo_minus_q_logloss_ci95": [
+       -0.01347,
+       0.01641
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00659,
+       0.00796
+      ]
+     },
+     "2019-11": {
+      "n": 220,
+      "base_rate": 0.5364,
+      "q_logloss": 0.69168,
+      "q_brier": 0.24942,
+      "q_ece10": 0.0801,
+      "elo_logloss": 0.68168,
+      "elo_brier": 0.24448,
+      "elo_ece10": 0.0236,
+      "elo_price_mae_vs_market": 0.0394,
+      "elo_minus_q_logloss_ci95": [
+       -0.02471,
+       0.00407
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01198,
+       0.00187
+      ]
+     },
+     "2019-12": {
+      "n": 210,
+      "base_rate": 0.5238,
+      "q_logloss": 0.67807,
+      "q_brier": 0.24266,
+      "q_ece10": 0.0431,
+      "elo_logloss": 0.6827,
+      "elo_brier": 0.24491,
+      "elo_ece10": 0.0315,
+      "elo_price_mae_vs_market": 0.0349,
+      "elo_minus_q_logloss_ci95": [
+       -0.01065,
+       0.02047
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00515,
+       0.0099
+      ]
+     },
+     "2020-01": {
+      "n": 300,
+      "base_rate": 0.5633,
+      "q_logloss": 0.65755,
+      "q_brier": 0.23265,
+      "q_ece10": 0.034,
+      "elo_logloss": 0.66086,
+      "elo_brier": 0.23415,
+      "elo_ece10": 0.055,
+      "elo_price_mae_vs_market": 0.048,
+      "elo_minus_q_logloss_ci95": [
+       -0.0093,
+       0.01448
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.0046,
+       0.00701
+      ]
+     },
+     "2020-02": {
+      "n": 398,
+      "base_rate": 0.495,
+      "q_logloss": 0.66829,
+      "q_brier": 0.23798,
+      "q_ece10": 0.0628,
+      "elo_logloss": 0.68471,
+      "elo_brier": 0.24587,
+      "elo_ece10": 0.0687,
+      "elo_price_mae_vs_market": 0.0486,
+      "elo_minus_q_logloss_ci95": [
+       0.00838,
+       0.02548
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00394,
+       0.01224
+      ]
+     },
+     "2020-03": {
+      "n": 306,
+      "base_rate": 0.5392,
+      "q_logloss": 0.66962,
+      "q_brier": 0.23848,
+      "q_ece10": 0.0433,
+      "elo_logloss": 0.67452,
+      "elo_brier": 0.24084,
+      "elo_ece10": 0.0708,
+      "elo_price_mae_vs_market": 0.058,
+      "elo_minus_q_logloss_ci95": [
+       -0.01307,
+       0.02384
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00645,
+       0.0115
+      ]
+     },
+     "2021-04": {
+      "n": 223,
+      "base_rate": 0.5022,
+      "q_logloss": 0.64418,
+      "q_brier": 0.22597,
+      "q_ece10": 0.0606,
+      "elo_logloss": 0.66917,
+      "elo_brier": 0.23821,
+      "elo_ece10": 0.1017,
+      "elo_price_mae_vs_market": 0.0626,
+      "elo_minus_q_logloss_ci95": [
+       0.00348,
+       0.04616
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00227,
+       0.02208
+      ]
+     },
+     "2021-05": {
+      "n": 146,
+      "base_rate": 0.5685,
+      "q_logloss": 0.65636,
+      "q_brier": 0.23247,
+      "q_ece10": 0.0571,
+      "elo_logloss": 0.66836,
+      "elo_brier": 0.23786,
+      "elo_ece10": 0.042,
+      "elo_price_mae_vs_market": 0.0631,
+      "elo_minus_q_logloss_ci95": [
+       -0.01098,
+       0.03354
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00524,
+       0.01567
+      ]
+     },
+     "2021-06": {
+      "n": 32,
+      "base_rate": 0.5938,
+      "q_logloss": 0.69643,
+      "q_brier": 0.25141,
+      "q_ece10": 0.0767,
+      "elo_logloss": 0.71445,
+      "elo_brier": 0.26025,
+      "elo_ece10": 0.1457,
+      "elo_price_mae_vs_market": 0.0475,
+      "elo_minus_q_logloss_ci95": [
+       -0.02113,
+       0.05188
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01015,
+       0.02547
+      ]
+     },
+     "2021-07": {
+      "n": 2,
+      "base_rate": 0.5,
+      "q_logloss": 0.74772,
+      "q_brier": 0.27686,
+      "q_ece10": 0.0626,
+      "elo_logloss": 0.70341,
+      "elo_brier": 0.25512,
+      "elo_ece10": 0.0235,
+      "elo_price_mae_vs_market": 0.0861
+     },
+     "2021-10": {
+      "n": 131,
+      "base_rate": 0.5267,
+      "q_logloss": 0.65853,
+      "q_brier": 0.23352,
+      "q_ece10": 0.0421,
+      "elo_logloss": 0.67526,
+      "elo_brier": 0.24122,
+      "elo_ece10": 0.0716,
+      "elo_price_mae_vs_market": 0.0514,
+      "elo_minus_q_logloss_ci95": [
+       0.00222,
+       0.02912
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00068,
+       0.0138
+      ]
+     },
+     "2021-11": {
+      "n": 209,
+      "base_rate": 0.5885,
+      "q_logloss": 0.65198,
+      "q_brier": 0.22979,
+      "q_ece10": 0.058,
+      "elo_logloss": 0.66425,
+      "elo_brier": 0.23575,
+      "elo_ece10": 0.0448,
+      "elo_price_mae_vs_market": 0.0481,
+      "elo_minus_q_logloss_ci95": [
+       -0.00373,
+       0.0277
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00174,
+       0.01335
+      ]
+     },
+     "2021-12": {
+      "n": 153,
+      "base_rate": 0.5294,
+      "q_logloss": 0.64202,
+      "q_brier": 0.22505,
+      "q_ece10": 0.0808,
+      "elo_logloss": 0.66312,
+      "elo_brier": 0.23522,
+      "elo_ece10": 0.0588,
+      "elo_price_mae_vs_market": 0.0482,
+      "elo_minus_q_logloss_ci95": [
+       0.00464,
+       0.03984
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00231,
+       0.01893
+      ]
+     },
+     "2022-01": {
+      "n": 202,
+      "base_rate": 0.5347,
+      "q_logloss": 0.59962,
+      "q_brier": 0.20526,
+      "q_ece10": 0.0837,
+      "elo_logloss": 0.63898,
+      "elo_brier": 0.22352,
+      "elo_ece10": 0.1153,
+      "elo_price_mae_vs_market": 0.0616,
+      "elo_minus_q_logloss_ci95": [
+       0.02047,
+       0.05945
+      ],
+      "elo_minus_q_brier_ci95": [
+       0.00971,
+       0.02756
+      ]
+     },
+     "2022-02": {
+      "n": 151,
+      "base_rate": 0.4437,
+      "q_logloss": 0.66844,
+      "q_brier": 0.2369,
+      "q_ece10": 0.1056,
+      "elo_logloss": 0.68165,
+      "elo_brier": 0.24415,
+      "elo_ece10": 0.0876,
+      "elo_price_mae_vs_market": 0.0591,
+      "elo_minus_q_logloss_ci95": [
+       -0.01106,
+       0.03565
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00364,
+       0.01771
+      ]
+     },
+     "2022-03": {
+      "n": 234,
+      "base_rate": 0.5812,
+      "q_logloss": 0.65092,
+      "q_brier": 0.22952,
+      "q_ece10": 0.0315,
+      "elo_logloss": 0.65423,
+      "elo_brier": 0.23109,
+      "elo_ece10": 0.0498,
+      "elo_price_mae_vs_market": 0.0487,
+      "elo_minus_q_logloss_ci95": [
+       -0.01154,
+       0.01772
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00506,
+       0.00812
+      ]
+     },
+     "2022-04": {
+      "n": 231,
+      "base_rate": 0.5152,
+      "q_logloss": 0.63564,
+      "q_brier": 0.22193,
+      "q_ece10": 0.0554,
+      "elo_logloss": 0.64975,
+      "elo_brier": 0.22862,
+      "elo_ece10": 0.085,
+      "elo_price_mae_vs_market": 0.0525,
+      "elo_minus_q_logloss_ci95": [
+       -0.00392,
+       0.03266
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.00147,
+       0.01513
+      ]
+     },
+     "2022-05": {
+      "n": 75,
+      "base_rate": 0.6133,
+      "q_logloss": 0.66082,
+      "q_brier": 0.23414,
+      "q_ece10": 0.1036,
+      "elo_logloss": 0.66419,
+      "elo_brier": 0.23557,
+      "elo_ece10": 0.1214,
+      "elo_price_mae_vs_market": 0.0524,
+      "elo_minus_q_logloss_ci95": [
+       -0.02196,
+       0.02829
+      ],
+      "elo_minus_q_brier_ci95": [
+       -0.01064,
+       0.01345
+      ]
+     },
+     "2022-06": {
+      "n": 14,
+      "base_rate": 0.6429,
+      "q_logloss": 0.62487,
+      "q_brier": 0.21638,
+      "q_ece10": 0.1402,
+      "elo_logloss": 0.63122,
+      "elo_brier": 0.21927,
+      "elo_ece10": 0.1615,
+      "elo_price_mae_vs_market": 0.0335
+     }
+    },
+    "calibration": {
+     "elo": {
+      "ece": 0.0118,
+      "table": [
+       {
+        "bin": "0.2-0.3",
+        "n": 1,
+        "mean_p": 0.2965,
+        "rate": 0.0
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 210,
+        "mean_p": 0.3794,
+        "rate": 0.3857
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 2786,
+        "mean_p": 0.4644,
+        "rate": 0.4325
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 6688,
+        "mean_p": 0.5501,
+        "rate": 0.5499
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 2567,
+        "mean_p": 0.6336,
+        "rate": 0.6525
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 100,
+        "mean_p": 0.7166,
+        "rate": 0.77
+       }
+      ]
+     }
+    }
+   },
+   "betting_elo": {
+    "all": {
+     "n": 9323,
+     "win_rate": 0.4193,
+     "roi": -0.0512,
+     "roi_ci95": [
+      -0.0739,
+      -0.0264
+     ],
+     "model_p": 0.4805,
+     "market_novig_p": 0.428,
+     "mean_claimed_ev": 0.0996,
+     "mean_clv": -0.03
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 3487,
+      "win_rate": 0.4689,
+      "roi": -0.0488,
+      "roi_ci95": [
+       -0.0829,
+       -0.0134
+      ],
+      "model_p": 0.5023,
+      "market_novig_p": 0.4755,
+      "mean_claimed_ev": 0.0233,
+      "mean_clv": -0.0314
+     },
+     "5-10%": {
+      "n": 2317,
+      "win_rate": 0.4389,
+      "roi": -0.026,
+      "roi_ci95": [
+       -0.0715,
+       0.0215
+      ],
+      "model_p": 0.4829,
+      "market_novig_p": 0.4364,
+      "mean_claimed_ev": 0.0732,
+      "mean_clv": -0.0303
+     },
+     "10-20%": {
+      "n": 2349,
+      "win_rate": 0.361,
+      "roi": -0.1126,
+      "roi_ci95": [
+       -0.1599,
+       -0.0642
+      ],
+      "model_p": 0.465,
+      "market_novig_p": 0.396,
+      "mean_claimed_ev": 0.1416,
+      "mean_clv": -0.0287
+     },
+     "20%+": {
+      "n": 1170,
+      "win_rate": 0.3496,
+      "roi": 0.015,
+      "roi_ci95": [
+       -0.0676,
+       0.0922
+      ],
+      "model_p": 0.4417,
+      "market_novig_p": 0.3342,
+      "mean_claimed_ev": 0.2952,
+      "mean_clv": -0.0278
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 1979,
+      "win_rate": 0.5483,
+      "roi": -0.0331,
+      "roi_ci95": [
+       -0.0722,
+       0.0069
+      ],
+      "model_p": 0.5886,
+      "market_novig_p": 0.5486,
+      "mean_claimed_ev": 0.0394,
+      "mean_clv": -0.0319
+     },
+     "underdog": {
+      "n": 7344,
+      "win_rate": 0.3845,
+      "roi": -0.0561,
+      "roi_ci95": [
+       -0.0845,
+       -0.0289
+      ],
+      "model_p": 0.4513,
+      "market_novig_p": 0.3955,
+      "mean_claimed_ev": 0.1159,
+      "mean_clv": -0.0295
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 0
+     },
+     "-299..-150": {
+      "n": 400,
+      "win_rate": 0.6075,
+      "roi": -0.0339,
+      "roi_ci95": [
+       -0.1126,
+       0.0395
+      ],
+      "model_p": 0.644,
+      "market_novig_p": 0.6093,
+      "mean_claimed_ev": 0.0267,
+      "mean_clv": -0.0286
+     },
+     "-149..+149": {
+      "n": 5637,
+      "win_rate": 0.4582,
+      "roi": -0.0496,
+      "roi_ci95": [
+       -0.0778,
+       -0.0225
+      ],
+      "model_p": 0.5142,
+      "market_novig_p": 0.4666,
+      "mean_claimed_ev": 0.07,
+      "mean_clv": -0.031
+     },
+     "+150..+299": {
+      "n": 3164,
+      "win_rate": 0.3344,
+      "roi": -0.0546,
+      "roi_ci95": [
+       -0.1032,
+       -0.0109
+      ],
+      "model_p": 0.406,
+      "market_novig_p": 0.3443,
+      "mean_claimed_ev": 0.1502,
+      "mean_clv": -0.0284
+     },
+     "+300..+599": {
+      "n": 122,
+      "win_rate": 0.2049,
+      "roi": -0.0947,
+      "roi_ci95": [
+       -0.4179,
+       0.2451
+      ],
+      "model_p": 0.3169,
+      "market_novig_p": 0.2215,
+      "mean_claimed_ev": 0.3975,
+      "mean_clv": -0.0294
+     },
+     "+600+": {
+      "n": 0
+     }
+    },
+    "by_phase": {
+     "2013-01": {
+      "n": 71,
+      "win_rate": 0.3239,
+      "roi": -0.2879,
+      "roi_ci95": [
+       -0.5671,
+       0.0165
+      ],
+      "model_p": 0.4883,
+      "market_novig_p": 0.4412,
+      "mean_claimed_ev": 0.0691,
+      "mean_clv": -0.0365
+     },
+     "2013-02": {
+      "n": 133,
+      "win_rate": 0.4436,
+      "roi": -0.0348,
+      "roi_ci95": [
+       -0.2238,
+       0.1412
+      ],
+      "model_p": 0.492,
+      "market_novig_p": 0.4453,
+      "mean_claimed_ev": 0.0685,
+      "mean_clv": -0.0369
+     },
+     "2013-03": {
+      "n": 132,
+      "win_rate": 0.4091,
+      "roi": -0.0999,
+      "roi_ci95": [
+       -0.2635,
+       0.0543
+      ],
+      "model_p": 0.4763,
+      "market_novig_p": 0.4327,
+      "mean_claimed_ev": 0.0645,
+      "mean_clv": -0.0361
+     },
+     "2013-04": {
+      "n": 148,
+      "win_rate": 0.3851,
+      "roi": -0.0986,
+      "roi_ci95": [
+       -0.2907,
+       0.1145
+      ],
+      "model_p": 0.4641,
+      "market_novig_p": 0.4107,
+      "mean_claimed_ev": 0.0978,
+      "mean_clv": -0.0355
+     },
+     "2013-05": {
+      "n": 44,
+      "win_rate": 0.2955,
+      "roi": -0.27,
+      "roi_ci95": [
+       -0.563,
+       -0.0046
+      ],
+      "model_p": 0.4324,
+      "market_novig_p": 0.3912,
+      "mean_claimed_ev": 0.0695,
+      "mean_clv": -0.0343
+     },
+     "2013-06": {
+      "n": 9,
+      "win_rate": 0.4444,
+      "roi": 0.0778,
+      "roi_ci95": null,
+      "model_p": 0.4401,
+      "market_novig_p": 0.4028,
+      "mean_claimed_ev": 0.0563,
+      "mean_clv": -0.0337
+     },
+     "2013-10": {
+      "n": 135,
+      "win_rate": 0.3259,
+      "roi": -0.2485,
+      "roi_ci95": [
+       -0.4445,
+       -0.0474
+      ],
+      "model_p": 0.4672,
+      "market_novig_p": 0.4182,
+      "mean_claimed_ev": 0.0831,
+      "mean_clv": -0.0355
+     },
+     "2013-11": {
+      "n": 137,
+      "win_rate": 0.4234,
+      "roi": -0.0281,
+      "roi_ci95": [
+       -0.2216,
+       0.1899
+      ],
+      "model_p": 0.4667,
+      "market_novig_p": 0.4208,
+      "mean_claimed_ev": 0.0776,
+      "mean_clv": -0.0354
+     },
+     "2013-12": {
+      "n": 119,
+      "win_rate": 0.4454,
+      "roi": -0.0602,
+      "roi_ci95": [
+       -0.2015,
+       0.0723
+      ],
+      "model_p": 0.4994,
+      "market_novig_p": 0.4569,
+      "mean_claimed_ev": 0.056,
+      "mean_clv": -0.0372
+     },
+     "2014-01": {
+      "n": 102,
+      "win_rate": 0.4804,
+      "roi": 0.0656,
+      "roi_ci95": [
+       -0.1374,
+       0.2671
+      ],
+      "model_p": 0.4835,
+      "market_novig_p": 0.4459,
+      "mean_claimed_ev": 0.0486,
+      "mean_clv": -0.0352
+     },
+     "2014-02": {
+      "n": 48,
+      "win_rate": 0.5625,
+      "roi": 0.1701,
+      "roi_ci95": [
+       -0.1762,
+       0.4865
+      ],
+      "model_p": 0.5151,
+      "market_novig_p": 0.4753,
+      "mean_claimed_ev": 0.046,
+      "mean_clv": -0.037
+     },
+     "2014-03": {
+      "n": 130,
+      "win_rate": 0.4615,
+      "roi": 0.0178,
+      "roi_ci95": [
+       -0.1657,
+       0.2146
+      ],
+      "model_p": 0.4742,
+      "market_novig_p": 0.4291,
+      "mean_claimed_ev": 0.0712,
+      "mean_clv": -0.0358
+     },
+     "2014-04": {
+      "n": 94,
+      "win_rate": 0.4681,
+      "roi": 0.055,
+      "roi_ci95": [
+       -0.1782,
+       0.2631
+      ],
+      "model_p": 0.4839,
+      "market_novig_p": 0.4387,
+      "mean_claimed_ev": 0.0681,
+      "mean_clv": -0.0362
+     },
+     "2014-05": {
+      "n": 26,
+      "win_rate": 0.4231,
+      "roi": -0.0459,
+      "roi_ci95": [
+       -0.4642,
+       0.3978
+      ],
+      "model_p": 0.4657,
+      "market_novig_p": 0.4196,
+      "mean_claimed_ev": 0.0764,
+      "mean_clv": -0.0339
+     },
+     "2014-06": {
+      "n": 4,
+      "win_rate": 0.25,
+      "roi": -0.4125,
+      "roi_ci95": null,
+      "model_p": 0.4606,
+      "market_novig_p": 0.4198,
+      "mean_claimed_ev": 0.0604,
+      "mean_clv": -0.0336
+     },
+     "2014-10": {
+      "n": 105,
+      "win_rate": 0.3333,
+      "roi": -0.2383,
+      "roi_ci95": [
+       -0.4285,
+       -0.0277
+      ],
+      "model_p": 0.4686,
+      "market_novig_p": 0.4227,
+      "mean_claimed_ev": 0.074,
+      "mean_clv": -0.0356
+     },
+     "2014-11": {
+      "n": 145,
+      "win_rate": 0.3793,
+      "roi": -0.1246,
+      "roi_ci95": [
+       -0.2933,
+       0.0658
+      ],
+      "model_p": 0.4732,
+      "market_novig_p": 0.4229,
+      "mean_claimed_ev": 0.0882,
+      "mean_clv": -0.0349
+     },
+     "2014-12": {
+      "n": 160,
+      "win_rate": 0.45,
+      "roi": 0.0289,
+      "roi_ci95": [
+       -0.1335,
+       0.193
+      ],
+      "model_p": 0.4698,
+      "market_novig_p": 0.4201,
+      "mean_claimed_ev": 0.0854,
+      "mean_clv": -0.0348
+     },
+     "2015-01": {
+      "n": 125,
+      "win_rate": 0.384,
+      "roi": -0.1252,
+      "roi_ci95": [
+       -0.3027,
+       0.0292
+      ],
+      "model_p": 0.4685,
+      "market_novig_p": 0.4129,
+      "mean_claimed_ev": 0.1032,
+      "mean_clv": -0.0348
+     },
+     "2015-02": {
+      "n": 149,
+      "win_rate": 0.4094,
+      "roi": -0.0142,
+      "roi_ci95": [
+       -0.2047,
+       0.1891
+      ],
+      "model_p": 0.4575,
+      "market_novig_p": 0.4082,
+      "mean_claimed_ev": 0.0849,
+      "mean_clv": -0.0356
+     },
+     "2015-03": {
+      "n": 166,
+      "win_rate": 0.4518,
+      "roi": 0.0554,
+      "roi_ci95": [
+       -0.1296,
+       0.2304
+      ],
+      "model_p": 0.4672,
+      "market_novig_p": 0.4126,
+      "mean_claimed_ev": 0.111,
+      "mean_clv": -0.0348
+     },
+     "2015-04": {
+      "n": 94,
+      "win_rate": 0.4362,
+      "roi": -0.0337,
+      "roi_ci95": [
+       -0.2113,
+       0.1855
+      ],
+      "model_p": 0.4732,
+      "market_novig_p": 0.4166,
+      "mean_claimed_ev": 0.1122,
+      "mean_clv": -0.0358
+     },
+     "2015-05": {
+      "n": 21,
+      "win_rate": 0.4286,
+      "roi": -0.1008,
+      "roi_ci95": [
+       -0.5068,
+       0.3618
+      ],
+      "model_p": 0.4898,
+      "market_novig_p": 0.4487,
+      "mean_claimed_ev": 0.0564,
+      "mean_clv": -0.0358
+     },
+     "2015-06": {
+      "n": 4,
+      "win_rate": 0.5,
+      "roi": 0.155,
+      "roi_ci95": null,
+      "model_p": 0.4571,
+      "market_novig_p": 0.4138,
+      "mean_claimed_ev": 0.072,
+      "mean_clv": -0.0328
+     },
+     "2015-10": {
+      "n": 99,
+      "win_rate": 0.3838,
+      "roi": -0.1954,
+      "roi_ci95": [
+       -0.3936,
+       0.011
+      ],
+      "model_p": 0.4977,
+      "market_novig_p": 0.4467,
+      "mean_claimed_ev": 0.0797,
+      "mean_clv": -0.0363
+     },
+     "2015-11": {
+      "n": 119,
+      "win_rate": 0.5126,
+      "roi": 0.0525,
+      "roi_ci95": [
+       -0.1568,
+       0.2647
+      ],
+      "model_p": 0.5147,
+      "market_novig_p": 0.4732,
+      "mean_claimed_ev": 0.0527,
+      "mean_clv": -0.0356
+     },
+     "2015-12": {
+      "n": 145,
+      "win_rate": 0.4207,
+      "roi": -0.1189,
+      "roi_ci95": [
+       -0.2688,
+       0.0314
+      ],
+      "model_p": 0.5076,
+      "market_novig_p": 0.4629,
+      "mean_claimed_ev": 0.0614,
+      "mean_clv": -0.0357
+     },
+     "2016-01": {
+      "n": 103,
+      "win_rate": 0.4757,
+      "roi": 0.0062,
+      "roi_ci95": [
+       -0.1959,
+       0.2133
+      ],
+      "model_p": 0.5104,
+      "market_novig_p": 0.4625,
+      "mean_claimed_ev": 0.0661,
+      "mean_clv": -0.0368
+     },
+     "2016-02": {
+      "n": 143,
+      "win_rate": 0.5035,
+      "roi": 0.0182,
+      "roi_ci95": [
+       -0.1667,
+       0.2092
+      ],
+      "model_p": 0.5281,
+      "market_novig_p": 0.4728,
+      "mean_claimed_ev": 0.0856,
+      "mean_clv": -0.038
+     },
+     "2016-03": {
+      "n": 168,
+      "win_rate": 0.3988,
+      "roi": -0.1066,
+      "roi_ci95": [
+       -0.2827,
+       0.0773
+      ],
+      "model_p": 0.4931,
+      "market_novig_p": 0.4354,
+      "mean_claimed_ev": 0.1005,
+      "mean_clv": -0.0364
+     },
+     "2016-04": {
+      "n": 90,
+      "win_rate": 0.3778,
+      "roi": -0.1016,
+      "roi_ci95": [
+       -0.2946,
+       0.1052
+      ],
+      "model_p": 0.4829,
+      "market_novig_p": 0.4292,
+      "mean_claimed_ev": 0.0885,
+      "mean_clv": -0.0364
+     },
+     "2016-05": {
+      "n": 23,
+      "win_rate": 0.3478,
+      "roi": -0.1982,
+      "roi_ci95": [
+       -0.6572,
+       0.3298
+      ],
+      "model_p": 0.4893,
+      "market_novig_p": 0.4268,
+      "mean_claimed_ev": 0.1114,
+      "mean_clv": -0.0349
+     },
+     "2016-06": {
+      "n": 4,
+      "win_rate": 0.75,
+      "roi": 0.6225,
+      "roi_ci95": null,
+      "model_p": 0.4933,
+      "market_novig_p": 0.4429,
+      "mean_claimed_ev": 0.0761,
+      "mean_clv": -0.0348
+     },
+     "2016-10": {
+      "n": 81,
+      "win_rate": 0.4321,
+      "roi": -0.0606,
+      "roi_ci95": [
+       -0.2925,
+       0.1649
+      ],
+      "model_p": 0.4844,
+      "market_novig_p": 0.4372,
+      "mean_claimed_ev": 0.0692,
+      "mean_clv": -0.0354
+     },
+     "2016-11": {
+      "n": 151,
+      "win_rate": 0.4305,
+      "roi": -0.0548,
+      "roi_ci95": [
+       -0.2345,
+       0.1339
+      ],
+      "model_p": 0.4894,
+      "market_novig_p": 0.4383,
+      "mean_claimed_ev": 0.0826,
+      "mean_clv": -0.0354
+     },
+     "2016-12": {
+      "n": 159,
+      "win_rate": 0.4277,
+      "roi": -0.0747,
+      "roi_ci95": [
+       -0.2282,
+       0.0899
+      ],
+      "model_p": 0.5021,
+      "market_novig_p": 0.4423,
+      "mean_claimed_ev": 0.1002,
+      "mean_clv": -0.0368
+     },
+     "2017-01": {
+      "n": 157,
+      "win_rate": 0.4395,
+      "roi": -0.0614,
+      "roi_ci95": [
+       -0.1876,
+       0.0768
+      ],
+      "model_p": 0.5022,
+      "market_novig_p": 0.4475,
+      "mean_claimed_ev": 0.09,
+      "mean_clv": -0.0358
+     },
+     "2017-02": {
+      "n": 127,
+      "win_rate": 0.4882,
+      "roi": 0.0573,
+      "roi_ci95": [
+       -0.1033,
+       0.2163
+      ],
+      "model_p": 0.4969,
+      "market_novig_p": 0.4425,
+      "mean_claimed_ev": 0.0908,
+      "mean_clv": -0.0367
+     },
+     "2017-03": {
+      "n": 172,
+      "win_rate": 0.3953,
+      "roi": -0.0797,
+      "roi_ci95": [
+       -0.2498,
+       0.1138
+      ],
+      "model_p": 0.4703,
+      "market_novig_p": 0.4152,
+      "mean_claimed_ev": 0.0984,
+      "mean_clv": -0.0368
+     },
+     "2017-04": {
+      "n": 96,
+      "win_rate": 0.4792,
+      "roi": 0.0548,
+      "roi_ci95": [
+       -0.1577,
+       0.2713
+      ],
+      "model_p": 0.5018,
+      "market_novig_p": 0.4399,
+      "mean_claimed_ev": 0.1103,
+      "mean_clv": -0.0357
+     },
+     "2017-05": {
+      "n": 28,
+      "win_rate": 0.5,
+      "roi": 0.0676,
+      "roi_ci95": [
+       -0.3864,
+       0.5215
+      ],
+      "model_p": 0.4936,
+      "market_novig_p": 0.4422,
+      "mean_claimed_ev": 0.079,
+      "mean_clv": -0.0365
+     },
+     "2017-06": {
+      "n": 2,
+      "win_rate": 0.0,
+      "roi": -1.0,
+      "roi_ci95": null,
+      "model_p": 0.5094,
+      "market_novig_p": 0.4237,
+      "mean_claimed_ev": 0.1646,
+      "mean_clv": -0.0342
+     },
+     "2017-10": {
+      "n": 121,
+      "win_rate": 0.4793,
+      "roi": 0.0003,
+      "roi_ci95": [
+       -0.2056,
+       0.2124
+      ],
+      "model_p": 0.518,
+      "market_novig_p": 0.464,
+      "mean_claimed_ev": 0.0812,
+      "mean_clv": -0.037
+     },
+     "2017-11": {
+      "n": 145,
+      "win_rate": 0.4966,
+      "roi": 0.0331,
+      "roi_ci95": [
+       -0.1496,
+       0.2051
+      ],
+      "model_p": 0.509,
+      "market_novig_p": 0.4575,
+      "mean_claimed_ev": 0.0764,
+      "mean_clv": -0.0373
+     },
+     "2017-12": {
+      "n": 148,
+      "win_rate": 0.4324,
+      "roi": -0.124,
+      "roi_ci95": [
+       -0.2672,
+       0.007
+      ],
+      "model_p": 0.5075,
+      "market_novig_p": 0.4574,
+      "mean_claimed_ev": 0.0741,
+      "mean_clv": -0.0365
+     },
+     "2018-01": {
+      "n": 114,
+      "win_rate": 0.4649,
+      "roi": 0.0149,
+      "roi_ci95": [
+       -0.1568,
+       0.1914
+      ],
+      "model_p": 0.5026,
+      "market_novig_p": 0.4528,
+      "mean_claimed_ev": 0.0742,
+      "mean_clv": -0.0357
+     },
+     "2018-02": {
+      "n": 140,
+      "win_rate": 0.4,
+      "roi": -0.1338,
+      "roi_ci95": [
+       -0.3068,
+       0.0486
+      ],
+      "model_p": 0.4944,
+      "market_novig_p": 0.4454,
+      "mean_claimed_ev": 0.0757,
+      "mean_clv": -0.0361
+     },
+     "2018-03": {
+      "n": 167,
+      "win_rate": 0.3293,
+      "roi": -0.2202,
+      "roi_ci95": [
+       -0.3803,
+       -0.0671
+      ],
+      "model_p": 0.4611,
+      "market_novig_p": 0.4089,
+      "mean_claimed_ev": 0.0946,
+      "mean_clv": -0.0353
+     },
+     "2018-04": {
+      "n": 82,
+      "win_rate": 0.3659,
+      "roi": -0.1059,
+      "roi_ci95": [
+       -0.3614,
+       0.1632
+      ],
+      "model_p": 0.4422,
+      "market_novig_p": 0.3904,
+      "mean_claimed_ev": 0.1011,
+      "mean_clv": -0.0353
+     },
+     "2018-05": {
+      "n": 20,
+      "win_rate": 0.65,
+      "roi": 0.5805,
+      "roi_ci95": [
+       0.1577,
+       1.0448
+      ],
+      "model_p": 0.4675,
+      "market_novig_p": 0.4069,
+      "mean_claimed_ev": 0.1163,
+      "mean_clv": -0.0326
+     },
+     "2018-06": {
+      "n": 2,
+      "win_rate": 1.0,
+      "roi": 0.7945,
+      "roi_ci95": null,
+      "model_p": 0.57,
+      "market_novig_p": 0.5344,
+      "mean_claimed_ev": 0.0229,
+      "mean_clv": -0.0412
+     },
+     "2018-10": {
+      "n": 148,
+      "win_rate": 0.4392,
+      "roi": 0.0378,
+      "roi_ci95": [
+       -0.1963,
+       0.2419
+      ],
+      "model_p": 0.4767,
+      "market_novig_p": 0.4299,
+      "mean_claimed_ev": 0.0919,
+      "mean_clv": -0.0229
+     },
+     "2018-11": {
+      "n": 181,
+      "win_rate": 0.4807,
+      "roi": 0.0371,
+      "roi_ci95": [
+       -0.1159,
+       0.1927
+      ],
+      "model_p": 0.4973,
+      "market_novig_p": 0.4495,
+      "mean_claimed_ev": 0.0884,
+      "mean_clv": -0.0221
+     },
+     "2018-12": {
+      "n": 179,
+      "win_rate": 0.4637,
+      "roi": 0.0469,
+      "roi_ci95": [
+       -0.1481,
+       0.2211
+      ],
+      "model_p": 0.4795,
+      "market_novig_p": 0.4343,
+      "mean_claimed_ev": 0.0863,
+      "mean_clv": -0.0222
+     },
+     "2019-01": {
+      "n": 145,
+      "win_rate": 0.4345,
+      "roi": -0.0069,
+      "roi_ci95": [
+       -0.1864,
+       0.1789
+      ],
+      "model_p": 0.4801,
+      "market_novig_p": 0.4371,
+      "mean_claimed_ev": 0.0832,
+      "mean_clv": -0.0225
+     },
+     "2019-02": {
+      "n": 172,
+      "win_rate": 0.343,
+      "roi": -0.2395,
+      "roi_ci95": [
+       -0.4066,
+       -0.0665
+      ],
+      "model_p": 0.4784,
+      "market_novig_p": 0.434,
+      "mean_claimed_ev": 0.0863,
+      "mean_clv": -0.0225
+     },
+     "2019-03": {
+      "n": 193,
+      "win_rate": 0.4145,
+      "roi": 0.0184,
+      "roi_ci95": [
+       -0.1488,
+       0.1748
+      ],
+      "model_p": 0.4527,
+      "market_novig_p": 0.3984,
+      "mean_claimed_ev": 0.1291,
+      "mean_clv": -0.0231
+     },
+     "2019-04": {
+      "n": 93,
+      "win_rate": 0.4839,
+      "roi": 0.1036,
+      "roi_ci95": [
+       -0.0925,
+       0.3559
+      ],
+      "model_p": 0.4859,
+      "market_novig_p": 0.4385,
+      "mean_claimed_ev": 0.0944,
+      "mean_clv": -0.0226
+     },
+     "2019-05": {
+      "n": 14,
+      "win_rate": 0.3571,
+      "roi": -0.2243,
+      "roi_ci95": null,
+      "model_p": 0.4798,
+      "market_novig_p": 0.445,
+      "mean_claimed_ev": 0.0582,
+      "mean_clv": -0.0211
+     },
+     "2019-06": {
+      "n": 1,
+      "win_rate": 1.0,
+      "roi": 1.45,
+      "roi_ci95": null,
+      "model_p": 0.4235,
+      "market_novig_p": 0.3988,
+      "mean_claimed_ev": 0.0376,
+      "mean_clv": -0.023
+     },
+     "2019-08": {
+      "n": 95,
+      "win_rate": 0.3789,
+      "roi": -0.1634,
+      "roi_ci95": [
+       -0.3965,
+       0.0774
+      ],
+      "model_p": 0.518,
+      "market_novig_p": 0.4516,
+      "mean_claimed_ev": 0.1304,
+      "mean_clv": -0.0215
+     },
+     "2019-09": {
+      "n": 23,
+      "win_rate": 0.4348,
+      "roi": 0.0129,
+      "roi_ci95": [
+       -0.4956,
+       0.5046
+      ],
+      "model_p": 0.5207,
+      "market_novig_p": 0.4591,
+      "mean_claimed_ev": 0.1263,
+      "mean_clv": -0.0229
+     },
+     "2019-10": {
+      "n": 164,
+      "win_rate": 0.4146,
+      "roi": -0.0819,
+      "roi_ci95": [
+       -0.2861,
+       0.1193
+      ],
+      "model_p": 0.4874,
+      "market_novig_p": 0.4421,
+      "mean_claimed_ev": 0.085,
+      "mean_clv": -0.0221
+     },
+     "2019-11": {
+      "n": 183,
+      "win_rate": 0.5137,
+      "roi": 0.1304,
+      "roi_ci95": [
+       -0.0282,
+       0.2925
+      ],
+      "model_p": 0.4936,
+      "market_novig_p": 0.4475,
+      "mean_claimed_ev": 0.0862,
+      "mean_clv": -0.0221
+     },
+     "2019-12": {
+      "n": 168,
+      "win_rate": 0.4345,
+      "roi": -0.034,
+      "roi_ci95": [
+       -0.2407,
+       0.179
+      ],
+      "model_p": 0.4841,
+      "market_novig_p": 0.442,
+      "mean_claimed_ev": 0.078,
+      "mean_clv": -0.0219
+     },
+     "2020-01": {
+      "n": 253,
+      "win_rate": 0.4664,
+      "roi": 0.0305,
+      "roi_ci95": [
+       -0.0878,
+       0.1708
+      ],
+      "model_p": 0.4926,
+      "market_novig_p": 0.4367,
+      "mean_claimed_ev": 0.1111,
+      "mean_clv": -0.0223
+     },
+     "2020-02": {
+      "n": 340,
+      "win_rate": 0.3676,
+      "roi": -0.1369,
+      "roi_ci95": [
+       -0.245,
+       -0.0395
+      ],
+      "model_p": 0.4755,
+      "market_novig_p": 0.4195,
+      "mean_claimed_ev": 0.1215,
+      "mean_clv": -0.0225
+     },
+     "2020-03": {
+      "n": 274,
+      "win_rate": 0.438,
+      "roi": 0.0342,
+      "roi_ci95": [
+       -0.1381,
+       0.2072
+      ],
+      "model_p": 0.4747,
+      "market_novig_p": 0.4106,
+      "mean_claimed_ev": 0.1446,
+      "mean_clv": -0.0228
+     },
+     "2021-04": {
+      "n": 201,
+      "win_rate": 0.3532,
+      "roi": -0.1427,
+      "roi_ci95": [
+       -0.3308,
+       0.0358
+      ],
+      "model_p": 0.4712,
+      "market_novig_p": 0.4023,
+      "mean_claimed_ev": 0.1704,
+      "mean_clv": -0.0231
+     },
+     "2021-05": {
+      "n": 131,
+      "win_rate": 0.3817,
+      "roi": -0.0541,
+      "roi_ci95": [
+       -0.2515,
+       0.17
+      ],
+      "model_p": 0.4619,
+      "market_novig_p": 0.3921,
+      "mean_claimed_ev": 0.172,
+      "mean_clv": -0.0233
+     },
+     "2021-06": {
+      "n": 27,
+      "win_rate": 0.4074,
+      "roi": 0.0044,
+      "roi_ci95": [
+       -0.4371,
+       0.4577
+      ],
+      "model_p": 0.4641,
+      "market_novig_p": 0.4089,
+      "mean_claimed_ev": 0.1145,
+      "mean_clv": -0.0226
+     },
+     "2021-07": {
+      "n": 2,
+      "win_rate": 0.5,
+      "roi": 0.175,
+      "roi_ci95": null,
+      "model_p": 0.5235,
+      "market_novig_p": 0.4374,
+      "mean_claimed_ev": 0.1722,
+      "mean_clv": -0.0228
+     },
+     "2021-10": {
+      "n": 110,
+      "win_rate": 0.3455,
+      "roi": -0.1963,
+      "roi_ci95": [
+       -0.388,
+       0.0309
+      ],
+      "model_p": 0.4796,
+      "market_novig_p": 0.4192,
+      "mean_claimed_ev": 0.1332,
+      "mean_clv": -0.0226
+     },
+     "2021-11": {
+      "n": 180,
+      "win_rate": 0.4389,
+      "roi": -0.0139,
+      "roi_ci95": [
+       -0.1988,
+       0.159
+      ],
+      "model_p": 0.4752,
+      "market_novig_p": 0.4205,
+      "mean_claimed_ev": 0.1152,
+      "mean_clv": -0.023
+     },
+     "2021-12": {
+      "n": 140,
+      "win_rate": 0.3857,
+      "roi": -0.1287,
+      "roi_ci95": [
+       -0.2988,
+       0.0223
+      ],
+      "model_p": 0.4746,
+      "market_novig_p": 0.4226,
+      "mean_claimed_ev": 0.1109,
+      "mean_clv": -0.0238
+     },
+     "2022-01": {
+      "n": 180,
+      "win_rate": 0.2944,
+      "roi": -0.261,
+      "roi_ci95": [
+       -0.4605,
+       -0.0829
+      ],
+      "model_p": 0.445,
+      "market_novig_p": 0.3766,
+      "mean_claimed_ev": 0.1789,
+      "mean_clv": -0.0239
+     },
+     "2022-02": {
+      "n": 135,
+      "win_rate": 0.3481,
+      "roi": -0.0594,
+      "roi_ci95": [
+       -0.2624,
+       0.1447
+      ],
+      "model_p": 0.4489,
+      "market_novig_p": 0.3836,
+      "mean_claimed_ev": 0.1632,
+      "mean_clv": -0.0234
+     },
+     "2022-03": {
+      "n": 208,
+      "win_rate": 0.4087,
+      "roi": 0.027,
+      "roi_ci95": [
+       -0.1552,
+       0.2065
+      ],
+      "model_p": 0.4401,
+      "market_novig_p": 0.386,
+      "mean_claimed_ev": 0.1311,
+      "mean_clv": -0.0236
+     },
+     "2022-04": {
+      "n": 201,
+      "win_rate": 0.3831,
+      "roi": -0.0368,
+      "roi_ci95": [
+       -0.2328,
+       0.1472
+      ],
+      "model_p": 0.4433,
+      "market_novig_p": 0.3838,
+      "mean_claimed_ev": 0.1568,
+      "mean_clv": -0.0238
+     },
+     "2022-05": {
+      "n": 67,
+      "win_rate": 0.4478,
+      "roi": 0.0547,
+      "roi_ci95": [
+       -0.1973,
+       0.3313
+      ],
+      "model_p": 0.4644,
+      "market_novig_p": 0.4062,
+      "mean_claimed_ev": 0.1329,
+      "mean_clv": -0.0227
+     },
+     "2022-06": {
+      "n": 8,
+      "win_rate": 0.375,
+      "roi": -0.1275,
+      "roi_ci95": null,
+      "model_p": 0.4695,
+      "market_novig_p": 0.4132,
+      "mean_claimed_ev": 0.1137,
+      "mean_clv": -0.023
+     }
+    },
+    "by_model_prob": {
+     "20-30%": {
+      "n": 55,
+      "win_rate": 0.2,
+      "roi": -0.09,
+      "roi_ci95": [
+       -0.5359,
+       0.3965
+      ],
+      "model_p": 0.2831,
+      "market_novig_p": 0.2256,
+      "mean_claimed_ev": 0.2363,
+      "mean_clv": -0.0323
+     },
+     "30-40%": {
+      "n": 1482,
+      "win_rate": 0.3104,
+      "roi": -0.0548,
+      "roi_ci95": [
+       -0.1333,
+       0.0139
+      ],
+      "model_p": 0.3669,
+      "market_novig_p": 0.3176,
+      "mean_claimed_ev": 0.1329,
+      "mean_clv": -0.0301
+     },
+     "40-50%": {
+      "n": 4087,
+      "win_rate": 0.3888,
+      "roi": -0.0538,
+      "roi_ci95": [
+       -0.0929,
+       -0.0159
+      ],
+      "model_p": 0.4518,
+      "market_novig_p": 0.3991,
+      "mean_claimed_ev": 0.1075,
+      "mean_clv": -0.0281
+     },
+     "50-60%": {
+      "n": 2992,
+      "win_rate": 0.4799,
+      "roi": -0.0505,
+      "roi_ci95": [
+       -0.0874,
+       -0.0123
+      ],
+      "model_p": 0.5437,
+      "market_novig_p": 0.4891,
+      "mean_claimed_ev": 0.0809,
+      "mean_clv": -0.0325
+     },
+     "60-70%": {
+      "n": 685,
+      "win_rate": 0.5781,
+      "roi": -0.0334,
+      "roi_ci95": [
+       -0.0989,
+       0.0285
+      ],
+      "model_p": 0.6292,
+      "market_novig_p": 0.5813,
+      "mean_claimed_ev": 0.0531,
+      "mean_clv": -0.0298
+     },
+     "70-80%": {
+      "n": 22,
+      "win_rate": 0.7727,
+      "roi": 0.1245,
+      "roi_ci95": [
+       -0.1305,
+       0.3403
+      ],
+      "model_p": 0.7154,
+      "market_novig_p": 0.664,
+      "mean_claimed_ev": 0.0435,
+      "mean_clv": -0.0327
+     }
+    }
+   }
+  }
+ }
+}

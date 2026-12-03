@@ -47,6 +47,17 @@ def nfl():
     return cfg, res
 
 
+def nba_nhl():
+    from research.eval_harness.adapters.sbro import SBROAdapter, PARAMS, REG
+    res = {}
+    for sp in ("NBA", "NHL"):
+        recs = [r for r in SBROAdapter(sp).records() if r["season"] >= 2012]
+        res[f"{sp}_sbro_2012_2022_moneyline_NONDEV"] = evaluate_market(recs, prob_arms=("elo",), bet_arms=("elo",))
+    cfg = dict(sports=["NBA", "NHL"], adapter="sbro_naive", naive=dict(params=PARAMS, season_regression=REG, tuned=False), burn_in="2011 season",
+               lines="unattributed SBRO close, untimed (NOT development-grade)", bootstrap=dict(kind="day_block", reps=2000, seed=20261202))
+    return cfg, res
+
+
 if __name__ == "__main__":
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(H, "reports")
     which = sys.argv[1] if len(sys.argv) > 1 else "mlb"

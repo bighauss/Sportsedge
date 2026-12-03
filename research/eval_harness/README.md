@@ -21,6 +21,7 @@
 | CBB | frozen v2.2 dev table (2024-25, 2025-26) | ESPN core-odds close, DK / ESPN BET (`asserted_close_untimed`); cross-checked against the JDSB DK pre-tip snapshot (89.0% exact) | v2.2 frozen; v2.3 checkpoint full_lam200 | untimed but cross-checked; reproduces all published numbers |
 | MLB | archangel0x01 Kaggle games (MIT, uploader-asserted) | `consensus:teamrankings` last snapshot before first pitch (`snapshot_pre_commence`); DK `last_listed` (`archived_final_untimed`, ESPN-derived) reported separately | naive Elo + EWMA runs (fixed constants, not tuned) | **yes for consensus (2018-2023)**; DK is not |
 | NFL (audit only) | archangel0x01 NFL games | `consensus:teamrankings` pre-kickoff snapshot 2017-2023 | naive Elo (fixed constants) | yes (consensus); frozen NFL code untouched |
+| NBA / NHL | SBRO archive (finned-tech mirror, scraper MIT) 2011-2022 | `unattributed:sbro` close ML (`asserted_close_untimed`) | naive Elo (fixed constants) | **no**: unattributed, untimed |
 | CFB | ESPN FBS scoreboards 2023-2026 (results only, cached outside the repo) | registry ESPN close sample: 52 DK games (2026-10-22..25) and ~50 ESPN BET games (2025-10-23..25), `asserted_close_untimed` | naive Elo | **no**: about 100 untimed games, and no free DK CFB history exists |
 
 ## Verified against known results
@@ -35,7 +36,7 @@ The experiment modules gained `build_rows` / `build` / `experiments` functions. 
 ```sh
 python3 research/eval_harness/run_cbb.py research/eval_harness/reports              # CBB v2.2 / v2.3 standard report
 python3 research/eval_harness/run_cbb_experiments.py research/eval_harness/reports  # E1-E5, T1-T4 re-scored
-python3 research/eval_harness/run_baselines.py mlb|nfl|cfb research/eval_harness/reports
+python3 research/eval_harness/run_baselines.py mlb|nfl|cfb|nba_nhl research/eval_harness/reports
 python3 -m pytest -q research/eval_harness/tests     # data-dependent tests skip when local data is absent
 ```
 Data stays out of git. That covers the JDSB DK snapshots (no licence), the player data, the archangel Kaggle files and ESPN raw. Reports hold aggregates only.

@@ -20,3 +20,13 @@ def test_cfb_lines_are_untimed_and_never_dev_grade():
     recs = C.CFBAdapter().records()
     assert recs and all(r["close_trust"] == "asserted_close_untimed" and r["close_trust"] not in DEV_GRADE for r in recs)
     assert {r["book"] for r in recs} <= {"draftkings", "espn_bet"}
+
+
+def test_sbro_nba_nhl_untimed_unattributed_never_dev_grade():
+    from research.eval_harness.adapters import sbro as S
+    from research.eval_harness.records import DEV_GRADE
+    if not os.path.exists(f"{S.RAW}/nba_archive_10Y.json"):
+        pytest.skip("SBRO mirror not present")
+    for sp in ("NBA", "NHL"):
+        recs = S.SBROAdapter(sp).records()
+        assert recs and all(r["book"] == "unattributed:sbro" and r["close_trust"] not in DEV_GRADE and not r["is_consensus"] for r in recs)
