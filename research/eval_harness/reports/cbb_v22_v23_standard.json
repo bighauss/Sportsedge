@@ -1,0 +1,2673 @@
+{
+ "meta": {
+  "name": "cbb_v22_v23_standard",
+  "label": "PAPER / 0u / NON_COUNTED - research only; no production change; spent holdouts refused at load.",
+  "config": {
+   "sport": "CBB",
+   "adapter": "cbb_v22_v23_dev",
+   "seasons": [
+    2025,
+    2026
+   ],
+   "v22_config_hash": "2470fd1462a07c3eecef0084e0f71eb9b78d270d10da09cecca96911a9216ac6",
+   "v23_config_hash": "b2080bc56063a50872a2d994bd81956d918eb88cef2b5d15c970c998019499c2",
+   "v23_variant": "full_lam200",
+   "bootstrap": {
+    "kind": "day_block",
+    "reps": 2000,
+    "seed": 20261202
+   },
+   "holdout_refused": "2026-11-10..2026-12-01"
+  },
+  "config_sha256": "71016a55f372ae3f1355f6fdff2459dc4d6ac72fa719b8d136051972067f5daa",
+  "harness_code_sha256": "cd37401f984cc1f07a483bafac2d1e73e2b4733df48ae737992698b2a56c4d2f",
+  "git_head": "e428643fbb592747b7470590ee53348cf703d478",
+  "generated": "2026-12-02 22:52 CST"
+ },
+ "results": {
+  "DK_2025_26_spread": {
+   "provenance": [
+    {
+     "book": "draftkings",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 4621,
+     "development_grade": false
+    }
+   ],
+   "point": {
+    "all": {
+     "n": 4621,
+     "market_mae": 8.8456,
+     "v22_mae": 9.1773,
+     "v22_minus_market_ci95": [
+      0.2352,
+      0.4298
+     ],
+     "v23_mae": 8.8625,
+     "v23_minus_market_ci95": [
+      0.0048,
+      0.0292
+     ]
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 725,
+      "market_mae": 9.3152,
+      "v22_mae": 9.9776,
+      "v22_minus_market_ci95": [
+       0.3272,
+       0.9769
+      ],
+      "v23_mae": 9.3216,
+      "v23_minus_market_ci95": [
+       -0.0147,
+       0.0296
+      ]
+     },
+     "late(Feb1+)": {
+      "n": 1883,
+      "market_mae": 8.7167,
+      "v22_mae": 8.8171,
+      "v22_minus_market_ci95": [
+       0.0079,
+       0.1854
+      ],
+      "v23_mae": 8.7326,
+      "v23_minus_market_ci95": [
+       -0.0032,
+       0.0402
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 2013,
+      "market_mae": 8.7971,
+      "v22_mae": 9.226,
+      "v22_minus_market_ci95": [
+       0.2806,
+       0.559
+      ],
+      "v23_mae": 8.8187,
+      "v23_minus_market_ci95": [
+       0.0037,
+       0.0394
+      ]
+     }
+    }
+   },
+   "prob": {
+    "all": {
+     "n": 4621,
+     "base_rate": 0.494,
+     "q_logloss": 0.69313,
+     "q_brier": 0.24999,
+     "q_ece10": 0.0093,
+     "v22_logloss": 0.71312,
+     "v22_brier": 0.25921,
+     "v22_ece10": 0.0765,
+     "v22_price_mae_vs_market": 0.075,
+     "v22_minus_q_logloss_ci95": [
+      0.01364,
+      0.0262
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.00628,
+      0.01209
+     ]
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 725,
+      "base_rate": 0.5214,
+      "q_logloss": 0.69368,
+      "q_brier": 0.25027,
+      "q_ece10": 0.0214,
+      "v22_logloss": 0.73729,
+      "v22_brier": 0.26888,
+      "v22_ece10": 0.1182,
+      "v22_price_mae_vs_market": 0.1262,
+      "v22_minus_q_logloss_ci95": [
+       0.01906,
+       0.06494
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00761,
+       0.02812
+      ]
+     },
+     "late(Feb1+)": {
+      "n": 1883,
+      "base_rate": 0.5019,
+      "q_logloss": 0.693,
+      "q_brier": 0.24993,
+      "q_ece10": 0.0062,
+      "v22_logloss": 0.69984,
+      "v22_brier": 0.25324,
+      "v22_ece10": 0.054,
+      "v22_price_mae_vs_market": 0.0546,
+      "v22_minus_q_logloss_ci95": [
+       0.00086,
+       0.01231
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.0004,
+       0.00596
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 2013,
+      "base_rate": 0.4769,
+      "q_logloss": 0.69306,
+      "q_brier": 0.24996,
+      "q_ece10": 0.023,
+      "v22_logloss": 0.71683,
+      "v22_brier": 0.26132,
+      "v22_ece10": 0.0873,
+      "v22_price_mae_vs_market": 0.0757,
+      "v22_minus_q_logloss_ci95": [
+       0.01438,
+       0.03159
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00693,
+       0.0151
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.0765,
+      "table": [
+       {
+        "bin": "0.0-0.1",
+        "n": 1,
+        "mean_p": 0.093,
+        "rate": 0.0
+       },
+       {
+        "bin": "0.1-0.2",
+        "n": 6,
+        "mean_p": 0.1714,
+        "rate": 0.8333
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 59,
+        "mean_p": 0.2714,
+        "rate": 0.4407
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 467,
+        "mean_p": 0.3669,
+        "rate": 0.4775
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 1705,
+        "mean_p": 0.4569,
+        "rate": 0.5003
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 1614,
+        "mean_p": 0.5437,
+        "rate": 0.495
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 594,
+        "mean_p": 0.6398,
+        "rate": 0.4781
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 148,
+        "mean_p": 0.7369,
+        "rate": 0.5
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 25,
+        "mean_p": 0.8322,
+        "rate": 0.68
+       },
+       {
+        "bin": "0.9-1.0",
+        "n": 2,
+        "mean_p": 0.9258,
+        "rate": 1.0
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 3612,
+     "win_rate": 0.503,
+     "roi": -0.0386,
+     "roi_ci95": [
+      -0.065,
+      -0.0109
+     ],
+     "model_p": 0.5925,
+     "market_novig_p": 0.4998,
+     "mean_claimed_ev": 0.1322,
+     "mean_clv": -0.0449
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 982,
+      "win_rate": 0.5112,
+      "roi": -0.0228,
+      "roi_ci95": [
+       -0.0901,
+       0.043
+      ],
+      "model_p": 0.5354,
+      "market_novig_p": 0.4995,
+      "mean_claimed_ev": 0.0238,
+      "mean_clv": -0.045
+     },
+     "5-10%": {
+      "n": 799,
+      "win_rate": 0.5094,
+      "roi": -0.0266,
+      "roi_ci95": [
+       -0.0808,
+       0.0302
+      ],
+      "model_p": 0.5629,
+      "market_novig_p": 0.5005,
+      "mean_claimed_ev": 0.0742,
+      "mean_clv": -0.0449
+     },
+     "10-20%": {
+      "n": 1022,
+      "win_rate": 0.4902,
+      "roi": -0.0643,
+      "roi_ci95": [
+       -0.121,
+       -0.0059
+      ],
+      "model_p": 0.5987,
+      "market_novig_p": 0.5002,
+      "mean_claimed_ev": 0.143,
+      "mean_clv": -0.0449
+     },
+     "20%+": {
+      "n": 809,
+      "win_rate": 0.5031,
+      "roi": -0.0371,
+      "roi_ci95": [
+       -0.0945,
+       0.0235
+      ],
+      "model_p": 0.683,
+      "market_novig_p": 0.4989,
+      "mean_claimed_ev": 0.3075,
+      "mean_clv": -0.045
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 1640,
+      "win_rate": 0.4738,
+      "roi": -0.0922,
+      "roi_ci95": [
+       -0.1431,
+       -0.0406
+      ],
+      "model_p": 0.5952,
+      "market_novig_p": 0.4985,
+      "mean_claimed_ev": 0.1403,
+      "mean_clv": -0.045
+     },
+     "underdog": {
+      "n": 1972,
+      "win_rate": 0.5274,
+      "roi": 0.006,
+      "roi_ci95": [
+       -0.028,
+       0.0416
+      ],
+      "model_p": 0.5902,
+      "market_novig_p": 0.5009,
+      "mean_claimed_ev": 0.1255,
+      "mean_clv": -0.0449
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 0
+     },
+     "-299..-150": {
+      "n": 0
+     },
+     "-149..+149": {
+      "n": 3612,
+      "win_rate": 0.503,
+      "roi": -0.0386,
+      "roi_ci95": [
+       -0.065,
+       -0.0109
+      ],
+      "model_p": 0.5925,
+      "market_novig_p": 0.4998,
+      "mean_claimed_ev": 0.1322,
+      "mean_clv": -0.0449
+     },
+     "+150..+299": {
+      "n": 0
+     },
+     "+300..+599": {
+      "n": 0
+     },
+     "+600+": {
+      "n": 0
+     }
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 640,
+      "win_rate": 0.5234,
+      "roi": 0.002,
+      "roi_ci95": [
+       -0.0682,
+       0.0736
+      ],
+      "model_p": 0.6408,
+      "market_novig_p": 0.4994,
+      "mean_claimed_ev": 0.2255,
+      "mean_clv": -0.0451
+     },
+     "late(Feb1+)": {
+      "n": 1371,
+      "win_rate": 0.5106,
+      "roi": -0.0254,
+      "roi_ci95": [
+       -0.0695,
+       0.0207
+      ],
+      "model_p": 0.5709,
+      "market_novig_p": 0.5003,
+      "mean_claimed_ev": 0.0899,
+      "mean_clv": -0.0448
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1601,
+      "win_rate": 0.4884,
+      "roi": -0.0661,
+      "roi_ci95": [
+       -0.1025,
+       -0.0245
+      ],
+      "model_p": 0.5916,
+      "market_novig_p": 0.4995,
+      "mean_claimed_ev": 0.1312,
+      "mean_clv": -0.0449
+     }
+    },
+    "by_model_prob": {
+     "40-50%": {
+      "n": 6,
+      "win_rate": 0.6667,
+      "roi": 0.3667,
+      "roi_ci95": null,
+      "model_p": 0.4923,
+      "market_novig_p": 0.4675,
+      "mean_claimed_ev": 0.0092,
+      "mean_clv": -0.0416
+     },
+     "50-60%": {
+      "n": 2304,
+      "win_rate": 0.5022,
+      "roi": -0.0383,
+      "roi_ci95": [
+       -0.0739,
+       -0.0028
+      ],
+      "model_p": 0.5559,
+      "market_novig_p": 0.4987,
+      "mean_claimed_ev": 0.0648,
+      "mean_clv": -0.0449
+     },
+     "60-70%": {
+      "n": 1061,
+      "win_rate": 0.4976,
+      "roi": -0.0529,
+      "roi_ci95": [
+       -0.1067,
+       0.0014
+      ],
+      "model_p": 0.6369,
+      "market_novig_p": 0.502,
+      "mean_claimed_ev": 0.2122,
+      "mean_clv": -0.0449
+     },
+     "70-80%": {
+      "n": 207,
+      "win_rate": 0.5169,
+      "roi": -0.0159,
+      "roi_ci95": [
+       -0.141,
+       0.1233
+      ],
+      "model_p": 0.7345,
+      "market_novig_p": 0.5018,
+      "mean_claimed_ev": 0.3986,
+      "mean_clv": -0.045
+     },
+     "80-90%": {
+      "n": 31,
+      "win_rate": 0.5806,
+      "roi": 0.1108,
+      "roi_ci95": [
+       -0.2606,
+       0.4428
+      ],
+      "model_p": 0.8315,
+      "market_novig_p": 0.499,
+      "mean_claimed_ev": 0.5914,
+      "mean_clv": -0.0451
+     },
+     "90-100%": {
+      "n": 3,
+      "win_rate": 1.0,
+      "roi": 0.9086,
+      "roi_ci95": null,
+      "model_p": 0.9195,
+      "market_novig_p": 0.5007,
+      "mean_claimed_ev": 0.7553,
+      "mean_clv": -0.0448
+     }
+    }
+   }
+  },
+  "DK_2025_26_total": {
+   "provenance": [
+    {
+     "book": "draftkings",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 4610,
+     "development_grade": false
+    }
+   ],
+   "point": {
+    "all": {
+     "n": 4610,
+     "market_mae": 13.354,
+     "v22_mae": 13.7712,
+     "v22_minus_market_ci95": [
+      0.3085,
+      0.528
+     ],
+     "v23_mae": 13.3727,
+     "v23_minus_market_ci95": [
+      -0.0092,
+      0.048
+     ]
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 714,
+      "market_mae": 13.1555,
+      "v22_mae": 13.951,
+      "v22_minus_market_ci95": [
+       0.5307,
+       1.1093
+      ],
+      "v23_mae": 13.1932,
+      "v23_minus_market_ci95": [
+       -0.0292,
+       0.1107
+      ]
+     },
+     "late(Feb1+)": {
+      "n": 1883,
+      "market_mae": 13.2509,
+      "v22_mae": 13.5713,
+      "v22_minus_market_ci95": [
+       0.2071,
+       0.4424
+      ],
+      "v23_mae": 13.2619,
+      "v23_minus_market_ci95": [
+       -0.0378,
+       0.0586
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 2013,
+      "market_mae": 13.5209,
+      "v22_mae": 13.8944,
+      "v22_minus_market_ci95": [
+       0.178,
+       0.5424
+      ],
+      "v23_mae": 13.5399,
+      "v23_minus_market_ci95": [
+       -0.0221,
+       0.0613
+      ]
+     }
+    }
+   },
+   "prob": {
+    "all": {
+     "n": 4609,
+     "base_rate": 0.4906,
+     "q_logloss": 0.69305,
+     "q_brier": 0.24995,
+     "q_ece10": 0.0095,
+     "v22_logloss": 0.71217,
+     "v22_brier": 0.25898,
+     "v22_ece10": 0.0754,
+     "v22_price_mae_vs_market": 0.0721,
+     "v22_minus_q_logloss_ci95": [
+      0.01409,
+      0.02407
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.0066,
+      0.01142
+     ]
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 713,
+      "base_rate": 0.4923,
+      "q_logloss": 0.69264,
+      "q_brier": 0.24975,
+      "q_ece10": 0.0163,
+      "v22_logloss": 0.72649,
+      "v22_brier": 0.26512,
+      "v22_ece10": 0.098,
+      "v22_price_mae_vs_market": 0.0986,
+      "v22_minus_q_logloss_ci95": [
+       0.02344,
+       0.04434
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.01042,
+       0.02048
+      ]
+     },
+     "late(Feb1+)": {
+      "n": 1883,
+      "base_rate": 0.4849,
+      "q_logloss": 0.69275,
+      "q_brier": 0.2498,
+      "q_ece10": 0.0153,
+      "v22_logloss": 0.70728,
+      "v22_brier": 0.25678,
+      "v22_ece10": 0.0631,
+      "v22_price_mae_vs_market": 0.0627,
+      "v22_minus_q_logloss_ci95": [
+       0.00859,
+       0.02083
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00407,
+       0.01
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 2013,
+      "base_rate": 0.4953,
+      "q_logloss": 0.69348,
+      "q_brier": 0.25017,
+      "q_ece10": 0.0068,
+      "v22_logloss": 0.71167,
+      "v22_brier": 0.25888,
+      "v22_ece10": 0.0788,
+      "v22_price_mae_vs_market": 0.0715,
+      "v22_minus_q_logloss_ci95": [
+       0.00876,
+       0.02669
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00415,
+       0.01283
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.0754,
+      "table": [
+       {
+        "bin": "0.1-0.2",
+        "n": 3,
+        "mean_p": 0.1715,
+        "rate": 0.0
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 39,
+        "mean_p": 0.2704,
+        "rate": 0.4359
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 376,
+        "mean_p": 0.363,
+        "rate": 0.5346
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 1490,
+        "mean_p": 0.4575,
+        "rate": 0.4839
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 1915,
+        "mean_p": 0.5462,
+        "rate": 0.4789
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 678,
+        "mean_p": 0.6381,
+        "rate": 0.5236
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 99,
+        "mean_p": 0.7295,
+        "rate": 0.4545
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 8,
+        "mean_p": 0.8174,
+        "rate": 0.5
+       },
+       {
+        "bin": "0.9-1.0",
+        "n": 1,
+        "mean_p": 0.9019,
+        "rate": 1.0
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 3676,
+     "win_rate": 0.4937,
+     "roi": -0.0568,
+     "roi_ci95": [
+      -0.0845,
+      -0.0287
+     ],
+     "model_p": 0.5872,
+     "market_novig_p": 0.4998,
+     "mean_claimed_ev": 0.1216,
+     "mean_clv": -0.0452
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 1045,
+      "win_rate": 0.4909,
+      "roi": -0.0622,
+      "roi_ci95": [
+       -0.12,
+       -0.0017
+      ],
+      "model_p": 0.536,
+      "market_novig_p": 0.4998,
+      "mean_claimed_ev": 0.0239,
+      "mean_clv": -0.0452
+     },
+     "5-10%": {
+      "n": 877,
+      "win_rate": 0.4937,
+      "roi": -0.0562,
+      "roi_ci95": [
+       -0.121,
+       0.0098
+      ],
+      "model_p": 0.562,
+      "market_novig_p": 0.4997,
+      "mean_claimed_ev": 0.074,
+      "mean_clv": -0.0452
+     },
+     "10-20%": {
+      "n": 1014,
+      "win_rate": 0.502,
+      "roi": -0.0415,
+      "roi_ci95": [
+       -0.0993,
+       0.0169
+      ],
+      "model_p": 0.5995,
+      "market_novig_p": 0.5002,
+      "mean_claimed_ev": 0.1444,
+      "mean_clv": -0.0452
+     },
+     "20%+": {
+      "n": 740,
+      "win_rate": 0.4865,
+      "roi": -0.0709,
+      "roi_ci95": [
+       -0.1288,
+       -0.0069
+      ],
+      "model_p": 0.6723,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.2849,
+      "mean_clv": -0.0453
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 2228,
+      "win_rate": 0.5049,
+      "roi": -0.0444,
+      "roi_ci95": [
+       -0.0768,
+       -0.0096
+      ],
+      "model_p": 0.5915,
+      "market_novig_p": 0.5045,
+      "mean_claimed_ev": 0.1192,
+      "mean_clv": -0.0453
+     },
+     "underdog": {
+      "n": 1448,
+      "win_rate": 0.4765,
+      "roi": -0.0759,
+      "roi_ci95": [
+       -0.129,
+       -0.0271
+      ],
+      "model_p": 0.5805,
+      "market_novig_p": 0.4926,
+      "mean_claimed_ev": 0.1253,
+      "mean_clv": -0.0452
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 0
+     },
+     "-299..-150": {
+      "n": 0
+     },
+     "-149..+149": {
+      "n": 3676,
+      "win_rate": 0.4937,
+      "roi": -0.0568,
+      "roi_ci95": [
+       -0.0845,
+       -0.0287
+      ],
+      "model_p": 0.5872,
+      "market_novig_p": 0.4998,
+      "mean_claimed_ev": 0.1216,
+      "mean_clv": -0.0452
+     },
+     "+150..+299": {
+      "n": 0
+     },
+     "+300..+599": {
+      "n": 0
+     },
+     "+600+": {
+      "n": 0
+     }
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 607,
+      "win_rate": 0.4959,
+      "roi": -0.0539,
+      "roi_ci95": [
+       -0.1074,
+       -0.0055
+      ],
+      "model_p": 0.614,
+      "market_novig_p": 0.5002,
+      "mean_claimed_ev": 0.172,
+      "mean_clv": -0.0453
+     },
+     "late(Feb1+)": {
+      "n": 1466,
+      "win_rate": 0.4973,
+      "roi": -0.0499,
+      "roi_ci95": [
+       -0.0883,
+       -0.0098
+      ],
+      "model_p": 0.5767,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.1021,
+      "mean_clv": -0.0452
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1603,
+      "win_rate": 0.4897,
+      "roi": -0.0642,
+      "roi_ci95": [
+       -0.1124,
+       -0.0093
+      ],
+      "model_p": 0.5865,
+      "market_novig_p": 0.4998,
+      "mean_claimed_ev": 0.1204,
+      "mean_clv": -0.0452
+     }
+    },
+    "by_model_prob": {
+     "50-60%": {
+      "n": 2472,
+      "win_rate": 0.4895,
+      "roi": -0.0641,
+      "roi_ci95": [
+       -0.0965,
+       -0.0308
+      ],
+      "model_p": 0.5565,
+      "market_novig_p": 0.4994,
+      "mean_claimed_ev": 0.064,
+      "mean_clv": -0.0452
+     },
+     "60-70%": {
+      "n": 1054,
+      "win_rate": 0.5028,
+      "roi": -0.0411,
+      "roi_ci95": [
+       -0.1026,
+       0.0192
+      ],
+      "model_p": 0.6377,
+      "market_novig_p": 0.5007,
+      "mean_claimed_ev": 0.2163,
+      "mean_clv": -0.0452
+     },
+     "70-80%": {
+      "n": 138,
+      "win_rate": 0.4855,
+      "roi": -0.0738,
+      "roi_ci95": [
+       -0.2008,
+       0.0565
+      ],
+      "model_p": 0.7295,
+      "market_novig_p": 0.5005,
+      "mean_claimed_ev": 0.3921,
+      "mean_clv": -0.0452
+     },
+     "80-90%": {
+      "n": 11,
+      "win_rate": 0.6364,
+      "roi": 0.2147,
+      "roi_ci95": null,
+      "model_p": 0.8204,
+      "market_novig_p": 0.4998,
+      "mean_claimed_ev": 0.5649,
+      "mean_clv": -0.047
+     },
+     "90-100%": {
+      "n": 1,
+      "win_rate": 1.0,
+      "roi": 0.8696,
+      "roi_ci95": null,
+      "model_p": 0.9019,
+      "market_novig_p": 0.5108,
+      "mean_claimed_ev": 0.6861,
+      "mean_clv": -0.045
+     }
+    }
+   }
+  },
+  "DK_2025_26_moneyline": {
+   "provenance": [
+    {
+     "book": "draftkings",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 4493,
+     "development_grade": false
+    }
+   ],
+   "prob": {
+    "all": {
+     "n": 4493,
+     "base_rate": 0.6083,
+     "q_logloss": 0.54984,
+     "q_brier": 0.187,
+     "q_ece10": 0.0119,
+     "v22_logloss": 0.56586,
+     "v22_brier": 0.19368,
+     "v22_ece10": 0.0194,
+     "v22_price_mae_vs_market": 0.0568,
+     "v22_minus_q_logloss_ci95": [
+      0.01065,
+      0.02196
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.0044,
+      0.00913
+     ]
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 645,
+      "base_rate": 0.6543,
+      "q_logloss": 0.50049,
+      "q_brier": 0.16589,
+      "q_ece10": 0.0366,
+      "v22_logloss": 0.52515,
+      "v22_brier": 0.17717,
+      "v22_ece10": 0.0496,
+      "v22_price_mae_vs_market": 0.0881,
+      "v22_minus_q_logloss_ci95": [
+       0.005,
+       0.03928
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00364,
+       0.01664
+      ]
+     },
+     "late(Feb1+)": {
+      "n": 1876,
+      "base_rate": 0.5991,
+      "q_logloss": 0.57482,
+      "q_brier": 0.19734,
+      "q_ece10": 0.0217,
+      "v22_logloss": 0.58655,
+      "v22_brier": 0.20208,
+      "v22_ece10": 0.0275,
+      "v22_price_mae_vs_market": 0.0454,
+      "v22_minus_q_logloss_ci95": [
+       0.00524,
+       0.01837
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.0019,
+       0.00766
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1972,
+      "base_rate": 0.6019,
+      "q_logloss": 0.54221,
+      "q_brier": 0.18407,
+      "q_ece10": 0.019,
+      "v22_logloss": 0.55949,
+      "v22_brier": 0.19109,
+      "v22_ece10": 0.0216,
+      "v22_price_mae_vs_market": 0.0574,
+      "v22_minus_q_logloss_ci95": [
+       0.00698,
+       0.02698
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00291,
+       0.011
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.0194,
+      "table": [
+       {
+        "bin": "0.0-0.1",
+        "n": 32,
+        "mean_p": 0.0594,
+        "rate": 0.0312
+       },
+       {
+        "bin": "0.1-0.2",
+        "n": 140,
+        "mean_p": 0.1596,
+        "rate": 0.1143
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 274,
+        "mean_p": 0.2542,
+        "rate": 0.2445
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 406,
+        "mean_p": 0.3523,
+        "rate": 0.3966
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 557,
+        "mean_p": 0.452,
+        "rate": 0.4811
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 629,
+        "mean_p": 0.5505,
+        "rate": 0.5612
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 763,
+        "mean_p": 0.6501,
+        "rate": 0.6212
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 690,
+        "mean_p": 0.7483,
+        "rate": 0.7449
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 583,
+        "mean_p": 0.8454,
+        "rate": 0.8268
+       },
+       {
+        "bin": "0.9-1.0",
+        "n": 419,
+        "mean_p": 0.9442,
+        "rate": 0.9475
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 3365,
+     "win_rate": 0.408,
+     "roi": -0.1004,
+     "roi_ci95": [
+      -0.1482,
+      -0.052
+     ],
+     "model_p": 0.4928,
+     "market_novig_p": 0.4212,
+     "mean_claimed_ev": 0.1794,
+     "mean_clv": -0.0405
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 990,
+      "win_rate": 0.5263,
+      "roi": -0.1049,
+      "roi_ci95": [
+       -0.1708,
+       -0.0346
+      ],
+      "model_p": 0.5887,
+      "market_novig_p": 0.5528,
+      "mean_claimed_ev": 0.0229,
+      "mean_clv": -0.0405
+     },
+     "5-10%": {
+      "n": 650,
+      "win_rate": 0.4585,
+      "roi": -0.1107,
+      "roi_ci95": [
+       -0.1926,
+       -0.0213
+      ],
+      "model_p": 0.5249,
+      "market_novig_p": 0.4691,
+      "mean_claimed_ev": 0.0737,
+      "mean_clv": -0.041
+     },
+     "10-20%": {
+      "n": 739,
+      "win_rate": 0.406,
+      "roi": -0.0546,
+      "roi_ci95": [
+       -0.1463,
+       0.0461
+      ],
+      "model_p": 0.4901,
+      "market_novig_p": 0.4121,
+      "mean_claimed_ev": 0.1423,
+      "mean_clv": -0.041
+     },
+     "20%+": {
+      "n": 986,
+      "win_rate": 0.2576,
+      "roi": -0.1236,
+      "roi_ci95": [
+       -0.2236,
+       -0.0181
+      ],
+      "model_p": 0.3773,
+      "market_novig_p": 0.2643,
+      "mean_claimed_ev": 0.4339,
+      "mean_clv": -0.04
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 1245,
+      "win_rate": 0.6378,
+      "roi": -0.0762,
+      "roi_ci95": [
+       -0.1212,
+       -0.0331
+      ],
+      "model_p": 0.7318,
+      "market_novig_p": 0.6568,
+      "mean_claimed_ev": 0.0734,
+      "mean_clv": -0.0408
+     },
+     "underdog": {
+      "n": 2120,
+      "win_rate": 0.2731,
+      "roi": -0.1147,
+      "roi_ci95": [
+       -0.185,
+       -0.043
+      ],
+      "model_p": 0.3524,
+      "market_novig_p": 0.2829,
+      "mean_claimed_ev": 0.2415,
+      "mean_clv": -0.0404
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 345,
+      "win_rate": 0.8087,
+      "roi": -0.0498,
+      "roi_ci95": [
+       -0.1121,
+       0.0094
+      ],
+      "model_p": 0.8826,
+      "market_novig_p": 0.8155,
+      "mean_claimed_ev": 0.0417,
+      "mean_clv": -0.0392
+     },
+     "-299..-150": {
+      "n": 484,
+      "win_rate": 0.6405,
+      "roi": -0.0528,
+      "roi_ci95": [
+       -0.1274,
+       0.0139
+      ],
+      "model_p": 0.7235,
+      "market_novig_p": 0.6454,
+      "mean_claimed_ev": 0.0757,
+      "mean_clv": -0.041
+     },
+     "-149..+149": {
+      "n": 993,
+      "win_rate": 0.4632,
+      "roi": -0.0791,
+      "roi_ci95": [
+       -0.1368,
+       -0.0148
+      ],
+      "model_p": 0.5666,
+      "market_novig_p": 0.4836,
+      "mean_claimed_ev": 0.126,
+      "mean_clv": -0.0416
+     },
+     "+150..+299": {
+      "n": 693,
+      "win_rate": 0.3059,
+      "roi": -0.0657,
+      "roi_ci95": [
+       -0.1827,
+       0.046
+      ],
+      "model_p": 0.3851,
+      "market_novig_p": 0.3127,
+      "mean_claimed_ev": 0.1854,
+      "mean_clv": -0.041
+     },
+     "+300..+599": {
+      "n": 480,
+      "win_rate": 0.1792,
+      "roi": -0.0951,
+      "roi_ci95": [
+       -0.2422,
+       0.0637
+      ],
+      "model_p": 0.2528,
+      "market_novig_p": 0.1898,
+      "mean_claimed_ev": 0.2806,
+      "mean_clv": -0.0404
+     },
+     "+600+": {
+      "n": 370,
+      "win_rate": 0.0703,
+      "roi": -0.3392,
+      "roi_ci95": [
+       -0.5525,
+       -0.0917
+      ],
+      "model_p": 0.1423,
+      "market_novig_p": 0.0965,
+      "mean_claimed_ev": 0.4436,
+      "mean_clv": -0.0377
+     }
+    },
+    "by_phase": {
+     "early(<Dec15)": {
+      "n": 530,
+      "win_rate": 0.5057,
+      "roi": 0.0151,
+      "roi_ci95": [
+       -0.0854,
+       0.141
+      ],
+      "model_p": 0.5937,
+      "market_novig_p": 0.4897,
+      "mean_claimed_ev": 0.2705,
+      "mean_clv": -0.0399
+     },
+     "late(Feb1+)": {
+      "n": 1373,
+      "win_rate": 0.3707,
+      "roi": -0.1107,
+      "roi_ci95": [
+       -0.1891,
+       -0.0311
+      ],
+      "model_p": 0.4409,
+      "market_novig_p": 0.383,
+      "mean_claimed_ev": 0.1545,
+      "mean_clv": -0.0408
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1462,
+      "win_rate": 0.4077,
+      "roi": -0.1328,
+      "roi_ci95": [
+       -0.2066,
+       -0.063
+      ],
+      "model_p": 0.5048,
+      "market_novig_p": 0.4323,
+      "mean_claimed_ev": 0.1696,
+      "mean_clv": -0.0406
+     }
+    },
+    "by_model_prob": {
+     "0-10%": {
+      "n": 83,
+      "win_rate": 0.0602,
+      "roi": -0.1566,
+      "roi_ci95": [
+       -0.8172,
+       0.5944
+      ],
+      "model_p": 0.0789,
+      "market_novig_p": 0.0616,
+      "mean_claimed_ev": 0.2912,
+      "mean_clv": -0.0332
+     },
+     "10-20%": {
+      "n": 330,
+      "win_rate": 0.0939,
+      "roi": -0.3202,
+      "roi_ci95": [
+       -0.5572,
+       -0.0713
+      ],
+      "model_p": 0.1551,
+      "market_novig_p": 0.1184,
+      "mean_claimed_ev": 0.3082,
+      "mean_clv": -0.0393
+     },
+     "20-30%": {
+      "n": 406,
+      "win_rate": 0.165,
+      "roi": -0.1723,
+      "roi_ci95": [
+       -0.3271,
+       0.0005
+      ],
+      "model_p": 0.2507,
+      "market_novig_p": 0.1937,
+      "mean_claimed_ev": 0.3037,
+      "mean_clv": -0.0404
+     },
+     "30-40%": {
+      "n": 451,
+      "win_rate": 0.2882,
+      "roi": -0.0216,
+      "roi_ci95": [
+       -0.1816,
+       0.1348
+      ],
+      "model_p": 0.3495,
+      "market_novig_p": 0.2843,
+      "mean_claimed_ev": 0.2076,
+      "mean_clv": -0.0409
+     },
+     "40-50%": {
+      "n": 435,
+      "win_rate": 0.377,
+      "roi": -0.0491,
+      "roi_ci95": [
+       -0.1495,
+       0.071
+      ],
+      "model_p": 0.4514,
+      "market_novig_p": 0.3782,
+      "mean_claimed_ev": 0.1681,
+      "mean_clv": -0.0408
+     },
+     "50-60%": {
+      "n": 505,
+      "win_rate": 0.4554,
+      "roi": -0.0745,
+      "roi_ci95": [
+       -0.1637,
+       0.0104
+      ],
+      "model_p": 0.551,
+      "market_novig_p": 0.4708,
+      "mean_claimed_ev": 0.1371,
+      "mean_clv": -0.0421
+     },
+     "60-70%": {
+      "n": 465,
+      "win_rate": 0.5011,
+      "roi": -0.1368,
+      "roi_ci95": [
+       -0.2098,
+       -0.0635
+      ],
+      "model_p": 0.6469,
+      "market_novig_p": 0.5579,
+      "mean_claimed_ev": 0.1262,
+      "mean_clv": -0.0412
+     },
+     "70-80%": {
+      "n": 325,
+      "win_rate": 0.6677,
+      "roi": -0.0247,
+      "roi_ci95": [
+       -0.1071,
+       0.0506
+      ],
+      "model_p": 0.7453,
+      "market_novig_p": 0.6546,
+      "mean_claimed_ev": 0.1015,
+      "mean_clv": -0.0409
+     },
+     "80-90%": {
+      "n": 223,
+      "win_rate": 0.7399,
+      "roi": -0.0503,
+      "roi_ci95": [
+       -0.1248,
+       0.0281
+      ],
+      "model_p": 0.8425,
+      "market_novig_p": 0.7487,
+      "mean_claimed_ev": 0.0868,
+      "mean_clv": -0.0406
+     },
+     "90-100%": {
+      "n": 142,
+      "win_rate": 0.9225,
+      "roi": 0.0151,
+      "roi_ci95": [
+       -0.0416,
+       0.0652
+      ],
+      "model_p": 0.9541,
+      "market_novig_p": 0.8798,
+      "mean_claimed_ev": 0.0515,
+      "mean_clv": -0.0374
+     }
+    }
+   }
+  },
+  "ESPNBET_2024_25_spread": {
+   "provenance": [
+    {
+     "book": "espn_bet",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 3863,
+     "development_grade": false
+    }
+   ],
+   "point": {
+    "all": {
+     "n": 3331,
+     "market_mae": 8.6288,
+     "v22_mae": 8.9612,
+     "v22_minus_market_ci95": [
+      0.2302,
+      0.4336
+     ],
+     "v23_mae": 8.6523,
+     "v23_minus_market_ci95": [
+      0.004,
+      0.0478
+     ]
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1996,
+      "market_mae": 8.6032,
+      "v22_mae": 8.7643,
+      "v22_minus_market_ci95": [
+       0.0605,
+       0.2535
+      ],
+      "v23_mae": 8.6284,
+      "v23_minus_market_ci95": [
+       -0.0027,
+       0.06
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1335,
+      "market_mae": 8.667,
+      "v22_mae": 9.2556,
+      "v22_minus_market_ci95": [
+       0.4476,
+       0.7345
+      ],
+      "v23_mae": 8.6879,
+      "v23_minus_market_ci95": [
+       -0.0023,
+       0.0457
+      ]
+     }
+    }
+   },
+   "prob": {
+    "all": {
+     "n": 3863,
+     "base_rate": 0.497,
+     "q_logloss": 0.69278,
+     "q_brier": 0.24982,
+     "q_ece10": 0.0069,
+     "v22_logloss": 0.71354,
+     "v22_brier": 0.25966,
+     "v22_ece10": 0.0751,
+     "v22_price_mae_vs_market": 0.0685,
+     "v22_minus_q_logloss_ci95": [
+      0.01425,
+      0.02773
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.00676,
+      0.01313
+     ]
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1996,
+      "base_rate": 0.5055,
+      "q_logloss": 0.69228,
+      "q_brier": 0.24957,
+      "q_ece10": 0.0124,
+      "v22_logloss": 0.70291,
+      "v22_brier": 0.25471,
+      "v22_ece10": 0.0506,
+      "v22_price_mae_vs_market": 0.0537,
+      "v22_minus_q_logloss_ci95": [
+       0.00234,
+       0.01814
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00112,
+       0.00879
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1867,
+      "base_rate": 0.4879,
+      "q_logloss": 0.69331,
+      "q_brier": 0.25008,
+      "q_ece10": 0.0121,
+      "v22_logloss": 0.7249,
+      "v22_brier": 0.26495,
+      "v22_ece10": 0.1012,
+      "v22_price_mae_vs_market": 0.0844,
+      "v22_minus_q_logloss_ci95": [
+       0.02169,
+       0.0431
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.01019,
+       0.02021
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.0751,
+      "table": [
+       {
+        "bin": "0.1-0.2",
+        "n": 1,
+        "mean_p": 0.1933,
+        "rate": 1.0
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 26,
+        "mean_p": 0.2704,
+        "rate": 0.5
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 293,
+        "mean_p": 0.3667,
+        "rate": 0.5461
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 1387,
+        "mean_p": 0.4596,
+        "rate": 0.4946
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 1505,
+        "mean_p": 0.5436,
+        "rate": 0.4944
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 561,
+        "mean_p": 0.638,
+        "rate": 0.4831
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 90,
+        "mean_p": 0.7347,
+        "rate": 0.5
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 2954,
+     "win_rate": 0.4854,
+     "roi": -0.0713,
+     "roi_ci95": [
+      -0.1044,
+      -0.0391
+     ],
+     "model_p": 0.5852,
+     "market_novig_p": 0.4993,
+     "mean_claimed_ev": 0.1196,
+     "mean_clv": -0.0449
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 885,
+      "win_rate": 0.4757,
+      "roi": -0.0911,
+      "roi_ci95": [
+       -0.1489,
+       -0.0377
+      ],
+      "model_p": 0.5359,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.0245,
+      "mean_clv": -0.045
+     },
+     "5-10%": {
+      "n": 648,
+      "win_rate": 0.4969,
+      "roi": -0.0497,
+      "roi_ci95": [
+       -0.1324,
+       0.0294
+      ],
+      "model_p": 0.561,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.0726,
+      "mean_clv": -0.0449
+     },
+     "10-20%": {
+      "n": 852,
+      "win_rate": 0.4836,
+      "roi": -0.0741,
+      "roi_ci95": [
+       -0.1381,
+       -0.0143
+      ],
+      "model_p": 0.5976,
+      "market_novig_p": 0.4993,
+      "mean_claimed_ev": 0.143,
+      "mean_clv": -0.0449
+     },
+     "20%+": {
+      "n": 569,
+      "win_rate": 0.4903,
+      "roi": -0.061,
+      "roi_ci95": [
+       -0.1605,
+       0.0259
+      ],
+      "model_p": 0.6708,
+      "market_novig_p": 0.4983,
+      "mean_claimed_ev": 0.2857,
+      "mean_clv": -0.0449
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 1372,
+      "win_rate": 0.481,
+      "roi": -0.0788,
+      "roi_ci95": [
+       -0.126,
+       -0.0316
+      ],
+      "model_p": 0.5856,
+      "market_novig_p": 0.4989,
+      "mean_claimed_ev": 0.121,
+      "mean_clv": -0.0449
+     },
+     "underdog": {
+      "n": 1582,
+      "win_rate": 0.4893,
+      "roi": -0.0649,
+      "roi_ci95": [
+       -0.1157,
+       -0.0142
+      ],
+      "model_p": 0.5849,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.1183,
+      "mean_clv": -0.0449
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 0
+     },
+     "-299..-150": {
+      "n": 0
+     },
+     "-149..+149": {
+      "n": 2954,
+      "win_rate": 0.4854,
+      "roi": -0.0713,
+      "roi_ci95": [
+       -0.1044,
+       -0.0391
+      ],
+      "model_p": 0.5852,
+      "market_novig_p": 0.4993,
+      "mean_claimed_ev": 0.1196,
+      "mean_clv": -0.0449
+     },
+     "+150..+299": {
+      "n": 0
+     },
+     "+300..+599": {
+      "n": 0
+     },
+     "+600+": {
+      "n": 0
+     }
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1426,
+      "win_rate": 0.4965,
+      "roi": -0.0505,
+      "roi_ci95": [
+       -0.1016,
+       0.0023
+      ],
+      "model_p": 0.5697,
+      "market_novig_p": 0.4991,
+      "mean_claimed_ev": 0.0902,
+      "mean_clv": -0.0449
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1528,
+      "win_rate": 0.4751,
+      "roi": -0.0908,
+      "roi_ci95": [
+       -0.1311,
+       -0.0526
+      ],
+      "model_p": 0.5997,
+      "market_novig_p": 0.4994,
+      "mean_claimed_ev": 0.147,
+      "mean_clv": -0.045
+     }
+    },
+    "by_model_prob": {
+     "50-60%": {
+      "n": 1983,
+      "win_rate": 0.4902,
+      "roi": -0.0599,
+      "roi_ci95": [
+       -0.1038,
+       -0.02
+      ],
+      "model_p": 0.5544,
+      "market_novig_p": 0.498,
+      "mean_claimed_ev": 0.0635,
+      "mean_clv": -0.0449
+     },
+     "60-70%": {
+      "n": 854,
+      "win_rate": 0.4731,
+      "roi": -0.1,
+      "roi_ci95": [
+       -0.1756,
+       -0.0308
+      ],
+      "model_p": 0.6364,
+      "market_novig_p": 0.502,
+      "mean_claimed_ev": 0.2115,
+      "mean_clv": -0.0449
+     },
+     "70-80%": {
+      "n": 116,
+      "win_rate": 0.5,
+      "roi": -0.0474,
+      "roi_ci95": [
+       -0.2398,
+       0.1555
+      ],
+      "model_p": 0.7335,
+      "market_novig_p": 0.5014,
+      "mean_claimed_ev": 0.3977,
+      "mean_clv": -0.0451
+     },
+     "80-90%": {
+      "n": 1,
+      "win_rate": 0.0,
+      "roi": -1.0,
+      "roi_ci95": null,
+      "model_p": 0.8067,
+      "market_novig_p": 0.5108,
+      "mean_claimed_ev": 0.5082,
+      "mean_clv": -0.045
+     }
+    }
+   }
+  },
+  "ESPNBET_2024_25_total": {
+   "provenance": [
+    {
+     "book": "espn_bet",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 3863,
+     "development_grade": false
+    }
+   ],
+   "point": {
+    "all": {
+     "n": 3331,
+     "market_mae": 12.766,
+     "v22_mae": 13.13,
+     "v22_minus_market_ci95": [
+      0.2633,
+      0.4701
+     ],
+     "v23_mae": 12.774,
+     "v23_minus_market_ci95": [
+      -0.0258,
+      0.0442
+     ]
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1996,
+      "market_mae": 12.6513,
+      "v22_mae": 13.0098,
+      "v22_minus_market_ci95": [
+       0.2443,
+       0.4918
+      ],
+      "v23_mae": 12.6495,
+      "v23_minus_market_ci95": [
+       -0.0407,
+       0.0438
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1335,
+      "market_mae": 12.9375,
+      "v22_mae": 13.3098,
+      "v22_minus_market_ci95": [
+       0.175,
+       0.565
+      ],
+      "v23_mae": 12.9601,
+      "v23_minus_market_ci95": [
+       -0.0288,
+       0.0742
+      ]
+     }
+    }
+   },
+   "prob": {
+    "all": {
+     "n": 3863,
+     "base_rate": 0.5048,
+     "q_logloss": 0.69288,
+     "q_brier": 0.24987,
+     "q_ece10": 0.0089,
+     "v22_logloss": 0.71414,
+     "v22_brier": 0.25991,
+     "v22_ece10": 0.0777,
+     "v22_price_mae_vs_market": 0.07,
+     "v22_minus_q_logloss_ci95": [
+      0.01525,
+      0.02781
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.00724,
+      0.01302
+     ]
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1996,
+      "base_rate": 0.505,
+      "q_logloss": 0.69253,
+      "q_brier": 0.24969,
+      "q_ece10": 0.0143,
+      "v22_logloss": 0.71142,
+      "v22_brier": 0.25878,
+      "v22_ece10": 0.0737,
+      "v22_price_mae_vs_market": 0.0639,
+      "v22_minus_q_logloss_ci95": [
+       0.01192,
+       0.02639
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00574,
+       0.0127
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1867,
+      "base_rate": 0.5046,
+      "q_logloss": 0.69325,
+      "q_brier": 0.25005,
+      "q_ece10": 0.0044,
+      "v22_logloss": 0.71706,
+      "v22_brier": 0.26113,
+      "v22_ece10": 0.0819,
+      "v22_price_mae_vs_market": 0.0765,
+      "v22_minus_q_logloss_ci95": [
+       0.01309,
+       0.03443
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00613,
+       0.01578
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.0777,
+      "table": [
+       {
+        "bin": "0.1-0.2",
+        "n": 1,
+        "mean_p": 0.1685,
+        "rate": 0.0
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 22,
+        "mean_p": 0.2682,
+        "rate": 0.8182
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 268,
+        "mean_p": 0.366,
+        "rate": 0.5
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 1230,
+        "mean_p": 0.4591,
+        "rate": 0.5138
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 1642,
+        "mean_p": 0.5469,
+        "rate": 0.5018
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 625,
+        "mean_p": 0.6351,
+        "rate": 0.4848
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 69,
+        "mean_p": 0.7309,
+        "rate": 0.5362
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 6,
+        "mean_p": 0.8322,
+        "rate": 0.3333
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 3046,
+     "win_rate": 0.4898,
+     "roi": -0.0644,
+     "roi_ci95": [
+      -0.0909,
+      -0.0393
+     ],
+     "model_p": 0.5854,
+     "market_novig_p": 0.4998,
+     "mean_claimed_ev": 0.1183,
+     "mean_clv": -0.0452
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 885,
+      "win_rate": 0.5153,
+      "roi": -0.0162,
+      "roi_ci95": [
+       -0.0746,
+       0.0457
+      ],
+      "model_p": 0.5364,
+      "market_novig_p": 0.5,
+      "mean_claimed_ev": 0.0243,
+      "mean_clv": -0.0452
+     },
+     "5-10%": {
+      "n": 684,
+      "win_rate": 0.4693,
+      "roi": -0.1041,
+      "roi_ci95": [
+       -0.1675,
+       -0.0443
+      ],
+      "model_p": 0.5624,
+      "market_novig_p": 0.5004,
+      "mean_claimed_ev": 0.0732,
+      "mean_clv": -0.0452
+     },
+     "10-20%": {
+      "n": 920,
+      "win_rate": 0.488,
+      "roi": -0.0676,
+      "roi_ci95": [
+       -0.1253,
+       -0.0109
+      ],
+      "model_p": 0.5995,
+      "market_novig_p": 0.4997,
+      "mean_claimed_ev": 0.1456,
+      "mean_clv": -0.0452
+     },
+     "20%+": {
+      "n": 557,
+      "win_rate": 0.4776,
+      "roi": -0.0872,
+      "roi_ci95": [
+       -0.1554,
+       -0.0157
+      ],
+      "model_p": 0.6681,
+      "market_novig_p": 0.499,
+      "mean_claimed_ev": 0.2781,
+      "mean_clv": -0.0453
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 2202,
+      "win_rate": 0.5014,
+      "roi": -0.0502,
+      "roi_ci95": [
+       -0.0848,
+       -0.0153
+      ],
+      "model_p": 0.5895,
+      "market_novig_p": 0.504,
+      "mean_claimed_ev": 0.1165,
+      "mean_clv": -0.0453
+     },
+     "underdog": {
+      "n": 844,
+      "win_rate": 0.4597,
+      "roi": -0.1015,
+      "roi_ci95": [
+       -0.1756,
+       -0.0325
+      ],
+      "model_p": 0.5747,
+      "market_novig_p": 0.4887,
+      "mean_claimed_ev": 0.123,
+      "mean_clv": -0.045
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 0
+     },
+     "-299..-150": {
+      "n": 3,
+      "win_rate": 0.6667,
+      "roi": 0.077,
+      "roi_ci95": null,
+      "model_p": 0.6712,
+      "market_novig_p": 0.6101,
+      "mean_claimed_ev": 0.0439,
+      "mean_clv": -0.0517
+     },
+     "-149..+149": {
+      "n": 3043,
+      "win_rate": 0.4896,
+      "roi": -0.0646,
+      "roi_ci95": [
+       -0.0907,
+       -0.0397
+      ],
+      "model_p": 0.5853,
+      "market_novig_p": 0.4997,
+      "mean_claimed_ev": 0.1184,
+      "mean_clv": -0.0452
+     },
+     "+150..+299": {
+      "n": 0
+     },
+     "+300..+599": {
+      "n": 0
+     },
+     "+600+": {
+      "n": 0
+     }
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1542,
+      "win_rate": 0.4864,
+      "roi": -0.0717,
+      "roi_ci95": [
+       -0.1136,
+       -0.0322
+      ],
+      "model_p": 0.5792,
+      "market_novig_p": 0.5,
+      "mean_claimed_ev": 0.1062,
+      "mean_clv": -0.0452
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1504,
+      "win_rate": 0.4934,
+      "roi": -0.057,
+      "roi_ci95": [
+       -0.0909,
+       -0.0216
+      ],
+      "model_p": 0.5917,
+      "market_novig_p": 0.4996,
+      "mean_claimed_ev": 0.1308,
+      "mean_clv": -0.0452
+     }
+    },
+    "by_model_prob": {
+     "50-60%": {
+      "n": 2055,
+      "win_rate": 0.492,
+      "roi": -0.0589,
+      "roi_ci95": [
+       -0.094,
+       -0.0268
+      ],
+      "model_p": 0.5566,
+      "market_novig_p": 0.4992,
+      "mean_claimed_ev": 0.0647,
+      "mean_clv": -0.0452
+     },
+     "60-70%": {
+      "n": 893,
+      "win_rate": 0.4894,
+      "roi": -0.0683,
+      "roi_ci95": [
+       -0.1182,
+       -0.0192
+      ],
+      "model_p": 0.6348,
+      "market_novig_p": 0.5008,
+      "mean_claimed_ev": 0.2105,
+      "mean_clv": -0.0452
+     },
+     "70-80%": {
+      "n": 91,
+      "win_rate": 0.4505,
+      "roi": -0.1426,
+      "roi_ci95": [
+       -0.3092,
+       0.0113
+      ],
+      "model_p": 0.7311,
+      "market_novig_p": 0.5031,
+      "mean_claimed_ev": 0.3888,
+      "mean_clv": -0.0453
+     },
+     "80-90%": {
+      "n": 7,
+      "win_rate": 0.4286,
+      "roi": -0.1813,
+      "roi_ci95": null,
+      "model_p": 0.8321,
+      "market_novig_p": 0.5047,
+      "mean_claimed_ev": 0.5752,
+      "mean_clv": -0.045
+     }
+    }
+   }
+  },
+  "ESPNBET_2024_25_moneyline": {
+   "provenance": [
+    {
+     "book": "espn_bet",
+     "is_consensus": false,
+     "close_trust": "asserted_close_untimed",
+     "n": 3826,
+     "development_grade": false
+    }
+   ],
+   "prob": {
+    "all": {
+     "n": 3826,
+     "base_rate": 0.6116,
+     "q_logloss": 0.53698,
+     "q_brier": 0.18115,
+     "q_ece10": 0.0222,
+     "v22_logloss": 0.55263,
+     "v22_brier": 0.1876,
+     "v22_ece10": 0.016,
+     "v22_price_mae_vs_market": 0.0558,
+     "v22_minus_q_logloss_ci95": [
+      0.0108,
+      0.02059
+     ],
+     "v22_minus_q_brier_ci95": [
+      0.0044,
+      0.00851
+     ]
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1996,
+      "base_rate": 0.6212,
+      "q_logloss": 0.54178,
+      "q_brier": 0.18256,
+      "q_ece10": 0.0341,
+      "v22_logloss": 0.55049,
+      "v22_brier": 0.18622,
+      "v22_ece10": 0.0398,
+      "v22_price_mae_vs_market": 0.0459,
+      "v22_minus_q_logloss_ci95": [
+       0.00364,
+       0.0137
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00143,
+       0.00576
+      ]
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1830,
+      "base_rate": 0.6011,
+      "q_logloss": 0.53175,
+      "q_brier": 0.17961,
+      "q_ece10": 0.0199,
+      "v22_logloss": 0.55496,
+      "v22_brier": 0.18912,
+      "v22_ece10": 0.0335,
+      "v22_price_mae_vs_market": 0.0667,
+      "v22_minus_q_logloss_ci95": [
+       0.01566,
+       0.03082
+      ],
+      "v22_minus_q_brier_ci95": [
+       0.00637,
+       0.01276
+      ]
+     }
+    },
+    "calibration": {
+     "v22": {
+      "ece": 0.016,
+      "table": [
+       {
+        "bin": "0.0-0.1",
+        "n": 25,
+        "mean_p": 0.0645,
+        "rate": 0.04
+       },
+       {
+        "bin": "0.1-0.2",
+        "n": 101,
+        "mean_p": 0.1555,
+        "rate": 0.1089
+       },
+       {
+        "bin": "0.2-0.3",
+        "n": 202,
+        "mean_p": 0.2545,
+        "rate": 0.2079
+       },
+       {
+        "bin": "0.3-0.4",
+        "n": 339,
+        "mean_p": 0.3559,
+        "rate": 0.3363
+       },
+       {
+        "bin": "0.4-0.5",
+        "n": 451,
+        "mean_p": 0.4529,
+        "rate": 0.439
+       },
+       {
+        "bin": "0.5-0.6",
+        "n": 584,
+        "mean_p": 0.5522,
+        "rate": 0.5719
+       },
+       {
+        "bin": "0.6-0.7",
+        "n": 705,
+        "mean_p": 0.6508,
+        "rate": 0.6511
+       },
+       {
+        "bin": "0.7-0.8",
+        "n": 659,
+        "mean_p": 0.7468,
+        "rate": 0.7496
+       },
+       {
+        "bin": "0.8-0.9",
+        "n": 499,
+        "mean_p": 0.8461,
+        "rate": 0.8778
+       },
+       {
+        "bin": "0.9-1.0",
+        "n": 261,
+        "mean_p": 0.9377,
+        "rate": 0.954
+       }
+      ]
+     }
+    }
+   },
+   "betting_v22": {
+    "all": {
+     "n": 2827,
+     "win_rate": 0.3742,
+     "roi": -0.1624,
+     "roi_ci95": [
+      -0.2118,
+      -0.1159
+     ],
+     "model_p": 0.4625,
+     "market_novig_p": 0.3915,
+     "mean_claimed_ev": 0.2017,
+     "mean_clv": -0.0411
+    },
+    "by_ev": {
+     "0-5%": {
+      "n": 763,
+      "win_rate": 0.5046,
+      "roi": -0.1339,
+      "roi_ci95": [
+       -0.2073,
+       -0.0593
+      ],
+      "model_p": 0.5577,
+      "market_novig_p": 0.5234,
+      "mean_claimed_ev": 0.0232,
+      "mean_clv": -0.0405
+     },
+     "5-10%": {
+      "n": 482,
+      "win_rate": 0.4274,
+      "roi": -0.1554,
+      "roi_ci95": [
+       -0.2469,
+       -0.0616
+      ],
+      "model_p": 0.5024,
+      "market_novig_p": 0.4498,
+      "mean_claimed_ev": 0.0733,
+      "mean_clv": -0.0402
+     },
+     "10-20%": {
+      "n": 684,
+      "win_rate": 0.3728,
+      "roi": -0.1447,
+      "roi_ci95": [
+       -0.238,
+       -0.0437
+      ],
+      "model_p": 0.4587,
+      "market_novig_p": 0.386,
+      "mean_claimed_ev": 0.143,
+      "mean_clv": -0.0404
+     },
+     "20%+": {
+      "n": 898,
+      "win_rate": 0.2361,
+      "roi": -0.2039,
+      "roi_ci95": [
+       -0.3305,
+       -0.0674
+      ],
+      "model_p": 0.3631,
+      "market_novig_p": 0.2522,
+      "mean_claimed_ev": 0.4669,
+      "mean_clv": -0.0427
+     }
+    },
+    "fav_dog": {
+     "favorite": {
+      "n": 923,
+      "win_rate": 0.6479,
+      "roi": -0.0179,
+      "roi_ci95": [
+       -0.0616,
+       0.0263
+      ],
+      "model_p": 0.7052,
+      "market_novig_p": 0.6327,
+      "mean_claimed_ev": 0.0742,
+      "mean_clv": -0.0393
+     },
+     "underdog": {
+      "n": 1904,
+      "win_rate": 0.2416,
+      "roi": -0.2325,
+      "roi_ci95": [
+       -0.307,
+       -0.1574
+      ],
+      "model_p": 0.3448,
+      "market_novig_p": 0.2745,
+      "mean_claimed_ev": 0.2635,
+      "mean_clv": -0.042
+     }
+    },
+    "by_odds": {
+     "<=-300": {
+      "n": 166,
+      "win_rate": 0.8614,
+      "roi": 0.053,
+      "roi_ci95": [
+       -0.0104,
+       0.1147
+      ],
+      "model_p": 0.8482,
+      "market_novig_p": 0.7841,
+      "mean_claimed_ev": 0.0344,
+      "mean_clv": -0.0444
+     },
+     "-299..-150": {
+      "n": 463,
+      "win_rate": 0.6285,
+      "roi": -0.05,
+      "roi_ci95": [
+       -0.1182,
+       0.0145
+      ],
+      "model_p": 0.708,
+      "market_novig_p": 0.6371,
+      "mean_claimed_ev": 0.0712,
+      "mean_clv": -0.0369
+     },
+     "-149..+149": {
+      "n": 755,
+      "win_rate": 0.4821,
+      "roi": -0.0361,
+      "roi_ci95": [
+       -0.0961,
+       0.027
+      ],
+      "model_p": 0.5616,
+      "market_novig_p": 0.4787,
+      "mean_claimed_ev": 0.1299,
+      "mean_clv": -0.0392
+     },
+     "+150..+299": {
+      "n": 654,
+      "win_rate": 0.2752,
+      "roi": -0.1647,
+      "roi_ci95": [
+       -0.2581,
+       -0.0748
+      ],
+      "model_p": 0.3905,
+      "market_novig_p": 0.3162,
+      "mean_claimed_ev": 0.1905,
+      "mean_clv": -0.0385
+     },
+     "+300..+599": {
+      "n": 404,
+      "win_rate": 0.151,
+      "roi": -0.2274,
+      "roi_ci95": [
+       -0.402,
+       -0.0437
+      ],
+      "model_p": 0.2595,
+      "market_novig_p": 0.1924,
+      "mean_claimed_ev": 0.2881,
+      "mean_clv": -0.0501
+     },
+     "+600+": {
+      "n": 385,
+      "win_rate": 0.0494,
+      "roi": -0.5662,
+      "roi_ci95": [
+       -0.7225,
+       -0.3899
+      ],
+      "model_p": 0.1419,
+      "market_novig_p": 0.0925,
+      "mean_claimed_ev": 0.4995,
+      "mean_clv": -0.0436
+     }
+    },
+    "by_phase": {
+     "late(Feb1+)": {
+      "n": 1424,
+      "win_rate": 0.3666,
+      "roi": -0.1515,
+      "roi_ci95": [
+       -0.2159,
+       -0.0866
+      ],
+      "model_p": 0.4374,
+      "market_novig_p": 0.3779,
+      "mean_claimed_ev": 0.1593,
+      "mean_clv": -0.0413
+     },
+     "mid(Dec15-Jan31)": {
+      "n": 1403,
+      "win_rate": 0.382,
+      "roi": -0.1735,
+      "roi_ci95": [
+       -0.2434,
+       -0.1021
+      ],
+      "model_p": 0.488,
+      "market_novig_p": 0.4053,
+      "mean_claimed_ev": 0.2446,
+      "mean_clv": -0.0409
+     }
+    },
+    "by_model_prob": {
+     "0-10%": {
+      "n": 91,
+      "win_rate": 0.011,
+      "roi": -0.8681,
+      "roi_ci95": [
+       -1.0,
+       -0.5263
+      ],
+      "model_p": 0.0753,
+      "market_novig_p": 0.0567,
+      "mean_claimed_ev": 0.3674,
+      "mean_clv": -0.0363
+     },
+     "10-20%": {
+      "n": 313,
+      "win_rate": 0.0735,
+      "roi": -0.4299,
+      "roi_ci95": [
+       -0.6309,
+       -0.222
+      ],
+      "model_p": 0.1531,
+      "market_novig_p": 0.1131,
+      "mean_claimed_ev": 0.3572,
+      "mean_clv": -0.047
+     },
+     "20-30%": {
+      "n": 343,
+      "win_rate": 0.1458,
+      "roi": -0.2636,
+      "roi_ci95": [
+       -0.4578,
+       -0.0506
+      ],
+      "model_p": 0.2536,
+      "market_novig_p": 0.1949,
+      "mean_claimed_ev": 0.2999,
+      "mean_clv": -0.0487
+     },
+     "30-40%": {
+      "n": 411,
+      "win_rate": 0.2555,
+      "roi": -0.1328,
+      "roi_ci95": [
+       -0.2844,
+       0.0151
+      ],
+      "model_p": 0.348,
+      "market_novig_p": 0.2809,
+      "mean_claimed_ev": 0.232,
+      "mean_clv": -0.0405
+     },
+     "40-50%": {
+      "n": 419,
+      "win_rate": 0.3365,
+      "roi": -0.1488,
+      "roi_ci95": [
+       -0.2613,
+       -0.0301
+      ],
+      "model_p": 0.4512,
+      "market_novig_p": 0.3762,
+      "mean_claimed_ev": 0.1837,
+      "mean_clv": -0.0376
+     },
+     "50-60%": {
+      "n": 376,
+      "win_rate": 0.4468,
+      "roi": -0.0797,
+      "roi_ci95": [
+       -0.1818,
+       0.0138
+      ],
+      "model_p": 0.5489,
+      "market_novig_p": 0.4612,
+      "mean_claimed_ev": 0.1618,
+      "mean_clv": -0.0401
+     },
+     "60-70%": {
+      "n": 425,
+      "win_rate": 0.5859,
+      "roi": 0.0019,
+      "roi_ci95": [
+       -0.0783,
+       0.0809
+      ],
+      "model_p": 0.6476,
+      "market_novig_p": 0.5639,
+      "mean_claimed_ev": 0.1168,
+      "mean_clv": -0.0379
+     },
+     "70-80%": {
+      "n": 297,
+      "win_rate": 0.6566,
+      "roi": -0.0371,
+      "roi_ci95": [
+       -0.1161,
+       0.0368
+      ],
+      "model_p": 0.7441,
+      "market_novig_p": 0.6549,
+      "mean_claimed_ev": 0.102,
+      "mean_clv": -0.0377
+     },
+     "80-90%": {
+      "n": 117,
+      "win_rate": 0.8034,
+      "roi": 0.0138,
+      "roi_ci95": [
+       -0.0787,
+       0.1028
+      ],
+      "model_p": 0.8389,
+      "market_novig_p": 0.7541,
+      "mean_claimed_ev": 0.0666,
+      "mean_clv": -0.0442
+     },
+     "90-100%": {
+      "n": 35,
+      "win_rate": 0.9143,
+      "roi": 0.0074,
+      "roi_ci95": [
+       -0.1002,
+       0.1041
+      ],
+      "model_p": 0.9403,
+      "market_novig_p": 0.8699,
+      "mean_claimed_ev": 0.0325,
+      "mean_clv": -0.0465
+     }
+    }
+   }
+  }
+ }
+}
