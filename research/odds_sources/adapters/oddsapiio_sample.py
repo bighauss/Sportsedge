@@ -1,7 +1,7 @@
 """odds-api-io/historical-closing-odds-sample (HF, CC BY 4.0, (c) Outlier AS).
 NBA + NHL 2025-26 closing odds per named bookmaker (DraftKings, FanDuel,
 Bet365 ...), decimal prices, no per-row timestamp (kickoff only)."""
-from ._base import RAW, Rejects, emit, num, season_end_year, dec_to_american
+from ._base import RAW, Rejects, emit, num, season_end_year, dec_to_american, et_date
 import csv
 
 SOURCE = "oddsapiio_closing_sample"
@@ -20,7 +20,11 @@ def load(path=PATH, limit=None):
             sp = SPORT.get(r["league"])
             if not sp:
                 continue
-            d = r["kickoff_utc"][:10]
+            try:
+                d = et_date(r["kickoff_utc"])  # D12
+            except ValueError:
+                rej.add("bad_kickoff_utc")
+                continue
             c = dict(source=SOURCE, sport=sp, season=season_end_year(d, sp), game_date=d, commence_utc=r["kickoff_utc"],
                      home_team_raw=r["home_team"], away_team_raw=r["away_team"], sportsbook=r["bookmaker"].lower().replace(" ", "_"),
                      sportsbook_raw=r["bookmaker"], is_consensus=False, timestamp_utc=None, timestamp_kind="close",

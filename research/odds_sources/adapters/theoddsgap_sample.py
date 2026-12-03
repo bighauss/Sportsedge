@@ -4,7 +4,7 @@
 same fixed sample week; full history requires a paid key.  Terms: free for
 research with attribution; no resale/bulk scraping (HF mirror: CC BY-NC 4.0).
 """
-from ._base import RAW, Rejects, emit, num, season_end_year
+from ._base import RAW, Rejects, emit, et_date, num, parse_utc, season_end_year
 import csv, glob
 
 SOURCE = "theoddsgap_sample_week"
@@ -35,8 +35,13 @@ def load(path=None, limit=None, sports=None):
                 rej.add(f"market_not_mapped:{r['market']}")
                 continue
             ts, ct = r["snapshot_ts"], r["commence_time"]
-            pre = ts and ct and ts.replace("+00:00", "Z") < ct.replace("+00:00", "Z")
-            emit(rows, rej, source=SOURCE, sport=sp, season=season_end_year(ct[:10], sp), game_date=ct[:10],
+            try:
+                gd = et_date(ct)  # D12
+                pre = bool(ts) and parse_utc(ts) < parse_utc(ct)  # D11: parsed aware datetimes, not strings
+            except ValueError:
+                rej.add("bad_timestamp")
+                continue
+            emit(rows, rej, source=SOURCE, sport=sp, season=season_end_year(gd, sp), game_date=gd,
                  commence_utc=ct, home_team_raw=r["home"], away_team_raw=r["away"],
                  sportsbook=r["book"].lower(), sportsbook_raw=r["book"], is_consensus=False,
                  market=mk[0], period=mk[1], side=r["side"], line=num(r["line"]), price_american=num(r["american_odds"]),

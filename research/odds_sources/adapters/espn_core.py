@@ -5,7 +5,7 @@ and are excluded.  ESPN exposes open/close/current blocks with NO timestamps,
 and our cache was read after the games => close is asserted_close_untimed.
 Undocumented public endpoint (no key); not an authenticated book feed.
 """
-from ._base import Rejects, emit, num, season_end_year
+from ._base import Rejects, emit, et_date, num, season_end_year
 from pathlib import Path
 import json, os
 
@@ -52,7 +52,11 @@ def load(raw=DEFAULT_RAW, sport="CBB", limit=None, exclude_dates=None, event_ids
         if e is None:
             rej.add("no_scoreboard_event")
             continue
-        d = e["date"][:10]
+        try:
+            d = et_date(e["date"])  # D12: local (ET) game date, so the holdout window is applied on the right day
+        except ValueError:
+            rej.add("bad_event_date")
+            continue
         if exclude_dates and exclude_dates[0] <= d <= exclude_dates[1]:
             rej.add("excluded_date_window")
             continue

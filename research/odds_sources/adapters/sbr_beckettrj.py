@@ -4,7 +4,7 @@
 prohibit data-mining/bots, so we only inspect this third-party file; we do not
 extend it by scraping SBR ourselves.
 """
-from ._base import RAW, Rejects, emit, num, season_end_year
+from ._base import RAW, Rejects, emit, et_date, num, season_end_year
 import csv, glob, re
 
 SOURCE = "sbr_via_beckettrj"
@@ -23,7 +23,11 @@ def load(base=BASE, limit=None):
                     break
                 if r["team_type"] != "home":          # each game appears twice (away row + home row)
                     continue
-                d = r["start_date"][:10]
+                try:
+                    d = et_date(r["start_date"])  # D12: start_date is UTC with offset; game_date is local (ET)
+                except ValueError:
+                    rej.add("bad_start_date")
+                    continue
                 c = dict(source=SOURCE, sport="CBB", season=season_end_year(d, "CBB"), game_date=d,
                          commence_utc=r["start_date"], home_team_raw=r["team_name"], away_team_raw=r["opponent_name"],
                          is_consensus=False, timestamp_utc=None, source_event_id=f"sbr:{r['game_id']}",
