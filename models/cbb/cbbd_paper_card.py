@@ -17,6 +17,7 @@ Quote intake (both normalised to one two-sided row per book/market):
 """
 from __future__ import annotations
 
+import re
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -102,8 +103,13 @@ def _num_or_none(value):
     return f
 
 
+_ASCII_PRICE = re.compile(r"[+-]?[0-9]+")
+
+
 def _price(value):
-    if isinstance(value, str) and value.strip().lstrip("+-").isdecimal():
+    # ASCII-only: str.isdecimal()/int() also accept Unicode decimal digits
+    # (full-width "１５０", Arabic-Indic "١٥٠"), which operator feeds never emit.
+    if isinstance(value, str) and _ASCII_PRICE.fullmatch(value.strip()):
         value = int(value.strip())
     decimal_odds(value)  # validates type and range
     return value
