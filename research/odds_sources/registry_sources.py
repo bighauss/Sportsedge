@@ -222,3 +222,20 @@ src(id="espn_core_odds", name="ESPN core odds API (reference)", url="https://spo
     close_trust="asserted_close_untimed", markets=["spread", "total", "moneyline"],
     defects=["some close/open blocks carry a PRICE in the pointSpread/total field (CBB: a decimal price; NFL 2023 provider-58 rows: American prices) - rejected by the line-plausibility guard", "ESPN carried ESPN BET (not DK) for CBB 2024-25"],
     verdict_dev="existing primary source", verdict_eval="reference; holdout 2026-11-10..12-01 excluded from every load")
+
+# ---------------------------------------------------------------- added 2026-12-02 (model-input pass)
+src(id="cfbfastr_cfb_line_odds", name="sportsdataverse/cfbfastR-data betting/csv/cfb_line_odds.csv.gz",
+    url="https://github.com/sportsdataverse/cfbfastR-data/tree/main/betting", access="gh api contents (one 1.18M-row gz file, updated 2026-06-24)",
+    license="No LICENSE file in repo; cfbfastR package docs state CC BY 4.0 for the data repos. Odds originate with the listed books / upstream feed; research inspection only, do not commit raw rows.",
+    tos_robots="GitHub public repo; GitHub ToS", rate_limits="n/a (one download)", auth="none",
+    tested_result="OK - parsed; 2006-2025 CFB, books incl. DraftKings 2023-2025, ESPN Bet 2023-2025, Bovada 2020-2025, William Hill NJ 2020-2023",
+    sports=["CFB"], adapter="adapters/cfbfastr_lines.py", build_key="cfbfastr_cfb_line_odds",
+    raw_files=["github/cfbfastR-data/betting/csv/cfb_line_odds.csv.gz (kept under $DATA_SOURCES_ROOT/raw/gh_contents)"],
+    fields="id, game_id (ESPN), season, game_desc 'Away@Home', date_time, market_type, abbr, lines, odds, opening_lines, opening_odds, book, season_type, week, home_team_id, away_team_id",
+    provenance="One last-listed + optional opening value per game/book/market; no capture timestamps. ESPN Bet last-listed lines matched ESPN core close 100% (51 games, Oct 2025) -> ESPN-derived for that book. DraftKings rows differ from ESPN Bet (spread equal on 37%) so they are a separate feed, but cannot be checked against ESPN (ESPN listed only ESPN Bet pregame in 2023-25).",
+    close_trust="archived_final_untimed", markets=["spread", "total", "moneyline"],
+    defects=["DK spread/total rows have lines but NO prices (DK moneyline priced)", "'Draft Kings' and 'DraftKings' both present for the same games (de-duplicated)",
+             "155,078 rows without game_id; 180,463 rows whose side could not be resolved exactly (mostly pre-2020 abbreviations) - dropped, never guessed",
+             "pre-2020 date_time has no timezone", "opening lines on ~10% of rows"],
+    verdict_dev="USABLE (research only) for CFB DK lines 2023-2025 (~750-810 games/season) as archived_final_untimed; NOT a verified close",
+    verdict_eval="Grading/market-baseline only until a timestamped DK source confirms; ESPN Bet rows usable as ESPN-close proxy")

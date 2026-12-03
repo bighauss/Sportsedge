@@ -132,6 +132,14 @@ NBA ESPN-DK close vs minmaxxxer consensus close,NBA,draftkings,close,minmaxxxer_
 NBA ESPN-DK close vs minmaxxxer consensus close,NBA,draftkings,close,minmaxxxer_consensus,(source),close,total,fg,91,0,91.0,0.7143,0.7143,0.989,0.297,2.0,,,,,2026-01-10..2026-10-26,,,,,
 NHL ESPN-DK close vs minmaxxxer consensus close,NHL,draftkings,close,minmaxxxer_consensus,(source),close,spread,fg,80,0,80.0,0.9375,0.9375,0.9375,0.188,3.0,,,,,2026-01-22..2026-10-25,,,,,
 NHL ESPN-DK close vs minmaxxxer consensus close,NHL,draftkings,close,minmaxxxer_consensus,(source),close,total,fg,80,0,80.0,0.8375,1.0,1.0,0.081,0.5,,,,,2026-01-22..2026-10-25,,,,,
+CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed,CFB,espn_bet,close,cfbfastr_cfb_line_odds,espn_bet,last_listed,spread,fg,51,0,51.0,1.0,1.0,1.0,0.0,0.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed,CFB,espn_bet,close,cfbfastr_cfb_line_odds,espn_bet,last_listed,total,fg,51,0,51.0,1.0,1.0,1.0,0.0,0.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet close vs cfbfastR espn_bet last_listed,CFB,espn_bet,close,cfbfastr_cfb_line_odds,espn_bet,last_listed,moneyline,fg,45,0,,,,,,,45.0,0.4,0.7111,0.0077,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet open vs cfbfastR espn_bet open,CFB,espn_bet,open,cfbfastr_cfb_line_odds,espn_bet,open,spread,fg,49,0,49.0,0.8776,0.8776,0.9184,0.561,8.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet open vs cfbfastR espn_bet open,CFB,espn_bet,open,cfbfastr_cfb_line_odds,espn_bet,open,total,fg,46,0,46.0,0.8478,0.8478,0.9348,0.348,5.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed,CFB,espn_bet,open,cfbfastr_cfb_line_odds,espn_bet,last_listed,spread,fg,51,0,51.0,0.1569,0.1569,0.6275,1.539,5.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed,CFB,espn_bet,open,cfbfastr_cfb_line_odds,espn_bet,last_listed,total,fg,51,0,51.0,0.1765,0.1765,0.6471,1.647,10.0,,,,,2025-10-23..2025-10-26,,,,,
+CFB ESPN-espn_bet open vs cfbfastR espn_bet last_listed,CFB,espn_bet,open,cfbfastr_cfb_line_odds,espn_bet,last_listed,moneyline,fg,45,0,,,,,,,45.0,0.1778,0.3778,0.025,2025-10-23..2025-10-26,,,,,
 CBB ESPN-DK close vs JDSB123 draftkings snapshot,CBB,draftkings,close,jdsb123_ncaam_oddsapi,draftkings,snapshot,spread,fg,1431,49,1431.0,0.8875,0.8875,0.9881,0.134,5.0,,,,,2025-11-25..2026-01-07,4.4,0.8959,1402.0,0.4828,29.0
 CBB ESPN-DK close vs JDSB123 draftkings snapshot,CBB,draftkings,close,jdsb123_ncaam_oddsapi,draftkings,snapshot,total,fg,1477,52,1477.0,0.8714,0.8714,0.9824,0.16,7.0,,,,,2025-11-24..2026-01-07,4.4,0.8805,1448.0,0.4138,29.0
 CBB ESPN-DK open vs JDSB123 draftkings snapshot,CBB,draftkings,open,jdsb123_ncaam_oddsapi,draftkings,snapshot,spread,fg,1454,54,1454.0,0.2868,0.2868,0.6795,1.367,18.0,,,,,2025-11-24..2026-01-07,4.4,0.2849,1425.0,0.3793,29.0
