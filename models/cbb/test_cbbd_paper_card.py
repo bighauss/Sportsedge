@@ -166,6 +166,15 @@ class QuoteSelectionTest(unittest.TestCase):
         self.assertEqual(chosen, {})
         self.assertEqual(sum(v for k, v in census.items() if k.startswith("rejected:")), len(rows))
 
+    def test_malformed_operator_price_does_not_abort_other_quotes(self):
+        rejected = quote("9001", "spread", -3.5, "+-150", "-110")
+        valid = quote("9001", "total", 140.5, "+100", " -110 ")
+        chosen, census = self.sel([rejected, valid])
+        self.assertEqual(set(chosen), {("9001", "total")})
+        self.assertEqual(chosen[("9001", "total")]["price_a"], 100)
+        self.assertEqual(chosen[("9001", "total")]["price_b"], -110)
+        self.assertEqual(census["rejected:QUOTE_PRICE_NOT_TWO_SIDED_AMERICAN"], 1)
+
     def test_conflicting_duplicates_quarantined(self):
         rows = [quote("9001", "total", 140.5, -110, -110), quote("9001", "total", 141.5, -110, -110)]
         chosen, census = self.sel(rows)
