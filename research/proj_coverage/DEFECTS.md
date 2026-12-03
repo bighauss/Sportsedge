@@ -14,4 +14,20 @@ Not duplicated: #645/#648 price/duplicate-slot fixes, #649, SGE-1's loose-digit 
 | GROK-PROJ-D6 | low, REPORT ONLY | models/cfb/cfb_run_it_grade.py:22 `dec` | `dec(0)` ZeroDivisionError, `dec(True)`=1.01, `dec('nan')`=nan in paper-units | NOT PATCHED to avoid colliding with open #633 (same file); suggest folding a strict price check into #633 |
 | (dup) | medium | models/cfb/cfb_run_it_grade.py ML | unmatched ML pick name graded as the away side | already fixed in open #633 (`PICK_TEAM_UNMATCHED`) -> not counted |
 
-Counts: 6 new defects (3 fixed in 2 draft PRs, 3 report-only), 1 duplicate already covered by #633.
+Counts (slice 1): 6 new defects (3 fixed in 2 draft PRs, 3 report-only), 1 duplicate already covered by #633.
+
+## Slice 2 (Dec 2 2026 CT)
+| ID | Severity | Where | Repro | Status |
+|---|---|---|---|---|
+| GROK-PROJ-D7 | high (data labelling) | research/odds_sources/adapters/propline_props.py (PR #647 branch) | sport label came from the first file read, so every MLB row in `mlb_graded_props_14d_part*.csv` was labelled `NFL` (277,680 rows in the normalized parquet) | FIXED on #647 (2f7476c): sport taken from each file's basename; `test_propline_sport_label.py` 2 fail -> pass. Normalized parquets built before 2f7476c must be rebuilt; slice-2 runners filter on `source_file`, so results here are unaffected |
+| GROK-PROJ-D8 | medium (timezone / leakage) | same adapter, pregame check | pregame decided by comparing ISO strings (`+00:00` vs `Z`, microseconds) | FIXED on #647 (2f7476c): `_before()` compares parsed aware datetimes; 21 adapter tests pass |
+| P1-A1..A5 | REPORT ONLY (locked NFL model) | models/nfl/props_p1/props_model.py | untuned module defaults; QB min_pct not applied; backtest population not reproducible; "no prop lines" note stale; distribution layer miscalibrated at DK lines (mean P(over) 0.12-0.20 vs 0.44-0.48 actual) | see research/proj_challengers/nfl_props/NFL_LOCKED_P1_AUDIT.md |
+| D4/D5/D6 follow-up | - | - | re-checked Dec 2: D4 still frozen-pinned; D5 is NFL (report-only by owner); D6 file still under open #633 | unchanged, report-only |
+
+Checked, no defect: CBB `cbbd_paper_ledger.grade_market` moneyline treats a tied final as "away", but ties are refused
+upstream by `_parse_final` (`FULL_GAME_FINAL_TIE_OR_NON_FINAL`). CFB `cfb_grading.grade` refuses non-int/negative
+scores, swapped team ids, finals captured before kickoff, and conflicting regrades.
+
+Own-code bugs found and fixed inside slice-2 runners (not repo defects; disclosed in each RESULTS.md): NP1 opp-factor
+floor, over/under pairing on `event:outcome` ids (NP1 and MK1), NP1 abbreviated-name join, MK1 date join (post-result,
+both versions reported).
