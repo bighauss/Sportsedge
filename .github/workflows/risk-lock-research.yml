@@ -11,6 +11,17 @@ on:
       - 'sportsedge/validation/test_daily_safety_sweep.py'
       - 'docs/evidence/FREEZE_AND_GRADE_PACKAGE_20261115.md'
       - '.github/workflows/risk-lock-research.yml'
+      # frozen model files (research/freezes/frozen_baselines_20261115.json): a PR touching one must run the pin check
+      - 'models/cbb/cbbd_frozen_final_join.py'
+      - 'models/cbb/sportsedge_cbb_model.py'
+      - 'models/cbb/torvik_cbbd_pregame_bridge.py'
+      - 'models/cfb/sportsedge_cfb_model.py'
+      - 'models/mlb/sportsedge_mlb_model.py'
+      - 'models/nba/sportsedge_nba_model.py'
+      - 'models/nfl/epa_ridge_pit.py'
+      - 'models/nfl/score_walkforward_pit.py'
+      - 'models/nhl/sportsedge_nhl_model.py'
+      - 'models/pga/tournament_sim.py'
   push:
     branches: [main]
   workflow_dispatch:
