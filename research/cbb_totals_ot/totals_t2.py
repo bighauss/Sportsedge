@@ -69,9 +69,9 @@ def tce(pits):
     return float(np.mean(devs))
 
 
-def main(cache, outp):
-    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
-    tab.sort(key=lambda x: (x["g"]["utc"], x["g"]["id"]))
+def build_rows(tab):
+    """-> (arms, {segment: (rows, pushes)}). Row-level probabilities/PITs used by main() and by research/eval_harness."""
+    tab = sorted(tab, key=lambda x: (x["g"]["utc"], x["g"]["id"]))
     v23 = {}
     for r in mr.market_rows(tab, "total"):
         pass
@@ -85,7 +85,7 @@ def main(cache, outp):
     segs = {"S1_2526_DK_dec15+": ("DraftKings", lambda g: g["season"] == 2026 and g["d"] >= date(2025, 12, 15)),
             "S2_2526_DK_early": ("DraftKings", lambda g: g["season"] == 2026 and g["d"] < date(2025, 12, 15)),
             "S3_2425_ESPNBET_dec15+": ("ESPN BET", lambda g: g["season"] == 2025)}
-    res = {}
+    built = {}
     for sname, (book, f) in segs.items():
         rows = []; pushes = 0
         for x in tab:
@@ -106,6 +106,15 @@ def main(cache, outp):
                 sf, cdf = dist_fns(kind, mu, x["sig_t"], prm, mu_m=x["m"], sd_m=x["sig_m"])
                 rec[name] = sf(L); rec[name + "_pit"] = cdf(x["at"])
             rows.append(rec)
+        built[sname] = (rows, pushes)
+    return arms, built
+
+
+def main(cache, outp):
+    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
+    arms, built = build_rows(tab)
+    res = {}
+    for sname, (rows, pushes) in built.items():
         names = ["DK"] + [a for a, _ in arms]
         o = dict(n=len(rows), pushes_excluded=pushes, over_rate=round(float(np.mean([r["y"] for r in rows])), 4))
         for k in names:

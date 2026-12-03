@@ -49,8 +49,8 @@ def decide(p, q, pu, price):
     return True, "retained", ev
 
 
-def main(cache, outp):
-    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
+def build(tab):
+    """-> (G games with p_used, segs, {segment: (games, plays)}); used by main() and research/eval_harness."""
     G = []
     for x in sorted(tab, key=lambda x: (x["g"]["utc"], x["g"]["id"])):
         g = x["g"]; o = g.get("odds", {}).get(BOOK[g["season"]])
@@ -63,6 +63,22 @@ def main(cache, outp):
     segs = {"S1_2526_DK_dec15+": lambda g: g["season"] == 2026 and g["d"] >= date(2025, 12, 15),
             "S2_2526_DK_early": lambda g: g["season"] == 2026 and g["d"] < date(2025, 12, 15),
             "S3_2425_ESPNBET_jan1+": lambda g: g["season"] == 2025 and g["d"] >= date(2025, 1, 1)}
+    built = {}
+    for sname, f in segs.items():
+        S = [g for g in G if f(g)]; plays = []
+        for g in S:
+            for p, q, pu, price, won in ((g["p"], g["q"], g["p_used"], g["ph"], g["y"] == 1), (1 - g["p"], 1 - g["q"], 1 - g["p_used"], g["pa"], g["y"] == 0)):
+                raw_ev = p * e22.payout(price) - (1 - p)
+                if raw_ev <= 0: continue
+                keep, why, sev = decide(p, q, pu, price)
+                plays.append(dict(d=g["d"], q=q, raw_ev=raw_ev, shrunk_ev=sev, keep=keep, why=why, won=float(won), ret=e22.payout(price) if won else -1.0, price=price, p=p, pu=pu))
+        built[sname] = (S, plays)
+    return G, segs, built
+
+
+def main(cache, outp):
+    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
+    G, segs, built = build(tab)
     res = dict(coef_by_month={}, rule=dict(GAP=GAP, QMIN=QMIN, MIN_N=MIN_N))
     for g in G: res["coef_by_month"][g["d"].strftime("%Y-%m")] = g["coef"]
 
@@ -80,14 +96,7 @@ def main(cache, outp):
                     market_novig_p=round(float(np.mean([b["q"] for b in B])), 4), roi=round(float(np.mean([b["ret"] for b in B])), 4),
                     roi_ci95=boot(B, lambda Z: np.mean([z["ret"] for z in Z])) if len(B) >= 20 else None)
     LL = lambda p, y: -(y * math.log(max(p, 1e-12)) + (1 - y) * math.log(max(1 - p, 1e-12)))
-    for sname, f in segs.items():
-        S = [g for g in G if f(g)]; plays = []
-        for g in S:
-            for p, q, pu, price, won in ((g["p"], g["q"], g["p_used"], g["ph"], g["y"] == 1), (1 - g["p"], 1 - g["q"], 1 - g["p_used"], g["pa"], g["y"] == 0)):
-                raw_ev = p * e22.payout(price) - (1 - p)
-                if raw_ev <= 0: continue
-                keep, why, sev = decide(p, q, pu, price)
-                plays.append(dict(d=g["d"], q=q, raw_ev=raw_ev, shrunk_ev=sev, keep=keep, why=why, won=float(won), ret=e22.payout(price) if won else -1.0))
+    for sname, (S, plays) in built.items():
         R = [b for b in plays if b["keep"]]; Sp = [b for b in plays if not b["keep"]]
         o = dict(n_games=len(S), months_with_c0=sorted({g["d"].strftime("%Y-%m") for g in S if g["coef"] is None}),
                  raw_claimed_ev20_count=sum(b["raw_ev"] >= 0.20 for b in plays), retained_claimed_ev20_count=sum(b["shrunk_ev"] >= 0.20 for b in R),

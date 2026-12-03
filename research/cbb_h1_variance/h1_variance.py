@@ -46,13 +46,13 @@ def rolling(items):
     return out
 
 
-def main(cache, outp):
-    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
+def build_rows(tab, lines=None):
+    """-> {f'{segment}_{market}': (rows, pushes)}; used by main() and research/eval_harness."""
     tab = [x for x in tab if x["g"].get("h1_home") is not None]; tab.sort(key=lambda x: (x["g"]["utc"], x["g"]["id"]))
     R = rolling([(x["g"]["d"], x["g"]["id"], x["t"], x["g"]["h1_home"] + x["g"]["h1_away"], x["m"], x["g"]["h1_home"] - x["g"]["h1_away"]) for x in tab])
-    L = h1_lines()
+    L = h1_lines() if lines is None else lines
     segs = {"P1_2425_DK_h1_dec15+": lambda g: g["season"] == 2025, "P2_2526_DK_h1_to_2026-01-06": lambda g: g["season"] == 2026}
-    res = {}
+    built = {}
     for sname, f in segs.items():
         for mk in ("total", "spread"):
             rows = []; pushes = 0
@@ -82,8 +82,18 @@ def main(cache, outp):
                 rows.append(dict(d=g["d"], y=y, DK=c2.novig(po, pu), SQRT=float(norm.sf(thr, mu, sq)), CAL=float(norm.sf(thr, mu, cal)),
                                  SQRT_pit=float(norm.cdf(act, mu, sq)), CAL_pit=float(norm.cdf(act, mu, cal)),
                                  SQRT_z=abs(act - mu) / sq, CAL_z=abs(act - mu) / cal, sq=sq, cal=cal))
+            built[f"{sname}_{mk}"] = (rows, pushes)
+    return built
+
+
+def main(cache, outp):
+    tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
+    built = build_rows(tab)
+    res = {}
+    for key, (rows, pushes) in built.items():
+        if True:
             o = dict(n=len(rows), pushes_excluded=pushes)
-            if not rows: res[f"{sname}_{mk}"] = o; continue
+            if not rows: res[key] = o; continue
             for k in ("DK", "SQRT", "CAL"):
                 o[f"{k}_logloss"] = round(float(np.mean([ll(r[k], r["y"]) for r in rows])), 5)
                 o[f"{k}_brier"] = round(float(np.mean([(r[k] - r["y"]) ** 2 for r in rows])), 5)
@@ -103,7 +113,7 @@ def main(cache, outp):
             BRs = {k: ds([(r[k] - r["y"]) ** 2 for r in rows]) for k in ("DK", "SQRT", "CAL")}
             for a, b in (("CAL", "SQRT"), ("CAL", "DK"), ("SQRT", "DK")):
                 o[f"{a}_minus_{b}_logloss_ci95"] = q((W @ LLs[a] - W @ LLs[b]) / N); o[f"{a}_minus_{b}_brier_ci95"] = q((W @ BRs[a] - W @ BRs[b]) / N)
-            res[f"{sname}_{mk}"] = o
+            res[key] = o
     p1t, p1s = res["P1_2425_DK_h1_dec15+_total"], res["P1_2425_DK_h1_dec15+_spread"]
     ok = p1t["CAL_minus_SQRT_logloss_ci95"][1] < 0 and p1s["CAL_minus_SQRT_logloss_ci95"][1] < 0
     ok = ok and all(res[f"P2_2526_DK_h1_to_2026-01-06_{m}"].get("CAL_minus_SQRT_logloss_ci95", [0, 0])[0] <= 0 for m in ("total", "spread"))

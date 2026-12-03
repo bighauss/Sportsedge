@@ -74,22 +74,22 @@ def verdict(r, exp, primary, others):
     return "ACCEPT" if ok else "REJECT"
 
 
-def main(data, cache, outp):
+def experiments(data, cache):
+    """Yield (key, R, preds, segs, primary, others) for E1-E5 exactly as pre-registered; used by main() and research/eval_harness."""
     tab = pickle.load(open(cache, "rb")); assert all(x["g"]["season"] in (2025, 2026) for x in tab)
     rows = [r for r in c2.load(data) if r["season"] in (2025, 2026)]
     segs = {"S1_2526_DK_dec15+": lambda r: r["book"] == "DraftKings" and r["g"]["season"] == 2026 and r["g"]["d"] >= date(2025, 12, 15),
             "S2_2526_DK_early": lambda r: r["book"] == "DraftKings" and r["g"]["season"] == 2026 and r["g"]["d"] < date(2025, 12, 15),
             "S3_2425_ESPNBET_jan1+": lambda r: r["book"] == "ESPN BET" and r["g"]["season"] == 2025}
     start = date(2025, 1, 1)
-    # features
     val = {2025: F.roster_value(f"{PD}/mbb_player_value_2024.parquet", f"{PD}/rosters_2025.parquet"),
            2026: F.roster_value(f"{PD}/mbb_player_value_2025.parquet", f"{PD}/rosters_2026.parquet")}
     ret = {2025: rm.team_inputs(f"{PD}/player_box_2024.parquet", f"{PD}/rosters_2025.parquet"),
            2026: rm.team_inputs(f"{PD}/player_box_2025.parquet", f"{PD}/rosters_2026.parquet")}
     effp = F.eff_pace_predictions(rows)
     hbm = F.hb_early(rows)
-    out = dict(coverage=dict(player_value_teams={s: len(v) for s, v in val.items()}, continuity_teams={s: len(v) for s, v in ret.items()},
-                             eff_pace_games=len(effp), hb_games=len(hbm)))
+    yield "coverage", dict(player_value_teams={s: len(v) for s, v in val.items()}, continuity_teams={s: len(v) for s, v in ret.items()},
+                           eff_pace_games=len(effp), hb_games=len(hbm)), None, None, None, None
     v23 = {k: {r["g"]["id"]: r["pred_resid"] for r in mr.walk(mr.market_rows(tab, k), k, 200, start)} for k in ("margin", "total")}
     for kind, exps in (("margin", ("E1", "E2", "E3")), ("total", ("E4",))):
         R0 = mr.market_rows(tab, kind)
@@ -111,17 +111,22 @@ def main(data, cache, outp):
                     r["x"] = effp[g["id"]][1] - r["market"]
                 R.append(r)
             preds = {"DK": None, "B0": ridge_walk(R, None, start), "v23ckpt": v23[kind], exp: ridge_walk(R, "x", start)}
-            res = evaluate(R, preds, segs)
-            res["verdict"] = verdict(res, exp, "S1_2526_DK_dec15+", ["S2_2526_DK_early", "S3_2425_ESPNBET_jan1+"])
-            out[f"{exp}_{kind}"] = res
-            print(exp, kind, json.dumps(res))
+            yield f"{exp}_{kind}", R, preds, segs, "S1_2526_DK_dec15+", ["S2_2526_DK_early", "S3_2425_ESPNBET_jan1+"]
     # E5: early 2025-26 only, coefficients fit within season (min 150 prior rows); B0 refit identically for control
     R = [dict(r, x=hbm[r["g"]["id"]] - r["market"]) for r in mr.market_rows(tab, "margin") if r["g"]["id"] in hbm]
     preds = {"DK": None, "B0": ridge_walk(R, None, date(2025, 11, 17), min_train=150, season_only=True), "v23ckpt": v23["margin"],
              "E5": ridge_walk(R, "x", date(2025, 11, 17), min_train=150, season_only=True)}
-    res = evaluate(R, preds, {"S2_2526_DK_early": segs["S2_2526_DK_early"]})
-    res["verdict"] = verdict(res, "E5", "S2_2526_DK_early", [])
-    out["E5_margin"] = res; print("E5", json.dumps(res))
+    yield "E5_margin", R, preds, {"S2_2526_DK_early": segs["S2_2526_DK_early"]}, "S2_2526_DK_early", []
+
+
+def main(data, cache, outp):
+    out = {}
+    for key, R, preds, segs, primary, others in experiments(data, cache):
+        if key == "coverage":
+            out["coverage"] = R; continue
+        res = evaluate(R, preds, segs)
+        res["verdict"] = verdict(res, key.split("_")[0], primary, others)
+        out[key] = res; print(key, json.dumps(res))
     json.dump(out, open(outp, "w"), indent=1, default=str)
 
 
