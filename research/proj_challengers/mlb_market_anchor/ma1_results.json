@@ -1,0 +1,253 @@
+{
+ "schema": "ma1-results-v1",
+ "status": "PAPER / 0u / NON_COUNTED",
+ "close": {
+  "census": {
+   "matched": 4007,
+   "unmatched_or_void": 722,
+   "ambiguous": 98
+  },
+  "beta_path": {
+   "2026-09-15|batter_hits": 0.0,
+   "2026-09-15|batter_total_bases": 0.0,
+   "2026-09-15|pitcher_strikeouts": 0.0,
+   "2026-09-16|batter_hits": 0.1743,
+   "2026-09-16|batter_total_bases": 0.0,
+   "2026-09-16|pitcher_strikeouts": 0.0,
+   "2026-09-17|batter_hits": 0.1647,
+   "2026-09-17|batter_total_bases": 0.0,
+   "2026-09-17|pitcher_strikeouts": -0.0485,
+   "2026-09-18|batter_hits": 0.1145,
+   "2026-09-18|batter_total_bases": 0.0,
+   "2026-09-18|pitcher_strikeouts": -0.0727,
+   "2026-09-19|batter_hits": 0.1324,
+   "2026-09-19|batter_total_bases": 0.0,
+   "2026-09-19|pitcher_strikeouts": -0.0634,
+   "2026-09-20|batter_hits": 0.167,
+   "2026-09-20|batter_total_bases": 0.0,
+   "2026-09-20|pitcher_strikeouts": -0.0392,
+   "2026-09-21|batter_hits": 0.1708,
+   "2026-09-21|batter_total_bases": 0.026,
+   "2026-09-21|pitcher_strikeouts": -0.0443,
+   "2026-09-22|batter_hits": 0.1593,
+   "2026-09-22|batter_total_bases": 0.0403,
+   "2026-09-22|pitcher_strikeouts": -0.0443,
+   "2026-09-23|batter_hits": 0.1336,
+   "2026-09-23|batter_total_bases": 0.0647,
+   "2026-09-23|pitcher_strikeouts": -0.0729,
+   "2026-09-24|batter_hits": 0.1768,
+   "2026-09-24|batter_total_bases": 0.0046,
+   "2026-09-24|pitcher_strikeouts": -0.1307,
+   "2026-09-25|batter_hits": 0.2041,
+   "2026-09-25|batter_total_bases": 0.0051,
+   "2026-09-25|pitcher_strikeouts": -0.1166,
+   "2026-09-26|batter_hits": 0.1413,
+   "2026-09-26|batter_total_bases": -0.0252,
+   "2026-09-26|pitcher_strikeouts": -0.1245,
+   "2026-09-27|batter_hits": 0.1764,
+   "2026-09-27|batter_total_bases": -0.0091,
+   "2026-09-27|pitcher_strikeouts": -0.1395
+  },
+  "markets": {
+   "pitcher_strikeouts": {
+    "n": 307,
+    "n_beta_nonzero": 250,
+    "logloss_ma1": 0.68453,
+    "logloss_dk": 0.68597,
+    "brier_ma1": 0.24573,
+    "brier_dk": 0.24642,
+    "ll_diff_ma1_minus_dk": [
+     -0.001436,
+     -0.003171,
+     4e-05
+    ],
+    "bets": {
+     "n": 7,
+     "roi": 0.2556,
+     "ci": null,
+     "note": "fewer than 5 betting days; no CI"
+    }
+   },
+   "batter_hits": {
+    "n": 2996,
+    "n_beta_nonzero": 2733,
+    "logloss_ma1": 0.66758,
+    "logloss_dk": 0.66771,
+    "brier_ma1": 0.23738,
+    "brier_dk": 0.23744,
+    "ll_diff_ma1_minus_dk": [
+     -0.000136,
+     -0.000641,
+     0.000461
+    ],
+    "bets": {
+     "n": 8,
+     "roi": -0.1581,
+     "ci": null,
+     "note": "fewer than 5 betting days; no CI"
+    }
+   },
+   "batter_total_bases": {
+    "n": 704,
+    "n_beta_nonzero": 606,
+    "logloss_ma1": 0.67498,
+    "logloss_dk": 0.67488,
+    "brier_ma1": 0.24098,
+    "brier_dk": 0.24094,
+    "ll_diff_ma1_minus_dk": [
+     9.8e-05,
+     -9.3e-05,
+     0.000357
+    ],
+    "bets": {
+     "n": 0
+    }
+   }
+  },
+  "pooled": {
+   "n": 4007,
+   "n_beta_nonzero": 3589,
+   "logloss_ma1": 0.67018,
+   "logloss_dk": 0.67037,
+   "brier_ma1": 0.23865,
+   "brier_dk": 0.23874,
+   "ll_diff_ma1_minus_dk": [
+    -0.000194,
+    -0.000564,
+    0.000263
+   ],
+   "bets": {
+    "n": 15,
+    "roi": 0.035,
+    "ci": [
+     -0.3877,
+     0.5487
+    ]
+   }
+  }
+ },
+ "open": {
+  "census": {
+   "matched": 4007,
+   "unmatched_or_void": 722,
+   "ambiguous": 98
+  },
+  "beta_path": {
+   "2026-09-15|batter_hits": 0.0,
+   "2026-09-15|batter_total_bases": 0.0,
+   "2026-09-15|pitcher_strikeouts": 0.0,
+   "2026-09-16|batter_hits": 0.1847,
+   "2026-09-16|batter_total_bases": 0.0,
+   "2026-09-16|pitcher_strikeouts": 0.0,
+   "2026-09-17|batter_hits": 0.1905,
+   "2026-09-17|batter_total_bases": 0.0,
+   "2026-09-17|pitcher_strikeouts": -0.0195,
+   "2026-09-18|batter_hits": 0.1134,
+   "2026-09-18|batter_total_bases": 0.0,
+   "2026-09-18|pitcher_strikeouts": -0.0003,
+   "2026-09-19|batter_hits": 0.0972,
+   "2026-09-19|batter_total_bases": 0.0,
+   "2026-09-19|pitcher_strikeouts": -0.0362,
+   "2026-09-20|batter_hits": 0.1395,
+   "2026-09-20|batter_total_bases": 0.0,
+   "2026-09-20|pitcher_strikeouts": -0.0078,
+   "2026-09-21|batter_hits": 0.1304,
+   "2026-09-21|batter_total_bases": 0.0315,
+   "2026-09-21|pitcher_strikeouts": 0.0094,
+   "2026-09-22|batter_hits": 0.126,
+   "2026-09-22|batter_total_bases": 0.0407,
+   "2026-09-22|pitcher_strikeouts": 0.0217,
+   "2026-09-23|batter_hits": 0.1164,
+   "2026-09-23|batter_total_bases": 0.0746,
+   "2026-09-23|pitcher_strikeouts": 0.0019,
+   "2026-09-24|batter_hits": 0.1604,
+   "2026-09-24|batter_total_bases": 0.009,
+   "2026-09-24|pitcher_strikeouts": -0.0351,
+   "2026-09-25|batter_hits": 0.1863,
+   "2026-09-25|batter_total_bases": 0.0338,
+   "2026-09-25|pitcher_strikeouts": -0.0443,
+   "2026-09-26|batter_hits": 0.167,
+   "2026-09-26|batter_total_bases": -0.0006,
+   "2026-09-26|pitcher_strikeouts": -0.0612,
+   "2026-09-27|batter_hits": 0.2082,
+   "2026-09-27|batter_total_bases": 0.0113,
+   "2026-09-27|pitcher_strikeouts": -0.0831
+  },
+  "markets": {
+   "pitcher_strikeouts": {
+    "n": 307,
+    "n_beta_nonzero": 250,
+    "logloss_ma1": 0.69244,
+    "logloss_dk": 0.69289,
+    "brier_ma1": 0.24966,
+    "brier_dk": 0.24987,
+    "ll_diff_ma1_minus_dk": [
+     -0.000445,
+     -0.001225,
+     0.000206
+    ],
+    "bets": {
+     "n": 4,
+     "roi": 0.4535,
+     "ci": null,
+     "note": "fewer than 5 betting days; no CI"
+    }
+   },
+   "batter_hits": {
+    "n": 2996,
+    "n_beta_nonzero": 2733,
+    "logloss_ma1": 0.66738,
+    "logloss_dk": 0.66765,
+    "brier_ma1": 0.2373,
+    "brier_dk": 0.23743,
+    "ll_diff_ma1_minus_dk": [
+     -0.000272,
+     -0.000715,
+     0.00022
+    ],
+    "bets": {
+     "n": 5,
+     "roi": -0.0941,
+     "ci": null,
+     "note": "fewer than 5 betting days; no CI"
+    }
+   },
+   "batter_total_bases": {
+    "n": 704,
+    "n_beta_nonzero": 606,
+    "logloss_ma1": 0.67648,
+    "logloss_dk": 0.67634,
+    "brier_ma1": 0.24174,
+    "brier_dk": 0.24167,
+    "ll_diff_ma1_minus_dk": [
+     0.000145,
+     -0.000111,
+     0.000476
+    ],
+    "bets": {
+     "n": 0
+    }
+   }
+  },
+  "pooled": {
+   "n": 4007,
+   "n_beta_nonzero": 3589,
+   "logloss_ma1": 0.6709,
+   "logloss_dk": 0.67111,
+   "brier_ma1": 0.23903,
+   "brier_dk": 0.23913,
+   "ll_diff_ma1_minus_dk": [
+    -0.000212,
+    -0.000545,
+    0.000173
+   ],
+   "bets": {
+    "n": 9,
+    "roi": 0.1493,
+    "ci": null,
+    "note": "fewer than 5 betting days; no CI"
+   }
+  }
+ },
+ "verdict": "REJECT"
+}
