@@ -129,3 +129,15 @@ def test_evaluate_market_end_to_end_and_report_hashes():
         assert meta["config_sha256"] == report.config_hash({"a": 1}) != report.config_hash({"a": 2})
         assert json.load(open(jp))["meta"]["label"].startswith("PAPER / 0u / NON_COUNTED")
         assert "config sha256" in open(mp).read()
+
+
+def test_no_confidence_interval_with_too_few_day_clusters():
+    """regression (harness defect H2): a day-block CI over 3-4 game days gave nonsense like ROI 0.20 with CI [0.10, 1.15]."""
+    R = []
+    for i in range(60):
+        d = date(2026, 10, 22 + i % 3)
+        R.append(_rec(sport="CFB", game_id=str(i), date=d, line=0.5, actual=(-1) ** i * 3, price_a=-110, price_b=-110, point={"m": 1.0}, prob={"m": 0.6}))
+    out = E.evaluate_market(R, point_arms=("m",), prob_arms=("m",), bet_arms=("m",))
+    assert out["n_day_clusters"] == 3
+    assert "m_minus_market_ci95" not in out["point"]["all"] and "m_minus_q_logloss_ci95" not in out["prob"]["all"]
+    assert out["betting_m"]["all"]["roi_ci95"] is None

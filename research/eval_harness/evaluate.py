@@ -2,7 +2,7 @@
 import collections
 import numpy as np
 from . import metrics as M, buckets as B
-from .bootstrap import DayBlock, ci
+from .bootstrap import DayBlock, ci, enough_days
 from .records import validate, provenance_summary
 from .guard import assert_no_spent_holdout
 
@@ -21,7 +21,7 @@ def point_block(R, arms, nd=4, min_ci=30):
     err = {"market": M.mae([r["line"] for r in R], act)}
     for a in arms: err[a] = M.mae([r["point"][a] for r in R], act)
     out = dict(n=len(R))
-    bs = DayBlock([r["date"] for r in R]) if len(R) >= min_ci else None
+    bs = DayBlock([r["date"] for r in R]) if len(R) >= min_ci and enough_days([r["date"] for r in R]) else None
     for k, e in err.items():
         out[f"{k}_mae"] = round(float(e.mean()), nd)
         if k != "market" and bs is not None:
@@ -51,7 +51,7 @@ def prob_block(P, arms, eps=1e-4, nd=5, ref="q", pairs=(), min_ci=30):
     for a in arms: pr[a] = np.array([r["prob"][a] for r in P])
     out = dict(n=len(P), base_rate=round(float(y.mean()), 4))
     LL = {k: M.logloss(v, y, eps) for k, v in pr.items()}; BR = {k: M.brier(v, y) for k, v in pr.items()}
-    bs = DayBlock([r["date"] for r in P]) if len(P) >= min_ci else None
+    bs = DayBlock([r["date"] for r in P]) if len(P) >= min_ci and enough_days([r["date"] for r in P]) else None
     for k in pr:
         out[f"{k}_logloss"] = round(float(LL[k].mean()), nd); out[f"{k}_brier"] = round(float(BR[k].mean()), nd)
         out[f"{k}_ece10"] = M.calibration(pr[k], y)["ece"]
@@ -85,7 +85,7 @@ def roi_block(Bs, nd=4, min_ci=20, with_q=True):
     if not Bs: return dict(n=0)
     ret = np.array([b["ret"] for b in Bs])
     o = dict(n=len(Bs), win_rate=round(float(np.mean([b["won"] for b in Bs])), 4), roi=round(float(ret.mean()), 4),
-             roi_ci95=ci(DayBlock([b["date"] for b in Bs]).mean(ret), nd) if len(Bs) >= min_ci else None,
+             roi_ci95=ci(DayBlock([b["date"] for b in Bs]).mean(ret), nd) if len(Bs) >= min_ci and enough_days([b["date"] for b in Bs]) else None,
              model_p=round(float(np.mean([b["p"] for b in Bs])), 4),
              market_novig_p=round(float(np.mean([b["q"] for b in Bs])), 4) if with_q else None,
              mean_claimed_ev=round(float(np.mean([b["ev"] for b in Bs])), 4), mean_clv=round(float(np.mean([b["clv"] for b in Bs])), 4))
@@ -106,7 +106,7 @@ def betting_breakdowns(Bs, with_q=True):
 def evaluate_market(R, point_arms=(), prob_arms=(), bet_arms=(), eps=1e-4):
     """Full standard report for one market x book segment."""
     R = check(list(R))
-    out = dict(provenance=provenance_summary(R))
+    out = dict(provenance=provenance_summary(R), n_day_clusters=len({r["date"] for r in R}))
     if point_arms:
         PR = [r for r in R if r.get("line") is not None and all(a in r.get("point", {}) for a in point_arms)]
         out["point"] = dict(all=point_block(PR, point_arms),

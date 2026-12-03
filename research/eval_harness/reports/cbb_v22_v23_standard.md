@@ -3,9 +3,9 @@
 **PAPER / 0u / NON_COUNTED - research only; no production change; spent holdouts refused at load.**
 
 * config sha256 `71016a55f372ae3f1355f6fdff2459dc4d6ac72fa719b8d136051972067f5daa`
-* harness code sha256 `cd37401f984cc1f07a483bafac2d1e73e2b4733df48ae737992698b2a56c4d2f`
-* git head `e428643fbb592747b7470590ee53348cf703d478`
-* generated 2026-12-02 22:52 CST
+* harness code sha256 `622ed8f91a2d52eec846b4a7999ad8417dc858248564abc876c532f04d80ab10`
+* git head `e379550329364097002e539304e2d71cc6317f4b`
+* generated 2026-12-02 23:03 CST
 
 ## DK_2025_26_spread
 
@@ -17,6 +17,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 108 |
 | point.all.n | 4621 |
 | point.all.market_mae | 8.8456 |
 | point.all.v22_mae | 9.1773 |
@@ -238,6 +239,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 108 |
 | point.all.n | 4610 |
 | point.all.market_mae | 13.354 |
 | point.all.v22_mae | 13.7712 |
@@ -451,6 +453,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 108 |
 | prob.all.n | 4493 |
 | prob.all.base_rate | 0.6083 |
 | prob.all.q_logloss | 0.54984 |
@@ -715,6 +718,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 90 |
 | point.all.n | 3331 |
 | point.all.market_mae | 8.6288 |
 | point.all.v22_mae | 8.9612 |
@@ -895,6 +899,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 90 |
 | point.all.n | 3331 |
 | point.all.market_mae | 12.766 |
 | point.all.v22_mae | 13.13 |
@@ -1082,6 +1087,7 @@ provenance:
 
 | metric | value |
 |---|---|
+| n_day_clusters | 90 |
 | prob.all.n | 3826 |
 | prob.all.base_rate | 0.6116 |
 | prob.all.q_logloss | 0.53698 |

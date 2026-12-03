@@ -5,6 +5,7 @@ import numpy as np
 from .guard import _as_date
 
 REPS, SEED = 2000, 20261202
+MIN_DAYS = 10  # fewer independent day clusters than this -> no CI (a day-block bootstrap over 3-4 days is meaningless)
 
 
 class DayBlock:
@@ -29,6 +30,10 @@ class DayBlock:
 
     def ratio(self, num, den):
         return (self.W @ self.daysum(num)) / (self.W @ self.daysum(den))
+
+
+def enough_days(days):
+    return len({_as_date(d) for d in days}) >= MIN_DAYS
 
 
 def ci(dist, nd=4):

@@ -3,9 +3,9 @@
 **PAPER / 0u / NON_COUNTED - research only; no production change; spent holdouts refused at load.**
 
 * config sha256 `cf04cfc1ad5bdce56caefdfb68a606b603d437324ed9479a886b2062577344df`
-* harness code sha256 `9bc2222bcb5efc5ce96a331fd93a189ad852a1a0e21f1a335c218214fafa7174`
-* git head `3755114ab87361f24e3b0a2e92944f69a06a6a69`
-* generated 2026-12-02 22:55 CST
+* harness code sha256 `622ed8f91a2d52eec846b4a7999ad8417dc858248564abc876c532f04d80ab10`
+* git head `e379550329364097002e539304e2d71cc6317f4b`
+* generated 2026-12-02 23:03 CST
 
 ## T1_T2
 

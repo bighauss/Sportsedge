@@ -20,9 +20,9 @@
    "holdout_refused": "2026-11-10..2026-12-01"
   },
   "config_sha256": "71016a55f372ae3f1355f6fdff2459dc4d6ac72fa719b8d136051972067f5daa",
-  "harness_code_sha256": "cd37401f984cc1f07a483bafac2d1e73e2b4733df48ae737992698b2a56c4d2f",
-  "git_head": "e428643fbb592747b7470590ee53348cf703d478",
-  "generated": "2026-12-02 22:52 CST"
+  "harness_code_sha256": "622ed8f91a2d52eec846b4a7999ad8417dc858248564abc876c532f04d80ab10",
+  "git_head": "e379550329364097002e539304e2d71cc6317f4b",
+  "generated": "2026-12-02 23:03 CST"
  },
  "results": {
   "DK_2025_26_spread": {
@@ -35,6 +35,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 108,
    "point": {
     "all": {
      "n": 4621,
@@ -495,6 +496,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 108,
    "point": {
     "all": {
      "n": 4610,
@@ -936,6 +938,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 108,
    "prob": {
     "all": {
      "n": 4493,
@@ -1444,6 +1447,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 90,
    "point": {
     "all": {
      "n": 3331,
@@ -1817,6 +1821,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 90,
    "point": {
     "all": {
      "n": 3331,
@@ -2203,6 +2208,7 @@
      "development_grade": false
     }
    ],
+   "n_day_clusters": 90,
    "prob": {
     "all": {
      "n": 3826,
