@@ -109,22 +109,23 @@ def main():
     evs = [r["blend_ev"] for r in rows]
     assert evs == sorted(evs, reverse=True) and all(e > 0 for e in evs)
     for r in rows:
-        assert r["stars"] is None
-        assert r["confidence_label"] == "UNVALIDATED"
-        assert r["status"] == "PAPER_0U"
+        assert r["stars"] == display.display_stars(r["blend_ev"]) and 1 <= r["stars"] <= 5
+        assert r["flame"] == (r["stars"] >= 4)
+        assert "confidence_label" not in r and "status" not in r  # owner: no per-play validation/status labels
         assert abs(r["blend_p"] - (0.3 * r["model_p"] + 0.7 * r["market_p"])) < 1e-9
         assert not m.contradicts(r["side"], r["line"], r["proj"]), r
     assert not any(r["bet"].startswith("Star Beta") for r in rows), "OUT player must not get a prop"
     card = list(csv.DictReader(open(os.path.join(out, "cbb_card.csv"))))
     assert len(card) == len(rows)
-    assert all(r["stars"] == "" and r["confidence_label"] == "UNVALIDATED" and r["status"] == "PAPER_0U" for r in card)
-    # Frozen engine keeps its original tiers; the display wrapper applies the documented thresholds only when certified.
+    assert all(int(c["stars"]) == r["stars"] and int(c["flame"]) == int(r["flame"]) for c, r in zip(card, rows))
+    # Frozen engine keeps its original tiers; the display wrapper applies the documented thresholds.
     assert [m.stars(ev) for ev in (0, .015, .03, .05, .08, .365)] == [1, 2, 3, 4, 5, 5]
     assert [display.display_stars(ev) for ev in (0, .0149, .015, .03, .05, .08, 1.0)] == [1, 1, 2, 3, 4, 5, 5]
     md = open(os.path.join(out, "cbb_card.md")).read()
     assert "SportsEdge CBB Run It Card" in md
-    assert "UNRATED" in md and "PAPER / 0u" in md
-    assert "★" not in md and "🔥" not in md
+    assert "PAPER / 0u" in md and "\u2605" in md
+    assert ("\U0001F525" in md) == any(r["flame"] for r in rows)
+    assert "UNVALIDATED" not in md and "PAPER_0U" not in md
     print(md)
     print("ALL TESTS PASSED: %d plays, %d dropped" % (len(rows), len(res["dropped"])))
 

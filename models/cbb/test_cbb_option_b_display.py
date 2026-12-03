@@ -2,10 +2,11 @@
 
 Goldens were generated from the #630 engine (git blob 40a05593e621965b2ac3b2cbcecbf771933d35a5) on test_cbb's
 synthetic slate BEFORE the restore. This test proves that the restored engine + wrapper reproduce them exactly:
-projections, probabilities, prices and EV (exact float repr), and both card files byte-for-byte.
+projections, probabilities, prices and EV (exact float repr) and every numeric card column. Only display changes:
+stars/flames per the documented thresholds (owner ruling #57 7368158238), no per-play validation/status labels.
 A 300-slate randomized proof against the #630 blob is research/cbb_option_b/prove_bit_identity.py.
 """
-import hashlib, json, os, sys, tempfile, unittest
+import csv, hashlib, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -17,8 +18,7 @@ import sportsedge_cbb_model as engine  # noqa: E402
 import cbb_card_display as display  # noqa: E402
 
 FROZEN_BLOB = "8bbe83b7a17d184b3521094b40e00be66ba0f852"
-CARD_SHA256_630 = {"cbb_card.csv": "b95ab8937aa1667b5b5da2c4f86fbbdeb1a6ab97de0ce1216be87ed32c69870a",
-                   "cbb_card.md": "c9480db9afc63f676597404b977c75e49ddec3a1d2b9cc3f7e2c319ee1084987"}
+CSV_NUMCOLS = ("type", "bet", "price", "proj", "model_p", "market_p", "blend_p", "raw_ev", "blend_ev")
 NUM = ("type", "game_id", "bet", "side", "line", "price", "proj", "model_p", "market_p", "blend_p", "raw_ev", "blend_ev")
 
 
@@ -39,6 +39,7 @@ class OptionB(unittest.TestCase):
         T.SAMPLES = tempfile.mkdtemp()
         cls.inputs = T.make_samples()
         cls.golden = json.load(open(os.path.join(HERE, "option_b_golden_630.json")))
+        cls.card_630 = cls.golden.pop("card_csv_numeric_630")
 
     def test_frozen_engine_fingerprint_restored(self):
         self.assertEqual(git_blob_sha1(os.path.join(HERE, "sportsedge_cbb_model.py")), FROZEN_BLOB)
@@ -49,27 +50,29 @@ class OptionB(unittest.TestCase):
     def test_wrapper_numbers_identical_to_630(self):
         self.assertEqual(numeric(display.run_card(self.inputs, out_dir=tempfile.mkdtemp())), self.golden)
 
-    def test_wrapper_card_files_byte_identical_to_630(self):
+    def test_wrapper_card_numeric_columns_identical_to_630(self):
         out = tempfile.mkdtemp()
         display.run_card(self.inputs, out_dir=out)
-        for f, h in CARD_SHA256_630.items():
-            self.assertEqual(hashlib.sha256(open(os.path.join(out, f), "rb").read()).hexdigest(), h, f)
+        rows = [{k: r[k] for k in CSV_NUMCOLS} for r in csv.DictReader(open(os.path.join(out, "cbb_card.csv")))]
+        self.assertEqual(rows, self.card_630)
 
-    def test_uncertified_rows_have_no_rating(self):
-        res = display.run_card(self.inputs, out_dir=tempfile.mkdtemp())
-        self.assertTrue(res["rows"])
-        for r in res["rows"]:
-            self.assertIsNone(r["stars"]); self.assertEqual(r["confidence_label"], "UNVALIDATED"); self.assertEqual(r["status"], "PAPER_0U")
-
-    def test_documented_thresholds_only_when_certified(self):
-        self.assertEqual([display.display_stars(e) for e in (0, .0149, .015, .0299, .03, .05, .08)], [1, 1, 2, 2, 3, 4, 5])
+    def test_display_uses_documented_thresholds_and_no_labels(self):
+        self.assertEqual([display.display_stars(e) for e in (0, .0149, .015, .0299, .03, .0499, .05, .0799, .08)],
+                         [1, 1, 2, 2, 3, 3, 4, 4, 5])
         out = tempfile.mkdtemp()
-        res = display.run_card(self.inputs, out_dir=out, rating_certified=True)
-        md = open(os.path.join(out, "cbb_card.md")).read()
+        res = display.run_card(self.inputs, out_dir=out)
+        self.assertTrue(res["rows"])
         for r in res["rows"]:
             self.assertEqual(r["stars"], display.display_stars(r["blend_ev"]))
             self.assertEqual(r["flame"], r["stars"] >= 4)
-        self.assertIn("★", md)
+            self.assertNotIn("confidence_label", r); self.assertNotIn("status", r)
+        md = open(os.path.join(out, "cbb_card.md")).read()
+        self.assertIn("\u2605", md); self.assertIn("PAPER / 0u", md)
+
+    def test_ranking_unchanged_by_display(self):
+        a = engine.run_card(self.inputs, out_dir=tempfile.mkdtemp())
+        b = display.run_card(self.inputs, out_dir=tempfile.mkdtemp())
+        self.assertEqual([r["bet"] for r in a["rows"]], [r["bet"] for r in b["rows"]])
 
 
 if __name__ == "__main__":

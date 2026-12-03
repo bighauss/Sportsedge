@@ -31,10 +31,10 @@ Nothing in this file has been carried out. Both decisions belong to the owner (I
 
 ## Owner decision, 2026-12-03 (relayed): Option B, implemented on this branch (#659)
 - `models/cbb/sportsedge_cbb_model.py` is restored byte-for-byte to the verified frozen fingerprint, git blob `8bbe83b7a17d184b3521094b40e00be66ba0f852` (round-1 candidate, PR 292). The freeze was **not** redefined. `verify_versioned_transition.py` passes locally on a full clone.
-- The presentation policy now lives in `models/cbb/cbb_card_display.py`. It has the documented thresholds from `docs/models/CBB_README.md` (8/5/3/1.5%; flame at 4+ stars). By default it keeps #630's behaviour: `stars=None`, `UNVALIDATED`, `PAPER_0U`, UNRATED. Stars are shown only when a caller passes `rating_certified=True` explicitly, and nothing does.
-- **Proof that outputs are unchanged.**
-  - `models/cbb/test_cbb_option_b_display.py` (6 tests): the restored engine and the wrapper reproduce goldens generated from the #630 engine (blob 40a0559). That covers every projection, probability, price and EV as an exact float repr, and both card files byte-for-byte: `cbb_card.csv` sha256 b95ab893… and `cbb_card.md` sha256 c9480db9….
-  - `research/cbb_option_b/prove_bit_identity.py`: over 300 random slates (seed 20261203, 561 priced rows), the rows, projections, stacks and dropped lists are identical, and the csv and md are byte-identical.
+- The presentation policy now lives in `models/cbb/cbb_card_display.py`. It uses the documented thresholds from `docs/models/CBB_README.md`: blended EV ≥8% = 5★, ≥5% = 4★, ≥3% = 3★, ≥1.5% = 2★, otherwise 1★; 🔥 on 4–5★. That follows the owner ruling in #57 7368158238: every play gets stars, the best get flames, it is display only, ranking stays by EV, and there are no per-play validation or status labels. The card header keeps PAPER / 0u. `show_rating=False` brings back the UNRATED view.
+- **Proof that predictions, probabilities and EV are unchanged:**
+  - `models/cbb/test_cbb_option_b_display.py` (6 tests). The restored engine and the wrapper reproduce goldens generated from the #630 engine (blob 40a0559): every projection, probability, price and EV as an exact float repr, the dropped list, and every numeric column of `cbb_card.csv`. Ranking is unchanged. Stars and flames follow the thresholds.
+  - `research/cbb_option_b/prove_bit_identity.py` runs 300 random slates (seed 20261203, 561 priced rows). All numbers, orderings, stacks and drops are identical to #630, and so are the csv numeric columns. Output is in `proof_result_300.json`.
 - The production CBB card (`models/cbb/cbb_run_it.py`) never imported the frozen `stars()`/`run_card`, so it is unaffected.
 
 ## Governance: verification and audit, 2026-12-03 ~06:00 CT (owner decision: keep `pull_request_target`)
