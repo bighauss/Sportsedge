@@ -2,13 +2,22 @@
 
 Addresses Dec 3 2026 audit findings (Issue #57):
 - Probability calibration (model Brier 0.1964 vs DK 0.1905)
-- Fixed spread/total deviations (was 11.0; model MAE higher than DK)
+- Fixed spread/total deviations
 - Unvalidated 30/70 market blend (historical optimal independent weight = 0%)
 - Push probability not explicitly modeled
-- Rigid HCA, simplistic 47% first-half, fixed injury deductions
 - Prop means blended with market before probability blend
 
-All weights remain UNTESTED. Do not use for staking. Requires independent holdout validation against matched DK prices.
+Review fixes (Claude, 2026-12-03, on top of 8ef3fe5; PAPER / 0u / NON_COUNTED):
+- Push is now actually priced (model_outcomes / price_row p_push). The previous commit defined
+  _push_prob but never called it.
+- Injury penalty no longer reads an unbound/stale `pr` when the CSV supplies the role.
+- SD_TOTAL / SD_TT sized from the audit's dev-sample MAEs (SD ~= 1.2533 * MAE: total 13.74 -> ~17.2,
+  team total 8.25 -> ~10.3), not 13.5 / 9.0. 1H SDs are derived from the full-game SDs
+  (variance proportional to scoring share) instead of a hard-coded 8.5, which was far too narrow.
+- A bad prop price pair is dropped with a reason instead of crashing the whole card.
+- With W_MODEL_MKT = 0 every blended EV is the vig, so rows with independent edge are kept as
+  DIAGNOSTIC_NO_BLEND_EDGE (shown, never ranked as bets) instead of silently emptying the card.
+All values remain UNVALIDATED estimates.
 
 Data: barttorvik.com (free). KenPom is NOT used.
 """
@@ -21,9 +30,11 @@ PRESEASON_FADE = 12.0
 HCA_DEFAULT = 3.0
 ALT_TEAMS = {"BYU": 1.0, "Utah": 1.0, "Colorado": 1.0, "Air Force": 1.5, "Wyoming": 1.5,
              "New Mexico": 1.0, "Utah St.": 1.25, "Utah St": 1.25, "Colorado St.": 1.0, "Denver": 0.75, "Nevada": 0.5, "Weber St.": 0.75}
-# Widened for calibration (audit: model residual error > DK). Research only.
-SD_MARGIN, SD_TOTAL, SD_TT, SD_H1 = 12.5, 13.5, 9.0, 8.5
 H1_FRAC = 0.485  # slightly higher than 0.47; still needs validation
+# SD ~= sqrt(pi/2) * MAE for a normal error; MAEs are the #644 dev-sample model errors. Unfitted/unvalidated.
+SD_MARGIN, SD_TOTAL, SD_TT = 12.5, 17.0, 10.3
+SD_H1 = SD_TOTAL * math.sqrt(H1_FRAC)          # ~11.8: assumes 1H variance scales with scoring share
+SD_H1_MARGIN = SD_MARGIN * math.sqrt(H1_FRAC)  # ~8.7
 W_RATINGS = 0.55  # slight preference to ratings over matchup factors; unfitted
 W_MODEL_MKT = 0.0  # audit found optimal independent weight was 0%; keep independent by default
 PROP_ELAST = dict(pts=0.6, reb=0.6, ast=0.6, tpm=0.5)
@@ -78,12 +89,20 @@ def load_players(path):
 
 # ---------- math ----------
 def ncdf(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
-def npdf(x): return math.exp(-0.5 * x * x) / math.sqrt(2 * math.pi)
 def am_to_dec(a): a = float(a); return 1 + (a / 100 if a > 0 else 100 / -a)
 def am_to_imp(a): return 1 / am_to_dec(a)
 def novig(a, b):
     pa, pb = am_to_imp(a), am_to_imp(b); return pa / (pa + pb)
 def p_over(mean, line, sd): return 1 - ncdf((line - mean) / sd)
+
+def _win_push(mean, thresh, sd):
+    """(P(X > thresh), P(X == thresh)) for integer-valued X ~ N(mean, sd) with continuity correction.
+    Half-point thresholds cannot push (push = 0, win = plain normal tail)."""
+    if float(thresh).is_integer():
+        hi = ncdf((thresh + 0.5 - mean) / sd)
+        lo = ncdf((thresh - 0.5 - mean) / sd)
+        return 1 - hi, hi - lo
+    return 1 - ncdf((thresh - mean) / sd), 0.0
 
 def regress(val, lg, games, k):
     if val is None: return lg
@@ -139,10 +158,9 @@ def adjustments(game, home, away, inj, players):
         for i in inj.get(t["team"], []):
             st = i.get("status", "").lower()
             mult = 1.0 if st == "out" else 0.6 if st == "doubtful" else 0.25 if st == "questionable" else 0
-            role = i.get("role") or ""
-            if not role:
-                pr = next((p for p in players.get(t["team"], []) if p["player"] == i["player"]), None)
-                role = "top2" if pr and pr["usage_rank"] <= 2 else "rotation"
+            # Always look the player up: `pr` must be bound for this injury, never stale or unbound.
+            pr = next((p for p in players.get(t["team"], []) if p["player"] == i["player"]), None)
+            role = i.get("role") or ("top2" if pr and pr["usage_rank"] <= 2 else "rotation")
             usage_scale = 1.0
             if role == "top2" and pr and pr.get("usage_rank"):
                 usage_scale = 1.2 if pr["usage_rank"] == 1 else 1.0
@@ -160,37 +178,29 @@ def project_game(game, teams, inj, players):
     return dict(home_pts=hp, away_pts=ap, margin=hp - ap, total=hp + ap, poss=poss, notes=notes)
 
 # ---------- pricing (push-aware) ----------
-def _push_prob(mean, line, sd):
-    """Approximate P(exact integer outcome) using normal density at the integer."""
-    if abs(line - round(line)) > 1e-6:  # half-point lines have ~0 push
-        return 0.0
-    z = (round(line) - mean) / sd
-    return npdf(z) / sd  # density width ~1 point
-
-def model_prob(proj, market, side, line):
+def model_outcomes(proj, market, side, line):
+    """(p_win, p_push). Moneyline and half-point lines never push; integer lines reserve the
+    exact-number mass as a push (loss = 1 - win - push)."""
     tempo_scale = math.sqrt(proj["poss"] / LEAGUE["tempo"])
     m, t = proj["margin"], proj["total"]
     if market == "ml":
-        p = 1 - ncdf(-m / SD_MARGIN); return p if side == "home" else 1 - p
+        p = 1 - ncdf(-m / SD_MARGIN); return (p if side == "home" else 1 - p), 0.0
     if market == "spread":
         mm = m if side == "home" else -m
-        p_cover = 1 - ncdf((-line - mm) / SD_MARGIN)
-        return p_cover
-    if market == "total":
-        sd = SD_TOTAL * tempo_scale
-        p = p_over(t, line, sd)
-        return p if side == "over" else 1 - p
-    if market.startswith("team_total"):
-        mean = proj["home_pts"] if market.endswith("home") else proj["away_pts"]
-        p = p_over(mean, line, SD_TT)
-        return p if side == "over" else 1 - p
-    if market == "h1_total":
-        p = p_over(H1_FRAC * t, line, SD_H1)
-        return p if side == "over" else 1 - p
+        return _win_push(mm, -line, SD_MARGIN)
     if market == "h1_spread":
         mm = H1_FRAC * (m if side == "home" else -m)
-        return 1 - ncdf((-line - mm) / (SD_H1 * 0.85))
-    raise ValueError(market)
+        return _win_push(mm, -line, SD_H1_MARGIN)
+    if market == "total":
+        w, pp = _win_push(t, line, SD_TOTAL * tempo_scale)
+    elif market.startswith("team_total"):
+        mean = proj["home_pts"] if market.endswith("home") else proj["away_pts"]
+        w, pp = _win_push(mean, line, SD_TT)
+    elif market == "h1_total":
+        w, pp = _win_push(H1_FRAC * t, line, SD_H1)
+    else:
+        raise ValueError(market)
+    return (w, pp) if side == "over" else (1 - w - pp, pp)
 
 def projection_for(proj, market):
     return {"total": proj["total"], "team_total_home": proj["home_pts"],
@@ -199,17 +209,24 @@ def projection_for(proj, market):
 def stars(ev):
     return None
 
-def price_row(p_model, price, opp_price):
+def price_row(p_model, price, opp_price, p_push=0.0):
+    """p_model is the unconditional win probability. Model and no-vig market are compared and blended
+    on the non-push conditional basis; EV is unconditional: raw_ev = p_win*dec - (1 - p_push)."""
     if opp_price in (None, "") or price in (None, ""):
         raise ValueError("NO_VIG_REQUIRES_TWO_CAPTURED_PRICES")
     for item in (price, opp_price):
         v = float(item)
         if not math.isfinite(v) or v != int(v) or abs(v) < 100:
             raise ValueError("INVALID_AMERICAN_PRICE")
+    if not (0.0 <= p_push < 1.0) or p_model < 0.0 or p_model + p_push > 1.0 + 1e-9:
+        raise ValueError("INVALID_OUTCOME_PROBABILITIES")
     dec = am_to_dec(price)
     pm = novig(price, opp_price)
-    pb = W_MODEL_MKT * p_model + (1 - W_MODEL_MKT) * pm
-    return dict(model_p=p_model, market_p=pm, blend_p=pb, raw_ev=p_model * dec - 1, blend_ev=pb * dec - 1)
+    p_cond = p_model / (1.0 - p_push)
+    pb = W_MODEL_MKT * p_cond + (1 - W_MODEL_MKT) * pm
+    live = 1.0 - p_push
+    return dict(model_p=p_cond, push_p=p_push, market_p=pm, blend_p=pb,
+                raw_ev=p_model * dec - live, blend_ev=live * (pb * dec - 1))
 
 def captured_opposite(o, odds):
     gid, mk, side = o["game_id"], o["market"], o["side"].lower()
@@ -283,7 +300,8 @@ def run_card(inputs, out_dir="."):
         if contradicts(sd, line, pv): dropped.append(label); continue
         try:
             opposite_price = captured_opposite(o, odds)
-            pr = price_row(model_prob(pj, mk, sd, line), o["price_american"], opposite_price)
+            p_win, p_push = model_outcomes(pj, mk, sd, line)
+            pr = price_row(p_win, o["price_american"], opposite_price, p_push)
         except (ValueError, TypeError, OverflowError) as exc:
             dropped.append(f"{label} NO_PRICE_PAIR:{exc}")
             continue
@@ -305,23 +323,31 @@ def run_card(inputs, out_dir="."):
         own = teams[pl["team"]]; o_, _, _, _ = team_eff(own)
         base_pts = o_ / 100 * pj["poss"]
         mean_model = project_prop(pl, p["stat"], tp, base_pts, opp, players.get(pl["team"]))
-        line = _f(p["line"]); po_mkt = novig(p["over_price"], p["under_price"])
+        line = _f(p["line"])
         sdv = max(0.8, PROP_SD_FRAC[p["stat"]] * max(mean_model, line))
-        mu_mkt = line + sdv * _inv_ncdf(po_mkt)
-        mean = (1 - PROP_BLEND_MARKET) * mean_model + PROP_BLEND_MARKET * mu_mkt
-        po = p_over(mean, line, sdv)
-        for sd, price, opp_price, pm in (("over", p["over_price"], p["under_price"], po), ("under", p["under_price"], p["over_price"], 1 - po)):
+        if PROP_BLEND_MARKET:
+            po_mkt = novig(p["over_price"], p["under_price"])
+            mean = (1 - PROP_BLEND_MARKET) * mean_model + PROP_BLEND_MARKET * (line + sdv * _inv_ncdf(po_mkt))
+        else:
+            mean = mean_model
+        w_over, p_push = _win_push(mean, line, sdv)
+        for sd, price, opp_price, p_win in (("over", p["over_price"], p["under_price"], w_over),
+                                            ("under", p["under_price"], p["over_price"], 1 - w_over - p_push)):
             lab = f"{p['player']} {sd} {line:g} {p['stat']}"
             if contradicts(sd, line, mean): dropped.append(lab); continue
-            pr = price_row(pm, price, opp_price)
+            try:
+                pr = price_row(p_win, price, opp_price, p_push)
+            except (ValueError, TypeError, OverflowError) as exc:
+                dropped.append(f"{lab} NO_PRICE_PAIR:{exc}")
+                continue
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
-    rows = [r for r in rows if r["blend_ev"] > 0]
-    rows.sort(key=lambda r: -r["blend_ev"])
+    rows = [r for r in rows if r["blend_ev"] > 0 or r["raw_ev"] > 0]
+    rows.sort(key=lambda r: (-(r["blend_ev"] > 0), -r["blend_ev"], -r["raw_ev"]))
     for r in rows:
         r["stars"] = stars(r["blend_ev"])
         r["confidence_label"] = "UNVALIDATED_V24"
-        r["status"] = "PAPER_0U"
-    stacks = _stacks(rows, projs)
+        r["status"] = "PAPER_0U" if r["blend_ev"] > 0 else "DIAGNOSTIC_NO_BLEND_EDGE"
+    stacks = _stacks([r for r in rows if r["status"] == "PAPER_0U"], projs)
     _write(rows, dropped, projs, stacks, out_dir)
     return dict(rows=rows, dropped=dropped, projections=projs, stacks=stacks)
 
@@ -352,9 +378,9 @@ def _write(rows, dropped, projs, stacks, out_dir):
     L = ["# SportsEdge CBB v2.4 Research Challenger Card", "", "PAPER / 0u — unvalidated calibration adjustments from Dec 3 audit", "", "## Projections", "| Game | Home | Away | Total | Poss | Notes |", "|---|---|---|---|---|---|"]
     for gid, (g, p) in projs.items():
         L.append(f"| {g['away']}@{g['home']} | {p['home_pts']:.1f} | {p['away_pts']:.1f} | {p['total']:.1f} | {p['poss']:.1f} | {'; '.join(p['notes'])} |")
-    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence.", "| # | Rating | Bet | Price | Model blend% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
+    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence. DIAGNOSTIC rows have independent-model edge only; their blended EV is not positive, so they are not ranked bets.", "| # | Rating | Bet | Price | Blend% | Raw EV | Blend EV | Status |", "|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
+        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% | {r['status']} |")
     with open(os.path.join(out_dir, "cbb_card.md"), "w") as fh:
         fh.write("\n".join(L) + "\n")
     print(f"Wrote {len(rows)} plays to {out_dir}")
