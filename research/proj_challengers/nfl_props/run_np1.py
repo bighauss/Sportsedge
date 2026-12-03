@@ -183,6 +183,9 @@ def market_test(rows, p1, n1, ratios, props_path):
     by = collections.defaultdict(list)
     for r in out:
         by[r["wk"]].append(r)
+    if len(by) < 5:  # D9 (found slice 3): 2 NFL weeks -> degenerate week-block CI; use pair-level blocks
+        res["bootstrap_unit"] = "pair (only %d week blocks)" % len(by)
+        by = {i: [r] for i, r in enumerate(out)}
     for m in ("np1", "p1"):
         pt, lo, hi = ek.day_block_bootstrap(by, lambda L: ek.logloss([x[f"p_{m}"] for x in L], [x["y"] for x in L]) - ek.logloss([x["p_dk"] for x in L], [x["y"] for x in L]))
         res[f"ll_diff_{m}_minus_dk"] = [round(pt, 5), round(lo, 5), round(hi, 5)]
@@ -195,8 +198,8 @@ def market_test(rows, p1, n1, ratios, props_path):
                 bets.append((r["wk"], ek.profit("L" if r["y"] else "W", r["pu"])))
         if bets:
             bb = collections.defaultdict(list)
-            for w, p in bets:
-                bb[w].append(p)
+            for i, (w, p) in enumerate(bets):
+                bb[w if len({x for x, _ in bets}) >= 5 else i].append(p)
             pt, lo, hi = ek.day_block_bootstrap(bb, lambda L: sum(L) / len(L))
             res[f"bets_{m}"] = dict(n=len(bets), roi=round(pt, 4), ci=[round(lo, 4), round(hi, 4)])
     res["verdict_np1"] = "PASS" if (res["ll_diff_np1_minus_dk"][2] < 0 and res.get("bets_np1", {}).get("n", 0) >= 100
