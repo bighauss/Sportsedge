@@ -1,0 +1,263 @@
+{
+ "coef_by_month": {
+  "2024-12": null,
+  "2025-01": [
+   0.06976151492319253,
+   1.1621982414027896,
+   0.12245804694452565
+  ],
+  "2025-02": [
+   -0.06308327177605778,
+   1.158972857545335,
+   -3.812544048250507e-05
+  ],
+  "2025-03": [
+   -0.02554869240712584,
+   1.154936346519876,
+   -1.0051822117741718e-05
+  ],
+  "2025-11": [
+   0.00026133654173011317,
+   1.1873711967013543,
+   0.034019921165605
+  ],
+  "2025-12": [
+   -0.00939122270789341,
+   1.2019540492958312,
+   0.1017896823388186
+  ],
+  "2026-01": [
+   -0.0304797840396026,
+   1.19416426837583,
+   0.06261458820466784
+  ],
+  "2026-02": [
+   -0.015759049890793384,
+   1.152896445021636,
+   0.03227775409274489
+  ],
+  "2026-03": [
+   0.0003583810862620715,
+   1.1277965945588413,
+   0.00291426614514234
+  ]
+ },
+ "rule": {
+  "GAP": 0.5,
+  "QMIN": 0.15,
+  "MIN_N": 300
+ },
+ "S1_2526_DK_dec15+": {
+  "n_games": 3860,
+  "months_with_c0": [],
+  "raw_claimed_ev20_count": 766,
+  "retained_claimed_ev20_count": 0,
+  "raw_plays": {
+   "n": 2843,
+   "mean_claimed_ev": 0.1621,
+   "win_rate": 0.3901,
+   "market_novig_p": 0.4087,
+   "roi": -0.1218,
+   "roi_ci95": [
+    -0.175,
+    -0.0702
+   ]
+  },
+  "retained": {
+   "n": 202,
+   "mean_claimed_ev": 0.0078,
+   "win_rate": 0.6832,
+   "market_novig_p": 0.7079,
+   "roi": -0.0714,
+   "roi_ci95": [
+    -0.1635,
+    0.0237
+   ]
+  },
+  "suppressed": {
+   "n": 2641,
+   "mean_claimed_ev": 0.171,
+   "win_rate": 0.3677,
+   "market_novig_p": 0.3858,
+   "roi": -0.1257,
+   "roi_ci95": [
+    -0.1816,
+    -0.0708
+   ]
+  },
+  "suppressed_by_reason": {
+   "gap": 552,
+   "shrunk_ev<=0": 1840,
+   "longshot": 249
+  },
+  "suppressed_raw_ev20": {
+   "n": 766,
+   "mean_claimed_ev": 0.4032,
+   "win_rate": 0.235,
+   "market_novig_p": 0.2456,
+   "roi": -0.1796,
+   "roi_ci95": [
+    -0.2872,
+    -0.0667
+   ]
+  },
+  "p_logloss": 0.57303,
+  "p_brier": 0.1966,
+  "p_used_logloss": 0.55916,
+  "p_used_brier": 0.19129,
+  "q_logloss": 0.55853,
+  "q_brier": 0.19072,
+  "p_used_minus_q_logloss_ci95": [
+   -0.0013,
+   0.0026
+  ],
+  "p_minus_q_logloss_ci95": [
+   0.0087,
+   0.0207
+  ]
+ },
+ "S2_2526_DK_early": {
+  "n_games": 668,
+  "months_with_c0": [],
+  "raw_claimed_ev20_count": 230,
+  "retained_claimed_ev20_count": 0,
+  "raw_plays": {
+   "n": 550,
+   "mean_claimed_ev": 0.2716,
+   "win_rate": 0.5073,
+   "market_novig_p": 0.4874,
+   "roi": 0.0201,
+   "roi_ci95": [
+    -0.0714,
+    0.1447
+   ]
+  },
+  "retained": {
+   "n": 53,
+   "mean_claimed_ev": 0.01,
+   "win_rate": 0.7925,
+   "market_novig_p": 0.7251,
+   "roi": 0.0571,
+   "roi_ci95": [
+    -0.1039,
+    0.2082
+   ]
+  },
+  "suppressed": {
+   "n": 497,
+   "mean_claimed_ev": 0.2964,
+   "win_rate": 0.4769,
+   "market_novig_p": 0.4621,
+   "roi": 0.0162,
+   "roi_ci95": [
+    -0.0926,
+    0.1595
+   ]
+  },
+  "suppressed_by_reason": {
+   "gap": 307,
+   "shrunk_ev<=0": 146,
+   "longshot": 44
+  },
+  "suppressed_raw_ev20": {
+   "n": 230,
+   "mean_claimed_ev": 0.5379,
+   "win_rate": 0.3391,
+   "market_novig_p": 0.3275,
+   "roi": 0.0784,
+   "roi_ci95": [
+    -0.1213,
+    0.3575
+   ]
+  },
+  "p_logloss": 0.52319,
+  "p_brier": 0.1763,
+  "p_used_logloss": 0.49911,
+  "p_used_brier": 0.16542,
+  "q_logloss": 0.50049,
+  "q_brier": 0.1658,
+  "p_used_minus_q_logloss_ci95": [
+   -0.0072,
+   0.0041
+  ],
+  "p_minus_q_logloss_ci95": [
+   0.0017,
+   0.0382
+  ]
+ },
+ "S3_2425_ESPNBET_jan1+": {
+  "n_games": 3478,
+  "months_with_c0": [],
+  "raw_claimed_ev20_count": 739,
+  "retained_claimed_ev20_count": 0,
+  "raw_plays": {
+   "n": 2542,
+   "mean_claimed_ev": 0.1783,
+   "win_rate": 0.3808,
+   "market_novig_p": 0.3952,
+   "roi": -0.1465,
+   "roi_ci95": [
+    -0.197,
+    -0.0981
+   ]
+  },
+  "retained": {
+   "n": 359,
+   "mean_claimed_ev": 0.0187,
+   "win_rate": 0.5877,
+   "market_novig_p": 0.6114,
+   "roi": -0.0814,
+   "roi_ci95": [
+    -0.1802,
+    0.0208
+   ]
+  },
+  "suppressed": {
+   "n": 2183,
+   "mean_claimed_ev": 0.1968,
+   "win_rate": 0.3468,
+   "market_novig_p": 0.3597,
+   "roi": -0.1572,
+   "roi_ci95": [
+    -0.217,
+    -0.0981
+   ]
+  },
+  "suppressed_by_reason": {
+   "gap": 514,
+   "shrunk_ev<=0": 1443,
+   "longshot": 226
+  },
+  "suppressed_raw_ev20": {
+   "n": 732,
+   "mean_claimed_ev": 0.4258,
+   "win_rate": 0.2391,
+   "market_novig_p": 0.2576,
+   "roi": -0.1876,
+   "roi_ci95": [
+    -0.3329,
+    -0.0362
+   ]
+  },
+  "p_logloss": 0.56379,
+  "p_brier": 0.19172,
+  "p_used_logloss": 0.54866,
+  "p_used_brier": 0.18582,
+  "q_logloss": 0.5495,
+  "q_brier": 0.18588,
+  "p_used_minus_q_logloss_ci95": [
+   -0.0037,
+   0.002
+  ],
+  "p_minus_q_logloss_ci95": [
+   0.0094,
+   0.0192
+  ]
+ },
+ "criteria": {
+  "i_no_retained_ev20": true,
+  "ii_suppressed_roi_ci_upper_lt0_S1": true,
+  "iii_p_used_not_sig_worse_than_q": true
+ },
+ "T4_verdict": "SAFETY RULE PASSES (research only)"
+}
