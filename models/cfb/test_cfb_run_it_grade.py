@@ -25,6 +25,25 @@ def seed(d):
     return p
 
 class Grade(unittest.TestCase):
+    def test_incomplete_final_identity_leaves_rows_pending_and_retryable(self):
+        for field in ("homeTeam", "awayTeam"):
+            for value in (None, "", "   ", 42):
+                with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as d:
+                    path = seed(d)
+                    incomplete = dict(FINALS[0])
+                    if value is None:
+                        del incomplete[field]
+                    else:
+                        incomplete[field] = value
+                    other = dict(FINALS[1], completed=True, homePoints=30, awayPoints=20)
+                    counts = G.grade(path, [incomplete, other], PLAYERS, [], now=NOW)
+                    self.assertEqual(counts.get("pending_final_identity"), 6)
+                    grades = [e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"]
+                    self.assertEqual([(e["game_id"], e["result"]) for e in grades], [("2", "W")])
+                    retry = G.grade(path, [FINALS[0], other], PLAYERS, [], now=NOW)
+                    self.assertEqual(retry["graded"], 6)
+                    self.assertEqual(retry["already_graded"], 1)
+
     def test_results_and_pending(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)

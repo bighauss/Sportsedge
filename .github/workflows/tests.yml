@@ -56,6 +56,8 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m unittest models.cfb.test_cfb_paper_card models.cfb.test_cfb_source_pit_contract -v
+      - name: CFB paper grading and regrading regressions
+        run: python -m unittest -v models.cfb.test_cfb_run_it_grade models.cfb.test_cfb_run_it_regrade
       - name: Gate A original receipt hash completeness (synthetic)
         run: python -m unittest discover -s sportsedge/odds -p test_completeness_gate.py -v
       - name: DFS historical slate coverage preflight

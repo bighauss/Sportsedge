@@ -6,6 +6,11 @@ hash-chained cfb_ledger, keyed by (card_sha256, row_index). Frozen rows are neve
 Results come only from CFBD finals matched by the exact CFBD game ID; props only from CFBD
 per-game player stats matched by the exact CFBD playerId. Anything that cannot be graded from
 those sources is recorded UNGRADED with a reason, never guessed.
+
+An UNGRADED entry (result None) is NOT final: a later run with better source data may append a
+graded entry for the same row. Appended entries are never edited; the LATEST entry per
+(card_sha256, row_index) is authoritative for evaluation. A row that is still ungraded for the
+same reason is not appended again.
 """
 from __future__ import annotations
 import argparse, json, math, os, re, sys
@@ -19,7 +24,11 @@ from models.cfb import cfb_ledger as ledger            # noqa: E402
 STAT = {"rush_yds": ("rushing", "YDS"), "pass_yds": ("passing", "YDS"),
         "rec_yds": ("receiving", "YDS"), "receptions": ("receiving", "REC")}
 
-def dec(am): am = float(am); return 1 + (am / 100 if am > 0 else 100 / -am)
+def dec(am):
+    am = float(am)
+    if not math.isfinite(am) or abs(am) < 100 or not am.is_integer():
+        raise ValueError("INVALID_AMERICAN_ODDS")
+    return 1 + (am / 100 if am > 0 else 100 / -am)
 
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
@@ -32,15 +41,19 @@ def player_stats(players_payload):
                     for a in typ.get("athletes", []):
                         try: v = float(a.get("stat"))
                         except (TypeError, ValueError): continue
-                        out.setdefault((gid, str(a.get("id"))), {})[f"{cat.get('name')}.{typ.get('name')}"] = v
+                        stats = out.setdefault((gid, str(a.get("id"))), {})
+                        if math.isfinite(v):
+                            stats[f"{cat.get('name')}.{typ.get('name')}"] = v
     return out
 
-_SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+-?\d+(?:\.\d+)?\s*$")
+_SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+(-?\d+(?:\.\d+)?)\s*$")
 
 def _ou(pick, value, line):
-    """(result, reason). Side is the trailing 'Over|Under <line>' token only."""
+    """(result, reason). Side is the trailing 'Over|Under <line>' token only; the number in the
+    pick must equal the row line, otherwise the row is not graded (PICK_LINE_MISMATCH)."""
     mt = _SIDE.search(pick or "")
     if not mt: return None, "PICK_SIDE_UNPARSED"
+    if float(mt.group(2)) != line: return None, "PICK_LINE_MISMATCH"
     if value == line: return "P", None
     return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
@@ -50,6 +63,7 @@ def result(row, g, pstats):
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     m, pick = row["market"], row["pick"]
     if m == "ML":
+        if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread"):
@@ -58,6 +72,7 @@ def result(row, g, pstats):
             if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
             hp, ap = sum(hl[:2]), sum(al[:2])
         team, line = pick.rsplit(" ", 1); line = float(line)
+        if line != float(row["line"]): return None, "PICK_LINE_MISMATCH"
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
@@ -74,18 +89,40 @@ def result(row, g, pstats):
     if m.startswith("Prop "):
         mk = m[5:]; pid = row.get("player_id")
         if not pid: return None, "PROP_NO_PROVIDER_ID"
+        if mk not in STAT: return None, "MARKET_UNSUPPORTED"
         st = pstats.get((str(g["id"]), str(pid)))
         if st is None: return None, "PROP_PLAYER_NO_GAME_STATS"
-        cat, typ = STAT.get(mk, (None, None))
+        cat, typ = STAT[mk]
         v = st.get(f"{cat}.{typ}")
         if v is None: return None, "PROP_STAT_MISSING"
         return _ou(pick, v, float(row["line"]))
     return None, "MARKET_UNSUPPORTED"
 
+def _safe_grade(row, game, pstats):
+    """Resolve outcome and paper return together so bad rows cannot abort grading."""
+    try:
+        outcome, reason = result(row, game, pstats)
+        if outcome is None:
+            return None, reason, None
+        payout = dec(row["odds"]) - 1
+        units = {"W": payout, "L": -1.0, "P": 0.0}[outcome]
+        return outcome, None, units
+    except (ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
+        return None, "ROW_MALFORMED:" + type(exc).__name__, None
+
+def _graded_entries(entries):
+    return [e for e in entries if e.get("type") == "GAME_GRADED" and e.get("source") == "cfb_run_it"]
+
+def _latest_by_row(entries):
+    """Latest GAME_GRADED entry per (card_sha256, row_index); append order is time order."""
+    latest = {}
+    for e in _graded_entries(entries):
+        latest[(e.get("card_sha256"), e.get("row_index"))] = e
+    return latest
+
 def grade(ledger_path, finals, players_payload, receipts, now=None):
     entries = ledger.verify(ledger_path)
-    done = {(e.get("card_sha256"), e.get("row_index")) for e in entries
-            if e.get("type") == "GAME_GRADED" and e.get("source") == "cfb_run_it"}
+    latest = _latest_by_row(entries)
     by_id = defaultdict(list)
     for g in finals: by_id[str(g.get("id"))].append(g)
     pstats = player_stats(players_payload)
@@ -93,19 +130,22 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
     for e in entries:
         if e.get("type") != "CARD_FROZEN" or e.get("source") != "cfb_run_it": continue
         for i, r in enumerate(e["rows"]):
-            if (e["card_sha256"], i) in done: census["already_graded"] += 1; continue
+            prev = latest.get((e["card_sha256"], i))
+            if prev is not None and prev.get("result") is not None: census["already_graded"] += 1; continue
             gs = by_id.get(str(r.get("cfbd_game_id")), [])
             if len(gs) != 1: census["pending_or_ambiguous_final"] += 1; continue
-            res, why = result(r, gs[0], pstats)
+            teams = (gs[0].get("homeTeam"), gs[0].get("awayTeam"))
+            if any(not isinstance(team, str) or not team.strip() for team in teams):
+                census["pending_final_identity"] += 1
+                continue
+            res, why, units = _safe_grade(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
-            units = None
-            if res == "W": units = dec(r["odds"]) - 1
-            elif res == "L": units = -1.0
-            elif res == "P": units = 0.0
+            if res is None and prev is not None and prev.get("ungraded_reason") == why:
+                census["still_ungraded:" + why] += 1; continue
             ledger.append(ledger_path, {
                 "type": "GAME_GRADED", "source": "cfb_run_it", "card_sha256": e["card_sha256"], "row_index": i,
-                "game_id": str(r["cfbd_game_id"]), "market": r["market"], "pick": r["pick"], "line": r.get("line"),
-                "odds": r["odds"], "p_model": r["p_model"], "p_market": r["p_market"], "p_blend": r["p_blend"],
+                "game_id": str(r["cfbd_game_id"]), "market": r.get("market"), "pick": r.get("pick"), "line": r.get("line"),
+                "odds": r.get("odds"), "p_model": r.get("p_model"), "p_market": r.get("p_market"), "p_blend": r.get("p_blend"),
                 "result": res, "ungraded_reason": why, "paper_units_1u": units,
                 "final": {"home": gs[0]["homeTeam"], "away": gs[0]["awayTeam"],
                           "home_points": gs[0].get("homePoints"), "away_points": gs[0].get("awayPoints")},
@@ -117,7 +157,7 @@ def _ll(p, y):
     p = min(1 - 1e-9, max(1e-9, p)); return -math.log(p if y else 1 - p)
 
 def evaluate(ledger_path):
-    g = [e for e in ledger.verify(ledger_path) if e.get("type") == "GAME_GRADED" and e.get("source") == "cfb_run_it"]
+    g = list(_latest_by_row(ledger.verify(ledger_path)).values())
     dec_ = [e for e in g if e["result"] in ("W", "L")]
     def block(rows):
         if not rows: return {"n": 0}
