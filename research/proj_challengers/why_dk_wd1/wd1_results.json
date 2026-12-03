@@ -1,0 +1,686 @@
+{
+ "schema": "wd1-results-v1",
+ "status": "PAPER / 0u / NON_COUNTED / DIAGNOSTIC",
+ "mlb_close": {
+  "census": {
+   "matched": 4007,
+   "unmatched_or_void": 722,
+   "ambiguous": 98
+  },
+  "n_days": 13,
+  "pitcher_strikeouts": {
+   "A_decomp": {
+    "n": 307,
+    "model": {
+     "rel": 0.02348,
+     "res": 0.00598,
+     "unc": 0.24993
+    },
+    "dk": {
+     "rel": 0.00412,
+     "res": 0.00759,
+     "unc": 0.24993
+    },
+    "d_rel_model_minus_dk": [
+     0.01936,
+     0.00077,
+     0.04199
+    ],
+    "d_res_model_minus_dk": [
+     -0.0016,
+     -0.01881,
+     0.01454
+    ],
+    "ll_model": 0.74025,
+    "ll_dk": 0.68597,
+    "bias_model": 0.033,
+    "bias_dk": 0.0043
+   },
+   "B_recal": {
+    "ll_recal": 0.72072,
+    "ll_recal_minus_raw": [
+     -0.01953,
+     -0.04036,
+     -0.00338
+    ],
+    "ll_recal_minus_dk": [
+     0.03475,
+     0.01323,
+     0.05745
+    ],
+    "n_identity": 214
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0416,
+     0.0922
+    ],
+    "low": {
+     "n": 102,
+     "ll_model_minus_dk": [
+      -0.00393,
+      -0.01097,
+      0.00377
+     ]
+    },
+    "mid": {
+     "n": 102,
+     "ll_model_minus_dk": [
+      0.01191,
+      -0.00936,
+      0.03819
+     ]
+    },
+    "high": {
+     "n": 103,
+     "ll_model_minus_dk": [
+      0.15388,
+      0.09082,
+      0.21385
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.2946
+  },
+  "batter_hits": {
+   "A_decomp": {
+    "n": 2996,
+    "model": {
+     "rel": 0.00113,
+     "res": 0.00757,
+     "unc": 0.24513
+    },
+    "dk": {
+     "rel": 0.00052,
+     "res": 0.00856,
+     "unc": 0.24513
+    },
+    "d_rel_model_minus_dk": [
+     0.00061,
+     -0.00088,
+     0.00249
+    ],
+    "d_res_model_minus_dk": [
+     -0.00099,
+     -0.00299,
+     0.00155
+    ],
+    "ll_model": 0.67057,
+    "ll_dk": 0.66771,
+    "bias_model": 0.0208,
+    "bias_dk": -0.0048
+   },
+   "B_recal": {
+    "ll_recal": 0.67038,
+    "ll_recal_minus_raw": [
+     -0.00019,
+     -0.00215,
+     0.00175
+    ],
+    "ll_recal_minus_dk": [
+     0.00266,
+     -0.00115,
+     0.00631
+    ],
+    "n_identity": 263
+   },
+   "C_terciles": {
+    "cuts": [
+     0.025,
+     0.0541
+    ],
+    "low": {
+     "n": 998,
+     "ll_model_minus_dk": [
+      -0.00189,
+      -0.00312,
+      -0.00017
+     ]
+    },
+    "mid": {
+     "n": 999,
+     "ll_model_minus_dk": [
+      0.00167,
+      -0.0047,
+      0.00835
+     ]
+    },
+    "high": {
+     "n": 999,
+     "ll_model_minus_dk": [
+      0.00878,
+      -0.00197,
+      0.02084
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.3101
+  },
+  "batter_total_bases": {
+   "A_decomp": {
+    "n": 704,
+    "model": {
+     "rel": 0.00221,
+     "res": 0.00141,
+     "unc": 0.24249
+    },
+    "dk": {
+     "rel": 0.00508,
+     "res": 0.0067,
+     "unc": 0.24249
+    },
+    "d_rel_model_minus_dk": [
+     -0.00287,
+     -0.00639,
+     0.00558
+    ],
+    "d_res_model_minus_dk": [
+     -0.00529,
+     -0.00866,
+     0.00338
+    ],
+    "ll_model": 0.67979,
+    "ll_dk": 0.67488,
+    "bias_model": -0.0093,
+    "bias_dk": 0.0003
+   },
+   "B_recal": {
+    "ll_recal": 0.68333,
+    "ll_recal_minus_raw": [
+     0.00354,
+     -0.00267,
+     0.01003
+    ],
+    "ll_recal_minus_dk": [
+     0.00845,
+     3e-05,
+     0.01863
+    ],
+    "n_identity": 218
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0196,
+     0.0452
+    ],
+    "low": {
+     "n": 234,
+     "ll_model_minus_dk": [
+      0.0028,
+      0.00017,
+      0.00558
+     ]
+    },
+    "mid": {
+     "n": 235,
+     "ll_model_minus_dk": [
+      -0.00139,
+      -0.01112,
+      0.00685
+     ]
+    },
+    "high": {
+     "n": 235,
+     "ll_model_minus_dk": [
+      0.0133,
+      -0.0048,
+      0.02676
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.1476
+  },
+  "pooled": {
+   "A_decomp": {
+    "n": 4007,
+    "model": {
+     "rel": 0.0023,
+     "res": 0.00911,
+     "unc": 0.24868
+    },
+    "dk": {
+     "rel": 0.00038,
+     "res": 0.01046,
+     "unc": 0.24868
+    },
+    "d_rel_model_minus_dk": [
+     0.00192,
+     -2e-05,
+     0.00376
+    ],
+    "d_res_model_minus_dk": [
+     -0.00134,
+     -0.00319,
+     -8e-05
+    ],
+    "ll_model": 0.67753,
+    "ll_dk": 0.67037,
+    "bias_model": 0.0164,
+    "bias_dk": -0.0032
+   },
+   "B_recal": {
+    "ll_recal": 0.67651,
+    "ll_recal_minus_raw": [
+     -0.00102,
+     -0.00352,
+     0.00139
+    ],
+    "ll_recal_minus_dk": [
+     0.00614,
+     0.00266,
+     0.00969
+    ],
+    "n_identity": 695
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0246,
+     0.0541
+    ],
+    "low": {
+     "n": 1335,
+     "ll_model_minus_dk": [
+      -0.00107,
+      -0.00247,
+      0.00041
+     ]
+    },
+    "mid": {
+     "n": 1336,
+     "ll_model_minus_dk": [
+      0.00103,
+      -0.00447,
+      0.00642
+     ]
+    },
+    "high": {
+     "n": 1336,
+     "ll_model_minus_dk": [
+      0.0215,
+      0.01191,
+      0.03108
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.2804
+  }
+ },
+ "mlb_open": {
+  "census": {
+   "matched": 4007,
+   "unmatched_or_void": 722,
+   "ambiguous": 98
+  },
+  "n_days": 13,
+  "pitcher_strikeouts": {
+   "A_decomp": {
+    "n": 307,
+    "model": {
+     "rel": 0.02251,
+     "res": 0.00491,
+     "unc": 0.24979
+    },
+    "dk": {
+     "rel": 0.00889,
+     "res": 0.00924,
+     "unc": 0.24979
+    },
+    "d_rel_model_minus_dk": [
+     0.01362,
+     0.00131,
+     0.03385
+    ],
+    "d_res_model_minus_dk": [
+     -0.00433,
+     -0.01649,
+     0.01657
+    ],
+    "ll_model": 0.73972,
+    "ll_dk": 0.69289,
+    "bias_model": 0.046,
+    "bias_dk": 0.0163
+   },
+   "B_recal": {
+    "ll_recal": 0.71514,
+    "ll_recal_minus_raw": [
+     -0.02458,
+     -0.05099,
+     -0.0025
+    ],
+    "ll_recal_minus_dk": [
+     0.02225,
+     0.00321,
+     0.04191
+    ],
+    "n_identity": 214
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0403,
+     0.0905
+    ],
+    "low": {
+     "n": 102,
+     "ll_model_minus_dk": [
+      -0.00757,
+      -0.01668,
+      0.00287
+     ]
+    },
+    "mid": {
+     "n": 102,
+     "ll_model_minus_dk": [
+      -0.00296,
+      -0.02247,
+      0.01466
+     ]
+    },
+    "high": {
+     "n": 103,
+     "ll_model_minus_dk": [
+      0.15003,
+      0.08975,
+      0.20574
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.337
+  },
+  "batter_hits": {
+   "A_decomp": {
+    "n": 2996,
+    "model": {
+     "rel": 0.00139,
+     "res": 0.00753,
+     "unc": 0.24471
+    },
+    "dk": {
+     "rel": 0.00051,
+     "res": 0.00766,
+     "unc": 0.24471
+    },
+    "d_rel_model_minus_dk": [
+     0.00088,
+     -0.00108,
+     0.00224
+    ],
+    "d_res_model_minus_dk": [
+     -0.00012,
+     -0.00254,
+     0.00168
+    ],
+    "ll_model": 0.67002,
+    "ll_dk": 0.66765,
+    "bias_model": 0.0223,
+    "bias_dk": -0.004
+   },
+   "B_recal": {
+    "ll_recal": 0.66961,
+    "ll_recal_minus_raw": [
+     -0.00041,
+     -0.00245,
+     0.00151
+    ],
+    "ll_recal_minus_dk": [
+     0.00196,
+     -0.00114,
+     0.00469
+    ],
+    "n_identity": 263
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0246,
+     0.0553
+    ],
+    "low": {
+     "n": 998,
+     "ll_model_minus_dk": [
+      -0.00103,
+      -0.0029,
+      0.00101
+     ]
+    },
+    "mid": {
+     "n": 999,
+     "ll_model_minus_dk": [
+      -0.00083,
+      -0.00882,
+      0.0065
+     ]
+    },
+    "high": {
+     "n": 999,
+     "ll_model_minus_dk": [
+      0.00896,
+      0.00085,
+      0.0185
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.3212
+  },
+  "batter_total_bases": {
+   "A_decomp": {
+    "n": 704,
+    "model": {
+     "rel": 0.00226,
+     "res": 0.00088,
+     "unc": 0.24249
+    },
+    "dk": {
+     "rel": 0.0036,
+     "res": 0.00456,
+     "unc": 0.24249
+    },
+    "d_rel_model_minus_dk": [
+     -0.00134,
+     -0.00643,
+     0.00805
+    ],
+    "d_res_model_minus_dk": [
+     -0.00368,
+     -0.00803,
+     0.00361
+    ],
+    "ll_model": 0.68097,
+    "ll_dk": 0.67634,
+    "bias_model": -0.0086,
+    "bias_dk": -0.0012
+   },
+   "B_recal": {
+    "ll_recal": 0.68327,
+    "ll_recal_minus_raw": [
+     0.0023,
+     -0.00459,
+     0.0087
+    ],
+    "ll_recal_minus_dk": [
+     0.00693,
+     -0.00084,
+     0.01612
+    ],
+    "n_identity": 218
+   },
+   "C_terciles": {
+    "cuts": [
+     0.0192,
+     0.0433
+    ],
+    "low": {
+     "n": 234,
+     "ll_model_minus_dk": [
+      0.00095,
+      -0.00112,
+      0.00222
+     ]
+    },
+    "mid": {
+     "n": 235,
+     "ll_model_minus_dk": [
+      0.00351,
+      -0.00011,
+      0.00745
+     ]
+    },
+    "high": {
+     "n": 235,
+     "ll_model_minus_dk": [
+      0.00943,
+      -0.00933,
+      0.02526
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.1518
+  },
+  "pooled": {
+   "A_decomp": {
+    "n": 4007,
+    "model": {
+     "rel": 0.00178,
+     "res": 0.0092,
+     "unc": 0.24855
+    },
+    "dk": {
+     "rel": 0.00028,
+     "res": 0.01017,
+     "unc": 0.24855
+    },
+    "d_rel_model_minus_dk": [
+     0.0015,
+     -0.0004,
+     0.00339
+    ],
+    "d_res_model_minus_dk": [
+     -0.00096,
+     -0.00262,
+     0.00048
+    ],
+    "ll_model": 0.67729,
+    "ll_dk": 0.67111,
+    "bias_model": 0.0186,
+    "bias_dk": -0.0019
+   },
+   "B_recal": {
+    "ll_recal": 0.6755,
+    "ll_recal_minus_raw": [
+     -0.00179,
+     -0.00453,
+     0.00085
+    ],
+    "ll_recal_minus_dk": [
+     0.00439,
+     0.00174,
+     0.00741
+    ],
+    "n_identity": 695
+   },
+   "C_terciles": {
+    "cuts": [
+     0.024,
+     0.0545
+    ],
+    "low": {
+     "n": 1335,
+     "ll_model_minus_dk": [
+      -0.00079,
+      -0.00187,
+      6e-05
+     ]
+    },
+    "mid": {
+     "n": 1336,
+     "ll_model_minus_dk": [
+      0.00019,
+      -0.00606,
+      0.0055
+     ]
+    },
+    "high": {
+     "n": 1336,
+     "ll_model_minus_dk": [
+      0.01911,
+      0.01053,
+      0.02658
+     ]
+    }
+   },
+   "D_mean_pmf_minus_dk_line": 0.2926
+  }
+ },
+ "D_dispersion_all_rows": {
+  "strikeouts": {
+   "n": 368,
+   "ratio": 1.2475
+  },
+  "hits": {
+   "n": 3312,
+   "ratio": 1.0522
+  },
+  "total_bases": {
+   "n": 3312,
+   "ratio": 1.0251
+  }
+ },
+ "nfl_close_np2_pairbootstrap": {
+  "n_week_blocks": 2,
+  "A_decomp": {
+   "n": 894,
+   "model": {
+    "rel": 0.02073,
+    "res": 0.00244,
+    "unc": 0.24902
+   },
+   "dk": {
+    "rel": 0.00604,
+    "res": 0.00543,
+    "unc": 0.24902
+   },
+   "d_rel_model_minus_dk": [
+    0.01468,
+    0.00483,
+    0.02788
+   ],
+   "d_res_model_minus_dk": [
+    -0.00299,
+    -0.01008,
+    0.00489
+   ],
+   "ll_model": 0.74576,
+   "ll_dk": 0.6937,
+   "bias_model": 0.0008,
+   "bias_dk": 0.0258
+  },
+  "C_terciles": {
+   "cuts": [
+    0.0594,
+    0.1419
+   ],
+   "low": {
+    "n": 298,
+    "ll_model_minus_dk": [
+     -0.00493,
+     -0.01235,
+     0.00211
+    ]
+   },
+   "mid": {
+    "n": 298,
+    "ll_model_minus_dk": [
+     0.01411,
+     -0.00807,
+     0.03866
+    ]
+   },
+   "high": {
+    "n": 298,
+    "ll_model_minus_dk": [
+     0.14699,
+     0.07135,
+     0.22022
+    ]
+   }
+  }
+ }
+}
