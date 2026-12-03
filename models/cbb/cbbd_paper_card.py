@@ -103,14 +103,25 @@ def _num_or_none(value):
     return f
 
 
-_ASCII_PRICE = re.compile(r"[+-]?[0-9]+")
+# American prices are bounded by decimal_odds() to 100 <= |price| <= 100000, i.e. at most 6 digits.
+# Bounding the digit run keeps int() away from CPython's int-max-str-digits limit (ValueError at >4300 digits).
+_MAX_PRICE_DIGITS = 6
+_ASCII_PRICE = re.compile(r"[+-]?[0-9]{1,%d}" % _MAX_PRICE_DIGITS)
 
 
 def _price(value):
     # ASCII-only: str.isdecimal()/int() also accept Unicode decimal digits
     # (full-width "１５０", Arabic-Indic "١٥٠"), which operator feeds never emit.
-    if isinstance(value, str) and _ASCII_PRICE.fullmatch(value.strip()):
-        value = int(value.strip())
+    # Any malformed string -> Pass (never an uncaught exception), so one bad quote is
+    # quarantined by normalise_quote() and cannot abort the other rows (compatible with #635).
+    if isinstance(value, str):
+        token = value.strip()
+        if not _ASCII_PRICE.fullmatch(token):
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER")
+        try:
+            value = int(token)
+        except ValueError as exc:  # defensive; unreachable with the bounded regex
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER") from exc
     decimal_odds(value)  # validates type and range
     return value
 
