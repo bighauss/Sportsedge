@@ -16,8 +16,8 @@ CSV), PropLine DK NFL props Sep 18-29 2026 (CC BY 4.0, raw not committed), nflve
 DK sanity test (894 matched closing pairs; 69 unmatched/void, 75 no projection):
 | | log loss | Brier | log loss minus DK (95% CI) | flat bets at edge >= 3pp |
 |---|---|---|---|---|
-| NP1 | 0.923 | 0.329 | +0.230 [+0.217, +0.242] | 872 bets, ROI +1.4% [-1.6%, +4.5%] |
-| locked P1 | 0.913 | 0.326 | +0.219 [+0.208, +0.230] | 881 bets, ROI +1.2% [-1.6%, +4.1%] |
+| NP1 | 0.923 | 0.329 | +0.230 [+0.174, +0.284] | 872 bets, ROI +1.4% [-5.1%, +7.8%] |
+| locked P1 | 0.913 | 0.326 | +0.219 [+0.165, +0.271] | 881 bets, ROI +1.2% [-4.8%, +7.5%] |
 | DK no-vig | 0.694 | 0.250 | - | - |
 
 Why (descriptive, not a criterion): mean P(over) given by the models vs the actual over rate at DK lines:
@@ -38,3 +38,8 @@ Our population (every player-game with >= 3 prior games, from the repo's nflvers
 player-games per stat. The locked backtest JSON reports n=7,925 (receiving) on `player_compact`. That population can't
 be rebuilt from repo code, so P1's published MAE (17.2 receiving yards) isn't comparable to these numbers.
 See `NFL_LOCKED_P1_AUDIT.md`.
+
+## Update (slice 3)
+The DK-test CIs above were recomputed with pair-level blocks. The slice-2 numbers used 2 NFL-week blocks, which gives a
+degenerate CI (defect D9, fixed on #654). Point estimates and verdicts are unchanged. The distribution problem
+(P1-A5) is fixed by NP2 (`../nfl_props_np2/RESULTS.md`).
