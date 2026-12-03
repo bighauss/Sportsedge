@@ -1,0 +1,4 @@
+Apply on bighauss/Sportsedge main cffba84:
+  git checkout -b grok-cbb/calibration-audit-20261202 cffba84 && git am /workspace/cbb_audit_grok/patches/*.patch
+Then follow research/cbb_calibration_audit/README.md (Reproduce section).
+Test: python3 -m pytest research/cbb_calibration_audit -q   (expect 12 passed)

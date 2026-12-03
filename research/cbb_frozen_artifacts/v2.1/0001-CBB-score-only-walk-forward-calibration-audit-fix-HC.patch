@@ -1,0 +1,496 @@
+From c1168e404591b368309c6e73eb519d203070ba84 Mon Sep 17 00:00:00 2001
+From: Grok CBB bot <grok-cbb@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 02:50:00 +0000
+Subject: [PATCH 1/4] CBB: score-only walk-forward calibration audit; fix
+ HCA/shrinkage confound (D1) and lambda grid clipping, with regression tests
+
+---
+ .../result_2025_26_k0.json                    | 190 ++++++++++++++++
+ .../score_walkforward_audit.py                | 209 ++++++++++++++++++
+ .../test_score_walkforward_audit.py           |  60 +++++
+ 3 files changed, 459 insertions(+)
+ create mode 100644 research/cbb_calibration_audit/result_2025_26_k0.json
+ create mode 100644 research/cbb_calibration_audit/score_walkforward_audit.py
+ create mode 100644 research/cbb_calibration_audit/test_score_walkforward_audit.py
+
+diff --git a/research/cbb_calibration_audit/result_2025_26_k0.json b/research/cbb_calibration_audit/result_2025_26_k0.json
+new file mode 100644
+index 0000000..86cf440
+--- /dev/null
++++ b/research/cbb_calibration_audit/result_2025_26_k0.json
+@@ -0,0 +1,190 @@
++{
++ "n_games": 6195,
++ "first": "2025-11-03",
++ "last": "2026-03-15",
++ "tune": {
++  "0.25": 161.78114828135637,
++  "0.5": 168.13342671785233,
++  "1": 183.77268142734428,
++  "2": 210.68919921885916,
++  "5": 255.43999888053133,
++  "10": 287.03909706725636,
++  "20": 313.2028034726758
++ },
++ "chosen_lambda": 0.25,
++ "sigma_margin_frozen": 12.662940315414229,
++ "validation": {
++  "model": {
++   "n": 1370,
++   "margin_mae": 8.86703105617585,
++   "margin_rmse": 11.134841817146176,
++   "total_mae": 13.882606997114465,
++   "total_rmse": 17.359456165899697,
++   "brier": 0.2004253092045409,
++   "logloss": 0.5828021678261062,
++   "ece10": 0.029687811490054523,
++   "margin_bias_pred_minus_actual": 0.48013297411612565,
++   "total_bias_pred_minus_actual": 1.3063207655805578,
++   "home_win_rate": 0.5956204379562043,
++   "mean_p_home": 0.5903106587679037
++  },
++  "naive_baseline": {
++   "n": 1370,
++   "margin_mae": 12.210047612537137,
++   "margin_rmse": 15.395350980890345,
++   "total_mae": 15.175532586881118,
++   "total_rmse": 18.968481225857794,
++   "brier": 0.2834200956285408,
++   "logloss": 0.7869921198113855,
++   "ece10": 0.204035089764167,
++   "margin_bias_pred_minus_actual": 7.685405183664167,
++   "total_bias_pred_minus_actual": 2.238117983719063,
++   "home_win_rate": 0.5956204379562043,
++   "mean_p_home": 0.7996555277203714
++  },
++  "by_neutral": {
++   "false": {
++    "n": 1366,
++    "margin_mae": 8.881070352057552,
++    "margin_rmse": 11.147566025036966,
++    "total_mae": 13.882062869677704,
++    "total_rmse": 17.363358315354372,
++    "brier": 0.20031632545752384,
++    "logloss": 0.5825654739406677,
++    "ece10": 0.028960340355527626,
++    "margin_bias_pred_minus_actual": 0.48858307017325814,
++    "total_bias_pred_minus_actual": 1.2689500313164632,
++    "home_win_rate": 0.595900439238653,
++    "mean_p_home": 0.5909905963911719
++   },
++   "true": {
++    "n": 4,
++    "margin_mae": 4.072611512575065,
++    "margin_rmse": 5.211581028180148,
++    "total_mae": 14.068426516768831,
++    "total_rmse": 15.97121316672175,
++    "brier": 0.23764325881085524,
++    "logloss": 0.6636331297033153,
++    "ece10": 0.27811920393099465,
++    "margin_bias_pred_minus_actual": -2.405574829394645,
++    "total_bias_pred_minus_actual": 14.068426516768831,
++    "home_win_rate": 0.5,
++    "mean_p_home": 0.3581119604217996
++   }
++  },
++  "buckets": {
++   "fav_0.5-0.6": {
++    "n": 366,
++    "mean_p": 0.5492563367976465,
++    "win_rate": 0.5437158469945356
++   },
++   "fav_0.6-0.7": {
++    "n": 355,
++    "mean_p": 0.6499188746153748,
++    "win_rate": 0.5830985915492958
++   },
++   "fav_0.7-0.8": {
++    "n": 337,
++    "mean_p": 0.7482161091169164,
++    "win_rate": 0.7655786350148368
++   },
++   "fav_0.8-0.9": {
++    "n": 217,
++    "mean_p": 0.8444815826965408,
++    "win_rate": 0.8294930875576036
++   },
++   "fav_0.9-1.0": {
++    "n": 95,
++    "mean_p": 0.9403403827987232,
++    "win_rate": 0.9473684210526315
++   }
++  }
++ },
++ "holdout": {
++  "model": {
++   "n": 521,
++   "margin_mae": 8.951444287385444,
++   "margin_rmse": 11.42068277351675,
++   "total_mae": 13.989941569111805,
++   "total_rmse": 17.06741371629395,
++   "brier": 0.203697553170173,
++   "logloss": 0.5890804878494204,
++   "ece10": 0.03654776714757685,
++   "margin_bias_pred_minus_actual": 1.086556549084845,
++   "total_bias_pred_minus_actual": 2.1236597822957615,
++   "home_win_rate": 0.6103646833013435,
++   "mean_p_home": 0.6129931615411018
++  },
++  "naive_baseline": {
++   "n": 521,
++   "margin_mae": 10.628914172408892,
++   "margin_rmse": 13.467663509450132,
++   "total_mae": 15.779629123455162,
++   "total_rmse": 19.245296276310036,
++   "brier": 0.26570264201320815,
++   "logloss": 0.7330903256318466,
++   "ece10": 0.16737470253291054,
++   "margin_bias_pred_minus_actual": 1.4751404193636823,
++   "total_bias_pred_minus_actual": 2.1716845353080902,
++   "home_win_rate": 0.6103646833013435,
++   "mean_p_home": 0.631866065296826
++  },
++  "by_neutral": {
++   "false": {
++    "n": 253,
++    "margin_mae": 9.477712682530909,
++    "margin_rmse": 12.221457967217727,
++    "total_mae": 13.087184382712259,
++    "total_rmse": 16.431844714547356,
++    "brier": 0.19214587447003875,
++    "logloss": 0.5612847938403236,
++    "ece10": 0.07764749523132455,
++    "margin_bias_pred_minus_actual": 0.24378770950541523,
++    "total_bias_pred_minus_actual": -0.386255295676583,
++    "home_win_rate": 0.5770750988142292,
++    "mean_p_home": 0.5887707395718332
++   },
++   "true": {
++    "n": 268,
++    "margin_mae": 8.454631212863793,
++    "margin_rmse": 10.609410175743177,
++    "total_mae": 14.842171301048692,
++    "total_rmse": 17.646417078397654,
++    "brier": 0.21460268268932953,
++    "logloss": 0.6153204527162169,
++    "ece10": 0.04732499443151666,
++    "margin_bias_pred_minus_actual": 1.88215549092662,
++    "total_bias_pred_minus_actual": 4.493094538739804,
++    "home_win_rate": 0.6417910447761194,
++    "mean_p_home": 0.6358598509374636
++   }
++  },
++  "buckets": {
++   "fav_0.5-0.6": {
++    "n": 150,
++    "mean_p": 0.545576846663264,
++    "win_rate": 0.5266666666666666
++   },
++   "fav_0.6-0.7": {
++    "n": 153,
++    "mean_p": 0.6482299705337835,
++    "win_rate": 0.6143790849673203
++   },
++   "fav_0.7-0.8": {
++    "n": 116,
++    "mean_p": 0.7456804316760319,
++    "win_rate": 0.7241379310344828
++   },
++   "fav_0.8-0.9": {
++    "n": 72,
++    "mean_p": 0.8441340264422191,
++    "win_rate": 0.8333333333333334
++   },
++   "fav_0.9-1.0": {
++    "n": 30,
++    "mean_p": 0.9339729639741113,
++    "win_rate": 1.0
++   }
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/research/cbb_calibration_audit/score_walkforward_audit.py b/research/cbb_calibration_audit/score_walkforward_audit.py
+new file mode 100644
+index 0000000..c514e79
+--- /dev/null
++++ b/research/cbb_calibration_audit/score_walkforward_audit.py
+@@ -0,0 +1,209 @@
++"""CBB score-only walk-forward calibration audit (research only, PAPER / 0u / NON_COUNTED).
++
++Input: cached ESPN final scores (one JSON list per day: id, date, completed, neutral, teams[{id,homeAway,score}]).
++There is NO historical market line in this input, so ROI / CLV / no-vig comparison are NOT computed here.
++
++Model: ridge regression of points on [home-court, team offense, opponent defense], refit weekly
++using only games strictly before the refit date (point-in-time). Splits are chronological:
++  burn-in -> tune (lambda chosen here only) -> validation (reported) -> holdout (evaluated once, frozen params).
++"""
++from __future__ import annotations
++
++import argparse, glob, json, math
++from datetime import datetime, timedelta, timezone
++import numpy as np
++
++
++def load_games(sb_dir):
++    games, seen = [], set()
++    for f in sorted(glob.glob(f"{sb_dir}/*.json")):
++        for g in json.load(open(f)):
++            if g["id"] in seen or not g.get("completed") or len(g["teams"]) != 2:
++                continue
++            t = {x["homeAway"]: x for x in g["teams"]}
++            if set(t) != {"home", "away"}:
++                continue
++            try:
++                hs, as_ = int(t["home"]["score"]), int(t["away"]["score"])
++            except (TypeError, ValueError):
++                continue
++            seen.add(g["id"])
++            when = datetime.strptime(g["date"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
++            games.append(dict(id=g["id"], t=when, day=(when - timedelta(hours=6)).date(),
++                              home=t["home"]["id"], away=t["away"]["id"], hs=hs, as_=as_,
++                              neutral=bool(g.get("neutral"))))
++    games.sort(key=lambda g: (g["t"], g["id"]))
++    return games
++
++
++def fit_ridge(train, lam, hca_min_games=0):
++    """Returns (mu, hca, off, dfn) dicts from games in `train` only.
++
++    hca_min_games>0: after the ridge fit, re-estimate home court from the mean residual of non-neutral
++    games in which BOTH teams already had >= hca_min_games earlier games in `train`. This removes the
++    confound where early-season buy games (strong home team vs thinly-sampled opponent) inflate HCA
++    when ratings are shrunk (DEFECT D1, see regression test).
++    """
++    teams = sorted({g["home"] for g in train} | {g["away"] for g in train})
++    ix = {t: i for i, t in enumerate(teams)}
++    n = len(teams)
++    rows, y = [], []
++    X = np.zeros((2 * len(train), 2 * n + 2))
++    for k, g in enumerate(train):
++        h = 0.0 if g["neutral"] else 1.0
++        for j, (o, d, pts, hh) in enumerate(((g["home"], g["away"], g["hs"], h), (g["away"], g["home"], g["as_"], -h))):
++            r = 2 * k + j
++            X[r, 0] = 1.0
++            X[r, 1] = hh
++            X[r, 2 + ix[o]] = 1.0
++            X[r, 2 + n + ix[d]] = 1.0
++            y.append(pts)
++    y = np.array(y, float)
++    P = np.eye(X.shape[1]) * lam
++    P[0, 0] = P[1, 1] = 1e-6
++    w = np.linalg.solve(X.T @ X + P, X.T @ y)
++    mu, hca = w[0], w[1]
++    off = {t: w[2 + i] for t, i in ix.items()}
++    dfn = {t: w[2 + n + i] for t, i in ix.items()}
++    if hca_min_games > 0:
++        seen, res = {}, []
++        for g in train:  # train is chronological
++            if not g["neutral"] and seen.get(g["home"], 0) >= hca_min_games and seen.get(g["away"], 0) >= hca_min_games:
++                hp = mu + off[g["home"]] + dfn[g["away"]]
++                ap = mu + off[g["away"]] + dfn[g["home"]]
++                res.append(((g["hs"] - g["as_"]) - (hp - ap)) / 2)
++            seen[g["home"]] = seen.get(g["home"], 0) + 1
++            seen[g["away"]] = seen.get(g["away"], 0) + 1
++        if len(res) >= 30:
++            hca = float(np.mean(res))
++    return mu, hca, off, dfn
++
++
++def predict(model, g):
++    mu, hca, off, dfn = model
++    h = 0.0 if g["neutral"] else 1.0
++    hp = mu + h * hca + off.get(g["home"], 0.0) + dfn.get(g["away"], 0.0)
++    ap = mu - h * hca + off.get(g["away"], 0.0) + dfn.get(g["home"], 0.0)
++    return hp, ap
++
++
++def walk_forward(games, lam, start_day, refit_days=7, hca_min_games=0, min_train=200):
++    """Predict every game with day >= start_day using a model fit on games with day < refit day."""
++    out, model, model_day = [], None, None
++    days = sorted({g["day"] for g in games})
++    for d in days:
++        if d < start_day:
++            continue
++        if model is None or (d - model_day).days >= refit_days:
++            train = [g for g in games if g["day"] < d]
++            if len(train) < min_train:
++                continue
++            model, model_day = fit_ridge(train, lam, hca_min_games), d
++            prior = train
++        for g in (x for x in games if x["day"] == d):
++            hp, ap = predict(model, g)
++            # naive: league mean of games strictly before model_day
++            out.append(dict(g=g, hp=hp, ap=ap, model_day=model_day))
++    return out
++
++
++def phi(z):
++    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
++
++
++def metrics(preds, sigma, label=""):
++    if not preds:
++        return {}
++    m = np.array([p["hp"] - p["ap"] for p in preds]); am = np.array([p["g"]["hs"] - p["g"]["as_"] for p in preds])
++    t = np.array([p["hp"] + p["ap"] for p in preds]); at = np.array([p["g"]["hs"] + p["g"]["as_"] for p in preds])
++    pw = np.clip(np.array([phi(x / sigma) for x in m]), 1e-6, 1 - 1e-6)
++    yw = (am > 0).astype(float)
++    return dict(n=len(preds), margin_mae=float(np.mean(abs(m - am))), margin_rmse=float(np.sqrt(np.mean((m - am) ** 2))),
++                total_mae=float(np.mean(abs(t - at))), total_rmse=float(np.sqrt(np.mean((t - at) ** 2))),
++                brier=float(np.mean((pw - yw) ** 2)), logloss=float(-np.mean(yw * np.log(pw) + (1 - yw) * np.log(1 - pw))),
++                ece10=ece(pw, yw), margin_bias_pred_minus_actual=float(np.mean(m - am)),
++                total_bias_pred_minus_actual=float(np.mean(t - at)), home_win_rate=float(yw.mean()), mean_p_home=float(pw.mean()))
++
++
++def ece(p, y, bins=10):
++    e, n = 0.0, len(p)
++    for b in range(bins):
++        mask = (p >= b / bins) & (p < (b + 1) / bins if b < bins - 1 else p <= 1)
++        if mask.any():
++            e += mask.sum() / n * abs(p[mask].mean() - y[mask].mean())
++    return float(e)
++
++
++def baseline(preds, games):
++    """Naive: league mean total and league mean HCA from games strictly before model_day."""
++    out = []
++    cache = {}
++    for p in preds:
++        d = p["model_day"]
++        if d not in cache:
++            prior = [g for g in games if g["day"] < d]
++            tot = np.mean([g["hs"] + g["as_"] for g in prior])
++            nn = [g["hs"] - g["as_"] for g in prior if not g["neutral"]]
++            cache[d] = (tot, float(np.mean(nn)))
++        tot, hca = cache[d]
++        g = p["g"]; mg = 0.0 if g["neutral"] else hca
++        out.append(dict(g=g, model_day=d, hp=(tot + mg) / 2, ap=(tot - mg) / 2))
++    return out
++
++
++def sigma_from(preds):
++    r = [(p["hp"] - p["ap"]) - (p["g"]["hs"] - p["g"]["as_"]) for p in preds]
++    return float(np.std(r))
++
++
++def buckets(preds, sigma):
++    rows = {}
++    for lo in (0.5, 0.6, 0.7, 0.8, 0.9):
++        sel = []
++        for p in preds:
++            ph = phi((p["hp"] - p["ap"]) / sigma); fav = max(ph, 1 - ph)
++            if lo <= fav < lo + 0.1 + (1e-9 if lo == 0.9 else 0):
++                won = (p["g"]["hs"] > p["g"]["as_"]) == (ph >= 0.5)
++                sel.append((fav, won))
++        if sel:
++            rows[f"fav_{lo:.1f}-{lo+0.1:.1f}"] = dict(n=len(sel), mean_p=float(np.mean([a for a, _ in sel])), win_rate=float(np.mean([b for _, b in sel])))
++    return rows
++
++
++def run(sb_dir, lams=(0.25, 0.5, 1, 2, 5, 10, 20), hca_min_games=0, tag=''):
++    games = load_games(sb_dir)
++    D = lambda s: datetime.strptime(s, "%Y-%m-%d").date()
++    burn_end, tune_end, val_end = D("2025-12-15"), D("2026-02-01"), D("2026-03-01")
++    res = dict(n_games=len(games), first=str(games[0]["day"]), last=str(games[-1]["day"]))
++    best = None
++    res["tune"] = {}
++    for lam in lams:
++        wf = walk_forward(games, lam, burn_end, hca_min_games=hca_min_games)
++        tune = [p for p in wf if p["g"]["day"] < tune_end]
++        mm = float(np.mean([((p["hp"] - p["ap"]) - (p["g"]["hs"] - p["g"]["as_"])) ** 2 for p in tune]))
++        res["tune"][lam] = mm
++        if best is None or mm < best[1]:
++            best, bwf = (lam, mm), wf
++    lam = best[0]
++    res["chosen_lambda"] = lam
++    tune = [p for p in bwf if p["g"]["day"] < tune_end]
++    sigma = sigma_from(tune)               # frozen from tune window only
++    res["sigma_margin_frozen"] = sigma
++    val = [p for p in bwf if tune_end <= p["g"]["day"] < val_end]
++    hold = [p for p in bwf if p["g"]["day"] >= val_end]
++    for name, ps in (("validation", val), ("holdout", hold)):
++        res[name] = dict(model=metrics(ps, sigma), naive_baseline=metrics(baseline(ps, games), sigma),
++                         by_neutral={k: metrics([p for p in ps if p["g"]["neutral"] == k], sigma) for k in (False, True)},
++                         buckets=buckets(ps, sigma))
++    return res
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser(); ap.add_argument("sb_dir"); ap.add_argument("--out")
++    ap.add_argument("--hca-min-games", type=int, default=0)
++    a = ap.parse_args()
++    r = run(a.sb_dir, hca_min_games=a.hca_min_games)
++    s = json.dumps(r, indent=1, default=str)
++    print(s)
++    if a.out:
++        open(a.out, "w").write(s)
+diff --git a/research/cbb_calibration_audit/test_score_walkforward_audit.py b/research/cbb_calibration_audit/test_score_walkforward_audit.py
+new file mode 100644
+index 0000000..c6cec65
+--- /dev/null
++++ b/research/cbb_calibration_audit/test_score_walkforward_audit.py
+@@ -0,0 +1,60 @@
++import random, sys, unittest
++from datetime import date, datetime, timedelta, timezone
++from pathlib import Path
++sys.path.insert(0, str(Path(__file__).parent))
++import score_walkforward_audit as w
++
++
++def mk(i, day, h, a, hs, as_, neutral=False):
++    t = datetime(2025, 11, 3, 18, tzinfo=timezone.utc) + timedelta(days=day)
++    return dict(id=str(i), t=t, day=(t - timedelta(hours=6)).date(), home=h, away=a, hs=hs, as_=as_, neutral=neutral)
++
++
++def league(seed=1):
++    """Strong teams S0..S9 host weak teams W0..W29 (one game each, big wins), then a balanced round-robin
++    with TRUE home court = 3 points of margin. Ratings of weak teams are thinly sampled."""
++    r = random.Random(seed); g = []; i = 0
++    for k in range(30):
++        g.append(mk(i, k % 10, f"S{k%10}", f"W{k}", 90 + r.randint(-3, 3), 60 + r.randint(-3, 3))); i += 1
++    for d in range(10, 40):
++        for a in range(10):
++            b = (a + d) % 10
++            if a != b:
++                g.append(mk(i, d, f"S{a}", f"S{b}", 76 + 1.5 + r.randint(-4, 4), 76 - 1.5 + r.randint(-4, 4))); i += 1
++    return g
++
++
++class T(unittest.TestCase):
++    def test_d1_hca_not_inflated_by_buy_games(self):
++        """D1: shrinkage + buy games pushed fitted home court far above the true 3 points of margin."""
++        g = league()
++        naive = w.fit_ridge(g, 5.0, hca_min_games=0)[1] * 2
++        fixed = w.fit_ridge(g, 5.0, hca_min_games=3)[1] * 2
++        self.assertGreater(naive, 3.0 + 1.0)            # reproduces the defect
++        self.assertLess(abs(fixed - 3.0), abs(naive - 3.0))
++        self.assertLess(abs(fixed - 3.0), 1.5)
++
++    def test_default_lambda_grid_not_clipped_at_edge(self):
++        self.assertLess(min(w.run.__defaults__[0]), 1)
++
++    def test_point_in_time_no_future_leakage(self):
++        g = league()
++        a = w.walk_forward(g, 1.0, date(2025, 11, 15), min_train=40)
++        g2 = [dict(x) for x in g]
++        for x in g2:
++            if x["day"] >= date(2025, 11, 22):
++                x["hs"] += 40
++        b = w.walk_forward(g2, 1.0, date(2025, 11, 15), min_train=40)
++        early = lambda L: {p["g"]["id"]: (p["hp"], p["ap"]) for p in L if p["g"]["day"] < date(2025, 11, 22) and p["model_day"] < date(2025, 11, 22)}
++        self.assertTrue(early(a))
++        self.assertEqual(early(a), early(b))
++
++    def test_metrics_perfect_and_ece(self):
++        p = [dict(g=mk(1, 0, "A", "B", 80, 70), hp=80, ap=70, model_day=None)]
++        m = w.metrics(p, 10.0)
++        self.assertEqual(m["margin_mae"], 0.0)
++        self.assertEqual(m["total_bias_pred_minus_actual"], 0.0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.47.3
+

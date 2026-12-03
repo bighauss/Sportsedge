@@ -1,0 +1,28 @@
+From 41541449ff7c1d2f88e01332fd13530c018d4da6 Mon Sep 17 00:00:00 2001
+From: Grok CBB bot <grok-cbb@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 21:06:30 -0600
+Subject: [PATCH 3/4] CBB v2.1: carry dev OOS residual history into holdout
+ walk-forward (pre-holdout fix; holdout still unevaluated)
+
+---
+ research/cbb_calibration_audit/evaluate_v2.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/research/cbb_calibration_audit/evaluate_v2.py b/research/cbb_calibration_audit/evaluate_v2.py
+index e5b74a4..69a05a5 100644
+--- a/research/cbb_calibration_audit/evaluate_v2.py
++++ b/research/cbb_calibration_audit/evaluate_v2.py
+@@ -212,7 +212,9 @@ def run(data, final=False):
+     allrows = c.load(data)
+     if final:
+         rows = allrows
+-        starts = {2027: date(2026, 11, 10)}
++        # 2025-26 is walked forward too so that recalibration / sigma histories carry into the holdout
++        # (only PRIOR-day residuals are ever used); ONLY season 2027 rows are scored.
++        starts = {2026: date(2025, 11, 17), 2027: date(2026, 11, 10)}
+     else:
+         rows = [r for r in allrows if r["season"] in (2025, 2026)]
+         starts = {2025: date(2024, 12, 15), 2026: date(2025, 11, 17)}
+-- 
+2.47.3
+
