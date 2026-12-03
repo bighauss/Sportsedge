@@ -1,0 +1,3528 @@
+{
+ "card": [
+  {
+   "name": "Scottie Scheffler",
+   "p_tied_lead_after72": 0.04801,
+   "player_id": "pgatour:46046",
+   "top10": {
+    "fair_american": -579,
+    "frozen_sim_p": 0.85606,
+    "mc95": [
+     0.85124,
+     0.85422
+    ],
+    "mc_se": 0.00076,
+    "p": 0.85273,
+    "sens_max": 0.89617,
+    "sens_min": 0.79857
+   },
+   "top5": {
+    "fair_american": -161,
+    "frozen_sim_p": 0.62177,
+    "mc95": [
+     0.61483,
+     0.61895
+    ],
+    "mc_se": 0.00105,
+    "p": 0.61689,
+    "sens_max": 0.69412,
+    "sens_min": 0.54103
+   },
+   "win": {
+    "fair_american": 383,
+    "frozen_sim_p": 0.20821,
+    "mc95": [
+     0.20511,
+     0.20867
+    ],
+    "mc_se": 0.00091,
+    "p": 0.20689,
+    "sens_max": 0.26412,
+    "sens_min": 0.16246
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Sam Burns",
+   "p_tied_lead_after72": 0.01827,
+   "player_id": "pgatour:47504",
+   "top10": {
+    "fair_american": -115,
+    "frozen_sim_p": 0.53238,
+    "mc95": [
+     0.5327,
+     0.53695
+    ],
+    "mc_se": 0.00108,
+    "p": 0.53482,
+    "sens_max": 0.54815,
+    "sens_min": 0.49793
+   },
+   "top5": {
+    "fair_american": 253,
+    "frozen_sim_p": 0.2807,
+    "mc95": [
+     0.28168,
+     0.28551
+    ],
+    "mc_se": 0.00098,
+    "p": 0.2836,
+    "sens_max": 0.28856,
+    "sens_min": 0.24915
+   },
+   "win": {
+    "fair_american": 1529,
+    "frozen_sim_p": 0.06111,
+    "mc95": [
+     0.06035,
+     0.06245
+    ],
+    "mc_se": 0.00054,
+    "p": 0.0614,
+    "sens_max": 0.0636,
+    "sens_min": 0.05002
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Si Woo Kim",
+   "p_tied_lead_after72": 0.01876,
+   "player_id": "pgatour:37455",
+   "top10": {
+    "fair_american": -134,
+    "frozen_sim_p": 0.57672,
+    "mc95": [
+     0.57071,
+     0.57491
+    ],
+    "mc_se": 0.00107,
+    "p": 0.57281,
+    "sens_max": 0.61094,
+    "sens_min": 0.55578
+   },
+   "top5": {
+    "fair_american": 231,
+    "frozen_sim_p": 0.30467,
+    "mc95": [
+     0.30011,
+     0.304
+    ],
+    "mc_se": 0.00099,
+    "p": 0.30206,
+    "sens_max": 0.33742,
+    "sens_min": 0.28872
+   },
+   "win": {
+    "fair_american": 1530,
+    "frozen_sim_p": 0.06259,
+    "mc95": [
+     0.06028,
+     0.06239
+    ],
+    "mc_se": 0.00054,
+    "p": 0.06134,
+    "sens_max": 0.0744,
+    "sens_min": 0.06004
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Chris Gotterup",
+   "p_tied_lead_after72": 0.01728,
+   "player_id": "pgatour:59095",
+   "top10": {
+    "fair_american": -114,
+    "frozen_sim_p": 0.52935,
+    "mc95": [
+     0.52969,
+     0.53393
+    ],
+    "mc_se": 0.00108,
+    "p": 0.53181,
+    "sens_max": 0.54972,
+    "sens_min": 0.5178
+   },
+   "top5": {
+    "fair_american": 263,
+    "frozen_sim_p": 0.27644,
+    "mc95": [
+     0.27348,
+     0.27727
+    ],
+    "mc_se": 0.00097,
+    "p": 0.27537,
+    "sens_max": 0.29087,
+    "sens_min": 0.26458
+   },
+   "win": {
+    "fair_american": 1629,
+    "frozen_sim_p": 0.05797,
+    "mc95": [
+     0.05683,
+     0.05887
+    ],
+    "mc_se": 0.00052,
+    "p": 0.05785,
+    "sens_max": 0.06324,
+    "sens_min": 0.05454
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Xander Schauffele",
+   "p_tied_lead_after72": 0.01845,
+   "player_id": "pgatour:48081",
+   "top10": {
+    "fair_american": -134,
+    "frozen_sim_p": 0.5721,
+    "mc95": [
+     0.56969,
+     0.57389
+    ],
+    "mc_se": 0.00107,
+    "p": 0.57179,
+    "sens_max": 0.59012,
+    "sens_min": 0.54999
+   },
+   "top5": {
+    "fair_american": 244,
+    "frozen_sim_p": 0.2922,
+    "mc95": [
+     0.28897,
+     0.29282
+    ],
+    "mc_se": 0.00098,
+    "p": 0.29089,
+    "sens_max": 0.29955,
+    "sens_min": 0.27104
+   },
+   "win": {
+    "fair_american": 1718,
+    "frozen_sim_p": 0.05445,
+    "mc95": [
+     0.05402,
+     0.05601
+    ],
+    "mc_se": 0.00051,
+    "p": 0.05502,
+    "sens_max": 0.05584,
+    "sens_min": 0.04754
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Cameron Young",
+   "p_tied_lead_after72": 0.01633,
+   "player_id": "pgatour:57366",
+   "top10": {
+    "fair_american": -111,
+    "frozen_sim_p": 0.52426,
+    "mc95": [
+     0.52334,
+     0.52758
+    ],
+    "mc_se": 0.00108,
+    "p": 0.52546,
+    "sens_max": 0.53355,
+    "sens_min": 0.46157
+   },
+   "top5": {
+    "fair_american": 280,
+    "frozen_sim_p": 0.26105,
+    "mc95": [
+     0.26146,
+     0.26519
+    ],
+    "mc_se": 0.00095,
+    "p": 0.26333,
+    "sens_max": 0.26646,
+    "sens_min": 0.21124
+   },
+   "win": {
+    "fair_american": 1857,
+    "frozen_sim_p": 0.0492,
+    "mc95": [
+     0.05013,
+     0.05206
+    ],
+    "mc_se": 0.00049,
+    "p": 0.0511,
+    "sens_max": 0.05252,
+    "sens_min": 0.03476
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Justin Thomas",
+   "p_tied_lead_after72": 0.01567,
+   "player_id": "pgatour:33448",
+   "top10": {
+    "fair_american": -100,
+    "frozen_sim_p": 0.5007,
+    "mc95": [
+     0.49825,
+     0.5025
+    ],
+    "mc_se": 0.00109,
+    "p": 0.50038,
+    "sens_max": 0.52344,
+    "sens_min": 0.48342
+   },
+   "top5": {
+    "fair_american": 297,
+    "frozen_sim_p": 0.25051,
+    "mc95": [
+     0.25,
+     0.25369
+    ],
+    "mc_se": 0.00094,
+    "p": 0.25185,
+    "sens_max": 0.27002,
+    "sens_min": 0.24072
+   },
+   "win": {
+    "fair_american": 1923,
+    "frozen_sim_p": 0.04976,
+    "mc95": [
+     0.04848,
+     0.05037
+    ],
+    "mc_se": 0.00048,
+    "p": 0.04942,
+    "sens_max": 0.05526,
+    "sens_min": 0.0473
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Akshay Bhatia",
+   "p_tied_lead_after72": 0.01389,
+   "player_id": "pgatour:56630",
+   "top10": {
+    "fair_american": 116,
+    "frozen_sim_p": 0.46121,
+    "mc95": [
+     0.46077,
+     0.46502
+    ],
+    "mc_se": 0.00108,
+    "p": 0.46289,
+    "sens_max": 0.47431,
+    "sens_min": 0.39123
+   },
+   "top5": {
+    "fair_american": 346,
+    "frozen_sim_p": 0.22331,
+    "mc95": [
+     0.22243,
+     0.22597
+    ],
+    "mc_se": 0.0009,
+    "p": 0.2242,
+    "sens_max": 0.23436,
+    "sens_min": 0.17197
+   },
+   "win": {
+    "fair_american": 2182,
+    "frozen_sim_p": 0.04308,
+    "mc95": [
+     0.04293,
+     0.04472
+    ],
+    "mc_se": 0.00046,
+    "p": 0.04383,
+    "sens_max": 0.04634,
+    "sens_min": 0.02976
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Matt Fitzpatrick",
+   "p_tied_lead_after72": 0.01545,
+   "player_id": "pgatour:40098",
+   "top10": {
+    "fair_american": -127,
+    "frozen_sim_p": 0.56032,
+    "mc95": [
+     0.55754,
+     0.56175
+    ],
+    "mc_se": 0.00107,
+    "p": 0.55964,
+    "sens_max": 0.5857,
+    "sens_min": 0.54071
+   },
+   "top5": {
+    "fair_american": 274,
+    "frozen_sim_p": 0.26631,
+    "mc95": [
+     0.26586,
+     0.2696
+    ],
+    "mc_se": 0.00095,
+    "p": 0.26773,
+    "sens_max": 0.28936,
+    "sens_min": 0.25683
+   },
+   "win": {
+    "fair_american": 2210,
+    "frozen_sim_p": 0.04303,
+    "mc95": [
+     0.0424,
+     0.04419
+    ],
+    "mc_se": 0.00046,
+    "p": 0.0433,
+    "sens_max": 0.04722,
+    "sens_min": 0.04168
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Robert MacIntyre",
+   "p_tied_lead_after72": 0.01431,
+   "player_id": "pgatour:52215",
+   "top10": {
+    "fair_american": 104,
+    "frozen_sim_p": 0.49229,
+    "mc95": [
+     0.488,
+     0.49225
+    ],
+    "mc_se": 0.00108,
+    "p": 0.49013,
+    "sens_max": 0.50158,
+    "sens_min": 0.45275
+   },
+   "top5": {
+    "fair_american": 324,
+    "frozen_sim_p": 0.23799,
+    "mc95": [
+     0.23408,
+     0.23768
+    ],
+    "mc_se": 0.00092,
+    "p": 0.23588,
+    "sens_max": 0.24759,
+    "sens_min": 0.20379
+   },
+   "win": {
+    "fair_american": 2225,
+    "frozen_sim_p": 0.04319,
+    "mc95": [
+     0.04213,
+     0.0439
+    ],
+    "mc_se": 0.00045,
+    "p": 0.04301,
+    "sens_max": 0.04666,
+    "sens_min": 0.0334
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Jacob Bridgeman",
+   "p_tied_lead_after72": 0.014,
+   "player_id": "pgatour:60004",
+   "top10": {
+    "fair_american": 101,
+    "frozen_sim_p": 0.4946,
+    "mc95": [
+     0.4953,
+     0.49955
+    ],
+    "mc_se": 0.00108,
+    "p": 0.49742,
+    "sens_max": 0.53966,
+    "sens_min": 0.45975
+   },
+   "top5": {
+    "fair_american": 320,
+    "frozen_sim_p": 0.23584,
+    "mc95": [
+     0.23649,
+     0.2401
+    ],
+    "mc_se": 0.00092,
+    "p": 0.2383,
+    "sens_max": 0.27119,
+    "sens_min": 0.20998
+   },
+   "win": {
+    "fair_american": 2232,
+    "frozen_sim_p": 0.04206,
+    "mc95": [
+     0.04199,
+     0.04377
+    ],
+    "mc_se": 0.00045,
+    "p": 0.04288,
+    "sens_max": 0.05188,
+    "sens_min": 0.0342
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Hideki Matsuyama",
+   "p_tied_lead_after72": 0.01469,
+   "player_id": "pgatour:32839",
+   "top10": {
+    "fair_american": -104,
+    "frozen_sim_p": 0.51247,
+    "mc95": [
+     0.5087,
+     0.51295
+    ],
+    "mc_se": 0.00108,
+    "p": 0.51083,
+    "sens_max": 0.52653,
+    "sens_min": 0.49751
+   },
+   "top5": {
+    "fair_american": 311,
+    "frozen_sim_p": 0.24402,
+    "mc95": [
+     0.24175,
+     0.24539
+    ],
+    "mc_se": 0.00093,
+    "p": 0.24357,
+    "sens_max": 0.25452,
+    "sens_min": 0.23645
+   },
+   "win": {
+    "fair_american": 2287,
+    "frozen_sim_p": 0.04234,
+    "mc95": [
+     0.04102,
+     0.04277
+    ],
+    "mc_se": 0.00045,
+    "p": 0.0419,
+    "sens_max": 0.04482,
+    "sens_min": 0.03898
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "J.J. Spaun",
+   "p_tied_lead_after72": 0.01429,
+   "player_id": "pgatour:39324",
+   "top10": {
+    "fair_american": -104,
+    "frozen_sim_p": 0.50902,
+    "mc95": [
+     0.50822,
+     0.51246
+    ],
+    "mc_se": 0.00108,
+    "p": 0.51034,
+    "sens_max": 0.54261,
+    "sens_min": 0.49397
+   },
+   "top5": {
+    "fair_american": 313,
+    "frozen_sim_p": 0.24022,
+    "mc95": [
+     0.24016,
+     0.24379
+    ],
+    "mc_se": 0.00092,
+    "p": 0.24197,
+    "sens_max": 0.26374,
+    "sens_min": 0.2304
+   },
+   "win": {
+    "fair_american": 2397,
+    "frozen_sim_p": 0.04029,
+    "mc95": [
+     0.03919,
+     0.04091
+    ],
+    "mc_se": 0.00044,
+    "p": 0.04005,
+    "sens_max": 0.04672,
+    "sens_min": 0.0386
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Keegan Bradley",
+   "p_tied_lead_after72": 0.01354,
+   "player_id": "pgatour:33141",
+   "top10": {
+    "fair_american": 113,
+    "frozen_sim_p": 0.47035,
+    "mc95": [
+     0.46666,
+     0.4709
+    ],
+    "mc_se": 0.00108,
+    "p": 0.46878,
+    "sens_max": 0.48584,
+    "sens_min": 0.45405
+   },
+   "top5": {
+    "fair_american": 356,
+    "frozen_sim_p": 0.22003,
+    "mc95": [
+     0.21763,
+     0.22113
+    ],
+    "mc_se": 0.00089,
+    "p": 0.21938,
+    "sens_max": 0.22986,
+    "sens_min": 0.21068
+   },
+   "win": {
+    "fair_american": 2518,
+    "frozen_sim_p": 0.03928,
+    "mc95": [
+     0.03736,
+     0.03904
+    ],
+    "mc_se": 0.00043,
+    "p": 0.0382,
+    "sens_max": 0.0424,
+    "sens_min": 0.03338
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Rickie Fowler",
+   "p_tied_lead_after72": 0.01158,
+   "player_id": "pgatour:32102",
+   "top10": {
+    "fair_american": 143,
+    "frozen_sim_p": 0.41662,
+    "mc95": [
+     0.4101,
+     0.41428
+    ],
+    "mc_se": 0.00107,
+    "p": 0.41219,
+    "sens_max": 0.43473,
+    "sens_min": 0.36755
+   },
+   "top5": {
+    "fair_american": 430,
+    "frozen_sim_p": 0.191,
+    "mc95": [
+     0.18694,
+     0.19026
+    ],
+    "mc_se": 0.00085,
+    "p": 0.1886,
+    "sens_max": 0.20808,
+    "sens_min": 0.15975
+   },
+   "win": {
+    "fair_american": 2832,
+    "frozen_sim_p": 0.03474,
+    "mc95": [
+     0.03331,
+     0.0349
+    ],
+    "mc_se": 0.00041,
+    "p": 0.03411,
+    "sens_max": 0.04028,
+    "sens_min": 0.0255
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Ryan Gerard",
+   "p_tied_lead_after72": 0.0126,
+   "player_id": "pgatour:59018",
+   "top10": {
+    "fair_american": 108,
+    "frozen_sim_p": 0.47884,
+    "mc95": [
+     0.47919,
+     0.48343
+    ],
+    "mc_se": 0.00108,
+    "p": 0.48131,
+    "sens_max": 0.50342,
+    "sens_min": 0.46284
+   },
+   "top5": {
+    "fair_american": 361,
+    "frozen_sim_p": 0.21727,
+    "mc95": [
+     0.21527,
+     0.21876
+    ],
+    "mc_se": 0.00089,
+    "p": 0.21702,
+    "sens_max": 0.22965,
+    "sens_min": 0.20847
+   },
+   "win": {
+    "fair_american": 2862,
+    "frozen_sim_p": 0.03445,
+    "mc95": [
+     0.03297,
+     0.03456
+    ],
+    "mc_se": 0.0004,
+    "p": 0.03377,
+    "sens_max": 0.03714,
+    "sens_min": 0.03098
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Sepp Straka",
+   "p_tied_lead_after72": 0.0114,
+   "player_id": "pgatour:49960",
+   "top10": {
+    "fair_american": 148,
+    "frozen_sim_p": 0.40282,
+    "mc95": [
+     0.40147,
+     0.40565
+    ],
+    "mc_se": 0.00107,
+    "p": 0.40356,
+    "sens_max": 0.4247,
+    "sens_min": 0.27825
+   },
+   "top5": {
+    "fair_american": 440,
+    "frozen_sim_p": 0.18444,
+    "mc95": [
+     0.18351,
+     0.1868
+    ],
+    "mc_se": 0.00084,
+    "p": 0.18516,
+    "sens_max": 0.20269,
+    "sens_min": 0.10467
+   },
+   "win": {
+    "fair_american": 2890,
+    "frozen_sim_p": 0.033,
+    "mc95": [
+     0.03265,
+     0.03423
+    ],
+    "mc_se": 0.0004,
+    "p": 0.03344,
+    "sens_max": 0.03892,
+    "sens_min": 0.0149
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Michael Brennan",
+   "p_tied_lead_after72": 0.01137,
+   "player_id": "pgatour:61522",
+   "top10": {
+    "fair_american": 113,
+    "frozen_sim_p": 0.47158,
+    "mc95": [
+     0.46815,
+     0.47238
+    ],
+    "mc_se": 0.00108,
+    "p": 0.47027,
+    "sens_max": 0.53345,
+    "sens_min": 0.45556
+   },
+   "top5": {
+    "fair_american": 397,
+    "frozen_sim_p": 0.19983,
+    "mc95": [
+     0.19934,
+     0.20272
+    ],
+    "mc_se": 0.00086,
+    "p": 0.20103,
+    "sens_max": 0.24457,
+    "sens_min": 0.1909
+   },
+   "win": {
+    "fair_american": 3406,
+    "frozen_sim_p": 0.02815,
+    "mc95": [
+     0.02779,
+     0.02925
+    ],
+    "mc_se": 0.00037,
+    "p": 0.02852,
+    "sens_max": 0.03708,
+    "sens_min": 0.02506
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Tom Kim",
+   "p_tied_lead_after72": 0.01038,
+   "player_id": "pgatour:55182",
+   "top10": {
+    "fair_american": 123,
+    "frozen_sim_p": 0.44682,
+    "mc95": [
+     0.44569,
+     0.4499
+    ],
+    "mc_se": 0.00107,
+    "p": 0.44779,
+    "sens_max": 0.52783,
+    "sens_min": 0.43307
+   },
+   "top5": {
+    "fair_american": 436,
+    "frozen_sim_p": 0.18693,
+    "mc95": [
+     0.18503,
+     0.18832
+    ],
+    "mc_se": 0.00084,
+    "p": 0.18668,
+    "sens_max": 0.24381,
+    "sens_min": 0.17312
+   },
+   "win": {
+    "fair_american": 3779,
+    "frozen_sim_p": 0.0256,
+    "mc95": [
+     0.02509,
+     0.02647
+    ],
+    "mc_se": 0.00035,
+    "p": 0.02578,
+    "sens_max": 0.0371,
+    "sens_min": 0.02134
+   },
+   "woods_assumption_row": false
+  },
+  {
+   "name": "Tiger Woods",
+   "p_tied_lead_after72": 0.00349,
+   "player_id": "pgatour:08793",
+   "top10": {
+    "fair_american": 413,
+    "frozen_sim_p": 0.19148,
+    "mc95": [
+     0.19335,
+     0.19672
+    ],
+    "mc_se": 0.00086,
+    "p": 0.19503,
+    "sens_max": 0.48418,
+    "sens_min": 0.14972
+   },
+   "top5": {
+    "fair_american": 1404,
+    "frozen_sim_p": 0.06546,
+    "mc95": [
+     0.06546,
+     0.06756
+    ],
+    "mc_se": 0.00054,
+    "p": 0.06651,
+    "sens_max": 0.23001,
+    "sens_min": 0.04592
+   },
+   "win": {
+    "fair_american": 12065,
+    "frozen_sim_p": 0.00751,
+    "mc95": [
+     0.00782,
+     0.00862
+    ],
+    "mc_se": 0.0002,
+    "p": 0.00822,
+    "sens_max": 0.04076,
+    "sens_min": 0.00426
+   },
+   "woods_assumption_row": true
+  }
+ ],
+ "event_first_tee_utc": "2026-12-03T15:51:00Z",
+ "frozen_sim_runtime_s": 13.2,
+ "gate": {
+  "reasons": [
+   "INVALID_ROUND_SD",
+   "INVALID_SG_APP",
+   "INVALID_SG_ARG",
+   "INVALID_SG_OTT",
+   "INVALID_SG_PUTT",
+   "PROVIDER_NOT_VERIFIED"
+  ],
+  "status": "BLOCKED"
+ },
+ "generated_utc": "2026-12-03T04:25:19Z",
+ "limitations": [
+  "PROVIDER_NOT_VERIFIED (third-party restatement of PGA TOUR SG)",
+  "WOODS_NO_SG_DATA_SINCE_2017-18: Woods row is a labeled assumption",
+  "NO_COURSE_FIT",
+  "NO_CALIBRATION_HISTORY",
+  "EQUAL_SKILL_PLAYOFF",
+  "SEASON_SG_VS_TOUR_FIELDS_NOT_EVENT_FIELD",
+  "OFFSEASON_LAYOFF_NOT_MODELED"
+ ],
+ "matchups_72h": {
+  "pgatour:32102|pgatour:08793": {
+   "i": "Rickie Fowler",
+   "i_win": 0.65448,
+   "j": "Tiger Woods",
+   "j_win": 0.30362,
+   "tie": 0.04191
+  },
+  "pgatour:32102|pgatour:32839": {
+   "i": "Rickie Fowler",
+   "i_win": 0.40474,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.54704,
+   "tie": 0.04822
+  },
+  "pgatour:32102|pgatour:33141": {
+   "i": "Rickie Fowler",
+   "i_win": 0.43521,
+   "j": "Keegan Bradley",
+   "j_win": 0.51598,
+   "tie": 0.04881
+  },
+  "pgatour:32102|pgatour:33448": {
+   "i": "Rickie Fowler",
+   "i_win": 0.4162,
+   "j": "Justin Thomas",
+   "j_win": 0.53796,
+   "tie": 0.04584
+  },
+  "pgatour:32102|pgatour:40098": {
+   "i": "Rickie Fowler",
+   "i_win": 0.3721,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.58011,
+   "tie": 0.04779
+  },
+  "pgatour:32102|pgatour:46046": {
+   "i": "Rickie Fowler",
+   "i_win": 0.18036,
+   "j": "Scottie Scheffler",
+   "j_win": 0.78436,
+   "tie": 0.03528
+  },
+  "pgatour:32102|pgatour:48081": {
+   "i": "Rickie Fowler",
+   "i_win": 0.36561,
+   "j": "Xander Schauffele",
+   "j_win": 0.58757,
+   "tie": 0.04682
+  },
+  "pgatour:32102|pgatour:55182": {
+   "i": "Rickie Fowler",
+   "i_win": 0.44478,
+   "j": "Tom Kim",
+   "j_win": 0.50553,
+   "tie": 0.04969
+  },
+  "pgatour:32102|pgatour:57366": {
+   "i": "Rickie Fowler",
+   "i_win": 0.39703,
+   "j": "Cameron Young",
+   "j_win": 0.55529,
+   "tie": 0.04768
+  },
+  "pgatour:32839|pgatour:08793": {
+   "i": "Hideki Matsuyama",
+   "i_win": 0.72213,
+   "j": "Tiger Woods",
+   "j_win": 0.23836,
+   "tie": 0.03952
+  },
+  "pgatour:33141|pgatour:08793": {
+   "i": "Keegan Bradley",
+   "i_win": 0.69456,
+   "j": "Tiger Woods",
+   "j_win": 0.26462,
+   "tie": 0.04081
+  },
+  "pgatour:33141|pgatour:32839": {
+   "i": "Keegan Bradley",
+   "i_win": 0.44466,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.50486,
+   "tie": 0.05047
+  },
+  "pgatour:33141|pgatour:33448": {
+   "i": "Keegan Bradley",
+   "i_win": 0.4538,
+   "j": "Justin Thomas",
+   "j_win": 0.49786,
+   "tie": 0.04834
+  },
+  "pgatour:33141|pgatour:40098": {
+   "i": "Keegan Bradley",
+   "i_win": 0.41199,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.53651,
+   "tie": 0.05149
+  },
+  "pgatour:33141|pgatour:46046": {
+   "i": "Keegan Bradley",
+   "i_win": 0.20302,
+   "j": "Scottie Scheffler",
+   "j_win": 0.75782,
+   "tie": 0.03916
+  },
+  "pgatour:33141|pgatour:48081": {
+   "i": "Keegan Bradley",
+   "i_win": 0.40342,
+   "j": "Xander Schauffele",
+   "j_win": 0.54761,
+   "tie": 0.04897
+  },
+  "pgatour:33141|pgatour:55182": {
+   "i": "Keegan Bradley",
+   "i_win": 0.48657,
+   "j": "Tom Kim",
+   "j_win": 0.46161,
+   "tie": 0.05182
+  },
+  "pgatour:33141|pgatour:57366": {
+   "i": "Keegan Bradley",
+   "i_win": 0.43456,
+   "j": "Cameron Young",
+   "j_win": 0.51632,
+   "tie": 0.04911
+  },
+  "pgatour:33448|pgatour:08793": {
+   "i": "Justin Thomas",
+   "i_win": 0.71042,
+   "j": "Tiger Woods",
+   "j_win": 0.25088,
+   "tie": 0.03871
+  },
+  "pgatour:33448|pgatour:32839": {
+   "i": "Justin Thomas",
+   "i_win": 0.46892,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.48235,
+   "tie": 0.04872
+  },
+  "pgatour:33448|pgatour:40098": {
+   "i": "Justin Thomas",
+   "i_win": 0.43704,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.51262,
+   "tie": 0.05034
+  },
+  "pgatour:33448|pgatour:46046": {
+   "i": "Justin Thomas",
+   "i_win": 0.22584,
+   "j": "Scottie Scheffler",
+   "j_win": 0.73477,
+   "tie": 0.03939
+  },
+  "pgatour:33448|pgatour:48081": {
+   "i": "Justin Thomas",
+   "i_win": 0.42672,
+   "j": "Xander Schauffele",
+   "j_win": 0.52458,
+   "tie": 0.0487
+  },
+  "pgatour:33448|pgatour:55182": {
+   "i": "Justin Thomas",
+   "i_win": 0.50955,
+   "j": "Tom Kim",
+   "j_win": 0.44002,
+   "tie": 0.05043
+  },
+  "pgatour:33448|pgatour:57366": {
+   "i": "Justin Thomas",
+   "i_win": 0.45792,
+   "j": "Cameron Young",
+   "j_win": 0.49316,
+   "tie": 0.04893
+  },
+  "pgatour:37455|pgatour:08793": {
+   "i": "Si Woo Kim",
+   "i_win": 0.75447,
+   "j": "Tiger Woods",
+   "j_win": 0.20919,
+   "tie": 0.03635
+  },
+  "pgatour:37455|pgatour:32102": {
+   "i": "Si Woo Kim",
+   "i_win": 0.58808,
+   "j": "Rickie Fowler",
+   "j_win": 0.3659,
+   "tie": 0.04603
+  },
+  "pgatour:37455|pgatour:32839": {
+   "i": "Si Woo Kim",
+   "i_win": 0.51842,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.43139,
+   "tie": 0.05019
+  },
+  "pgatour:37455|pgatour:33141": {
+   "i": "Si Woo Kim",
+   "i_win": 0.54843,
+   "j": "Keegan Bradley",
+   "j_win": 0.40299,
+   "tie": 0.04858
+  },
+  "pgatour:37455|pgatour:33448": {
+   "i": "Si Woo Kim",
+   "i_win": 0.52504,
+   "j": "Justin Thomas",
+   "j_win": 0.42659,
+   "tie": 0.04836
+  },
+  "pgatour:37455|pgatour:39324": {
+   "i": "Si Woo Kim",
+   "i_win": 0.51879,
+   "j": "J.J. Spaun",
+   "j_win": 0.43117,
+   "tie": 0.05004
+  },
+  "pgatour:37455|pgatour:40098": {
+   "i": "Si Woo Kim",
+   "i_win": 0.48812,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.46026,
+   "tie": 0.05162
+  },
+  "pgatour:37455|pgatour:46046": {
+   "i": "Si Woo Kim",
+   "i_win": 0.26084,
+   "j": "Scottie Scheffler",
+   "j_win": 0.69581,
+   "tie": 0.04335
+  },
+  "pgatour:37455|pgatour:47504": {
+   "i": "Si Woo Kim",
+   "i_win": 0.50007,
+   "j": "Sam Burns",
+   "j_win": 0.45159,
+   "tie": 0.04834
+  },
+  "pgatour:37455|pgatour:48081": {
+   "i": "Si Woo Kim",
+   "i_win": 0.47702,
+   "j": "Xander Schauffele",
+   "j_win": 0.47245,
+   "tie": 0.05053
+  },
+  "pgatour:37455|pgatour:49960": {
+   "i": "Si Woo Kim",
+   "i_win": 0.59466,
+   "j": "Sepp Straka",
+   "j_win": 0.35913,
+   "tie": 0.04621
+  },
+  "pgatour:37455|pgatour:52215": {
+   "i": "Si Woo Kim",
+   "i_win": 0.53275,
+   "j": "Robert MacIntyre",
+   "j_win": 0.41949,
+   "tie": 0.04777
+  },
+  "pgatour:37455|pgatour:55182": {
+   "i": "Si Woo Kim",
+   "i_win": 0.56219,
+   "j": "Tom Kim",
+   "j_win": 0.38751,
+   "tie": 0.05029
+  },
+  "pgatour:37455|pgatour:57366": {
+   "i": "Si Woo Kim",
+   "i_win": 0.50894,
+   "j": "Cameron Young",
+   "j_win": 0.44067,
+   "tie": 0.05038
+  },
+  "pgatour:37455|pgatour:59018": {
+   "i": "Si Woo Kim",
+   "i_win": 0.54038,
+   "j": "Ryan Gerard",
+   "j_win": 0.40903,
+   "tie": 0.0506
+  },
+  "pgatour:37455|pgatour:59095": {
+   "i": "Si Woo Kim",
+   "i_win": 0.50357,
+   "j": "Chris Gotterup",
+   "j_win": 0.4471,
+   "tie": 0.04933
+  },
+  "pgatour:37455|pgatour:60004": {
+   "i": "Si Woo Kim",
+   "i_win": 0.52767,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.42252,
+   "tie": 0.04981
+  },
+  "pgatour:37455|pgatour:61522": {
+   "i": "Si Woo Kim",
+   "i_win": 0.54666,
+   "j": "Michael Brennan",
+   "j_win": 0.40256,
+   "tie": 0.05078
+  },
+  "pgatour:39324|pgatour:08793": {
+   "i": "J.J. Spaun",
+   "i_win": 0.7243,
+   "j": "Tiger Woods",
+   "j_win": 0.23631,
+   "tie": 0.03939
+  },
+  "pgatour:39324|pgatour:32102": {
+   "i": "J.J. Spaun",
+   "i_win": 0.54863,
+   "j": "Rickie Fowler",
+   "j_win": 0.40357,
+   "tie": 0.0478
+  },
+  "pgatour:39324|pgatour:32839": {
+   "i": "J.J. Spaun",
+   "i_win": 0.47397,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.4741,
+   "tie": 0.05192
+  },
+  "pgatour:39324|pgatour:33141": {
+   "i": "J.J. Spaun",
+   "i_win": 0.50436,
+   "j": "Keegan Bradley",
+   "j_win": 0.4446,
+   "tie": 0.05103
+  },
+  "pgatour:39324|pgatour:33448": {
+   "i": "J.J. Spaun",
+   "i_win": 0.48168,
+   "j": "Justin Thomas",
+   "j_win": 0.46847,
+   "tie": 0.04985
+  },
+  "pgatour:39324|pgatour:40098": {
+   "i": "J.J. Spaun",
+   "i_win": 0.44179,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.50531,
+   "tie": 0.05291
+  },
+  "pgatour:39324|pgatour:46046": {
+   "i": "J.J. Spaun",
+   "i_win": 0.21979,
+   "j": "Scottie Scheffler",
+   "j_win": 0.73824,
+   "tie": 0.04197
+  },
+  "pgatour:39324|pgatour:47504": {
+   "i": "J.J. Spaun",
+   "i_win": 0.4574,
+   "j": "Sam Burns",
+   "j_win": 0.49312,
+   "tie": 0.04948
+  },
+  "pgatour:39324|pgatour:48081": {
+   "i": "J.J. Spaun",
+   "i_win": 0.43112,
+   "j": "Xander Schauffele",
+   "j_win": 0.517,
+   "tie": 0.05188
+  },
+  "pgatour:39324|pgatour:55182": {
+   "i": "J.J. Spaun",
+   "i_win": 0.51682,
+   "j": "Tom Kim",
+   "j_win": 0.43027,
+   "tie": 0.05291
+  },
+  "pgatour:39324|pgatour:57366": {
+   "i": "J.J. Spaun",
+   "i_win": 0.46347,
+   "j": "Cameron Young",
+   "j_win": 0.48584,
+   "tie": 0.0507
+  },
+  "pgatour:39324|pgatour:59095": {
+   "i": "J.J. Spaun",
+   "i_win": 0.46089,
+   "j": "Chris Gotterup",
+   "j_win": 0.48984,
+   "tie": 0.04927
+  },
+  "pgatour:39324|pgatour:60004": {
+   "i": "J.J. Spaun",
+   "i_win": 0.48513,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.4641,
+   "tie": 0.05077
+  },
+  "pgatour:40098|pgatour:08793": {
+   "i": "Matt Fitzpatrick",
+   "i_win": 0.75264,
+   "j": "Tiger Woods",
+   "j_win": 0.209,
+   "tie": 0.03836
+  },
+  "pgatour:40098|pgatour:32839": {
+   "i": "Matt Fitzpatrick",
+   "i_win": 0.50574,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.4413,
+   "tie": 0.05296
+  },
+  "pgatour:40098|pgatour:57366": {
+   "i": "Matt Fitzpatrick",
+   "i_win": 0.49511,
+   "j": "Cameron Young",
+   "j_win": 0.45225,
+   "tie": 0.05264
+  },
+  "pgatour:46046|pgatour:08793": {
+   "i": "Scottie Scheffler",
+   "i_win": 0.89775,
+   "j": "Tiger Woods",
+   "j_win": 0.08193,
+   "tie": 0.02032
+  },
+  "pgatour:46046|pgatour:32839": {
+   "i": "Scottie Scheffler",
+   "i_win": 0.73688,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.22182,
+   "tie": 0.04129
+  },
+  "pgatour:46046|pgatour:40098": {
+   "i": "Scottie Scheffler",
+   "i_win": 0.71644,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.23927,
+   "tie": 0.04428
+  },
+  "pgatour:46046|pgatour:48081": {
+   "i": "Scottie Scheffler",
+   "i_win": 0.70152,
+   "j": "Xander Schauffele",
+   "j_win": 0.25359,
+   "tie": 0.04489
+  },
+  "pgatour:46046|pgatour:57366": {
+   "i": "Scottie Scheffler",
+   "i_win": 0.72458,
+   "j": "Cameron Young",
+   "j_win": 0.23428,
+   "tie": 0.04113
+  },
+  "pgatour:47504|pgatour:08793": {
+   "i": "Sam Burns",
+   "i_win": 0.72917,
+   "j": "Tiger Woods",
+   "j_win": 0.2337,
+   "tie": 0.03712
+  },
+  "pgatour:47504|pgatour:32102": {
+   "i": "Sam Burns",
+   "i_win": 0.56061,
+   "j": "Rickie Fowler",
+   "j_win": 0.39319,
+   "tie": 0.0462
+  },
+  "pgatour:47504|pgatour:32839": {
+   "i": "Sam Burns",
+   "i_win": 0.49344,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.45789,
+   "tie": 0.04867
+  },
+  "pgatour:47504|pgatour:33141": {
+   "i": "Sam Burns",
+   "i_win": 0.52236,
+   "j": "Keegan Bradley",
+   "j_win": 0.42988,
+   "tie": 0.04776
+  },
+  "pgatour:47504|pgatour:33448": {
+   "i": "Sam Burns",
+   "i_win": 0.50089,
+   "j": "Justin Thomas",
+   "j_win": 0.45126,
+   "tie": 0.04786
+  },
+  "pgatour:47504|pgatour:40098": {
+   "i": "Sam Burns",
+   "i_win": 0.4624,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.48768,
+   "tie": 0.04992
+  },
+  "pgatour:47504|pgatour:46046": {
+   "i": "Sam Burns",
+   "i_win": 0.24765,
+   "j": "Scottie Scheffler",
+   "j_win": 0.71137,
+   "tie": 0.04099
+  },
+  "pgatour:47504|pgatour:48081": {
+   "i": "Sam Burns",
+   "i_win": 0.45406,
+   "j": "Xander Schauffele",
+   "j_win": 0.49665,
+   "tie": 0.04929
+  },
+  "pgatour:47504|pgatour:55182": {
+   "i": "Sam Burns",
+   "i_win": 0.53546,
+   "j": "Tom Kim",
+   "j_win": 0.41525,
+   "tie": 0.04928
+  },
+  "pgatour:47504|pgatour:57366": {
+   "i": "Sam Burns",
+   "i_win": 0.48389,
+   "j": "Cameron Young",
+   "j_win": 0.46875,
+   "tie": 0.04736
+  },
+  "pgatour:47504|pgatour:59095": {
+   "i": "Sam Burns",
+   "i_win": 0.47859,
+   "j": "Chris Gotterup",
+   "j_win": 0.47509,
+   "tie": 0.04631
+  },
+  "pgatour:48081|pgatour:08793": {
+   "i": "Xander Schauffele",
+   "i_win": 0.75601,
+   "j": "Tiger Woods",
+   "j_win": 0.20731,
+   "tie": 0.03667
+  },
+  "pgatour:48081|pgatour:32839": {
+   "i": "Xander Schauffele",
+   "i_win": 0.51721,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.43151,
+   "tie": 0.05128
+  },
+  "pgatour:48081|pgatour:40098": {
+   "i": "Xander Schauffele",
+   "i_win": 0.48528,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.46233,
+   "tie": 0.05239
+  },
+  "pgatour:48081|pgatour:57366": {
+   "i": "Xander Schauffele",
+   "i_win": 0.50516,
+   "j": "Cameron Young",
+   "j_win": 0.44426,
+   "tie": 0.05058
+  },
+  "pgatour:49960|pgatour:08793": {
+   "i": "Sepp Straka",
+   "i_win": 0.6467,
+   "j": "Tiger Woods",
+   "j_win": 0.31118,
+   "tie": 0.04211
+  },
+  "pgatour:49960|pgatour:32102": {
+   "i": "Sepp Straka",
+   "i_win": 0.46865,
+   "j": "Rickie Fowler",
+   "j_win": 0.48417,
+   "tie": 0.04718
+  },
+  "pgatour:49960|pgatour:32839": {
+   "i": "Sepp Straka",
+   "i_win": 0.39911,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.55263,
+   "tie": 0.04826
+  },
+  "pgatour:49960|pgatour:33141": {
+   "i": "Sepp Straka",
+   "i_win": 0.42796,
+   "j": "Keegan Bradley",
+   "j_win": 0.5242,
+   "tie": 0.04784
+  },
+  "pgatour:49960|pgatour:33448": {
+   "i": "Sepp Straka",
+   "i_win": 0.40914,
+   "j": "Justin Thomas",
+   "j_win": 0.54527,
+   "tie": 0.04558
+  },
+  "pgatour:49960|pgatour:39324": {
+   "i": "Sepp Straka",
+   "i_win": 0.39802,
+   "j": "J.J. Spaun",
+   "j_win": 0.55414,
+   "tie": 0.04784
+  },
+  "pgatour:49960|pgatour:40098": {
+   "i": "Sepp Straka",
+   "i_win": 0.36657,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.58506,
+   "tie": 0.04836
+  },
+  "pgatour:49960|pgatour:46046": {
+   "i": "Sepp Straka",
+   "i_win": 0.17727,
+   "j": "Scottie Scheffler",
+   "j_win": 0.78781,
+   "tie": 0.03492
+  },
+  "pgatour:49960|pgatour:47504": {
+   "i": "Sepp Straka",
+   "i_win": 0.38633,
+   "j": "Sam Burns",
+   "j_win": 0.56758,
+   "tie": 0.04609
+  },
+  "pgatour:49960|pgatour:48081": {
+   "i": "Sepp Straka",
+   "i_win": 0.35854,
+   "j": "Xander Schauffele",
+   "j_win": 0.59417,
+   "tie": 0.04729
+  },
+  "pgatour:49960|pgatour:52215": {
+   "i": "Sepp Straka",
+   "i_win": 0.41287,
+   "j": "Robert MacIntyre",
+   "j_win": 0.54007,
+   "tie": 0.04706
+  },
+  "pgatour:49960|pgatour:55182": {
+   "i": "Sepp Straka",
+   "i_win": 0.43799,
+   "j": "Tom Kim",
+   "j_win": 0.51235,
+   "tie": 0.04966
+  },
+  "pgatour:49960|pgatour:57366": {
+   "i": "Sepp Straka",
+   "i_win": 0.39033,
+   "j": "Cameron Young",
+   "j_win": 0.56295,
+   "tie": 0.04671
+  },
+  "pgatour:49960|pgatour:59095": {
+   "i": "Sepp Straka",
+   "i_win": 0.38822,
+   "j": "Chris Gotterup",
+   "j_win": 0.56632,
+   "tie": 0.04546
+  },
+  "pgatour:49960|pgatour:60004": {
+   "i": "Sepp Straka",
+   "i_win": 0.40736,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.54431,
+   "tie": 0.04832
+  },
+  "pgatour:52215|pgatour:08793": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.70761,
+   "j": "Tiger Woods",
+   "j_win": 0.25288,
+   "tie": 0.03952
+  },
+  "pgatour:52215|pgatour:32102": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.53297,
+   "j": "Rickie Fowler",
+   "j_win": 0.41967,
+   "tie": 0.04736
+  },
+  "pgatour:52215|pgatour:32839": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.46145,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.4879,
+   "tie": 0.05065
+  },
+  "pgatour:52215|pgatour:33141": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.49091,
+   "j": "Keegan Bradley",
+   "j_win": 0.46009,
+   "tie": 0.049
+  },
+  "pgatour:52215|pgatour:33448": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.46887,
+   "j": "Justin Thomas",
+   "j_win": 0.48339,
+   "tie": 0.04774
+  },
+  "pgatour:52215|pgatour:39324": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.46014,
+   "j": "J.J. Spaun",
+   "j_win": 0.48904,
+   "tie": 0.05082
+  },
+  "pgatour:52215|pgatour:40098": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.42786,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.52062,
+   "tie": 0.05152
+  },
+  "pgatour:52215|pgatour:46046": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.21584,
+   "j": "Scottie Scheffler",
+   "j_win": 0.74438,
+   "tie": 0.03978
+  },
+  "pgatour:52215|pgatour:47504": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.44633,
+   "j": "Sam Burns",
+   "j_win": 0.50591,
+   "tie": 0.04775
+  },
+  "pgatour:52215|pgatour:48081": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.41961,
+   "j": "Xander Schauffele",
+   "j_win": 0.53004,
+   "tie": 0.05035
+  },
+  "pgatour:52215|pgatour:55182": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.50258,
+   "j": "Tom Kim",
+   "j_win": 0.44676,
+   "tie": 0.05067
+  },
+  "pgatour:52215|pgatour:57366": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.45263,
+   "j": "Cameron Young",
+   "j_win": 0.49849,
+   "tie": 0.04888
+  },
+  "pgatour:52215|pgatour:59095": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.44671,
+   "j": "Chris Gotterup",
+   "j_win": 0.50584,
+   "tie": 0.04745
+  },
+  "pgatour:52215|pgatour:60004": {
+   "i": "Robert MacIntyre",
+   "i_win": 0.47032,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.47989,
+   "tie": 0.04979
+  },
+  "pgatour:55182|pgatour:08793": {
+   "i": "Tom Kim",
+   "i_win": 0.69318,
+   "j": "Tiger Woods",
+   "j_win": 0.26458,
+   "tie": 0.04224
+  },
+  "pgatour:55182|pgatour:32839": {
+   "i": "Tom Kim",
+   "i_win": 0.42967,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.51765,
+   "tie": 0.05269
+  },
+  "pgatour:55182|pgatour:40098": {
+   "i": "Tom Kim",
+   "i_win": 0.39596,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.55065,
+   "tie": 0.05339
+  },
+  "pgatour:55182|pgatour:46046": {
+   "i": "Tom Kim",
+   "i_win": 0.18438,
+   "j": "Scottie Scheffler",
+   "j_win": 0.77729,
+   "tie": 0.03833
+  },
+  "pgatour:55182|pgatour:48081": {
+   "i": "Tom Kim",
+   "i_win": 0.38768,
+   "j": "Xander Schauffele",
+   "j_win": 0.56127,
+   "tie": 0.05105
+  },
+  "pgatour:55182|pgatour:57366": {
+   "i": "Tom Kim",
+   "i_win": 0.4214,
+   "j": "Cameron Young",
+   "j_win": 0.52816,
+   "tie": 0.05044
+  },
+  "pgatour:56630|pgatour:08793": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.68558,
+   "j": "Tiger Woods",
+   "j_win": 0.27476,
+   "tie": 0.03966
+  },
+  "pgatour:56630|pgatour:32102": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.51033,
+   "j": "Rickie Fowler",
+   "j_win": 0.44245,
+   "tie": 0.04722
+  },
+  "pgatour:56630|pgatour:32839": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.44171,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.5103,
+   "tie": 0.048
+  },
+  "pgatour:56630|pgatour:33141": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.47106,
+   "j": "Keegan Bradley",
+   "j_win": 0.48103,
+   "tie": 0.04791
+  },
+  "pgatour:56630|pgatour:33448": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.44887,
+   "j": "Justin Thomas",
+   "j_win": 0.50364,
+   "tie": 0.04749
+  },
+  "pgatour:56630|pgatour:37455": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.40107,
+   "j": "Si Woo Kim",
+   "j_win": 0.55119,
+   "tie": 0.04773
+  },
+  "pgatour:56630|pgatour:39324": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.4401,
+   "j": "J.J. Spaun",
+   "j_win": 0.51073,
+   "tie": 0.04918
+  },
+  "pgatour:56630|pgatour:40098": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.40951,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.5409,
+   "tie": 0.04959
+  },
+  "pgatour:56630|pgatour:46046": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.20605,
+   "j": "Scottie Scheffler",
+   "j_win": 0.75635,
+   "tie": 0.03759
+  },
+  "pgatour:56630|pgatour:47504": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.4268,
+   "j": "Sam Burns",
+   "j_win": 0.5266,
+   "tie": 0.04661
+  },
+  "pgatour:56630|pgatour:48081": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.40155,
+   "j": "Xander Schauffele",
+   "j_win": 0.55123,
+   "tie": 0.04722
+  },
+  "pgatour:56630|pgatour:49960": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.51888,
+   "j": "Sepp Straka",
+   "j_win": 0.43458,
+   "tie": 0.04654
+  },
+  "pgatour:56630|pgatour:52215": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.45591,
+   "j": "Robert MacIntyre",
+   "j_win": 0.49583,
+   "tie": 0.04827
+  },
+  "pgatour:56630|pgatour:55182": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.4811,
+   "j": "Tom Kim",
+   "j_win": 0.46813,
+   "tie": 0.05077
+  },
+  "pgatour:56630|pgatour:57366": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.43193,
+   "j": "Cameron Young",
+   "j_win": 0.52059,
+   "tie": 0.04748
+  },
+  "pgatour:56630|pgatour:59018": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.46159,
+   "j": "Ryan Gerard",
+   "j_win": 0.48906,
+   "tie": 0.04934
+  },
+  "pgatour:56630|pgatour:59095": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.43077,
+   "j": "Chris Gotterup",
+   "j_win": 0.52267,
+   "tie": 0.04657
+  },
+  "pgatour:56630|pgatour:60004": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.45065,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.50128,
+   "tie": 0.04806
+  },
+  "pgatour:56630|pgatour:61522": {
+   "i": "Akshay Bhatia",
+   "i_win": 0.46606,
+   "j": "Michael Brennan",
+   "j_win": 0.48355,
+   "tie": 0.0504
+  },
+  "pgatour:57366|pgatour:08793": {
+   "i": "Cameron Young",
+   "i_win": 0.72764,
+   "j": "Tiger Woods",
+   "j_win": 0.23397,
+   "tie": 0.03839
+  },
+  "pgatour:57366|pgatour:32839": {
+   "i": "Cameron Young",
+   "i_win": 0.48562,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.4638,
+   "tie": 0.05058
+  },
+  "pgatour:59018|pgatour:08793": {
+   "i": "Ryan Gerard",
+   "i_win": 0.70642,
+   "j": "Tiger Woods",
+   "j_win": 0.25301,
+   "tie": 0.04056
+  },
+  "pgatour:59018|pgatour:32102": {
+   "i": "Ryan Gerard",
+   "i_win": 0.52732,
+   "j": "Rickie Fowler",
+   "j_win": 0.42362,
+   "tie": 0.04906
+  },
+  "pgatour:59018|pgatour:32839": {
+   "i": "Ryan Gerard",
+   "i_win": 0.45278,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.49619,
+   "tie": 0.05103
+  },
+  "pgatour:59018|pgatour:33141": {
+   "i": "Ryan Gerard",
+   "i_win": 0.48412,
+   "j": "Keegan Bradley",
+   "j_win": 0.4658,
+   "tie": 0.05008
+  },
+  "pgatour:59018|pgatour:33448": {
+   "i": "Ryan Gerard",
+   "i_win": 0.46159,
+   "j": "Justin Thomas",
+   "j_win": 0.48852,
+   "tie": 0.04988
+  },
+  "pgatour:59018|pgatour:39324": {
+   "i": "Ryan Gerard",
+   "i_win": 0.45271,
+   "j": "J.J. Spaun",
+   "j_win": 0.49572,
+   "tie": 0.05158
+  },
+  "pgatour:59018|pgatour:40098": {
+   "i": "Ryan Gerard",
+   "i_win": 0.4194,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.52811,
+   "tie": 0.05249
+  },
+  "pgatour:59018|pgatour:46046": {
+   "i": "Ryan Gerard",
+   "i_win": 0.20401,
+   "j": "Scottie Scheffler",
+   "j_win": 0.75627,
+   "tie": 0.03972
+  },
+  "pgatour:59018|pgatour:47504": {
+   "i": "Ryan Gerard",
+   "i_win": 0.43776,
+   "j": "Sam Burns",
+   "j_win": 0.51378,
+   "tie": 0.04846
+  },
+  "pgatour:59018|pgatour:48081": {
+   "i": "Ryan Gerard",
+   "i_win": 0.41105,
+   "j": "Xander Schauffele",
+   "j_win": 0.53736,
+   "tie": 0.0516
+  },
+  "pgatour:59018|pgatour:49960": {
+   "i": "Ryan Gerard",
+   "i_win": 0.53548,
+   "j": "Sepp Straka",
+   "j_win": 0.41683,
+   "tie": 0.0477
+  },
+  "pgatour:59018|pgatour:52215": {
+   "i": "Ryan Gerard",
+   "i_win": 0.46915,
+   "j": "Robert MacIntyre",
+   "j_win": 0.48058,
+   "tie": 0.05026
+  },
+  "pgatour:59018|pgatour:55182": {
+   "i": "Ryan Gerard",
+   "i_win": 0.49458,
+   "j": "Tom Kim",
+   "j_win": 0.45276,
+   "tie": 0.05266
+  },
+  "pgatour:59018|pgatour:57366": {
+   "i": "Ryan Gerard",
+   "i_win": 0.44305,
+   "j": "Cameron Young",
+   "j_win": 0.50635,
+   "tie": 0.0506
+  },
+  "pgatour:59018|pgatour:59095": {
+   "i": "Ryan Gerard",
+   "i_win": 0.44061,
+   "j": "Chris Gotterup",
+   "j_win": 0.51053,
+   "tie": 0.04886
+  },
+  "pgatour:59018|pgatour:60004": {
+   "i": "Ryan Gerard",
+   "i_win": 0.46376,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.48558,
+   "tie": 0.05065
+  },
+  "pgatour:59018|pgatour:61522": {
+   "i": "Ryan Gerard",
+   "i_win": 0.47891,
+   "j": "Michael Brennan",
+   "j_win": 0.46797,
+   "tie": 0.05312
+  },
+  "pgatour:59095|pgatour:08793": {
+   "i": "Chris Gotterup",
+   "i_win": 0.72762,
+   "j": "Tiger Woods",
+   "j_win": 0.23519,
+   "tie": 0.03718
+  },
+  "pgatour:59095|pgatour:32102": {
+   "i": "Chris Gotterup",
+   "i_win": 0.56027,
+   "j": "Rickie Fowler",
+   "j_win": 0.39366,
+   "tie": 0.04607
+  },
+  "pgatour:59095|pgatour:32839": {
+   "i": "Chris Gotterup",
+   "i_win": 0.48997,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.46075,
+   "tie": 0.04928
+  },
+  "pgatour:59095|pgatour:33141": {
+   "i": "Chris Gotterup",
+   "i_win": 0.51887,
+   "j": "Keegan Bradley",
+   "j_win": 0.43269,
+   "tie": 0.04845
+  },
+  "pgatour:59095|pgatour:33448": {
+   "i": "Chris Gotterup",
+   "i_win": 0.49757,
+   "j": "Justin Thomas",
+   "j_win": 0.45493,
+   "tie": 0.0475
+  },
+  "pgatour:59095|pgatour:40098": {
+   "i": "Chris Gotterup",
+   "i_win": 0.45925,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.49048,
+   "tie": 0.05027
+  },
+  "pgatour:59095|pgatour:46046": {
+   "i": "Chris Gotterup",
+   "i_win": 0.24258,
+   "j": "Scottie Scheffler",
+   "j_win": 0.7162,
+   "tie": 0.04122
+  },
+  "pgatour:59095|pgatour:48081": {
+   "i": "Chris Gotterup",
+   "i_win": 0.44905,
+   "j": "Xander Schauffele",
+   "j_win": 0.50109,
+   "tie": 0.04985
+  },
+  "pgatour:59095|pgatour:55182": {
+   "i": "Chris Gotterup",
+   "i_win": 0.5327,
+   "j": "Tom Kim",
+   "j_win": 0.41747,
+   "tie": 0.04982
+  },
+  "pgatour:59095|pgatour:57366": {
+   "i": "Chris Gotterup",
+   "i_win": 0.47932,
+   "j": "Cameron Young",
+   "j_win": 0.47138,
+   "tie": 0.04929
+  },
+  "pgatour:60004|pgatour:08793": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.71312,
+   "j": "Tiger Woods",
+   "j_win": 0.24704,
+   "tie": 0.03984
+  },
+  "pgatour:60004|pgatour:32102": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.53694,
+   "j": "Rickie Fowler",
+   "j_win": 0.41498,
+   "tie": 0.04808
+  },
+  "pgatour:60004|pgatour:32839": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.46531,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.48446,
+   "tie": 0.05024
+  },
+  "pgatour:60004|pgatour:33141": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.49597,
+   "j": "Keegan Bradley",
+   "j_win": 0.45392,
+   "tie": 0.05011
+  },
+  "pgatour:60004|pgatour:33448": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.47164,
+   "j": "Justin Thomas",
+   "j_win": 0.47903,
+   "tie": 0.04933
+  },
+  "pgatour:60004|pgatour:40098": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.43151,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.51586,
+   "tie": 0.05262
+  },
+  "pgatour:60004|pgatour:46046": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.21793,
+   "j": "Scottie Scheffler",
+   "j_win": 0.74274,
+   "tie": 0.03934
+  },
+  "pgatour:60004|pgatour:47504": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.44988,
+   "j": "Sam Burns",
+   "j_win": 0.50292,
+   "tie": 0.04719
+  },
+  "pgatour:60004|pgatour:48081": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.42477,
+   "j": "Xander Schauffele",
+   "j_win": 0.52522,
+   "tie": 0.05001
+  },
+  "pgatour:60004|pgatour:55182": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.5076,
+   "j": "Tom Kim",
+   "j_win": 0.44139,
+   "tie": 0.05101
+  },
+  "pgatour:60004|pgatour:57366": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.45537,
+   "j": "Cameron Young",
+   "j_win": 0.49482,
+   "tie": 0.04981
+  },
+  "pgatour:60004|pgatour:59095": {
+   "i": "Jacob Bridgeman",
+   "i_win": 0.45167,
+   "j": "Chris Gotterup",
+   "j_win": 0.49965,
+   "tie": 0.04868
+  },
+  "pgatour:61522|pgatour:08793": {
+   "i": "Michael Brennan",
+   "i_win": 0.70608,
+   "j": "Tiger Woods",
+   "j_win": 0.2519,
+   "tie": 0.04202
+  },
+  "pgatour:61522|pgatour:32102": {
+   "i": "Michael Brennan",
+   "i_win": 0.52138,
+   "j": "Rickie Fowler",
+   "j_win": 0.42874,
+   "tie": 0.04988
+  },
+  "pgatour:61522|pgatour:32839": {
+   "i": "Michael Brennan",
+   "i_win": 0.44531,
+   "j": "Hideki Matsuyama",
+   "j_win": 0.50204,
+   "tie": 0.05266
+  },
+  "pgatour:61522|pgatour:33141": {
+   "i": "Michael Brennan",
+   "i_win": 0.47867,
+   "j": "Keegan Bradley",
+   "j_win": 0.47117,
+   "tie": 0.05017
+  },
+  "pgatour:61522|pgatour:33448": {
+   "i": "Michael Brennan",
+   "i_win": 0.45387,
+   "j": "Justin Thomas",
+   "j_win": 0.49505,
+   "tie": 0.05108
+  },
+  "pgatour:61522|pgatour:39324": {
+   "i": "Michael Brennan",
+   "i_win": 0.44549,
+   "j": "J.J. Spaun",
+   "j_win": 0.50084,
+   "tie": 0.05366
+  },
+  "pgatour:61522|pgatour:40098": {
+   "i": "Michael Brennan",
+   "i_win": 0.41153,
+   "j": "Matt Fitzpatrick",
+   "j_win": 0.53381,
+   "tie": 0.05466
+  },
+  "pgatour:61522|pgatour:46046": {
+   "i": "Michael Brennan",
+   "i_win": 0.19439,
+   "j": "Scottie Scheffler",
+   "j_win": 0.76577,
+   "tie": 0.03985
+  },
+  "pgatour:61522|pgatour:47504": {
+   "i": "Michael Brennan",
+   "i_win": 0.42944,
+   "j": "Sam Burns",
+   "j_win": 0.52077,
+   "tie": 0.04979
+  },
+  "pgatour:61522|pgatour:48081": {
+   "i": "Michael Brennan",
+   "i_win": 0.40286,
+   "j": "Xander Schauffele",
+   "j_win": 0.54596,
+   "tie": 0.05119
+  },
+  "pgatour:61522|pgatour:49960": {
+   "i": "Michael Brennan",
+   "i_win": 0.5295,
+   "j": "Sepp Straka",
+   "j_win": 0.42113,
+   "tie": 0.04938
+  },
+  "pgatour:61522|pgatour:52215": {
+   "i": "Michael Brennan",
+   "i_win": 0.4618,
+   "j": "Robert MacIntyre",
+   "j_win": 0.48616,
+   "tie": 0.05205
+  },
+  "pgatour:61522|pgatour:55182": {
+   "i": "Michael Brennan",
+   "i_win": 0.48893,
+   "j": "Tom Kim",
+   "j_win": 0.4561,
+   "tie": 0.05497
+  },
+  "pgatour:61522|pgatour:57366": {
+   "i": "Michael Brennan",
+   "i_win": 0.43617,
+   "j": "Cameron Young",
+   "j_win": 0.51233,
+   "tie": 0.05149
+  },
+  "pgatour:61522|pgatour:59095": {
+   "i": "Michael Brennan",
+   "i_win": 0.43399,
+   "j": "Chris Gotterup",
+   "j_win": 0.51597,
+   "tie": 0.05004
+  },
+  "pgatour:61522|pgatour:60004": {
+   "i": "Michael Brennan",
+   "i_win": 0.45687,
+   "j": "Jacob Bridgeman",
+   "j_win": 0.49116,
+   "tie": 0.05197
+  }
+ },
+ "model_version": "pga-hero2026-research-r1 (frozen tournament_sim.py @cffba84b + sim_ext r1)",
+ "seed": 20261203,
+ "sensitivity": {
+  "common_round_sd_1.0": {
+   "pgatour:08793": {
+    "top10": 0.19457297619047617,
+    "top5": 0.06511938095238094,
+    "win": 0.00772
+   },
+   "pgatour:32102": {
+    "top10": 0.414597873015873,
+    "top5": 0.1931763333333333,
+    "win": 0.0361
+   },
+   "pgatour:32839": {
+    "top10": 0.5120946428571429,
+    "top5": 0.2461322142857143,
+    "win": 0.04416
+   },
+   "pgatour:33141": {
+    "top10": 0.46684549999999997,
+    "top5": 0.22048602380952384,
+    "win": 0.03938
+   },
+   "pgatour:33448": {
+    "top10": 0.5017347222222222,
+    "top5": 0.2508818095238095,
+    "win": 0.0507
+   },
+   "pgatour:37455": {
+    "top10": 0.5770454206349206,
+    "top5": 0.30493335714285713,
+    "win": 0.0619
+   },
+   "pgatour:39324": {
+    "top10": 0.5080442380952381,
+    "top5": 0.2396632857142857,
+    "win": 0.04108
+   },
+   "pgatour:40098": {
+    "top10": 0.5621704523809523,
+    "top5": 0.2676430476190476,
+    "win": 0.0442
+   },
+   "pgatour:46046": {
+    "top10": 0.8534415238095238,
+    "top5": 0.6191145476190477,
+    "win": 0.20708
+   },
+   "pgatour:47504": {
+    "top10": 0.5314003253968255,
+    "top5": 0.27665490476190474,
+    "win": 0.06064
+   },
+   "pgatour:48081": {
+    "top10": 0.5699297619047619,
+    "top5": 0.2935295238095238,
+    "win": 0.05264
+   },
+   "pgatour:49960": {
+    "top10": 0.40510559523809525,
+    "top5": 0.18459940476190473,
+    "win": 0.03252
+   },
+   "pgatour:52215": {
+    "top10": 0.4914204761904762,
+    "top5": 0.23841016666666667,
+    "win": 0.04302
+   },
+   "pgatour:55182": {
+    "top10": 0.4461522142857143,
+    "top5": 0.18474235714285714,
+    "win": 0.0247
+   },
+   "pgatour:56630": {
+    "top10": 0.46426976190476194,
+    "top5": 0.2258816904761905,
+    "win": 0.04302
+   },
+   "pgatour:57366": {
+    "top10": 0.5263461428571429,
+    "top5": 0.26459466666666664,
+    "win": 0.05034
+   },
+   "pgatour:59018": {
+    "top10": 0.48090159523809517,
+    "top5": 0.21674940476190477,
+    "win": 0.0326
+   },
+   "pgatour:59095": {
+    "top10": 0.5295570555555555,
+    "top5": 0.27338309523809523,
+    "win": 0.05812
+   },
+   "pgatour:60004": {
+    "top10": 0.4932404126984127,
+    "top5": 0.23538242857142858,
+    "win": 0.042
+   },
+   "pgatour:61522": {
+    "top10": 0.4711293095238095,
+    "top5": 0.19892235714285714,
+    "win": 0.02808
+   }
+  },
+  "course_app_x1.25_putt_x0.75": {
+   "pgatour:08793": {
+    "top10": 0.19292769047619046,
+    "top5": 0.06582821428571428,
+    "win": 0.00786
+   },
+   "pgatour:32102": {
+    "top10": 0.40424021428571427,
+    "top5": 0.1820660476190476,
+    "win": 0.0317
+   },
+   "pgatour:32839": {
+    "top10": 0.5265297619047619,
+    "top5": 0.2545164523809524,
+    "win": 0.04418
+   },
+   "pgatour:33141": {
+    "top10": 0.47520888095238095,
+    "top5": 0.2234950714285714,
+    "win": 0.03964
+   },
+   "pgatour:33448": {
+    "top10": 0.49394990476190476,
+    "top5": 0.24695166666666665,
+    "win": 0.0473
+   },
+   "pgatour:37455": {
+    "top10": 0.6109418333333333,
+    "top5": 0.3374209523809524,
+    "win": 0.0744
+   },
+   "pgatour:39324": {
+    "top10": 0.5426105476190476,
+    "top5": 0.26373964285714285,
+    "win": 0.04672
+   },
+   "pgatour:40098": {
+    "top10": 0.5615995714285714,
+    "top5": 0.2663422619047619,
+    "win": 0.04238
+   },
+   "pgatour:46046": {
+    "top10": 0.8669145238095237,
+    "top5": 0.6402475,
+    "win": 0.22356
+   },
+   "pgatour:47504": {
+    "top10": 0.4979321428571428,
+    "top5": 0.24915247619047615,
+    "win": 0.05002
+   },
+   "pgatour:48081": {
+    "top10": 0.5785915714285714,
+    "top5": 0.2939434285714285,
+    "win": 0.05388
+   },
+   "pgatour:49960": {
+    "top10": 0.416532261904762,
+    "top5": 0.19390633333333332,
+    "win": 0.03578
+   },
+   "pgatour:52215": {
+    "top10": 0.46198269047619045,
+    "top5": 0.2143620952380952,
+    "win": 0.03684
+   },
+   "pgatour:55182": {
+    "top10": 0.46619940476190475,
+    "top5": 0.19634792857142858,
+    "win": 0.02698
+   },
+   "pgatour:56630": {
+    "top10": 0.4554328333333334,
+    "top5": 0.22012961904761905,
+    "win": 0.0396
+   },
+   "pgatour:57366": {
+    "top10": 0.5151952857142857,
+    "top5": 0.2562221904761905,
+    "win": 0.0482
+   },
+   "pgatour:59018": {
+    "top10": 0.4833507380952381,
+    "top5": 0.21967319047619047,
+    "win": 0.03502
+   },
+   "pgatour:59095": {
+    "top10": 0.5178018571428571,
+    "top5": 0.2645830714285714,
+    "win": 0.05454
+   },
+   "pgatour:60004": {
+    "top10": 0.4597528571428571,
+    "top5": 0.20997642857142856,
+    "win": 0.0342
+   },
+   "pgatour:61522": {
+    "top10": 0.47230542857142854,
+    "top5": 0.20109542857142856,
+    "win": 0.0272
+   }
+  },
+  "k_regulars_pool": {
+   "pgatour:08793": {
+    "top10": 0.20337388095238093,
+    "top5": 0.07021452380952381,
+    "win": 0.009
+   },
+   "pgatour:32102": {
+    "top10": 0.42170502380952385,
+    "top5": 0.19480545238095237,
+    "win": 0.0358
+   },
+   "pgatour:32839": {
+    "top10": 0.5073318095238095,
+    "top5": 0.24163759523809525,
+    "win": 0.04246
+   },
+   "pgatour:33141": {
+    "top10": 0.46597292857142864,
+    "top5": 0.21906397619047616,
+    "win": 0.03862
+   },
+   "pgatour:33448": {
+    "top10": 0.502025,
+    "top5": 0.2530623333333333,
+    "win": 0.05092
+   },
+   "pgatour:37455": {
+    "top10": 0.5661093333333334,
+    "top5": 0.29483711904761906,
+    "win": 0.06004
+   },
+   "pgatour:39324": {
+    "top10": 0.505813619047619,
+    "top5": 0.23547659523809525,
+    "win": 0.03932
+   },
+   "pgatour:40098": {
+    "top10": 0.5578121666666667,
+    "top5": 0.2667050952380952,
+    "win": 0.04302
+   },
+   "pgatour:46046": {
+    "top10": 0.8412039523809522,
+    "top5": 0.5979508333333333,
+    "win": 0.19484
+   },
+   "pgatour:47504": {
+    "top10": 0.5388557619047619,
+    "top5": 0.28723502380952376,
+    "win": 0.0636
+   },
+   "pgatour:48081": {
+    "top10": 0.5669659523809524,
+    "top5": 0.2865522142857143,
+    "win": 0.0532
+   },
+   "pgatour:49960": {
+    "top10": 0.40527654761904763,
+    "top5": 0.18792307142857143,
+    "win": 0.03354
+   },
+   "pgatour:52215": {
+    "top10": 0.4998575,
+    "top5": 0.24758630952380953,
+    "win": 0.04612
+   },
+   "pgatour:55182": {
+    "top10": 0.4443593095238095,
+    "top5": 0.1849597619047619,
+    "win": 0.02556
+   },
+   "pgatour:56630": {
+    "top10": 0.46424095238095237,
+    "top5": 0.22783745238095238,
+    "win": 0.04454
+   },
+   "pgatour:57366": {
+    "top10": 0.526493,
+    "top5": 0.2648512142857143,
+    "win": 0.05252
+   },
+   "pgatour:59018": {
+    "top10": 0.4801395,
+    "top5": 0.2179078571428571,
+    "win": 0.03426
+   },
+   "pgatour:59095": {
+    "top10": 0.5307867857142857,
+    "top5": 0.278305619047619,
+    "win": 0.06004
+   },
+   "pgatour:60004": {
+    "top10": 0.5049070952380953,
+    "top5": 0.24341490476190478,
+    "win": 0.04476
+   },
+   "pgatour:61522": {
+    "top10": 0.4667698809523809,
+    "top5": 0.19967304761904764,
+    "win": 0.02784
+   }
+  },
+  "recent_form_30pct": {
+   "pgatour:08793": {
+    "top10": 0.18752623809523808,
+    "top5": 0.06006371428571428,
+    "win": 0.00672
+   },
+   "pgatour:32102": {
+    "top10": 0.3675498333333333,
+    "top5": 0.15974809523809522,
+    "win": 0.0255
+   },
+   "pgatour:32839": {
+    "top10": 0.5254010476190476,
+    "top5": 0.25234166666666663,
+    "win": 0.04482
+   },
+   "pgatour:33141": {
+    "top10": 0.4858440238095238,
+    "top5": 0.22985580952380952,
+    "win": 0.04206
+   },
+   "pgatour:33448": {
+    "top10": 0.5234382142857142,
+    "top5": 0.2700248571428571,
+    "win": 0.05526
+   },
+   "pgatour:37455": {
+    "top10": 0.6023136428571428,
+    "top5": 0.32447666666666664,
+    "win": 0.06908
+   },
+   "pgatour:39324": {
+    "top10": 0.5162096428571429,
+    "top5": 0.2437090476190476,
+    "win": 0.0388
+   },
+   "pgatour:40098": {
+    "top10": 0.5856964523809524,
+    "top5": 0.2893619523809524,
+    "win": 0.04722
+   },
+   "pgatour:46046": {
+    "top10": 0.8700065238095238,
+    "top5": 0.6390502857142857,
+    "win": 0.22284
+   },
+   "pgatour:47504": {
+    "top10": 0.5481545,
+    "top5": 0.28856447619047615,
+    "win": 0.0609
+   },
+   "pgatour:48081": {
+    "top10": 0.5499878571428571,
+    "top5": 0.27103742857142854,
+    "win": 0.04754
+   },
+   "pgatour:49960": {
+    "top10": 0.2782484761904762,
+    "top5": 0.10467119047619047,
+    "win": 0.0149
+   },
+   "pgatour:52215": {
+    "top10": 0.4527505476190476,
+    "top5": 0.2037901428571428,
+    "win": 0.0334
+   },
+   "pgatour:55182": {
+    "top10": 0.5278329285714286,
+    "top5": 0.24380638095238094,
+    "win": 0.0371
+   },
+   "pgatour:56630": {
+    "top10": 0.3912262380952381,
+    "top5": 0.17196942857142858,
+    "win": 0.02976
+   },
+   "pgatour:57366": {
+    "top10": 0.4615655714285714,
+    "top5": 0.21124452380952383,
+    "win": 0.03476
+   },
+   "pgatour:59018": {
+    "top10": 0.5034154047619047,
+    "top5": 0.22965,
+    "win": 0.03714
+   },
+   "pgatour:59095": {
+    "top10": 0.5497237619047619,
+    "top5": 0.2908702857142857,
+    "win": 0.06324
+   },
+   "pgatour:60004": {
+    "top10": 0.539656380952381,
+    "top5": 0.2711921904761904,
+    "win": 0.05188
+   },
+   "pgatour:61522": {
+    "top10": 0.5334527142857143,
+    "top5": 0.24457185714285715,
+    "win": 0.03708
+   }
+  },
+  "sd_x0.9": {
+   "pgatour:08793": {
+    "top10": 0.1692667619047619,
+    "top5": 0.054278190476190466,
+    "win": 0.00598
+   },
+   "pgatour:32102": {
+    "top10": 0.4018372142857143,
+    "top5": 0.1816268095238095,
+    "win": 0.0313
+   },
+   "pgatour:32839": {
+    "top10": 0.511797,
+    "top5": 0.2449068095238095,
+    "win": 0.0408
+   },
+   "pgatour:33141": {
+    "top10": 0.47014028571428573,
+    "top5": 0.21625142857142854,
+    "win": 0.03636
+   },
+   "pgatour:33448": {
+    "top10": 0.5002610238095238,
+    "top5": 0.24754109523809523,
+    "win": 0.04794
+   },
+   "pgatour:37455": {
+    "top10": 0.5854487142857143,
+    "top5": 0.30994976190476187,
+    "win": 0.06316
+   },
+   "pgatour:39324": {
+    "top10": 0.514315738095238,
+    "top5": 0.23929342857142855,
+    "win": 0.03972
+   },
+   "pgatour:40098": {
+    "top10": 0.5621664285714285,
+    "top5": 0.27145290476190476,
+    "win": 0.04288
+   },
+   "pgatour:46046": {
+    "top10": 0.8789534761904763,
+    "top5": 0.6612938571428572,
+    "win": 0.23822
+   },
+   "pgatour:47504": {
+    "top10": 0.5377860476190476,
+    "top5": 0.28041795238095235,
+    "win": 0.05748
+   },
+   "pgatour:48081": {
+    "top10": 0.5782594999999999,
+    "top5": 0.2936721428571428,
+    "win": 0.05304
+   },
+   "pgatour:49960": {
+    "top10": 0.3928034523809524,
+    "top5": 0.17748147619047616,
+    "win": 0.02992
+   },
+   "pgatour:52215": {
+    "top10": 0.4963737857142857,
+    "top5": 0.23899252380952382,
+    "win": 0.04278
+   },
+   "pgatour:55182": {
+    "top10": 0.44093985714285705,
+    "top5": 0.18084866666666669,
+    "win": 0.02302
+   },
+   "pgatour:56630": {
+    "top10": 0.4554135952380952,
+    "top5": 0.21780390476190475,
+    "win": 0.0403
+   },
+   "pgatour:57366": {
+    "top10": 0.5273867857142857,
+    "top5": 0.2652288571428571,
+    "win": 0.05018
+   },
+   "pgatour:59018": {
+    "top10": 0.4784408571428571,
+    "top5": 0.21524638095238097,
+    "win": 0.03338
+   },
+   "pgatour:59095": {
+    "top10": 0.5344756190476191,
+    "top5": 0.2756557142857143,
+    "win": 0.05584
+   },
+   "pgatour:60004": {
+    "top10": 0.49671366666666666,
+    "top5": 0.2330547619047619,
+    "win": 0.04044
+   },
+   "pgatour:61522": {
+    "top10": 0.46722019047619046,
+    "top5": 0.19500333333333333,
+    "win": 0.02726
+   }
+  },
+  "sd_x1.1": {
+   "pgatour:08793": {
+    "top10": 0.21631173809523807,
+    "top5": 0.07760547619047618,
+    "win": 0.00994
+   },
+   "pgatour:32102": {
+    "top10": 0.4231015714285714,
+    "top5": 0.1992830476190476,
+    "win": 0.038
+   },
+   "pgatour:32839": {
+    "top10": 0.5109519047619048,
+    "top5": 0.2471085714285714,
+    "win": 0.0429
+   },
+   "pgatour:33141": {
+    "top10": 0.47138926190476194,
+    "top5": 0.22240090476190474,
+    "win": 0.04012
+   },
+   "pgatour:33448": {
+    "top10": 0.5005730238095238,
+    "top5": 0.2539878095238095,
+    "win": 0.05326
+   },
+   "pgatour:37455": {
+    "top10": 0.5661394761904762,
+    "top5": 0.2967157619047619,
+    "win": 0.06116
+   },
+   "pgatour:39324": {
+    "top10": 0.509018619047619,
+    "top5": 0.24156476190476192,
+    "win": 0.04012
+   },
+   "pgatour:40098": {
+    "top10": 0.5540873571428572,
+    "top5": 0.26641942857142853,
+    "win": 0.04396
+   },
+   "pgatour:46046": {
+    "top10": 0.8298065952380953,
+    "top5": 0.5829340476190477,
+    "win": 0.1834
+   },
+   "pgatour:47504": {
+    "top10": 0.528405119047619,
+    "top5": 0.2796679523809524,
+    "win": 0.06228
+   },
+   "pgatour:48081": {
+    "top10": 0.5666552857142857,
+    "top5": 0.28865014285714286,
+    "win": 0.0554
+   },
+   "pgatour:49960": {
+    "top10": 0.41113557142857143,
+    "top5": 0.18879795238095237,
+    "win": 0.03488
+   },
+   "pgatour:52215": {
+    "top10": 0.49142585714285714,
+    "top5": 0.23749385714285717,
+    "win": 0.04438
+   },
+   "pgatour:55182": {
+    "top10": 0.45120099999999996,
+    "top5": 0.19213566666666665,
+    "win": 0.02682
+   },
+   "pgatour:56630": {
+    "top10": 0.4685785952380952,
+    "top5": 0.2332492380952381,
+    "win": 0.04616
+   },
+   "pgatour:57366": {
+    "top10": 0.5193867142857143,
+    "top5": 0.25818914285714284,
+    "win": 0.05008
+   },
+   "pgatour:59018": {
+    "top10": 0.4840481904761905,
+    "top5": 0.2193269523809524,
+    "win": 0.03656
+   },
+   "pgatour:59095": {
+    "top10": 0.5260566428571428,
+    "top5": 0.27405985714285713,
+    "win": 0.05878
+   },
+   "pgatour:60004": {
+    "top10": 0.4971896666666667,
+    "top5": 0.23821119047619047,
+    "win": 0.04316
+   },
+   "pgatour:61522": {
+    "top10": 0.47453780952380953,
+    "top5": 0.20219823809523813,
+    "win": 0.02864
+   }
+  },
+  "seed_2": {
+   "pgatour:08793": {
+    "top10": 0.19427133333333335,
+    "top5": 0.0648509761904762,
+    "win": 0.00808
+   },
+   "pgatour:32102": {
+    "top10": 0.41529213492063494,
+    "top5": 0.19156933333333334,
+    "win": 0.0341
+   },
+   "pgatour:32839": {
+    "top10": 0.5139574920634921,
+    "top5": 0.24624259523809525,
+    "win": 0.04362
+   },
+   "pgatour:33141": {
+    "top10": 0.4678394047619047,
+    "top5": 0.21721180952380953,
+    "win": 0.03578
+   },
+   "pgatour:33448": {
+    "top10": 0.4969762777777777,
+    "top5": 0.2484065714285714,
+    "win": 0.04896
+   },
+   "pgatour:37455": {
+    "top10": 0.5703381666666667,
+    "top5": 0.3016189285714285,
+    "win": 0.06098
+   },
+   "pgatour:39324": {
+    "top10": 0.5113995476190476,
+    "top5": 0.2403138333333333,
+    "win": 0.0416
+   },
+   "pgatour:40098": {
+    "top10": 0.557953880952381,
+    "top5": 0.2700092142857143,
+    "win": 0.04456
+   },
+   "pgatour:46046": {
+    "top10": 0.8530457142857143,
+    "top5": 0.6201314285714286,
+    "win": 0.21096
+   },
+   "pgatour:47504": {
+    "top10": 0.5354615634920634,
+    "top5": 0.28098666666666666,
+    "win": 0.06058
+   },
+   "pgatour:48081": {
+    "top10": 0.5732234761904761,
+    "top5": 0.29399309523809525,
+    "win": 0.05584
+   },
+   "pgatour:49960": {
+    "top10": 0.40557978571428566,
+    "top5": 0.18573338095238093,
+    "win": 0.0326
+   },
+   "pgatour:52215": {
+    "top10": 0.4948304761904762,
+    "top5": 0.23677207142857143,
+    "win": 0.04344
+   },
+   "pgatour:55182": {
+    "top10": 0.4472581111111111,
+    "top5": 0.18746771428571424,
+    "win": 0.02568
+   },
+   "pgatour:56630": {
+    "top10": 0.4622715158730159,
+    "top5": 0.22252585714285714,
+    "win": 0.04202
+   },
+   "pgatour:57366": {
+    "top10": 0.5217590476190477,
+    "top5": 0.2594044285714286,
+    "win": 0.04962
+   },
+   "pgatour:59018": {
+    "top10": 0.4808382301587302,
+    "top5": 0.21754185714285712,
+    "win": 0.03338
+   },
+   "pgatour:59095": {
+    "top10": 0.5289216666666666,
+    "top5": 0.2765909285714286,
+    "win": 0.05866
+   },
+   "pgatour:60004": {
+    "top10": 0.4956550634920635,
+    "top5": 0.2378130238095238,
+    "win": 0.04186
+   },
+   "pgatour:61522": {
+    "top10": 0.47312711111111105,
+    "top5": 0.2008162857142857,
+    "win": 0.02768
+   }
+  },
+  "seed_3": {
+   "pgatour:08793": {
+    "top10": 0.1937377142857143,
+    "top5": 0.06533907142857143,
+    "win": 0.00832
+   },
+   "pgatour:32102": {
+    "top10": 0.41215307142857144,
+    "top5": 0.18998169841269844,
+    "win": 0.03456
+   },
+   "pgatour:32839": {
+    "top10": 0.5091185158730158,
+    "top5": 0.2420720079365079,
+    "win": 0.04092
+   },
+   "pgatour:33141": {
+    "top10": 0.46608799206349205,
+    "top5": 0.2180381507936508,
+    "win": 0.03832
+   },
+   "pgatour:33448": {
+    "top10": 0.5016320476190476,
+    "top5": 0.25280199999999997,
+    "win": 0.05048
+   },
+   "pgatour:37455": {
+    "top10": 0.5762421904761904,
+    "top5": 0.3014664285714285,
+    "win": 0.06128
+   },
+   "pgatour:39324": {
+    "top10": 0.5121772857142857,
+    "top5": 0.24498195238095236,
+    "win": 0.04194
+   },
+   "pgatour:40098": {
+    "top10": 0.5616542380952381,
+    "top5": 0.27013442857142855,
+    "win": 0.04312
+   },
+   "pgatour:46046": {
+    "top10": 0.8528497380952381,
+    "top5": 0.6190644523809523,
+    "win": 0.20854
+   },
+   "pgatour:47504": {
+    "top10": 0.5336598333333333,
+    "top5": 0.27988010317460316,
+    "win": 0.05956
+   },
+   "pgatour:48081": {
+    "top10": 0.5705586190476191,
+    "top5": 0.2905718571428571,
+    "win": 0.05502
+   },
+   "pgatour:49960": {
+    "top10": 0.407748253968254,
+    "top5": 0.1853766746031746,
+    "win": 0.0325
+   },
+   "pgatour:52215": {
+    "top10": 0.49355247619047615,
+    "top5": 0.23878557936507935,
+    "win": 0.0446
+   },
+   "pgatour:55182": {
+    "top10": 0.44495263492063486,
+    "top5": 0.18363571428571426,
+    "win": 0.02432
+   },
+   "pgatour:56630": {
+    "top10": 0.45668661111111114,
+    "top5": 0.2218411746031746,
+    "win": 0.04326
+   },
+   "pgatour:57366": {
+    "top10": 0.5196510714285715,
+    "top5": 0.2621167857142857,
+    "win": 0.0513
+   },
+   "pgatour:59018": {
+    "top10": 0.481790492063492,
+    "top5": 0.21900592857142856,
+    "win": 0.03382
+   },
+   "pgatour:59095": {
+    "top10": 0.5350626825396825,
+    "top5": 0.2776524841269841,
+    "win": 0.05808
+   },
+   "pgatour:60004": {
+    "top10": 0.5008244206349207,
+    "top5": 0.23848009523809524,
+    "win": 0.0428
+   },
+   "pgatour:61522": {
+    "top10": 0.4698601111111111,
+    "top5": 0.19877341269841267,
+    "win": 0.02726
+   }
+  },
+  "seed_4": {
+   "pgatour:08793": {
+    "top10": 0.19151516666666665,
+    "top5": 0.0652797380952381,
+    "win": 0.00782
+   },
+   "pgatour:32102": {
+    "top10": 0.414664119047619,
+    "top5": 0.1910887142857143,
+    "win": 0.0348
+   },
+   "pgatour:32839": {
+    "top10": 0.5096922857142857,
+    "top5": 0.24313099999999999,
+    "win": 0.04088
+   },
+   "pgatour:33141": {
+    "top10": 0.47145892857142857,
+    "top5": 0.22011238095238095,
+    "win": 0.0388
+   },
+   "pgatour:33448": {
+    "top10": 0.49866183333333336,
+    "top5": 0.2505705714285714,
+    "win": 0.05066
+   },
+   "pgatour:37455": {
+    "top10": 0.5733636666666667,
+    "top5": 0.3023059047619048,
+    "win": 0.06286
+   },
+   "pgatour:39324": {
+    "top10": 0.5128860238095239,
+    "top5": 0.24308292857142857,
+    "win": 0.04168
+   },
+   "pgatour:40098": {
+    "top10": 0.5634653095238096,
+    "top5": 0.2687902857142857,
+    "win": 0.04458
+   },
+   "pgatour:46046": {
+    "top10": 0.8557012857142856,
+    "top5": 0.6198136428571428,
+    "win": 0.20898
+   },
+   "pgatour:47504": {
+    "top10": 0.5341389761904761,
+    "top5": 0.27861707142857145,
+    "win": 0.05978
+   },
+   "pgatour:48081": {
+    "top10": 0.5711563333333333,
+    "top5": 0.28708964285714283,
+    "win": 0.05468
+   },
+   "pgatour:49960": {
+    "top10": 0.4041144285714286,
+    "top5": 0.18438276190476185,
+    "win": 0.03372
+   },
+   "pgatour:52215": {
+    "top10": 0.48858688095238095,
+    "top5": 0.23581061904761905,
+    "win": 0.04186
+   },
+   "pgatour:55182": {
+    "top10": 0.44751426190476196,
+    "top5": 0.18947619047619046,
+    "win": 0.025
+   },
+   "pgatour:56630": {
+    "top10": 0.46240433333333336,
+    "top5": 0.2228435476190476,
+    "win": 0.0428
+   },
+   "pgatour:57366": {
+    "top10": 0.5203735476190476,
+    "top5": 0.25913142857142857,
+    "win": 0.0492
+   },
+   "pgatour:59018": {
+    "top10": 0.48189097619047616,
+    "top5": 0.21979921428571425,
+    "win": 0.03408
+   },
+   "pgatour:59095": {
+    "top10": 0.5289358333333334,
+    "top5": 0.2753083333333333,
+    "win": 0.05846
+   },
+   "pgatour:60004": {
+    "top10": 0.49445852380952376,
+    "top5": 0.23929166666666665,
+    "win": 0.0406
+   },
+   "pgatour:61522": {
+    "top10": 0.4750172857142857,
+    "top5": 0.20407435714285713,
+    "win": 0.02876
+   }
+  },
+  "skill_x0.8": {
+   "pgatour:08793": {
+    "top10": 0.24542161904761906,
+    "top5": 0.09228166666666666,
+    "win": 0.01362
+   },
+   "pgatour:32102": {
+    "top10": 0.4347334047619048,
+    "top5": 0.2080804603174603,
+    "win": 0.04028
+   },
+   "pgatour:32839": {
+    "top10": 0.5069955238095238,
+    "top5": 0.2425307619047619,
+    "win": 0.04412
+   },
+   "pgatour:33141": {
+    "top10": 0.47321447619047613,
+    "top5": 0.2244609365079365,
+    "win": 0.0424
+   },
+   "pgatour:33448": {
+    "top10": 0.5022247142857142,
+    "top5": 0.2551265714285714,
+    "win": 0.05276
+   },
+   "pgatour:37455": {
+    "top10": 0.565258619047619,
+    "top5": 0.29378976190476186,
+    "win": 0.0621
+   },
+   "pgatour:39324": {
+    "top10": 0.5090594523809524,
+    "top5": 0.2456233650793651,
+    "win": 0.04336
+   },
+   "pgatour:40098": {
+    "top10": 0.54531,
+    "top5": 0.2615417619047619,
+    "win": 0.04316
+   },
+   "pgatour:46046": {
+    "top10": 0.7985674285714285,
+    "top5": 0.5410273809523809,
+    "win": 0.16246
+   },
+   "pgatour:47504": {
+    "top10": 0.5221355714285714,
+    "top5": 0.2745551904761905,
+    "win": 0.05958
+   },
+   "pgatour:48081": {
+    "top10": 0.5522594761904762,
+    "top5": 0.2797152222222222,
+    "win": 0.05334
+   },
+   "pgatour:49960": {
+    "top10": 0.4246987142857142,
+    "top5": 0.20269452380952382,
+    "win": 0.03892
+   },
+   "pgatour:52215": {
+    "top10": 0.49028378571428577,
+    "top5": 0.238553,
+    "win": 0.04666
+   },
+   "pgatour:55182": {
+    "top10": 0.4581784523809524,
+    "top5": 0.1990360476190476,
+    "win": 0.02906
+   },
+   "pgatour:56630": {
+    "top10": 0.4708988333333333,
+    "top5": 0.23435522222222221,
+    "win": 0.04634
+   },
+   "pgatour:57366": {
+    "top10": 0.5193902142857143,
+    "top5": 0.2606099841269841,
+    "win": 0.04968
+   },
+   "pgatour:59018": {
+    "top10": 0.48555038095238096,
+    "top5": 0.22350609523809523,
+    "win": 0.03588
+   },
+   "pgatour:59095": {
+    "top10": 0.5213478809523809,
+    "top5": 0.2750531746031746,
+    "win": 0.06014
+   },
+   "pgatour:60004": {
+    "top10": 0.4989051904761905,
+    "top5": 0.24111688888888885,
+    "win": 0.04544
+   },
+   "pgatour:61522": {
+    "top10": 0.4755662619047619,
+    "top5": 0.20634198412698412,
+    "win": 0.0307
+   }
+  },
+  "skill_x1.2": {
+   "pgatour:08793": {
+    "top10": 0.14971709523809523,
+    "top5": 0.045923500000000006,
+    "win": 0.00426
+   },
+   "pgatour:32102": {
+    "top10": 0.3975505714285714,
+    "top5": 0.17627747619047623,
+    "win": 0.02884
+   },
+   "pgatour:32839": {
+    "top10": 0.512432,
+    "top5": 0.24106042857142856,
+    "win": 0.03898
+   },
+   "pgatour:33141": {
+    "top10": 0.460849380952381,
+    "top5": 0.21067666666666665,
+    "win": 0.03338
+   },
+   "pgatour:33448": {
+    "top10": 0.5009717142857143,
+    "top5": 0.2486285476190476,
+    "win": 0.04732
+   },
+   "pgatour:37455": {
+    "top10": 0.5885289523809524,
+    "top5": 0.3125276904761905,
+    "win": 0.06006
+   },
+   "pgatour:39324": {
+    "top10": 0.5138123333333332,
+    "top5": 0.2404282857142857,
+    "win": 0.0386
+   },
+   "pgatour:40098": {
+    "top10": 0.5737611428571429,
+    "top5": 0.271970880952381,
+    "win": 0.0428
+   },
+   "pgatour:46046": {
+    "top10": 0.8961745238095238,
+    "top5": 0.6941224285714285,
+    "win": 0.26412
+   },
+   "pgatour:47504": {
+    "top10": 0.5426604761904762,
+    "top5": 0.28332233333333334,
+    "win": 0.0596
+   },
+   "pgatour:48081": {
+    "top10": 0.5901190476190477,
+    "top5": 0.29955238095238096,
+    "win": 0.05404
+   },
+   "pgatour:49960": {
+    "top10": 0.38241828571428577,
+    "top5": 0.16526085714285713,
+    "win": 0.02764
+   },
+   "pgatour:52215": {
+    "top10": 0.49354019047619047,
+    "top5": 0.2365415714285714,
+    "win": 0.04096
+   },
+   "pgatour:55182": {
+    "top10": 0.4341578571428571,
+    "top5": 0.1731232857142857,
+    "win": 0.02134
+   },
+   "pgatour:56630": {
+    "top10": 0.45811671428571427,
+    "top5": 0.21737211904761905,
+    "win": 0.03878
+   },
+   "pgatour:57366": {
+    "top10": 0.5281426666666666,
+    "top5": 0.26156416666666665,
+    "win": 0.04804
+   },
+   "pgatour:59018": {
+    "top10": 0.47636376190476193,
+    "top5": 0.21326578571428573,
+    "win": 0.03098
+   },
+   "pgatour:59095": {
+    "top10": 0.5385323809523809,
+    "top5": 0.280976619047619,
+    "win": 0.0561
+   },
+   "pgatour:60004": {
+    "top10": 0.49325142857142856,
+    "top5": 0.23162361904761908,
+    "win": 0.0391
+   },
+   "pgatour:61522": {
+    "top10": 0.46889947619047617,
+    "top5": 0.19578135714285713,
+    "win": 0.02506
+   }
+  },
+  "woods_excluded": {
+   "pgatour:32102": {
+    "top10": 0.4265178571428571,
+    "top5": 0.19208804761904757,
+    "win": 0.0331
+   },
+   "pgatour:32839": {
+    "top10": 0.5184182857142857,
+    "top5": 0.24308557142857143,
+    "win": 0.0421
+   },
+   "pgatour:33141": {
+    "top10": 0.4794309285714286,
+    "top5": 0.22470533333333334,
+    "win": 0.04044
+   },
+   "pgatour:33448": {
+    "top10": 0.5088747857142857,
+    "top5": 0.25390857142857143,
+    "win": 0.04968
+   },
+   "pgatour:37455": {
+    "top10": 0.5863021190476191,
+    "top5": 0.30583171428571426,
+    "win": 0.06292
+   },
+   "pgatour:39324": {
+    "top10": 0.5262666428571429,
+    "top5": 0.2473320952380952,
+    "win": 0.04152
+   },
+   "pgatour:40098": {
+    "top10": 0.566345880952381,
+    "top5": 0.27234509523809525,
+    "win": 0.04418
+   },
+   "pgatour:46046": {
+    "top10": 0.8610084047619047,
+    "top5": 0.6218316190476191,
+    "win": 0.2081
+   },
+   "pgatour:47504": {
+    "top10": 0.5424785714285715,
+    "top5": 0.28622042857142854,
+    "win": 0.06206
+   },
+   "pgatour:48081": {
+    "top10": 0.5822140714285714,
+    "top5": 0.2978017619047619,
+    "win": 0.0536
+   },
+   "pgatour:49960": {
+    "top10": 0.4125033333333333,
+    "top5": 0.18774547619047618,
+    "win": 0.03358
+   },
+   "pgatour:52215": {
+    "top10": 0.5015783571428573,
+    "top5": 0.24274590476190475,
+    "win": 0.0436
+   },
+   "pgatour:55182": {
+    "top10": 0.458381,
+    "top5": 0.19059176190476187,
+    "win": 0.02646
+   },
+   "pgatour:56630": {
+    "top10": 0.4743061666666667,
+    "top5": 0.22630257142857144,
+    "win": 0.04288
+   },
+   "pgatour:57366": {
+    "top10": 0.5335464285714285,
+    "top5": 0.2664578571428572,
+    "win": 0.0523
+   },
+   "pgatour:59018": {
+    "top10": 0.49291957142857135,
+    "top5": 0.22327428571428573,
+    "win": 0.0357
+   },
+   "pgatour:59095": {
+    "top10": 0.5404231666666667,
+    "top5": 0.27584271428571433,
+    "win": 0.0578
+   },
+   "pgatour:60004": {
+    "top10": 0.5041148571428572,
+    "top5": 0.23974214285714288,
+    "win": 0.04284
+   },
+   "pgatour:61522": {
+    "top10": 0.48436957142857145,
+    "top5": 0.20214704761904762,
+    "win": 0.02714
+   }
+  },
+  "woods_median": {
+   "pgatour:08793": {
+    "top10": 0.4841842142857143,
+    "top5": 0.2300145238095238,
+    "win": 0.04076
+   },
+   "pgatour:32102": {
+    "top10": 0.400115880952381,
+    "top5": 0.1840268095238095,
+    "win": 0.03356
+   },
+   "pgatour:32839": {
+    "top10": 0.49751449999999997,
+    "top5": 0.23645014285714286,
+    "win": 0.04142
+   },
+   "pgatour:33141": {
+    "top10": 0.4540477380952381,
+    "top5": 0.2130310476190476,
+    "win": 0.03664
+   },
+   "pgatour:33448": {
+    "top10": 0.4834219047619047,
+    "top5": 0.2407170952380952,
+    "win": 0.04786
+   },
+   "pgatour:37455": {
+    "top10": 0.5557826428571429,
+    "top5": 0.28872290476190476,
+    "win": 0.06178
+   },
+   "pgatour:39324": {
+    "top10": 0.4939730952380952,
+    "top5": 0.23039847619047618,
+    "win": 0.0392
+   },
+   "pgatour:40098": {
+    "top10": 0.5407065714285714,
+    "top5": 0.25683185714285717,
+    "win": 0.04168
+   },
+   "pgatour:46046": {
+    "top10": 0.8425937142857143,
+    "top5": 0.6069418571428572,
+    "win": 0.20426
+   },
+   "pgatour:47504": {
+    "top10": 0.5206384285714285,
+    "top5": 0.2728813333333333,
+    "win": 0.05902
+   },
+   "pgatour:48081": {
+    "top10": 0.5561273333333334,
+    "top5": 0.28510433333333335,
+    "win": 0.05402
+   },
+   "pgatour:49960": {
+    "top10": 0.39015995238095236,
+    "top5": 0.1795982380952381,
+    "win": 0.03132
+   },
+   "pgatour:52215": {
+    "top10": 0.4734177142857142,
+    "top5": 0.22854990476190476,
+    "win": 0.0416
+   },
+   "pgatour:55182": {
+    "top10": 0.4330689999999999,
+    "top5": 0.18064042857142856,
+    "win": 0.02408
+   },
+   "pgatour:56630": {
+    "top10": 0.44760900000000003,
+    "top5": 0.21485676190476188,
+    "win": 0.04028
+   },
+   "pgatour:57366": {
+    "top10": 0.5111330476190475,
+    "top5": 0.2555941428571429,
+    "win": 0.04864
+   },
+   "pgatour:59018": {
+    "top10": 0.462843880952381,
+    "top5": 0.20847314285714286,
+    "win": 0.03314
+   },
+   "pgatour:59095": {
+    "top10": 0.5178670238095238,
+    "top5": 0.2691600476190476,
+    "win": 0.05596
+   },
+   "pgatour:60004": {
+    "top10": 0.4792344047619047,
+    "top5": 0.22710390476190478,
+    "win": 0.03906
+   },
+   "pgatour:61522": {
+    "top10": 0.45555995238095237,
+    "top5": 0.1909030476190476,
+    "win": 0.02572
+   }
+  }
+ },
+ "simulations": 200000,
+ "snapshot_sha256": "4026aee6a55bc61154ca105adeddd55064a35ab235030a8ed953fe4eee869594",
+ "source_manifest_sha256": "e3b62db73c284a47c8018b11a5bf82370138be9d51dea4cf3b3374c5e994e562",
+ "status": "UNCALIBRATED_RESEARCH_PAPER_0U_NON_COUNTED"
+}
