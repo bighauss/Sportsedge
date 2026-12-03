@@ -1,0 +1,38 @@
+name: Odds API zero-credit quota read (PAPER, no odds requested)
+# Reads ONLY GET /v4/sports, which The Odds API documents as "does not count against the usage quota",
+# and prints ONLY the quota headers (x-requests-remaining / x-requests-used / x-requests-last) and HTTP status.
+# Never prints the key, the URL, or the response body. No odds endpoint is called. No schedule.
+on:
+  push:
+    branches: [grok-proj/odds-quota-check-20261203]
+    paths: ['.github/workflows/odds-quota-zero-credit.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  quota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Zero-credit quota header read
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        shell: python
+        run: |
+          import os, sys, urllib.request, urllib.error
+          key = os.environ.get("ODDS_API_KEY", "")
+          if not key:
+              print("ODDS_API_KEY: MISSING_SECRET"); sys.exit(1)
+          req = urllib.request.Request("https://api.the-odds-api.com/v4/sports/",
+                                       headers={"x-api-key": key, "User-Agent": "SportsEdge-quota-read/1.0"})
+          try:
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  status, h = r.status, r.headers
+                  r.read(1 << 20)
+          except urllib.error.HTTPError as e:
+              status, h = e.code, e.headers
+          print("HTTP_STATUS", status)
+          for k in ("x-requests-remaining", "x-requests-used", "x-requests-last"):
+              v = h.get(k) if h is not None else None
+              print(k, v if v is not None and all(c.isdigit() or c == "." for c in v) else "UNAVAILABLE")
+          print("Endpoint /v4/sports is documented as zero-cost; no odds requested. PAPER/0u.")
