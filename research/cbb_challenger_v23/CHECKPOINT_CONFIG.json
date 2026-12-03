@@ -1,0 +1,56 @@
+{
+ "config": {
+  "module": "research/cbb_challenger_v23/market_residual.py",
+  "base_predictions": "v2.2 frozen Cfg22 sha256 2470fd1462a07c3eecef0084e0f71eb9b78d270d10da09cecca96911a9216ac6",
+  "variants": {
+   "intercepts_only": {
+    "use_model": false,
+    "use_team": false
+   },
+   "model_disagreement": {
+    "use_model": true,
+    "use_team": false
+   },
+   "team_offsets_lam50": {
+    "use_model": false,
+    "use_team": true,
+    "lam_team": 50
+   },
+   "team_offsets_lam200": {
+    "use_model": false,
+    "use_team": true,
+    "lam_team": 200
+   },
+   "full_lam200": {
+    "use_model": true,
+    "use_team": true,
+    "lam_team": 200
+   }
+  },
+  "fixed_penalty": {
+   "intercepts": 0.001,
+   "neutral_col": 1.0
+  },
+  "walk": {
+   "refit_days": 7,
+   "min_train": 500,
+   "start": "2025-01-01"
+  },
+  "paper_thresholds": {
+   "margin_pts": 1.5,
+   "total_pts": 2.0
+  },
+  "dev_seasons": [
+   2025,
+   2026
+  ],
+  "spent_holdout": "2026-11-10..2026-12-01 (not used)"
+ },
+ "config_sha256": "b2080bc56063a50872a2d994bd81956d918eb88cef2b5d15c970c998019499c2",
+ "source_sha256": {
+  "research/cbb_challenger_v23/market_residual.py": "1a77a3cc553c2ca057ba61937b008211c96bc52b49a80b5e9ef33ed2f5d4fe20",
+  "research/cbb_challenger_v23/run_v23_dev.py": "60c2154a0bc5351bac08df39240c0b938b14526eb5eda2a661f02172fd0db95a",
+  "research/cbb_challenger_v23/prospective_v23.py": "b5e4f579f3cb34f42674a744559536128c884b917a4678ca17190e3c9ab24798",
+  "research/cbb_challenger_v23/results/v23_dev.json": "431c313c433190c7474ab1ec6d450cbfab10b1d80d12b881f07d2c7aef55ae7b"
+ }
+}
