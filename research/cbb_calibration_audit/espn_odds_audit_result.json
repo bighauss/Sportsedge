@@ -1,0 +1,292 @@
+{
+ "games_by_season": {
+  "2025": 6169,
+  "2026": 6195,
+  "2027": 1708
+ },
+ "counts": {
+  "2025": {
+   "empty_items": 528,
+   "no_pregame_provider": 529,
+   "provider 58 ESPN BET": 5640,
+   "58 current==close": 5594,
+   "58 carries post-game settlement fields": 5640,
+   "provider 59 ESPN Bet - Live Odds": 5640,
+   "58 ML >= 5000 (extreme)": 327,
+   "58 close missing ml_home": 116,
+   "58 close missing ml_away": 114,
+   "58 spread/ML favourite CONFLICT": 94,
+   "58 close missing total": 1,
+   "58 close missing over_price": 1,
+   "58 close missing under_price": 1,
+   "58 current!=close": 46,
+   "58 |close-open spread|>=10 (suspicious)": 36,
+   "58 close missing spread": 1,
+   "58 close missing spread_price_home": 1,
+   "58 close missing spread_price_away": 1
+  },
+  "2026": {
+   "provider 58 ESPN BET": 1262,
+   "58 current==close": 1236,
+   "58 carries post-game settlement fields": 1244,
+   "provider 59 ESPN Bet - Live Odds": 1233,
+   "empty_items": 551,
+   "no_pregame_provider": 551,
+   "58 close missing ml_home": 95,
+   "58 close missing ml_away": 95,
+   "58 ML >= 5000 (extreme)": 208,
+   "58 close missing spread": 5,
+   "58 close missing spread_price_home": 5,
+   "58 close missing spread_price_away": 4,
+   "58 current!=close": 8,
+   "58 |close-open spread|>=10 (suspicious)": 12,
+   "provider 200 DraftKings - Live Odds": 91,
+   "provider 100 DraftKings": 4700,
+   "100 close block missing": 43,
+   "100 current!=close": 231,
+   "100 carries post-game settlement fields": 4657,
+   "100 close missing ml_home": 127,
+   "100 close missing ml_away": 123,
+   "100 close missing under_price": 12,
+   "100 close missing spread": 22,
+   "100 close missing total": 13,
+   "100 close missing over_price": 11,
+   "100 current==close": 4426,
+   "100 close missing spread_price_home": 19,
+   "100 ML >= 5000 (extreme)": 124,
+   "58 spread/ML favourite CONFLICT": 1,
+   "100 close missing spread_price_away": 16,
+   "58 close missing total": 1,
+   "58 close missing over_price": 1,
+   "58 close missing under_price": 1,
+   "100 |close-open spread|>=10 (suspicious)": 17,
+   "58 close block missing": 18,
+   "100 spread/ML favourite CONFLICT": 14
+  },
+  "2027": {
+   "provider 100 DraftKings": 1352,
+   "100 current==close": 1352,
+   "100 |close-open spread|>=10 (suspicious)": 12,
+   "100 carries post-game settlement fields": 1352,
+   "empty_items": 356,
+   "no_pregame_provider": 356,
+   "100 ML >= 5000 (extreme)": 201,
+   "100 close missing ml_home": 98,
+   "100 close missing ml_away": 98,
+   "100 spread/ML favourite CONFLICT": 8,
+   "provider 200 DraftKings - Live Odds": 2
+  }
+ },
+ "stats": {
+  "2025 58 ml_overround": {
+   "n": 5524,
+   "mean": 1.0431641498069955,
+   "p01": 1.0257817697937457,
+   "p99": 1.0571428571428572
+  },
+  "2025 58 spread_overround": {
+   "n": 5639,
+   "mean": 1.0471025177612319,
+   "p01": 1.0454545454545454,
+   "p99": 1.0555555555555556
+  },
+  "2025 58 total_overround": {
+   "n": 5639,
+   "mean": 1.047390066687925,
+   "p01": 1.0470788428814521,
+   "p99": 1.0476190476190477
+  },
+  "2025 58 open_spread_abs_err": {
+   "n": 5639,
+   "mean": 8.909469764142578,
+   "p01": 0.5,
+   "p99": 30.5
+  },
+  "2025 58 close_spread_abs_err": {
+   "n": 5639,
+   "mean": 8.800762546550807,
+   "p01": 0.5,
+   "p99": 30.11999999999989
+  },
+  "2025 58 abs_line_move": {
+   "n": 5639,
+   "mean": 1.1154460010640184,
+   "p01": 0.0,
+   "p99": 6.0
+  },
+  "2025 58 open_total_abs_err": {
+   "n": 5639,
+   "mean": 12.824525625110835,
+   "p01": 0.5,
+   "p99": 44.5
+  },
+  "2025 58 close_total_abs_err": {
+   "n": 5639,
+   "mean": 12.688331264408584,
+   "p01": 0.5,
+   "p99": 44.5
+  },
+  "2026 58 ml_overround": {
+   "n": 1149,
+   "mean": 1.0414669559030658,
+   "p01": 1.023391242903438,
+   "p99": 1.0571428571428572
+  },
+  "2026 58 spread_overround": {
+   "n": 1239,
+   "mean": 1.0470948567769012,
+   "p01": 1.0454545454545454,
+   "p99": 1.0555555555555556
+  },
+  "2026 58 total_overround": {
+   "n": 1243,
+   "mean": 1.0473004761724034,
+   "p01": 1.0454545454545454,
+   "p99": 1.0476190476190477
+  },
+  "2026 58 open_spread_abs_err": {
+   "n": 1239,
+   "mean": 9.724374495560935,
+   "p01": 0.5,
+   "p99": 35.11999999999989
+  },
+  "2026 58 close_spread_abs_err": {
+   "n": 1239,
+   "mean": 9.412025827280065,
+   "p01": 0.5,
+   "p99": 32.11999999999989
+  },
+  "2026 58 abs_line_move": {
+   "n": 1239,
+   "mean": 1.7732041969330106,
+   "p01": 0.0,
+   "p99": 9.0
+  },
+  "2026 58 open_total_abs_err": {
+   "n": 1243,
+   "mean": 13.959372485921158,
+   "p01": 0.5,
+   "p99": 47.07999999999993
+  },
+  "2026 58 close_total_abs_err": {
+   "n": 1243,
+   "mean": 13.549879324215608,
+   "p01": 0.5,
+   "p99": 45.659999999999854
+  },
+  "2026 100 ml_overround": {
+   "n": 4528,
+   "mean": 1.0420558952854762,
+   "p01": 1.0311325818572195,
+   "p99": 1.047532656023222
+  },
+  "2026 100 spread_overround": {
+   "n": 4638,
+   "mean": 1.047036868658781,
+   "p01": 1.043360433604336,
+   "p99": 1.0476190476190477
+  },
+  "2026 100 total_overround": {
+   "n": 4645,
+   "mean": 1.047381385908168,
+   "p01": 1.0470788428814521,
+   "p99": 1.0476190476190477
+  },
+  "2026 100 open_spread_abs_err": {
+   "n": 4635,
+   "mean": 8.950053937432578,
+   "p01": 0.5,
+   "p99": 31.5
+  },
+  "2026 100 close_spread_abs_err": {
+   "n": 4635,
+   "mean": 8.854261057173678,
+   "p01": 0.5,
+   "p99": 30.5
+  },
+  "2026 100 abs_line_move": {
+   "n": 4635,
+   "mean": 1.124487594390507,
+   "p01": 0.0,
+   "p99": 5.0
+  },
+  "2026 100 open_total_abs_err": {
+   "n": 4644,
+   "mean": 13.575366063738157,
+   "p01": 0.5,
+   "p99": 45.5
+  },
+  "2026 100 close_total_abs_err": {
+   "n": 4644,
+   "mean": 13.364341085271318,
+   "p01": 0.5,
+   "p99": 45.06999999999971
+  },
+  "2027 100 ml_overround": {
+   "n": 1254,
+   "mean": 1.0394197330929724,
+   "p01": 1.018608842138254,
+   "p99": 1.047532656023222
+  },
+  "2027 100 spread_overround": {
+   "n": 1352,
+   "mean": 1.0471021835552743,
+   "p01": 1.043360433604336,
+   "p99": 1.048713797321229
+  },
+  "2027 100 total_overround": {
+   "n": 1352,
+   "mean": 1.0474037621713244,
+   "p01": 1.0457967042479237,
+   "p99": 1.0492321589882567
+  },
+  "2027 100 open_spread_abs_err": {
+   "n": 1352,
+   "mean": 9.692307692307692,
+   "p01": 0.5,
+   "p99": 30.99000000000001
+  },
+  "2027 100 close_spread_abs_err": {
+   "n": 1352,
+   "mean": 9.453402366863905,
+   "p01": 0.5,
+   "p99": 30.5
+  },
+  "2027 100 abs_line_move": {
+   "n": 1352,
+   "mean": 1.6442307692307692,
+   "p01": 0.0,
+   "p99": 9.0
+  },
+  "2027 100 open_total_abs_err": {
+   "n": 1352,
+   "mean": 13.434911242603551,
+   "p01": 0.5,
+   "p99": 46.99000000000001
+  },
+  "2027 100 close_total_abs_err": {
+   "n": 1352,
+   "mean": 13.190088757396449,
+   "p01": 0.5,
+   "p99": 44.5
+  }
+ },
+ "items_with_any_timestamp_field": 0,
+ "item_keys": {
+  "$ref": 19920,
+  "provider": 19920,
+  "details": 19867,
+  "overUnder": 19898,
+  "spread": 19867,
+  "overOdds": 19891,
+  "underOdds": 19890,
+  "awayTeamOdds": 19920,
+  "homeTeamOdds": 19920,
+  "links": 19920,
+  "moneylineWinner": 19920,
+  "spreadWinner": 19920,
+  "open": 19902,
+  "close": 12923,
+  "current": 19900
+ }
+}
