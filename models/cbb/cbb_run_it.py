@@ -550,14 +550,15 @@ def ev_report_rows(card, extra):
     import math
     rows = []
     def append(gid, market, line, side, price, pm, push, mk, ev, captured, book, excluded):
-        grid = [ev_per_unit(PR.blend(pm, mk, w, push=push), push, price)
+        basis = EV_BASIS.get(market, "MODEL_INDEPENDENT")
+        grid = [None if pm is None else ev_per_unit(PR.blend(pm, mk, w, push=push), push, price)
                 for w in PR.CANDIDATE_BLEND_WEIGHTS]
-        if not math.isclose(grid[-1], ev, rel_tol=1e-10, abs_tol=1e-12):
+        if basis == "MODEL_INDEPENDENT" and not math.isclose(grid[-1], ev, rel_tol=1e-10, abs_tol=1e-12):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
-                         captured_utc=captured, book=book, independent_ev=ev, grid=grid,
-                         ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
-                         state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
+                         captured_utc=captured, book=book, priced_ev=ev, independent_ev=grid[-1], grid=grid,
+                         ev_basis=basis,
+                         state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_PRICED_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
                          external_consensus="BLOCKED_NO_EXTERNAL_CONSENSUS", approved_stake_u=0))
     for r in card["rows"]:
@@ -565,12 +566,16 @@ def ev_report_rows(card, extra):
             if m["status"] != "PRICED_PAPER":
                 continue
             q = m["quote"]
+            # Old anchored cards lack a frozen prequote moneyline probability.
+            independent = m.get("independent_model_prob")
+            if independent is None:
+                independent = {} if m["market"] in EV_BASIS else m["model_prob"]
             for i, side in enumerate(m["sides"]):
                 line = q["line"]
                 if line is not None and m["market"] == "spread" and side == "away":
                     line = -line
                 append(r["game_id"], m["market"], line, side, q["price_a"] if i == 0 else q["price_b"],
-                       m["model_prob"][side], m["model_prob"]["push"], m["market_novig_prob"][side],
+                       independent.get(side), m["model_prob"]["push"], m["market_novig_prob"][side],
                        m["paper_ev_per_1u_at_price"][side], q["captured_utc"], q["book"], m.get("blowout_excluded"))
     for m in extra.get("ladders", []):
         for i, side in enumerate(m["sides"]):
@@ -578,17 +583,17 @@ def ev_report_rows(card, extra):
             append(m["game_id"], m["kind"], line, side, m["price"][i], m["model_prob"][i],
                    m["push"], m["market_novig"][i], m["paper_ev"][i], m["captured_utc"],
                    "DraftKings (board)", m["blowout_excluded"])
-    return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
+    return sorted(rows, key=lambda r: (-r["priced_ev"], r["game_id"], r["market"], r["side"]))
 
 
 def render_ev_report(card, names, extra):
     rows = ev_report_rows(card, extra)
-    positive = sum(r["independent_ev"] > 0 for r in rows)
+    positive = sum(r["priced_ev"] > 0 for r in rows)
     o = ["## Estimated EV delivery (PAPER / 0u)", "",
-         f"Priced sides: {len(rows)}; estimated positive independent EV: {positive}; "
-         f"nonpositive independent EV: {len(rows)-positive}; approved bets: 0.",
+         f"Priced sides: {len(rows)}; estimated positive EV (all bases): {positive}; "
+         f"nonpositive estimated EV: {len(rows)-positive}; approved bets: 0.",
          "Quotes are historical at their displayed capture times, not verified live prices. "
-         "Independent EV uses the existing unvalidated model; the nine weights below are "
+         "EV uses unvalidated pricing estimates; the weight grid blends the independent model probability with the same-book no-vig probability. The nine weights are "
          "same-book diagnostics, NOT independent external Vegas consensus.",
          "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
          "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
@@ -599,24 +604,24 @@ def render_ev_report(card, names, extra):
     def line(r):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
-        return f"{100*v:+.2f}%"
-    o += [f"### Every positive model-EV estimate ({positive}; ranked by EV; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
+        return "—" if v is None else f"{100*v:+.2f}%"
+    o += [f"### Every positive model-EV estimate ({positive}; ranked by priced EV; not recommendations)", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Priced EV | EV basis | Validation |",
           "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
-    for r in [x for x in rows if x["independent_ev"] > 0]:
+    for r in [x for x in rows if x["priced_ev"] > 0]:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['priced_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
-        o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
-    o += ["", "### All priced sides — nine same-book model/market weights", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
+        o.append("No positive estimated EV among priced sides. Unpriced markets are not evaluated.")
+    o += ["", "### All priced sides — nine independent-model/no-vig weights", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Priced EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
           "|---|---|---|---|---:|---|---:|---|---:|---|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
     for r in rows:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
+                 f"{r['captured_utc']} | {pct(r['priced_ev'])} | {r['ev_basis']} | "
                  + " | ".join(pct(v) for v in r["grid"]) + f" | {r['state']} / {r['guard']} |")
     return o + [""]
 
@@ -734,7 +739,7 @@ def render(card, names, extra):
                 (blowouts if m.get("blowout_excluded") else priced).append((ev, r, m, side))
     priced.sort(key=lambda x: -x[0])
     o += ["## Priced markets (diagnostic side by paper EV)", "",
-          "| # | Game | Tip (CT) | Market | Side | Line | Price | p model | p no-vig | Paper EV | Blend EV (exp.) |",
+          "| # | Game | Tip (CT) | Market | Side | Line | Price | p priced | p no-vig | Paper EV | Blend EV (exp.) |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, (ev, r, m, side) in enumerate(priced, 1):
         a, h, tip = names.get(r["game_id"], ("?", "?", r["tipoff_utc"]))

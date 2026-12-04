@@ -520,11 +520,64 @@ class EVReporting(unittest.TestCase):
                 self.assertEqual(row["approved_stake_u"],0)
                 self.assertTrue(row["captured_utc"])
                 self.assertEqual(row["external_consensus"],"BLOCKED_NO_EXTERNAL_CONSENSUS")
-                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["independent_ev"]>0 else "NO_POSITIVE_INDEPENDENT_EV")
+                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["priced_ev"]>0 else "NO_POSITIVE_PRICED_EV")
             md=R.render(card,names,extra)
             for token in ("Estimated EV delivery","Captured UTC","95/5","100/0","BLOCKED_NO_EXTERNAL_CONSENSUS","approved bets: 0"):
                 self.assertIn(token,md)
             self.assertEqual(json.dumps(card,sort_keys=True),before)
+    def test_moneyline_weight_grid_uses_independent_probability_once(self):
+        from cbbd_native_score_model import ev_per_unit
+        with tempfile.TemporaryDirectory() as d:
+            card, _, extra = run(d)
+            rows = R.ev_report_rows(card, extra)
+            market_by_game = {game["game_id"]: market for game in card["rows"]
+                              for market in game["markets"]
+                              if market["market"] == "moneyline" and market["status"] == "PRICED_PAPER"}
+            self.assertTrue(market_by_game)
+            anchored_differs = False
+            for row in (r for r in rows if r["market"] == "moneyline"):
+                market = market_by_game[row["game_id"]]
+                side = row["side"]
+                raw = market["independent_model_prob"][side]
+                quote = market["market_novig_prob"][side]
+                self.assertAlmostEqual(row["independent_ev"], ev_per_unit(raw, 0, row["price"]))
+                self.assertAlmostEqual(row["priced_ev"], market["paper_ev_per_1u_at_price"][side])
+                for w, value in zip(R.PR.CANDIDATE_BLEND_WEIGHTS, row["grid"]):
+                    self.assertAlmostEqual(value, ev_per_unit(w * raw + (1 - w) * quote, 0, row["price"]))
+                blend = market["blend"]
+                w = blend["weight_model"]
+                self.assertAlmostEqual(blend["prob"][side], w * raw + (1 - w) * quote)
+                anchored_differs |= abs(raw - market["model_prob"][side]) > 1e-6
+            self.assertTrue(anchored_differs)
+
+    def test_legacy_anchored_moneyline_withholds_missing_independent_lineage(self):
+        from copy import deepcopy
+        with tempfile.TemporaryDirectory() as d:
+            card, names, extra = run(d)
+            legacy = deepcopy(card)
+            for game in legacy["rows"]:
+                for market in game["markets"]:
+                    if market["market"] == "moneyline":
+                        market.pop("independent_model_prob", None)
+                        market.pop("independent_paper_ev_per_1u_at_price", None)
+            rows = [r for r in R.ev_report_rows(legacy, extra) if r["market"] == "moneyline"]
+            self.assertTrue(rows)
+            for row in rows:
+                self.assertIsNone(row["independent_ev"])
+                self.assertEqual(row["grid"], [None] * len(R.PR.CANDIDATE_BLEND_WEIGHTS))
+            self.assertIn("MARKET_ANCHORED", "\n".join(R.render_ev_report(legacy, names, extra)))
+
+    def test_anchor_scale_tracks_margin_sd(self):
+        p = {"home": .67, "away": .33, "push": 0.0}
+        q = {"home": .55, "away": .45}
+        sides = ("home", "away")
+        standard = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config())
+        for sd in (8.0, 25.0):
+            with self.subTest(sd=sd):
+                changed = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config(sd_margin=sd))
+                self.assertAlmostEqual(changed["home"], standard["home"])
+                self.assertAlmostEqual(changed["away"], standard["away"])
+
     def test_ladder_push_and_blowout_preserved(self):
         from cbbd_native_score_model import ev_per_unit
         m=dict(game_id="99",kind="alt_spread",line=-20,sides=("home","away"),
@@ -554,6 +607,8 @@ class EVBasisAndFullList(unittest.TestCase):
             self.assertTrue(any(r["market"]=="moneyline" for r in rows))
             md="\n".join(R.render_ev_report(card,names,extra))
             self.assertIn("MARKET_ANCHORED",md)
+            self.assertIn("estimated positive EV (all bases)",md)
+            self.assertNotIn("estimated positive independent EV",md)
             self.assertIn("No stars or staking authorization",md)
             self.assertNotIn("maximum 12",md)
     def test_every_positive_estimate_listed(self):
