@@ -1,0 +1,538 @@
+From 90488471f2e7f0ae63f6aade09da5b0f25f919ce Mon Sep 17 00:00:00 2001
+From: Grok CBB bot <grok-cbb@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 21:07:03 -0600
+Subject: [PATCH 4/4] CBB v2.1: record 2026-27 untouched holdout result
+ (evaluated once) + README with reproducible instructions
+
+---
+ research/cbb_calibration_audit/README.md      |  35 ++
+ ...UT_2026_27_nov10_dec01_EVALUATED_ONCE.json | 474 ++++++++++++++++++
+ 2 files changed, 509 insertions(+)
+ create mode 100644 research/cbb_calibration_audit/README.md
+ create mode 100644 research/cbb_calibration_audit/result_v2_HOLDOUT_2026_27_nov10_dec01_EVALUATED_ONCE.json
+
+diff --git a/research/cbb_calibration_audit/README.md b/research/cbb_calibration_audit/README.md
+new file mode 100644
+index 0000000..b9b9655
+--- /dev/null
++++ b/research/cbb_calibration_audit/README.md
+@@ -0,0 +1,35 @@
++# CBB calibration audit + challenger v2.1 (research only — PAPER / 0u / NON_COUNTED)
++
++Branch `grok-cbb/calibration-audit-20261202`. Production CBB models are untouched; nothing here is wired into pricing, cards or staking.
++
++## Data (free, public)
++* ESPN public scoreboard (`site.api.espn.com/.../mens-college-basketball/scoreboard?dates=YYYYMMDD&groups=50&limit=500`): finals, neutral flag, per-half linescores.
++* ESPN core odds (`sports.core.api.espn.com/v2/.../events/{id}/competitions/{id}/odds`): provider **DraftKings (id 100)** open/close spread, total, moneyline; **ESPN BET (id 58)** labelled separately as a non-DK benchmark. Providers "ESPN Bet - Live Odds" (59) and "DraftKings - Live Odds" (200) are **excluded** (possible in-game prices = future information).
++* Coverage: 2024-25 ESPN BET only (5,638 games with close total+spread); 2025-26 DraftKings 4,624 + ESPN BET 1,238; 2026-27 (to 2026-12-01) DraftKings 1,352.
++* Caveat: "close" is ESPN's recorded value; capture time is not attested. Market data is used only as a benchmark, never as a model input.
++
++## Reproduce
++```
++python3 research/cbb_calibration_audit/fetch_espn.py          # raw -> $CBB_ESPN_RAW (default /workspace/cbb_audit_grok/espn_raw)
++python3 research/cbb_calibration_audit/build_dataset.py       # -> /workspace/cbb_audit_grok/games_espn.jsonl
++# audited file sha256: fd9b1f40ecff5d0b8be53c84b6d5ad2ae115c6caa0211f24ba16d2488269da3a (14,072 completed games)
++export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
++python3 research/cbb_calibration_audit/run_grid.py games_espn.jsonl grid_fg.json fg      # dev-only grid
++python3 research/cbb_calibration_audit/evaluate_v2.py games_espn.jsonl --out dev.json    # dev seasons
++python3 research/cbb_calibration_audit/evaluate_v2.py games_espn.jsonl --final-holdout --out holdout.json  # ONCE
++python3 -m pytest research/cbb_calibration_audit -q
++```
++Results committed: `result_v2_dev_2024_25_2025_26.json`, `result_v2_HOLDOUT_2026_27_nov10_dec01_EVALUATED_ONCE.json`, `grid_*_dev.json`.
++
++## Protocol
++* Dev: 2024-25 (predicted from 2024-12-15; no prior season in data) and 2025-26 (from 2025-11-17). All config choices made on dev only.
++  2025-26 had already been looked at by the v1 audit (commit c1168e4) — it is NOT untouched.
++* Final config frozen in `evaluate_v2.py` (commits 2cc68e9 / 4154144) before the holdout was run.
++* Untouched holdout: 2026-27 games 2026-11-10 .. 2026-12-01, evaluated exactly once (2026-12-02 21:06 CST). Not to be tuned against.
++* Point-in-time: weekly refit on games strictly before the refit day; sigma, total and slope recalibration use only prior-day out-of-sample residuals. Leakage tests perturb future scores and assert earlier predictions are unchanged.
++
++## Defects (each has a regression test)
++* D1 HCA inflated by early-season buy games + over-shrinkage; lambda grid clipped (test_score_walkforward_audit.py).
++* D2 neutral-site totals over-predicted (+3.2 / +4.6 pts dev) (test_challenger_v2.py::D2D3::test_d2...).
++* D3 over-dispersed predicted totals/margins: lowest-quintile totals −4.4..−8.6, highest +3.9..+8.2 (test_d3...).
++* D4 same lambda used with and without previous-season prior (test_d4...).
+diff --git a/research/cbb_calibration_audit/result_v2_HOLDOUT_2026_27_nov10_dec01_EVALUATED_ONCE.json b/research/cbb_calibration_audit/result_v2_HOLDOUT_2026_27_nov10_dec01_EVALUATED_ONCE.json
+new file mode 100644
+index 0000000..8859508
+--- /dev/null
++++ b/research/cbb_calibration_audit/result_v2_HOLDOUT_2026_27_nov10_dec01_EVALUATED_ONCE.json
+@@ -0,0 +1,474 @@
++{
++ "HOLDOUT_2627_nov10-dec01": {
++  "v0": {
++   "margin": {
++    "n": 1187,
++    "mae": 15.74686238046351,
++    "rmse": 19.55954665669894,
++    "bias": 4.038680132896773
++   },
++   "total": {
++    "n": 1187,
++    "mae": 14.292572321410955,
++    "rmse": 18.146172680502865,
++    "bias": 1.3878686799606974
++   },
++   "win": {
++    "n": 1187,
++    "brier": 0.19393722969330737,
++    "logloss": 0.6460873954709421,
++    "ece10": 0.12461966604364821
++   }
++  },
++  "v1": {
++   "margin": {
++    "n": 1187,
++    "mae": 14.548357105581706,
++    "rmse": 18.613374631486376,
++    "bias": 0.6517367761513527
++   },
++   "total": {
++    "n": 1187,
++    "mae": 16.194652221533737,
++    "rmse": 20.370076574394393,
++    "bias": 1.1533482107319701
++   },
++   "win": {
++    "n": 1187,
++    "brier": 0.1741701661223299,
++    "logloss": 0.5615816683174717,
++    "ece10": 0.062152545591801354
++   }
++  },
++  "v2": {
++   "margin": {
++    "n": 1187,
++    "mae": 12.116046475130485,
++    "rmse": 15.237699710467641,
++    "bias": 1.0958450987013777
++   },
++   "total": {
++    "n": 1187,
++    "mae": 15.555728062825086,
++    "rmse": 19.715188679732936,
++    "bias": -0.4577737865877589
++   },
++   "win": {
++    "n": 1187,
++    "brier": 0.15878901235304463,
++    "logloss": 0.47738964957322794,
++    "ece10": 0.07057772814342853
++   }
++  },
++  "v2.1": {
++   "margin": {
++    "n": 1187,
++    "mae": 11.944670136540278,
++    "rmse": 15.09154694008595,
++    "bias": -0.6356171843009463
++   },
++   "total": {
++    "n": 1187,
++    "mae": 14.395372921650717,
++    "rmse": 18.37522779303113,
++    "bias": -0.537452126627878
++   },
++   "win": {
++    "n": 1187,
++    "brier": 0.15644128714223365,
++    "logloss": 0.4646781708915886,
++    "ece10": 0.0482717735931745
++   }
++  },
++  "v2_variance_alternatives": {
++   "normal": {
++    "n": 1187,
++    "brier": 0.15878901235304463,
++    "logloss": 0.47738964957322794,
++    "ece10": 0.07057772814342853
++   },
++   "t_df5": {
++    "n": 1187,
++    "brier": 0.16218103934178926,
++    "logloss": 0.4876603757120153,
++    "ece10": 0.08538503955327817
++   },
++   "t_df10": {
++    "n": 1187,
++    "brier": 0.16007440897103467,
++    "logloss": 0.48027609317620873,
++    "ece10": 0.07801310412173831
++   },
++   "logistic": {
++    "n": 1187,
++    "brier": 0.16060509512447382,
++    "logloss": 0.4816518718114334,
++    "ece10": 0.07538723312861677
++   }
++  },
++  "h1_independent": {
++   "margin": {
++    "n": 1187,
++    "mae": 9.29203070877894,
++    "rmse": 11.651646365294011,
++    "bias": 1.523276423339207
++   },
++   "total": {
++    "n": 1187,
++    "mae": 9.273638060851033,
++    "rmse": 11.674020269642748,
++    "bias": -0.7930770354813811
++   },
++   "win": {
++    "n": 1151,
++    "brier": 0.18459791578410736,
++    "logloss": 0.5563349261801426,
++    "ece10": 0.06890849887431556
++   }
++  },
++  "h1_fg_scaled": {
++   "margin": {
++    "n": 1187,
++    "mae": 8.648104276148027,
++    "rmse": 10.956079713694418,
++    "bias": 0.06055944909795082
++   },
++   "total": {
++    "n": 1187,
++    "mae": 8.992407267015258,
++    "rmse": 11.367466317538193,
++    "bias": -0.2333065945561647
++   },
++   "win": {
++    "n": 1151,
++    "brier": 0.1764465796353552,
++    "logloss": 0.5228191755950911,
++    "ece10": 0.04076341924822503
++   }
++  },
++  "bias_v2": {
++   "fav_margin_overrate|all": {
++    "n": 1187,
++    "mean": 2.7088844565946246
++   },
++   "fav_margin_overrate|fav_away": {
++    "n": 128,
++    "mean": 4.059249068468624
++   },
++   "fav_margin_overrate|fav_away_neutral": {
++    "n": 107,
++    "mean": 4.091168020052881
++   },
++   "fav_margin_overrate|fav_home": {
++    "n": 818,
++    "mean": 1.8292710918510693
++   },
++   "fav_margin_overrate|fav_home_neutral": {
++    "n": 134,
++    "mean": 5.684800283089572
++   },
++   "fav_margin_overrate|pred_gap_0+": {
++    "n": 259,
++    "mean": 1.0530810065856109
++   },
++   "fav_margin_overrate|pred_gap_10+": {
++    "n": 172,
++    "mean": 4.396997725226917
++   },
++   "fav_margin_overrate|pred_gap_15+": {
++    "n": 127,
++    "mean": 3.503176926662088
++   },
++   "fav_margin_overrate|pred_gap_20+": {
++    "n": 416,
++    "mean": 2.3798811402450633
++   },
++   "fav_margin_overrate|pred_gap_5+": {
++    "n": 213,
++    "mean": 3.528076227723405
++   },
++   "margin_abs_err|actual_<20": {
++    "n": 750,
++    "mean": 10.59966802099841
++   },
++   "margin_abs_err|actual_blowout_20+": {
++    "n": 437,
++    "mean": 14.718526659567688
++   },
++   "total_err|OT": {
++    "n": 60,
++    "mean": -20.362818630883815
++   },
++   "total_err|home_site": {
++    "n": 946,
++    "mean": -0.047965999519278414
++   },
++   "total_err|neutral": {
++    "n": 241,
++    "mean": -2.0663968843752385
++   },
++   "total_err|pred_total_quintile_1": {
++    "n": 237,
++    "mean": -11.125570916819106
++   },
++   "total_err|pred_total_quintile_2": {
++    "n": 237,
++    "mean": -4.869019151969422
++   },
++   "total_err|pred_total_quintile_3": {
++    "n": 238,
++    "mean": 1.049805684625765
++   },
++   "total_err|pred_total_quintile_4": {
++    "n": 237,
++    "mean": 1.5506959230369959
++   },
++   "total_err|pred_total_quintile_5": {
++    "n": 238,
++    "mean": 11.0503011551366
++   },
++   "total_err|regulation": {
++    "n": 1127,
++    "mean": 0.6019446612008512
++   }
++  },
++  "market": {
++   "DraftKings": {
++    "book": "DraftKings",
++    "n_games_with_book": 991,
++    "spread_n": 991,
++    "margin_mae_model": 11.360920050303493,
++    "margin_mae_market": 9.641271442986882,
++    "total_n": 991,
++    "total_mae_model": 15.215732795855267,
++    "total_mae_market": 13.141775983854693,
++    "total_bias_model": -0.610279948704547,
++    "total_bias_market": -0.624117053481332,
++    "ml_model": {
++     "n": 922,
++     "brier": 0.2034220983113875,
++     "logloss": 0.6072233036124829,
++     "ece10": 0.09763532534288472
++    },
++    "ml_market_novig": {
++     "n": 922,
++     "brier": 0.17513902573995155,
++     "logloss": 0.512011608981414,
++     "ece10": 0.04331133327099308
++    },
++    "ml_blend_50_50": {
++     "n": 922,
++     "brier": 0.18335602347167976,
++     "logloss": 0.5331333584194865,
++     "ece10": 0.0452415712253584
++    },
++    "paper_ats": {
++     "n": 643,
++     "roi_per_unit": -0.08637434699690898,
++     "wins": 308
++    },
++    "paper_ou": {
++     "n": 638,
++     "roi_per_unit": -0.0640874673825081,
++     "wins": 313
++    }
++   },
++   "ESPN BET": {
++    "book": "ESPN BET",
++    "n_games_with_book": 0
++   }
++  },
++  "market_v2.1": {
++   "DraftKings": {
++    "book": "DraftKings",
++    "n_games_with_book": 991,
++    "spread_n": 991,
++    "margin_mae_model": 10.955033933048943,
++    "margin_mae_market": 9.641271442986882,
++    "total_n": 991,
++    "total_mae_model": 14.047916843363705,
++    "total_mae_market": 13.141775983854693,
++    "total_bias_model": -0.4492493537602836,
++    "total_bias_market": -0.624117053481332,
++    "ml_model": {
++     "n": 922,
++     "brier": 0.20006249924674174,
++     "logloss": 0.5880874736948896,
++     "ece10": 0.07148832065816715
++    },
++    "ml_market_novig": {
++     "n": 922,
++     "brier": 0.17513902573995155,
++     "logloss": 0.512011608981414,
++     "ece10": 0.04331133327099308
++    },
++    "ml_blend_50_50": {
++     "n": 922,
++     "brier": 0.18251008517528183,
++     "logloss": 0.5317565722475777,
++     "ece10": 0.0449894017084738
++    },
++    "paper_ats": {
++     "n": 603,
++     "roi_per_unit": -0.08022052636261164,
++     "wins": 291
++    },
++    "paper_ou": {
++     "n": 527,
++     "roi_per_unit": -0.040703703279658006,
++     "wins": 265
++    }
++   },
++   "ESPN BET": {
++    "book": "ESPN BET",
++    "n_games_with_book": 0
++   }
++  },
++  "bias_v2.1": {
++   "fav_margin_overrate|all": {
++    "n": 1187,
++    "mean": 0.3815326158218577
++   },
++   "fav_margin_overrate|fav_away": {
++    "n": 122,
++    "mean": 2.629166804975575
++   },
++   "fav_margin_overrate|fav_away_neutral": {
++    "n": 105,
++    "mean": 2.69447672538918
++   },
++   "fav_margin_overrate|fav_home": {
++    "n": 824,
++    "mean": -1.0063258165460818
++   },
++   "fav_margin_overrate|fav_home_neutral": {
++    "n": 136,
++    "mean": 4.988332951776707
++   },
++   "fav_margin_overrate|pred_gap_0+": {
++    "n": 292,
++    "mean": 0.7231492941973732
++   },
++   "fav_margin_overrate|pred_gap_10+": {
++    "n": 189,
++    "mean": 2.4715427777799204
++   },
++   "fav_margin_overrate|pred_gap_15+": {
++    "n": 132,
++    "mean": -0.8059327627783592
++   },
++   "fav_margin_overrate|pred_gap_20+": {
++    "n": 339,
++    "mean": -2.241748477291948
++   },
++   "fav_margin_overrate|pred_gap_5+": {
++    "n": 235,
++    "mean": 2.7273782747371103
++   },
++   "margin_abs_err|actual_<20": {
++    "n": 750,
++    "mean": 9.551138735937553
++   },
++   "margin_abs_err|actual_blowout_20+": {
++    "n": 437,
++    "mean": 16.052561556339008
++   },
++   "total_err|OT": {
++    "n": 60,
++    "mean": -19.4083450846298
++   },
++   "total_err|home_site": {
++    "n": 946,
++    "mean": -0.22580295315152774
++   },
++   "total_err|neutral": {
++    "n": 241,
++    "mean": -1.7607721187798582
++   },
++   "total_err|pred_total_quintile_1": {
++    "n": 237,
++    "mean": -4.014414570192348
++   },
++   "total_err|pred_total_quintile_2": {
++    "n": 237,
++    "mean": -1.770327353940876
++   },
++   "total_err|pred_total_quintile_3": {
++    "n": 238,
++    "mean": 0.6773149221458403
++   },
++   "total_err|pred_total_quintile_4": {
++    "n": 237,
++    "mean": -1.0602709527336944
++   },
++   "total_err|pred_total_quintile_5": {
++    "n": 238,
++    "mean": 3.4584513699136914
++   },
++   "total_err|regulation": {
++    "n": 1127,
++    "mean": 0.46720943280434524
++   }
++  },
++  "market_v1": {
++   "DraftKings": {
++    "book": "DraftKings",
++    "n_games_with_book": 991,
++    "spread_n": 991,
++    "margin_mae_model": 13.073519659053526,
++    "margin_mae_market": 9.641271442986882,
++    "total_n": 991,
++    "total_mae_model": 15.845209005608668,
++    "total_mae_market": 13.141775983854693,
++    "total_bias_model": 1.6208162410106843,
++    "total_bias_market": -0.624117053481332,
++    "ml_model": {
++     "n": 922,
++     "brier": 0.2178862539787787,
++     "logloss": 0.691514832099078,
++     "ece10": 0.09957137467241203
++    },
++    "ml_market_novig": {
++     "n": 922,
++     "brier": 0.17513902573995155,
++     "logloss": 0.512011608981414,
++     "ece10": 0.04331133327099308
++    },
++    "ml_blend_50_50": {
++     "n": 922,
++     "brier": 0.18621297487785046,
++     "logloss": 0.5418978449183118,
++     "ece10": 0.046555080721553864
++    },
++    "paper_ats": {
++     "n": 758,
++     "roi_per_unit": -0.08422634295519692,
++     "wins": 364
++    },
++    "paper_ou": {
++     "n": 705,
++     "roi_per_unit": -0.05770031547836036,
++     "wins": 348
++    }
++   },
++   "ESPN BET": {
++    "book": "ESPN BET",
++    "n_games_with_book": 0
++   }
++  },
++  "v2.1_minus_v1": {
++   "n": 1187,
++   "days": 22,
++   "brier_diff": -0.017728878980093458,
++   "brier_ci95": [
++    -0.024930999234454517,
++    -0.011186771492738709
++   ],
++   "margin_mae_diff": -2.603686969041427,
++   "margin_mae_ci95": [
++    -3.1467561493938465,
++    -2.1184910434959816
++   ]
++  }
++ }
++}
+\ No newline at end of file
+-- 
+2.47.3
+
