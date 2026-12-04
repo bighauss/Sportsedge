@@ -54,7 +54,9 @@ def profit(res, american):
         return american_to_decimal(american) - 1
     if res == "L":
         return -1.0
-    return 0.0
+    if res == "P":
+        return 0.0
+    raise ValueError("RESULT_UNKNOWN")
 
 
 def norm_cdf(x):
@@ -89,12 +91,15 @@ def calibration(ps, ys, bins=10):
     return {"bins": out, "slope": slope, "intercept": my - slope * mp if vp > 0 else float("nan")}
 
 
-def day_block_bootstrap(by_day, stat, reps=2000, seed=20261203):
+def day_block_bootstrap(by_day, stat, reps=2000, seed=20261203, min_blocks=5):
     """by_day: {day: [items]}; stat(list_of_items) -> float. Resample whole days with replacement.
-    Returns (point, lo95, hi95)."""
+    Returns (point, lo95, hi95). Fewer than min_blocks blocks gives a degenerate CI, so it is refused; a caller that
+    wants a pair-level bootstrap must pass one block per item explicitly."""
     days = sorted(by_day)
     if not days:
         raise ValueError("NO_DAYS")
+    if len(days) < min_blocks:
+        raise ValueError("TOO_FEW_BLOCKS")
     allitems = [x for d in days for x in by_day[d]]
     point = stat(allitems)
     rng = random.Random(seed)
