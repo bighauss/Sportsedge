@@ -1,0 +1,306 @@
+{
+ "12": {
+  "rows": 616,
+  "mse_base": 7.281708208949059,
+  "mse_ch": 7.271540741439802,
+  "reduction": 0.010167467509257122,
+  "ci95": [
+   -0.13764531180035788,
+   0.1592685368160293
+  ],
+  "years_improved": 3,
+  "years": 8,
+  "by_year": {
+   "2017": {
+    "e0": 6.901,
+    "e1": 6.839
+   },
+   "2018": {
+    "e0": 7.364,
+    "e1": 7.47
+   },
+   "2019": {
+    "e0": 6.565,
+    "e1": 6.721
+   },
+   "2021": {
+    "e0": 8.05,
+    "e1": 7.975
+   },
+   "2022": {
+    "e0": 6.349,
+    "e1": 6.352
+   },
+   "2023": {
+    "e0": 8.387,
+    "e1": 8.503
+   },
+   "2024": {
+    "e0": 8.287,
+    "e1": 7.901
+   },
+   "2025": {
+    "e0": 6.249,
+    "e1": 6.334
+   }
+  }
+ },
+ "6": {
+  "rows": 616,
+  "mse_base": 7.281708208949059,
+  "mse_ch": 7.3344798537196745,
+  "reduction": -0.05277164477061547,
+  "ci95": [
+   -0.2634814761825244,
+   0.15505637737328154
+  ],
+  "years_improved": 3,
+  "years": 8,
+  "by_year": {
+   "2017": {
+    "e0": 6.901,
+    "e1": 6.874
+   },
+   "2018": {
+    "e0": 7.364,
+    "e1": 7.565
+   },
+   "2019": {
+    "e0": 6.565,
+    "e1": 6.842
+   },
+   "2021": {
+    "e0": 8.05,
+    "e1": 7.98
+   },
+   "2022": {
+    "e0": 6.349,
+    "e1": 6.415
+   },
+   "2023": {
+    "e0": 8.387,
+    "e1": 8.605
+   },
+   "2024": {
+    "e0": 8.287,
+    "e1": 7.826
+   },
+   "2025": {
+    "e0": 6.249,
+    "e1": 6.497
+   }
+  }
+ },
+ "24": {
+  "rows": 616,
+  "mse_base": 7.281708208949059,
+  "mse_ch": 7.2484410957049406,
+  "reduction": 0.03326711324411846,
+  "ci95": [
+   -0.06096057623288255,
+   0.131852731555631
+  ],
+  "years_improved": 5,
+  "years": 8,
+  "by_year": {
+   "2017": {
+    "e0": 6.901,
+    "e1": 6.842
+   },
+   "2018": {
+    "e0": 7.364,
+    "e1": 7.407
+   },
+   "2019": {
+    "e0": 6.565,
+    "e1": 6.643
+   },
+   "2021": {
+    "e0": 8.05,
+    "e1": 7.985
+   },
+   "2022": {
+    "e0": 6.349,
+    "e1": 6.329
+   },
+   "2023": {
+    "e0": 8.387,
+    "e1": 8.445
+   },
+   "2024": {
+    "e0": 8.287,
+    "e1": 8.006
+   },
+   "2025": {
+    "e0": 6.249,
+    "e1": 6.245
+   }
+  }
+ },
+ "DECISION_K12": "REJECT",
+ "ch_2026_k12": {
+  "Scottie Scheffler": 1.024,
+  "Sepp Straka": 0.94,
+  "Patrick Reed": 0.746,
+  "Viktor Hovland": 0.629,
+  "Jon Rahm": 0.619,
+  "Tom Kim": 0.605,
+  "Charley Hoffman": 0.546,
+  "Justin Thomas": 0.52,
+  "Alex Noren": 0.483,
+  "Tony Finau": 0.449,
+  "J.J. Spaun": 0.418,
+  "Collin Morikawa": 0.406,
+  "Rickie Fowler": 0.364,
+  "Bill Haas": 0.34,
+  "Chris Kirk": 0.305,
+  "Akshay Bhatia": 0.284,
+  "Gary Woodland": 0.269,
+  "Justin Rose": 0.254,
+  "Francesco Molinari": 0.252,
+  "Paul Casey": 0.25,
+  "Cameron Young": 0.223,
+  "Brandt Snedeker": 0.202,
+  "Jimmy Walker": 0.186,
+  "Matt Fitzpatrick": 0.166,
+  "Bubba Watson": 0.147,
+  "Sahith Theegala": 0.144,
+  "Ludvig \u00c5berg": 0.124,
+  "J.B. Holmes": 0.109,
+  "Tyrrell Hatton": 0.1,
+  "Robert MacIntyre": 0.094,
+  "Xander Schauffele": 0.088,
+  "Harris English": 0.084,
+  "Louis Oosthuizen": 0.084,
+  "Lucas Glover": 0.069,
+  "Henrik Stenson": 0.059,
+  "Adam Scott": 0.057,
+  "Keegan Bradley": -0.032,
+  "Corey Conners": -0.039,
+  "Chez Reavie": -0.042,
+  "Sungjae Im": -0.048,
+  "Hideki Matsuyama": -0.059,
+  "Matt Kuchar": -0.068,
+  "Zach Johnson": -0.114,
+  "Tommy Fleetwood": -0.139,
+  "Brian Harman": -0.166,
+  "Abraham Ancer": -0.168,
+  "Kevin Kisner": -0.176,
+  "Daniel Berger": -0.177,
+  "Tiger Woods": -0.218,
+  "Sam Burns": -0.243,
+  "Nick Dunlap": -0.256,
+  "Kevin Chappell": -0.294,
+  "Brooks Koepka": -0.324,
+  "Matthieu Pavon": -0.329,
+  "Andrew Novak": -0.36,
+  "Rory McIlroy": -0.376,
+  "Webb Simpson": -0.4,
+  "Russell Knox": -0.431,
+  "Patrick Cantlay": -0.447,
+  "Anirban Lahiri": -0.466,
+  "Billy Horschel": -0.507,
+  "Bryson DeChambeau": -0.519,
+  "Shane Lowry": -0.539,
+  "Jason Day": -0.549,
+  "Emiliano Grillo": -0.588,
+  "Max Homa": -0.593,
+  "Wyndham Clark": -0.603,
+  "Dustin Johnson": -0.651,
+  "Jordan Spieth": -0.653,
+  "Aaron Rai": -0.655,
+  "Chris Gotterup": -0.7,
+  "Russell Henley": -0.702,
+  "Will Zalatoris": -1.232
+ },
+ "ch_2026_nrounds": {
+  "Aaron Rai": 8,
+  "Abraham Ancer": 4,
+  "Adam Scott": 4,
+  "Akshay Bhatia": 8,
+  "Alex Noren": 12,
+  "Andrew Novak": 4,
+  "Anirban Lahiri": 4,
+  "Bill Haas": 4,
+  "Billy Horschel": 12,
+  "Brandt Snedeker": 4,
+  "Brian Harman": 12,
+  "Brooks Koepka": 16,
+  "Bryson DeChambeau": 12,
+  "Bubba Watson": 16,
+  "Cameron Young": 16,
+  "Charley Hoffman": 4,
+  "Chez Reavie": 4,
+  "Chris Gotterup": 4,
+  "Chris Kirk": 4,
+  "Collin Morikawa": 12,
+  "Corey Conners": 8,
+  "Daniel Berger": 8,
+  "Dustin Johnson": 16,
+  "Emiliano Grillo": 4,
+  "Francesco Molinari": 4,
+  "Gary Woodland": 8,
+  "Harris English": 8,
+  "Henrik Stenson": 20,
+  "Hideki Matsuyama": 20,
+  "J.B. Holmes": 8,
+  "J.J. Spaun": 4,
+  "Jason Day": 12,
+  "Jimmy Walker": 8,
+  "Jon Rahm": 12,
+  "Jordan Spieth": 32,
+  "Justin Rose": 29,
+  "Justin Thomas": 28,
+  "Keegan Bradley": 16,
+  "Kevin Chappell": 4,
+  "Kevin Kisner": 12,
+  "Louis Oosthuizen": 4,
+  "Lucas Glover": 4,
+  "Ludvig \u00c5berg": 4,
+  "Matt Fitzpatrick": 12,
+  "Matt Kuchar": 16,
+  "Matthieu Pavon": 4,
+  "Max Homa": 8,
+  "Nick Dunlap": 4,
+  "Patrick Cantlay": 12,
+  "Patrick Reed": 24,
+  "Paul Casey": 4,
+  "Rickie Fowler": 24,
+  "Robert MacIntyre": 8,
+  "Rory McIlroy": 4,
+  "Russell Henley": 4,
+  "Russell Knox": 4,
+  "Sahith Theegala": 4,
+  "Sam Burns": 20,
+  "Scottie Scheffler": 20,
+  "Sepp Straka": 16,
+  "Shane Lowry": 4,
+  "Sungjae Im": 8,
+  "Tiger Woods": 20,
+  "Tom Kim": 8,
+  "Tommy Fleetwood": 8,
+  "Tony Finau": 20,
+  "Tyrrell Hatton": 4,
+  "Viktor Hovland": 12,
+  "Webb Simpson": 8,
+  "Will Zalatoris": 4,
+  "Wyndham Clark": 12,
+  "Xander Schauffele": 16,
+  "Zach Johnson": 8
+ },
+ "par_scoring_avg_to_par": {
+  "3": 0.021,
+  "4": -0.067,
+  "5": -0.373
+ },
+ "par_scoring_share_of_net_under_par": {
+  "3": -0.047,
+  "4": 0.233,
+  "5": 0.814
+ },
+ "par_scoring_avg_to_par_last5_seasons": {
+  "3": 0.012,
+  "4": -0.06,
+  "5": -0.343
+ }
+}

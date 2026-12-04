@@ -1,0 +1,1297 @@
+{
+ "status": "PAPER_ONLY_SCENARIO_NOT_MODEL",
+ "probs": {
+  "Akshay Bhatia": {
+   "outright": 0.038395,
+   "top5": 0.23903175,
+   "top10": 0.4945286428571428,
+   "frl": 0.05401211309523809
+  },
+  "Si Woo Kim": {
+   "outright": 0.03586,
+   "top5": 0.2515924345238095,
+   "top10": 0.5262438095238094,
+   "frl": 0.048603273809523805
+  },
+  "Ryan Gerard": {
+   "outright": 0.01895,
+   "top5": 0.17428449999999998,
+   "top10": 0.43269223015873026,
+   "frl": 0.03372334523809523
+  },
+  "Michael Brennan": {
+   "outright": 0.015145,
+   "top5": 0.15846808333333331,
+   "top10": 0.4197745158730159,
+   "frl": 0.027182047619047616
+  },
+  "Sepp Straka": {
+   "outright": 0.06878,
+   "top5": 0.33967205357142854,
+   "top10": 0.6080110734126983,
+   "frl": 0.07330900595238095
+  },
+  "Robert MacIntyre": {
+   "outright": 0.02887,
+   "top5": 0.21137599999999998,
+   "top10": 0.4706779206349206,
+   "frl": 0.04309025595238094
+  },
+  "J.J. Spaun": {
+   "outright": 0.04257,
+   "top5": 0.2916774404761905,
+   "top10": 0.5858778908730159,
+   "frl": 0.05051665476190476
+  },
+  "Jacob Bridgeman": {
+   "outright": 0.0248,
+   "top5": 0.19375584523809522,
+   "top10": 0.4504380773809523,
+   "frl": 0.0391035238095238
+  },
+  "Sam Burns": {
+   "outright": 0.02664,
+   "top5": 0.1900562023809524,
+   "top10": 0.42736322023809525,
+   "frl": 0.04550541666666666
+  },
+  "Chris Gotterup": {
+   "outright": 0.012495,
+   "top5": 0.11269385714285714,
+   "top10": 0.30335295436507936,
+   "frl": 0.031761750000000005
+  },
+  "Rickie Fowler": {
+   "outright": 0.033395,
+   "top5": 0.2186455416666667,
+   "top10": 0.4658700793650793,
+   "frl": 0.0504341130952381
+  },
+  "Keegan Bradley": {
+   "outright": 0.02085,
+   "top5": 0.17251540476190474,
+   "top10": 0.414346875,
+   "frl": 0.03808654166666667
+  },
+  "Justin Thomas": {
+   "outright": 0.059165,
+   "top5": 0.32318068452380955,
+   "top10": 0.5977810099206349,
+   "frl": 0.06691527976190477
+  },
+  "Tom Kim": {
+   "outright": 0.037085,
+   "top5": 0.27931445833333335,
+   "top10": 0.582878738095238,
+   "frl": 0.04342227380952381
+  },
+  "Scottie Scheffler": {
+   "outright": 0.40193,
+   "top5": 0.8236070952380952,
+   "top10": 0.955196982142857,
+   "frl": 0.16038451785714286
+  },
+  "Xander Schauffele": {
+   "outright": 0.036085,
+   "top5": 0.26084501785714287,
+   "top10": 0.5495386726190475,
+   "frl": 0.0462501369047619
+  },
+  "Matt Fitzpatrick": {
+   "outright": 0.031605,
+   "top5": 0.2560453214285714,
+   "top10": 0.5606550297619047,
+   "frl": 0.039235982142857145
+  },
+  "Cameron Young": {
+   "outright": 0.040865,
+   "top5": 0.2664036130952381,
+   "top10": 0.5420149126984126,
+   "frl": 0.0513072738095238
+  },
+  "Hideki Matsuyama": {
+   "outright": 0.02198,
+   "top5": 0.18591294047619045,
+   "top10": 0.446028244047619,
+   "frl": 0.03673880952380952
+  },
+  "Tiger Woods": {
+   "outright": 0.004535,
+   "top5": 0.050921755952380944,
+   "top10": 0.166729121031746,
+   "frl": 0.020417684523809522
+  }
+ },
+ "rows": [
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+215",
+   "ev": -0.3483,
+   "scenario_ev": 0.2661,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1000",
+   "ev": -0.3948,
+   "scenario_ev": -0.6031,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1100",
+   "ev": -0.3868,
+   "scenario_ev": -0.5096,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1250",
+   "ev": -0.1711,
+   "scenario_ev": -0.6404,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1450",
+   "ev": -0.0492,
+   "scenario_ev": -0.4442,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1450",
+   "ev": -0.3288,
+   "scenario_ev": -0.5101,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1450",
+   "ev": -0.1033,
+   "scenario_ev": -0.8063,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1650",
+   "ev": -0.1351,
+   "scenario_ev": 0.0354,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1850",
+   "ev": -0.3415,
+   "scenario_ev": -0.6305,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1850",
+   "ev": -0.219,
+   "scenario_ev": -0.1699,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1950",
+   "ev": -0.4715,
+   "scenario_ev": -0.2398,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+1950",
+   "ev": -0.121,
+   "scenario_ev": -0.4916,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+2150",
+   "ev": -0.0323,
+   "scenario_ev": -0.3504,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+2250",
+   "ev": -0.3298,
+   "scenario_ev": -0.6441,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+2300",
+   "ev": 0.0056,
+   "scenario_ev": -0.4725,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+3300",
+   "ev": 0.2988,
+   "scenario_ev": -0.2911,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+4300",
+   "ev": 0.9285,
+   "scenario_ev": 0.6894,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+5000",
+   "ev": 0.7054,
+   "scenario_ev": 2.5078,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "",
+   "market": "outright",
+   "odds": "+5300",
+   "ev": 0.8419,
+   "scenario_ev": 0.8033,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "",
+   "market": "top5",
+   "odds": "-320",
+   "ev": -0.1903,
+   "scenario_ev": 0.081,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+126",
+   "ev": -0.3426,
+   "scenario_ev": -0.4105,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+136",
+   "ev": -0.3785,
+   "scenario_ev": -0.3713,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+148",
+   "ev": -0.2967,
+   "scenario_ev": -0.5287,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+162",
+   "ev": -0.2086,
+   "scenario_ev": -0.3408,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+164",
+   "ev": -0.2932,
+   "scenario_ev": -0.324,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+170",
+   "ev": -0.2565,
+   "scenario_ev": -0.6957,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+186",
+   "ev": -0.2797,
+   "scenario_ev": -0.0757,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+205",
+   "ev": -0.3381,
+   "scenario_ev": -0.4684,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+205",
+   "ev": -0.262,
+   "scenario_ev": -0.1104,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+210",
+   "ev": -0.4213,
+   "scenario_ev": -0.1341,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+215",
+   "ev": -0.2494,
+   "scenario_ev": -0.3897,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+230",
+   "ev": -0.2216,
+   "scenario_ev": -0.3025,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+250",
+   "ev": -0.2964,
+   "scenario_ev": -0.4454,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+240",
+   "ev": -0.1719,
+   "scenario_ev": -0.3679,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+330",
+   "ev": -0.0567,
+   "scenario_ev": -0.2582,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+410",
+   "ev": 0.1434,
+   "scenario_ev": 0.2191,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+460",
+   "ev": 0.0369,
+   "scenario_ev": 0.9022,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "",
+   "market": "top5",
+   "odds": "+475",
+   "ev": 0.0844,
+   "scenario_ev": 0.2572,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-1300",
+   "ev": -0.0817,
+   "scenario_ev": 0.0287,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-265",
+   "ev": -0.2124,
+   "scenario_ev": -0.2431,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-240",
+   "ev": -0.2556,
+   "scenario_ev": -0.2321,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-225",
+   "ev": -0.2275,
+   "scenario_ev": -0.3827,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-210",
+   "ev": -0.1544,
+   "scenario_ev": -0.2232,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-205",
+   "ev": -0.1674,
+   "scenario_ev": -0.1659,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-192",
+   "ev": -0.1912,
+   "scenario_ev": -0.5387,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-178",
+   "ev": -0.2185,
+   "scenario_ev": -0.0664,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-162",
+   "ev": -0.2216,
+   "scenario_ev": -0.3002,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-162",
+   "ev": -0.1746,
+   "scenario_ev": -0.0525,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-162",
+   "ev": -0.2758,
+   "scenario_ev": -0.0573,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-156",
+   "ev": -0.1837,
+   "scenario_ev": -0.2608,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-142",
+   "ev": -0.1647,
+   "scenario_ev": -0.1979,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-128",
+   "ev": -0.1623,
+   "scenario_ev": -0.2523,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-138",
+   "ev": -0.119,
+   "scenario_ev": -0.2308,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "",
+   "market": "top10",
+   "odds": "-102",
+   "ev": -0.0716,
+   "scenario_ev": -0.1794,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "",
+   "market": "top10",
+   "odds": "+120",
+   "ev": 0.0184,
+   "scenario_ev": 0.088,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "",
+   "market": "top10",
+   "odds": "+134",
+   "ev": -0.0557,
+   "scenario_ev": 0.4227,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "",
+   "market": "top10",
+   "odds": "+136",
+   "ev": -0.0272,
+   "scenario_ev": 0.0995,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "Akshay Bhatia",
+   "market": "matchup",
+   "odds": "-104",
+   "ev": -0.0858,
+   "scenario_ev": -0.0556,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "Rickie Fowler",
+   "market": "matchup",
+   "odds": "-125",
+   "ev": -0.0389,
+   "scenario_ev": -0.0666,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "J.J. Spaun",
+   "market": "matchup",
+   "odds": "-138",
+   "ev": -0.0621,
+   "scenario_ev": -0.208,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "Si Woo Kim",
+   "market": "matchup",
+   "odds": "+105",
+   "ev": -0.0661,
+   "scenario_ev": 0.1073,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "Ryan Gerard",
+   "market": "matchup",
+   "odds": "-112",
+   "ev": -0.0329,
+   "scenario_ev": -0.0329,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "Jacob Bridgeman",
+   "market": "matchup",
+   "odds": "-118",
+   "ev": -0.0964,
+   "scenario_ev": -0.0964,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "Michael Brennan",
+   "market": "matchup",
+   "odds": "+104",
+   "ev": 0.0114,
+   "scenario_ev": -0.0019,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "Keegan Bradley",
+   "market": "matchup",
+   "odds": "-136",
+   "ev": -0.1258,
+   "scenario_ev": -0.1146,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "Hideki Matsuyama",
+   "market": "matchup",
+   "odds": "-118",
+   "ev": -0.1007,
+   "scenario_ev": -0.0435,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "Robert MacIntyre",
+   "market": "matchup",
+   "odds": "-112",
+   "ev": -0.0285,
+   "scenario_ev": -0.0871,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "Cameron Young",
+   "market": "matchup",
+   "odds": "-108",
+   "ev": -0.0225,
+   "scenario_ev": -0.1936,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "Sam Burns",
+   "market": "matchup",
+   "odds": "-122",
+   "ev": -0.1039,
+   "scenario_ev": 0.0577,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "Chris Gotterup",
+   "market": "matchup",
+   "odds": "-120",
+   "ev": -0.0547,
+   "scenario_ev": 0.2552,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "Matt Fitzpatrick",
+   "market": "matchup",
+   "odds": "-110",
+   "ev": -0.0753,
+   "scenario_ev": -0.3979,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "Tom Kim",
+   "market": "matchup",
+   "odds": "-124",
+   "ev": -0.034,
+   "scenario_ev": -0.0649,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "Justin Thomas",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.0959,
+   "scenario_ev": -0.0626,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "Scottie Scheffler",
+   "market": "matchup",
+   "odds": "+230",
+   "ev": -0.1183,
+   "scenario_ev": -0.5648,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "Xander Schauffele",
+   "market": "matchup",
+   "odds": "-310",
+   "ev": -0.0425,
+   "scenario_ev": 0.1406,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "Si Woo Kim",
+   "market": "matchup",
+   "odds": "+130",
+   "ev": -0.0298,
+   "scenario_ev": 0.095,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "Akshay Bhatia",
+   "market": "matchup",
+   "odds": "-164",
+   "ev": -0.0743,
+   "scenario_ev": -0.1618,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "Michael Brennan",
+   "market": "matchup",
+   "odds": "-122",
+   "ev": -0.0802,
+   "scenario_ev": -0.0802,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "Ryan Gerard",
+   "market": "matchup",
+   "odds": "-104",
+   "ev": -0.03,
+   "scenario_ev": -0.03,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "Robert MacIntyre",
+   "market": "matchup",
+   "odds": "+116",
+   "ev": -0.0611,
+   "scenario_ev": 0.2854,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "Sepp Straka",
+   "market": "matchup",
+   "odds": "-144",
+   "ev": -0.045,
+   "scenario_ev": -0.3168,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "Jacob Bridgeman",
+   "market": "matchup",
+   "odds": "-112",
+   "ev": -0.0337,
+   "scenario_ev": 0.1248,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "J.J. Spaun",
+   "market": "matchup",
+   "odds": "-112",
+   "ev": -0.0735,
+   "scenario_ev": -0.232,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "Chris Gotterup",
+   "market": "matchup",
+   "odds": "-118",
+   "ev": -0.073,
+   "scenario_ev": 0.0853,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "Sam Burns",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.0317,
+   "scenario_ev": -0.1983,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "Keegan Bradley",
+   "market": "matchup",
+   "odds": "+102",
+   "ev": -0.0721,
+   "scenario_ev": 0.0822,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "Rickie Fowler",
+   "market": "matchup",
+   "odds": "-128",
+   "ev": -0.0374,
+   "scenario_ev": -0.1735,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "Scottie Scheffler",
+   "market": "matchup",
+   "odds": "+188",
+   "ev": -0.4307,
+   "scenario_ev": -0.5948,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "Tom Kim",
+   "market": "matchup",
+   "odds": "-235",
+   "ev": 0.1354,
+   "scenario_ev": 0.2182,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "Matt Fitzpatrick",
+   "market": "matchup",
+   "odds": "-124",
+   "ev": -0.076,
+   "scenario_ev": -0.1061,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "Xander Schauffele",
+   "market": "matchup",
+   "odds": "-102",
+   "ev": -0.0325,
+   "scenario_ev": 0.0004,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "Hideki Matsuyama",
+   "market": "matchup",
+   "odds": "-138",
+   "ev": -0.1189,
+   "scenario_ev": -0.0226,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "Cameron Young",
+   "market": "matchup",
+   "odds": "+110",
+   "ev": 0.0246,
+   "scenario_ev": -0.0926,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "Si Woo Kim",
+   "market": "matchup",
+   "odds": "-124",
+   "ev": -0.1009,
+   "scenario_ev": -0.0686,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "Xander Schauffele",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.0239,
+   "scenario_ev": -0.0586,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "Akshay Bhatia",
+   "market": "matchup",
+   "odds": "-112",
+   "ev": -0.1334,
+   "scenario_ev": 0.0973,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "Sepp Straka",
+   "market": "matchup",
+   "odds": "-118",
+   "ev": 0.0016,
+   "scenario_ev": -0.2235,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "Jacob Bridgeman",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.0616,
+   "scenario_ev": -0.0616,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "Michael Brennan",
+   "market": "matchup",
+   "odds": "-122",
+   "ev": -0.059,
+   "scenario_ev": -0.059,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "Ryan Gerard",
+   "market": "matchup",
+   "odds": "-122",
+   "ev": -0.0265,
+   "scenario_ev": -0.277,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "Chris Gotterup",
+   "market": "matchup",
+   "odds": "-108",
+   "ev": -0.1044,
+   "scenario_ev": 0.1607,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "Tom Kim",
+   "market": "matchup",
+   "odds": "-110",
+   "ev": 0.0078,
+   "scenario_ev": -0.1916,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "Robert MacIntyre",
+   "market": "matchup",
+   "odds": "-120",
+   "ev": -0.1345,
+   "scenario_ev": 0.057,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "J.J. Spaun",
+   "market": "matchup",
+   "odds": "-124",
+   "ev": -0.0394,
+   "scenario_ev": -0.1355,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "Matt Fitzpatrick",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.09,
+   "scenario_ev": 0.0133,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "Justin Thomas",
+   "market": "matchup",
+   "odds": "-124",
+   "ev": -0.0519,
+   "scenario_ev": -0.3106,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "Sam Burns",
+   "market": "matchup",
+   "odds": "-106",
+   "ev": -0.0765,
+   "scenario_ev": 0.2018,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "Keegan Bradley",
+   "market": "matchup",
+   "odds": "-130",
+   "ev": -0.0621,
+   "scenario_ev": -0.0716,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "Hideki Matsuyama",
+   "market": "matchup",
+   "odds": "+100",
+   "ev": -0.0602,
+   "scenario_ev": -0.0495,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "Cameron Young",
+   "market": "matchup",
+   "odds": "-205",
+   "ev": 0.1086,
+   "scenario_ev": 0.2772,
+   "base_status": "POSITIVE_EV_STABLE_ALL_SCENARIOS"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "Scottie Scheffler",
+   "market": "matchup",
+   "odds": "+156",
+   "ev": -0.3591,
+   "scenario_ev": -0.6458,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Scottie Scheffler",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+510",
+   "ev": -0.3932,
+   "scenario_ev": -0.0217,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Xander Schauffele",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1100",
+   "ev": -0.3708,
+   "scenario_ev": -0.445,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Cameron Young",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1150",
+   "ev": -0.3239,
+   "scenario_ev": -0.3587,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Sam Burns",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1200",
+   "ev": -0.1826,
+   "scenario_ev": -0.4084,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Chris Gotterup",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1275",
+   "ev": -0.175,
+   "scenario_ev": -0.5633,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Si Woo Kim",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1300",
+   "ev": -0.1943,
+   "scenario_ev": -0.3196,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Matt Fitzpatrick",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1350",
+   "ev": -0.3738,
+   "scenario_ev": -0.4311,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Justin Thomas",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1400",
+   "ev": -0.1631,
+   "scenario_ev": 0.0037,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "J.J. Spaun",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1450",
+   "ev": -0.3058,
+   "scenario_ev": -0.217,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Ryan Gerard",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1450",
+   "ev": -0.3643,
+   "scenario_ev": -0.4773,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Robert MacIntyre",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1500",
+   "ev": -0.2171,
+   "scenario_ev": -0.3106,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Michael Brennan",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1500",
+   "ev": -0.447,
+   "scenario_ev": -0.5651,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Jacob Bridgeman",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1500",
+   "ev": -0.2376,
+   "scenario_ev": -0.3743,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Tom Kim",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1550",
+   "ev": -0.4521,
+   "scenario_ev": -0.2835,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Hideki Matsuyama",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1650",
+   "ev": -0.1885,
+   "scenario_ev": -0.3571,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Keegan Bradley",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+1950",
+   "ev": -0.0433,
+   "scenario_ev": -0.2192,
+   "base_status": "NEGATIVE_EV"
+  },
+  {
+   "player": "Akshay Bhatia",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+2100",
+   "ev": 0.1502,
+   "scenario_ev": 0.1883,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Sepp Straka",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+2250",
+   "ev": 0.1053,
+   "scenario_ev": 0.7228,
+   "base_status": "POSITIVE_EV_NOT_STABLE"
+  },
+  {
+   "player": "Rickie Fowler",
+   "opponent": "",
+   "market": "frl",
+   "odds": "+2400",
+   "ev": 0.1764,
+   "scenario_ev": 0.2609,
+   "base_status": "POSITIVE_EV_STABLE"
+  }
+ ]
+}
