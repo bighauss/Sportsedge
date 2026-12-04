@@ -24,7 +24,7 @@ HCA_DEFAULT = 3.0
 ALT_TEAMS = {"BYU": 1.0, "Utah": 1.0, "Colorado": 1.0, "Air Force": 1.5, "Wyoming": 1.5,
              "New Mexico": 1.0, "Utah St.": 1.25, "Utah St": 1.25, "Colorado St.": 1.0, "Denver": 0.75, "Nevada": 0.5, "Weber St.": 0.75}
 # Widened for calibration (audit: model residual error > DK). Research only.
-SD_MARGIN, SD_TOTAL, SD_TT = 12.5, 13.5, 9.0
+SD_MARGIN, SD_TOTAL, SD_TT = 12.5, 13.5, 9.55
 SD_H1 = 10.38  # measured realized 1H margin SD (Nov 19 2026 calibration audit); was 8.5, below the measurement
 H1_FRAC = 0.485  # slightly higher than 0.47; still needs validation
 W_RATINGS = 0.55  # slight preference to ratings over matchup factors; unfitted
@@ -230,7 +230,7 @@ def price_row(p_model, price, opp_price):
 
 def captured_opposite(o, odds):
     gid, mk, side = o["game_id"], o["market"], o["side"].lower()
-    sides = {"home": "away", "away": "home"} if mk in ("ml", "spread") else {"over": "under", "under": "over"}
+    sides = {"home": "away", "away": "home"} if mk in ("ml", "spread", "h1_spread") else {"over": "under", "under": "over"}
     if side not in sides:
         raise ValueError("UNKNOWN_MARKET_SIDE")
     raw_line = o.get("line")
@@ -241,7 +241,7 @@ def captured_opposite(o, odds):
             continue
         rl = r.get("line")
         l2 = float(rl) if rl not in ("", None) else 0.0
-        if (mk == "spread" and abs(l1 + l2) < 1e-9) or (mk != "spread" and abs(l1 - l2) < 1e-9):
+        if (mk in ("spread", "h1_spread") and abs(l1 + l2) < 1e-9) or (mk not in ("spread", "h1_spread") and abs(l1 - l2) < 1e-9):
             candidate.append(r)
     if len(candidate) != 1:
         raise ValueError("MISSING_OR_AMBIGUOUS_OPPOSITE_QUOTE")
