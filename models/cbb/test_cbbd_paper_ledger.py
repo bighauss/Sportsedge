@@ -146,6 +146,21 @@ class GradingTest(LedgerBase):
         res = self.attach([("9001", 2, 1, 70, 80)])
         self.assertTrue(any("FINAL_IDENTITY_MISMATCH" in k for k in res["census"]))
 
+    def test_non_ascii_or_oversized_card_season_blocked(self):
+        # regression: isdecimal() let a "\uff12\uff10\uff12\uff17" card season attach a final; a 5000-digit
+        # season was blocked only by an int() limit message. Both must be CARD_SEASON_INVALID.
+        from cbbd_paper_card import card_digest
+        for i, bad in enumerate(("\uff12\uff10\uff12\uff17", "9" * 5000)):
+            self.ledger = self.dir / f"ledger_{i}.jsonl"
+            card = self.make_card(sub=f"s{i}")
+            for r in card["rows"]:
+                r["season"] = bad
+            card["card_sha256"] = card_digest(card)
+            self.freeze(card)
+            res = self.attach([("9001", 1, 2, 70, 80)], name=f"s{i}")
+            self.assertEqual(res["appended"], 0)
+            self.assertEqual(res["census"].get("blocked:CARD_SEASON_INVALID"), 1)
+
     def test_future_or_not_final_game_not_attached(self):
         self.freeze(self.make_card())
         res = self.attach([("9001", 1, 2, 70, 80)], observed="2026-11-21T22:00:00.000000Z")

@@ -107,6 +107,7 @@ def _num_or_none(value):
 # Bounding the digit run keeps int() away from CPython's int-max-str-digits limit (ValueError at >4300 digits).
 _MAX_PRICE_DIGITS = 6
 _ASCII_PRICE = re.compile(r"[+-]?[0-9]{1,%d}" % _MAX_PRICE_DIGITS)
+_ASCII_SEASON = re.compile(r"[0-9]{4}")  # slate season: exactly four ASCII digits (2000-2100 range checked by build_card)
 
 
 def _price(value):
@@ -345,7 +346,8 @@ def build_card(*, freeze_utc, built_utc, season, slate_path, registry_path,
                 raise Pass("GAME_ID_NONCANONICAL")
             if dup[g["game_id"]] > 1:
                 raise Pass("DUPLICATE_GAME_ID_ALL_COPIES")
-            if not g["season"].isdecimal() or int(g["season"]) != season:
+            # ASCII 4-digit only: isdecimal() also accepted "２０２７"/"٢٠٢٧", and a 5000-digit season crashed the whole card in int().
+            if not (isinstance(g["season"], str) and _ASCII_SEASON.fullmatch(g["season"])) or int(g["season"]) != season:
                 raise Pass("WRONG_SEASON")
             tip = utc(g["tipoff_utc"], "tipoff_utc")
             if season_of(tip) != season:
