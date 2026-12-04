@@ -88,7 +88,9 @@ def grade(capture_files, out):
     for f in capture_files:
         rows += [json.loads(l) for l in open(f)]
     finals = {}
-    for d in sorted({r["tip_utc"][:10] for r in rows} | {(datetime.strptime(r["tip_utc"], "%Y-%m-%dT%H:%MZ").date().isoformat()) for r in rows}):
+    from zoneinfo import ZoneInfo  # D15: ESPN scoreboard dates are US/Eastern; keep the UTC date as well
+    et = {datetime.strptime(r["tip_utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc).astimezone(ZoneInfo("America/New_York")).date().isoformat() for r in rows}
+    for d in sorted({r["tip_utc"][:10] for r in rows} | et):
         for dd in (d.replace("-", ""),):
             sb = get(f"{B}/scoreboard?dates={dd}&groups=50&limit=500")
             for e_ in sb.get("events", []):
