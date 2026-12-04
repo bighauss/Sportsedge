@@ -31,6 +31,23 @@ def emit(rows: list, rej: Rejects, **kw):
         rej.add(re.sub(r"[-0-9.]+", "#", str(e)))
 
 
+def parse_utc(ts: str):
+    """Aware datetime from an ISO timestamp with an explicit offset or Z; naive or malformed -> ValueError."""
+    from datetime import datetime
+    if not isinstance(ts, str) or not ts:
+        raise ValueError("TS_MISSING")
+    d = datetime.fromisoformat(ts.strip().replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        raise ValueError("TS_NAIVE")
+    return d
+
+
+def et_date(ts: str) -> str:
+    """US/Eastern calendar date of a UTC instant (GROK-PROJ-D12: the schema's game_date is local/ET, not UTC)."""
+    from zoneinfo import ZoneInfo
+    return parse_utc(ts).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+
+
 def season_end_year(date_str: str, sport: str):
     """Season label convention: CBB/NBA/NHL = end year of the split season,
     NFL/CFB = year the season started, MLB = calendar year."""

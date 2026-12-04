@@ -2,7 +2,7 @@
 from PropLine).  14 days of MLB+NFL player props with opening_at/closing_at
 timestamps per book.  DFS pick'em apps and prediction markets are excluded
 (not two-way sportsbook prices)."""
-from ._base import RAW, Rejects, emit, num, season_end_year
+from ._base import RAW, Rejects, emit, et_date, num, season_end_year
 import csv, glob, os
 from datetime import datetime
 
@@ -41,7 +41,12 @@ def load(base=BASE, limit=None):
                     rej.add("milestone_outcome_skipped")
                     continue
                 ct = r["commence_time"]
-                c = dict(source=SOURCE, sport=sp, season=season_end_year(ct[:10], sp), game_date=ct[:10], commence_utc=ct,
+                try:
+                    gd = et_date(ct)  # D12: local (ET) game date
+                except ValueError:
+                    rej.add("bad_commence_time")
+                    continue
+                c = dict(source=SOURCE, sport=sp, season=season_end_year(gd, sp), game_date=gd, commence_utc=ct,
                          home_team_raw=r["home_team"], away_team_raw=r["away_team"], sportsbook=b, sportsbook_raw=r["bookmaker"],
                          is_consensus=False, source_event_id=f"{r['event_id']}:{r['outcome_id']}", source_file=fn.split("/")[-1],
                          market="player_prop", period="fg", side=side, player=f"{r['player_name']}|{r['market']}")
