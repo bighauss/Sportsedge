@@ -108,6 +108,16 @@ class PhoneCardTests(unittest.TestCase):
         d["game"]["away_logo"]={"path":"../secret.png","sha256":H,"rights":"OWNER_PROVIDED"}
         with self.assertRaises(m.InvalidCard):m.render(d,self.root)
 
+    def test_per_game_exposure_cap_on_ranked_rows(self):
+        def card(n, sport="NFL"):
+            d=fixture();base=d["plays"][0];d["game"]["sport"]=sport
+            d["plays"]=[dict(base,rank=i+1,ev_estimate_pct=9.0-i) for i in range(n)]
+            return d
+        m.validate_card(card(3),self.root)
+        with self.assertRaisesRegex(m.InvalidCard,"exposure cap"):m.validate_card(card(4),self.root)
+        with self.assertRaisesRegex(m.InvalidCard,"exposure cap"):m.validate_card(card(4,"CBB"),self.root)
+        m.validate_card(card(4,"MLB"),self.root)  # cap binds CBB/CFB/NFL only
+
     def test_unsupported_extra_rows_or_status(self):
         d=fixture()
         d["plays"]=d["plays"]*3

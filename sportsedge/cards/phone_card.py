@@ -22,6 +22,10 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from card_exposure_cap import CAP as EXPOSURE_CAP, CAPPED_SPORTS  # noqa: E402
 
 W,H=1080,1920
 COLORS={"bg":"#07111b","panel":"#101e2c","border":"#2a4855",
@@ -138,6 +142,9 @@ def validate_card(card,root):
             pass  # CBB paper rows may omit the deprecated raw-EV rating.
         elif type(p.get("stars"))!=int or not 1<=p["stars"]<=5:
             raise InvalidCard("Invalid star rating")
+    ranked=sum(p.get("status")=="PAPER_0U" for p in plays)
+    if game["sport"] in CAPPED_SPORTS and ranked>EXPOSURE_CAP:
+        raise InvalidCard(f"Per-game exposure cap: at most {EXPOSURE_CAP} ranked rows (#57 c7439278409)")
     if any(p.get("status")=="PAPER_0U" for p in plays):
         values=[p["ev_estimate_pct"] for p in plays if p["status"]=="PAPER_0U"]
         if values!=sorted(values,reverse=True):

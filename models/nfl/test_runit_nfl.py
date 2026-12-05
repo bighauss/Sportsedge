@@ -89,6 +89,28 @@ class Runner(unittest.TestCase):
         res = self.run_it()
         self.assertTrue(all(c["unit_cap_u"] is None for c in res["clusters"].values()))
 
+    def test_exposure_cap_keeps_every_row_and_caps_ranked_per_game(self):
+        full = self.run_it(config={"ranked_rows_per_game": None})
+        self.assertEqual(full["second_opinion_unranked_exposure_cap"], [])
+        res = self.run_it(config={"ranked_rows_per_game": 1})
+        key = lambda r: (r["game"], r["market"], r["selection"])
+        ranked, demoted = res["second_opinion"], res["second_opinion_unranked_exposure_cap"]
+        self.assertTrue(demoted, "fixture must exceed the cap")
+        self.assertEqual(sorted(map(key, ranked + demoted)), sorted(map(key, full["second_opinion"])))
+        games = [r["game"] for r in ranked]
+        self.assertEqual(len(games), len(set(games)))
+        self.assertEqual([r["second_opinion_rank"] for r in ranked], list(range(1, len(ranked) + 1)))
+        ledger = {key(r) for r in res["rows"]}
+        self.assertTrue(all(key(r) in ledger and r["exposure_cap"] == "UNRANKED_EXPOSURE_CAP" for r in demoted))
+        # best-ranked row of each game survives, in the uncapped order
+        first = {}
+        for r in full["second_opinion"]:
+            first.setdefault(r["game"], key(r))
+        self.assertEqual([key(r) for r in ranked], [v for v in first.values()])
+
+    def test_exposure_cap_default_is_three(self):
+        self.assertEqual(self.run_it()["config"]["ranked_rows_per_game"], 3)
+
     def test_market_first_card_and_second_opinion(self):
         res = self.run_it()
         # weight 0 on -110/-110 DK markets: market-first EV is just the vig, so no validated card
@@ -145,7 +167,7 @@ class Runner(unittest.TestCase):
             out = Path(d, "run1")
             R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
             m = json.loads((out / "manifest.json").read_text())
-            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py"})
+            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py", "card_exposure_cap.py"})
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):

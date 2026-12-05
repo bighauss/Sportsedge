@@ -29,14 +29,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk"):
+for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk", ROOT / "sportsedge" / "cards"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 import runit_ledger as L  # noqa: E402
 import v22_configs as P   # noqa: E402
+import card_exposure_cap as X  # noqa: E402
 
-RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
+RUNNER_VERSION = "RUNIT_NFL_20261205_R2_XCAP"
 R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
 R2_CFG = {"use_qb": True, "use_rest": True, "use_weather": True, "half_life_days": 120, "ridge": 8}
 DEFAULT_CONFIG = {
@@ -44,6 +45,8 @@ DEFAULT_CONFIG = {
     "legacy_note_rounding": False,   # full-precision direction filter (not v3 1dp)
     "policies": [P.GENERAL_V22["policy_id"], P.NFL_V22["policy_id"]],
     "game_cap_u": None,
+    # Owner-approved per-game exposure cap (#57 c7438799503), verified c7439278409: ranked rows per game.
+    "ranked_rows_per_game": X.CAP,
     "approved_stake_u": 0,
     # Owner-approved 2026-11-29 07:39 CT: market-first. Validation (PR #601) chose
     # model weight 0.0, so the validated card ranks at this weight; model-only
@@ -318,15 +321,20 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     card = sorted([r for r in rows if r.get("model_p") is not None and r.get("card_ev", -1) > 0
                    and not r.get("policy_holds") and r.get("status") != "filtered_contradicts_projection"],
                   key=lambda r: -r["card_ev"])
+    card, card_x = X.cap_ranked(card, cfg["ranked_rows_per_game"])
     for n, r in enumerate(card, 1):
         r["card_rank"] = n
     # second opinion: model-only EV between 2% and 25%, no policy hold, labelled unvalidated
     leans = sorted([r for r in rows if r.get("model_p") is not None and r.get("status") != "filtered_contradicts_projection"
                     and 0.02 <= r.get("raw_ev", -1) <= 0.25 and not r.get("policy_holds")],
                    key=lambda r: -r["raw_ev"])
+    leans, leans_x = X.cap_ranked(leans, cfg["ranked_rows_per_game"])
     for n, r in enumerate(leans, 1):
         r["second_opinion_rank"], r["second_opinion_label"] = n, "MODEL_ONLY_UNVALIDATED"
-    return {"rows": rows, "card": card, "second_opinion": leans, "forecast_audit": faudit, "ledger_summary": summary,
+    for r in leans_x:  # past the per-game cap: still in the ledger, graded and CLV-tracked; not ranked
+        r["second_opinion_label"] = "MODEL_ONLY_UNVALIDATED"
+    return {"rows": rows, "card": card, "card_unranked_exposure_cap": card_x, "second_opinion": leans,
+            "second_opinion_unranked_exposure_cap": leans_x, "forecast_audit": faudit, "ledger_summary": summary,
             "config": cfg, "asof_utc": asof_utc,
             "clusters": P.cluster_labels([r for r in rows if r.get("card_eligible")])}
 
@@ -335,7 +343,7 @@ def code_hashes():
     out = {}
     import nfl_game_model as G
     for name, mod in (("runit_nfl.py", sys.modules[__name__]), ("runit_ledger.py", L), ("v22_configs.py", P),
-                      ("nfl_game_model.py", G)):
+                      ("nfl_game_model.py", G), ("card_exposure_cap.py", X)):
         out[name] = _sha(Path(mod.__file__).read_bytes())
     return out
 
@@ -350,6 +358,8 @@ def write_outputs(out_dir, result, input_files):
         "inputs_sha256": {k: _sha(Path(v).read_bytes()) for k, v in input_files.items() if v},
         "forecast_audit": result["forecast_audit"], "ledger_summary": result["ledger_summary"],
         "card_count": len(result["card"]), "second_opinion_count": len(result["second_opinion"]),
+        "unranked_exposure_cap_count": {"card": len(result["card_unranked_exposure_cap"]),
+                                        "second_opinion": len(result["second_opinion_unranked_exposure_cap"])},
         "ledger_rows": len(result["rows"]),
         "independence": {"forecast": "INDEPENDENT_OF_MARKET_INPUTS",
                          "nfl_ranking_policy": P.NFL_V22["label"]},
