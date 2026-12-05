@@ -47,6 +47,15 @@ TRANSITIONS_3 = (
      '81a4b6dba7ea9232b11e541f00f0e205f9e7276e'),
 )
 TRANSITION_3 = Path(__file__).with_name('code_identity_transitions_20261205.json')
+# Round 4 (owner decision 2026-12-05, #57 c7437919847): re-pin CBB at the #630 display-only bytes.
+# (sport, path, old_blob, new_blob, introducing_commit, pr, functions that must be byte-identical)
+TRANSITIONS_4 = (
+    ('CBB', 'models/cbb/sportsedge_cbb_model.py',
+     '8bbe83b7a17d184b3521094b40e00be66ba0f852',
+     '40a05593e621965b2ac3b2cbcecbf771933d35a5',
+     'dfb7fb6873d9dfde26a6f56e69487ef4c0dc0867', 630, ('project_game',)),
+)
+TRANSITION_4 = Path(__file__).with_name('code_identity_transitions_20261205_cbb.json')
 
 def checked_manifest(legacy: dict, transition: dict, raw_legacy: bytes) -> dict:
     """Authorize exactly three reviewed research-code identities, in memory only."""
@@ -160,6 +169,64 @@ def _check_round3(repo: Path) -> None:
                 raise FreezeViolation('PREDECESSOR_CHANGED_BEFORE_SUCCESSOR_3:' + sport)
 
 
+def checked_round4(candidate: dict, transition4: dict) -> dict:
+    """Apply exactly the round-4 owner-approved identity on top of round 3."""
+    expected = {
+        'schema': 'sportsedge-code-identity-transitions-v1',
+        'original_baseline_commit': BASELINE_COMMIT,
+        'original_manifest_git_blob_sha1': LEGACY_MANIFEST_BLOB,
+        'prior_transition': TRANSITION_3.name,
+        'owner_decision': 'VERSIONED_RESEARCH_CANDIDATES_ONLY',
+        'owner_decision_record': transition4.get('owner_decision_record'),
+        'frozen_engine_v5_unchanged': True,
+        'official_counted': 0,
+        'approved_stake_u': 0,
+        'candidates': [
+            {'sport': sport, 'path': path, 'original_git_blob_sha1': old,
+             'approved_candidate_git_blob_sha1': new, 'first_introducing_commit': commit,
+             'change_pr': pr, 'unchanged_functions_required': list(fns)}
+            for sport, path, old, new, commit, pr, fns in TRANSITIONS_4
+        ],
+    }
+    rec = transition4.get('owner_decision_record')
+    if not isinstance(rec, str) or not rec.strip() or transition4 != expected:
+        raise FreezeViolation('UNAUTHORIZED_OR_UNVERSIONED_CODE_TRANSITION_4')
+    out = copy.deepcopy(candidate)
+    for sport, path, old, new, commit, pr, fns in TRANSITIONS_4:
+        src = out.get('sports', {}).get(sport, {}).get('sources', {})
+        if src.get(path) != old:
+            raise FreezeViolation('ROUND3_PIN_INVALID_4:' + sport)
+        src[path] = new
+    return out
+
+
+def _function_sources(text: str) -> dict:
+    import ast
+    tree = ast.parse(text)
+    return {n.name: ast.get_source_segment(text, n) for n in tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+
+
+def _check_round4(repo: Path) -> None:
+    for sport, path, old, new, commit, pr, fns in TRANSITIONS_4:
+        introduced = _git(repo, 'show', commit + ':' + path)
+        if git_blob_digest(introduced) != new:
+            raise FreezeViolation('INTRODUCING_COMMIT_BYTES_MISMATCH_4:' + sport)
+        _git(repo, 'merge-base', '--is-ancestor', commit, 'HEAD')
+        parents = _git(repo, 'rev-list', '--parents', '-n', '1', commit).decode('ascii').split()
+        if len(parents) < 2 or parents[0] != commit or new == old:
+            raise FreezeViolation('INTRODUCING_COMMIT_PARENTS_UNVERIFIABLE_4:' + sport)
+        after = _function_sources(introduced.decode('utf-8'))
+        for parent in parents[1:]:
+            before_bytes = _git(repo, 'show', parent + ':' + path)
+            if git_blob_digest(before_bytes) != old:
+                raise FreezeViolation('NOT_FIRST_INTRODUCING_COMMIT_4:' + sport)
+            before = _function_sources(before_bytes.decode('utf-8'))
+            for fn in fns:
+                if fn not in before or before.get(fn) != after.get(fn):
+                    raise FreezeViolation('PRICING_FUNCTION_CHANGED_4:' + sport + ':' + fn)
+
+
 def apply_approved_transitions(manifest: dict) -> dict:
     """In-memory, report-only view: replace a pin only where it equals the exact approved
     predecessor blob. Used by the whole-repo report; CI provenance stays in run()."""
@@ -174,6 +241,10 @@ def apply_approved_transitions(manifest: dict) -> dict:
         if src.get(old_path) == old and new_path not in src:
             del src[old_path]
             src[new_path] = new
+    for sport, path, old, new, commit, pr, fns in TRANSITIONS_4:
+        src = out.get('sports', {}).get(sport, {}).get('sources', {})
+        if src.get(path) == old:
+            src[path] = new
     return out
 
 
@@ -233,10 +304,12 @@ def run(repo: Path = ROOT, legacy_path: Path = LEGACY, transition_path: Path = T
     transition = json.loads(transition_path.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     transition2 = json.loads(TRANSITION_2.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     transition3 = json.loads(TRANSITION_3.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
-    candidate = checked_round3(checked_round2(checked_manifest(legacy, transition, raw), transition2), transition3)
+    transition4 = json.loads(TRANSITION_4.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+    candidate = checked_round4(checked_round3(checked_round2(checked_manifest(legacy, transition, raw), transition2), transition3), transition4)
     check_provenance(repo)
     _check_round2(repo)
     _check_round3(repo)
+    _check_round4(repo)
     report = verify(candidate, repo)
     return {**report, 'status': 'VERSIONED_CODE_IDENTITY_ONLY_PAPER_0U',
             'legacy_manifest_unchanged': True,
@@ -248,6 +321,10 @@ def run(repo: Path = ROOT, legacy_path: Path = LEGACY, transition_path: Path = T
                 {'sport': sport, 'original_git_blob_sha1': old, 'candidate_git_blob_sha1': new,
                  'introducing_commit': commit, 'successor_path': new_path}
                 for sport, old_path, old, new_path, new, commit in TRANSITIONS_3
+            ] + [
+                {'sport': sport, 'original_git_blob_sha1': old, 'candidate_git_blob_sha1': new,
+                 'introducing_commit': commit}
+                for sport, path, old, new, commit, pr, fns in TRANSITIONS_4
             ],
             'source_authenticated': False, 'model_release_certified': False}
 

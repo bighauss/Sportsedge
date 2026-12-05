@@ -66,7 +66,9 @@ class Round2(unittest.TestCase):
                 self.skipTest("shallow clone: provenance needs full history (CI uses fetch-depth 0)")
             raise
         self.assertEqual(r["status"], "VERSIONED_CODE_IDENTITY_ONLY_PAPER_0U")
-        self.assertEqual(len(r["candidate_changes"]), len(TRANSITIONS) + len(TRANSITIONS_2))
+        from verify_versioned_transition import TRANSITIONS_3, TRANSITIONS_4
+        self.assertEqual(len(r["candidate_changes"]),
+                         len(TRANSITIONS) + len(TRANSITIONS_2) + len(TRANSITIONS_3) + len(TRANSITIONS_4))
 
 
 if __name__ == "__main__":
