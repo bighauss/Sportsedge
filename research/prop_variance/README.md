@@ -66,3 +66,24 @@ gamma unless its variance is refit (for example by MLE or by matching train rati
 it is re-scored on this holdout. The fixed, power-normal and empirical numbers above reproduce
 byte-identically from the recorded inputs.
 The committed JSON predates the gamma keys. Re-run the script with `--out` to regenerate it (~1 s).
+
+## Frozen empirical-ratio pricer (added Dec 5, `empirical_ratio_pricer.py`)
+The train-only (2018–22) ratio quantiles (201 per stat × forecast bin) are rebuilt from the public
+inputs. Their SHA-256 is pinned in the holdout report (`4f253d8a…`). The table itself is not committed;
+regenerate it with `--table-out`. `price(table, stat, f, line)` returns P(over), P(push) and P(under).
+- Whole-number lines get push mass, using a continuity correction on the ratio scale (Y ≤ k ⇔ R ≤ (k+0.5)/f).
+- A forecast outside every fitted bin is priced from the nearest bin and flagged `EXTRAPOLATED_BIN`. The #571 scorer dropped these lines.
+- **NFL only. Never apply this table to CFB.**
+
+Holdout 2023–25 on the same proxy lines. All lines are priced; the #571 column covers only the lines it scored:
+| Stat | lines | extrapolated | ECE | log loss | #571 ratio ECE / log loss (n) | push pred / obs (whole lines) |
+|---|---|---|---|---|---|---|
+| pass_yds | 8,095 | 0 | 0.0062 | 0.6040 | 0.0064 / 0.6040 (8,095) | 0.0050 / 0.0037 |
+| rush_yds | 15,270 | 545 | 0.0166 | 0.6555 | 0.0135 / 0.6572 (14,725) | 0.0142 / 0.0143 |
+| rec_yds | 36,425 | 145 | 0.0119 | 0.6539 | 0.0133 / 0.6544 (36,280) | 0.0148 / 0.0145 |
+| receptions | 36,425 | 40 | 0.0150 | 0.6467 | 0.0148 / 0.6467 (36,385) | 0.2109 / 0.2049 |
+
+Reproduce: `python research/prop_variance/empirical_ratio_pricer.py ps_*.csv.gz --table-out … --report-out …`.
+The inputs match `INPUT_SHA256SUMS`.
+Known defect: the forecast-size bins were designed for yards, so every receptions forecast (<10) falls in a single bin, and receptions shape does not vary with volume. Re-bin receptions before any wiring.
+The pricer is not wired into any live pricing path. Wiring it into NFL props still needs review, and real DK prop lines with graded results to score against. DNP risk is still excluded.
