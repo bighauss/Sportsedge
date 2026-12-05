@@ -55,8 +55,21 @@ def crosswalk(register_dir):
                     r2m[k].add(int(m)); m2r[int(m)].add(k)
     good = {k: next(iter(v)) for k, v in r2m.items() if len(v) == 1 and len(m2r[next(iter(v))]) == 1}
     quarantine = {k for k in r2m if k not in good}
+    hashes = {Path(f).name: sha256(f) for f in files}
     return good, quarantine, dict(register_files=len(files), retro_ids_with_mlbam=len(r2m),
-                                  exact_unambiguous=len(good), quarantined=len(quarantine))
+                                  exact_unambiguous=len(good), quarantined=len(quarantine), file_sha256=hashes,
+                                  combined_sha256=hashlib.sha256("".join(hashes[k] for k in sorted(hashes)).encode()).hexdigest())
+
+
+def umpires(register_dir):
+    """Retrosheet ids of people with an MLB umpiring record in the register (umpire-id sanity join)."""
+    out = set()
+    for f in sorted(glob.glob(str(Path(register_dir) / "data" / "people-*.csv"))):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if (r.get("key_retro") or "").strip() and (r.get("mlb_umpired_first") or "").strip():
+                    out.add(r["key_retro"].strip())
+    return out
 
 
 def statcast_pa(path):
@@ -67,21 +80,25 @@ def statcast_pa(path):
     return {(a, int(b)): int(n) for (a, b), n in d.groupby(["date", "batter"]).size().items()}
 
 
-def season(zpath, xw, quarantine, sc_path):
+def season(zpath, xw, quarantine, sc_path, ump_ids=frozenset()):
     with zipfile.ZipFile(zpath) as z:
         games = read_member(z, "gameinfo.csv")
         bat = read_member(z, "batting.csv")
+        pit = read_member(z, "pitching.csv")
+        fld = read_member(z, "fielding.csv")
     reg = {g["gid"] for g in games if g.get("gametype") == "regular"}
     c = collections.Counter()
     for g in games:
         if g["gid"] not in reg:
             continue
         c["games_regular"] += 1
-        c["games_umphome_present"] += (g.get("umphome") or "").strip() not in NO_UMP
+        u = (g.get("umphome") or "").strip()
+        c["games_umphome_present"] += u not in NO_UMP
+        c["games_umphome_in_register"] += u in ump_ids
         c["games_lineups_flag_y"] += g.get("lineups") == "y"
         c["games_box_flag_y"] += g.get("box") == "y"
     ids, pa = set(), collections.Counter()
-    starters_per_side = collections.Counter()
+    starters_per_side = collections.defaultdict(list)
     for b in bat:
         if b["gid"] not in reg or b.get("stattype") != "value":
             continue
@@ -91,7 +108,8 @@ def season(zpath, xw, quarantine, sc_path):
         if seq == "1":
             c["starter_rows"] += 1
             if lp.isdigit() and 1 <= int(lp) <= 9:
-                c["starter_rows_slot_1_9"] += 1; starters_per_side[(b["gid"], b["team"])] += 1
+                c["starter_rows_slot_1_9"] += 1
+            starters_per_side[(b["gid"], b["team"])].append(lp)
         if b["id"] in quarantine:
             c["rows_quarantined_id"] += 1; continue
         m = xw.get(b["id"])
@@ -99,12 +117,22 @@ def season(zpath, xw, quarantine, sc_path):
             c["rows_unmapped_id"] += 1; continue
         c["rows_mapped"] += 1
         pa[(b["date"], m)] += int(b.get("b_pa") or 0)
-    c["sides_with_exactly_9_starters"] = sum(v == 9 for v in starters_per_side.values())
+    want = [str(i) for i in range(1, 10)]
+    c["sides_slots_exactly_1_to_9"] = sum(sorted(v, key=lambda x: (len(x), x)) == want for v in starters_per_side.values())
     c["sides_total"] = len(starters_per_side)
+    # starting pitcher (p_seq 1) and starting catcher (fielding d_pos 2, d_gs 1 = game start) per side, mapped exactly
+    for name, rows, ok in (("starting_pitcher", pit, lambda r: r.get("p_seq") == "1"),
+                           ("starting_catcher", fld, lambda r: r.get("d_pos") == "2" and r.get("d_gs") == "1")):
+        side = collections.defaultdict(set)
+        for r in rows:
+            if r["gid"] in reg and r.get("stattype") == "value" and ok(r):
+                side[(r["gid"], r["team"])].add(r["id"])
+        c[f"sides_{name}_exactly_one"] = sum(len(v) == 1 for v in side.values())
+        c[f"sides_{name}_mapped"] = sum(len(v) == 1 and next(iter(v)) in xw for v in side.values())
     c["distinct_batters"] = len(ids)
     c["distinct_batters_mapped"] = sum(i in xw for i in ids)
     c["distinct_batters_quarantined"] = sum(i in quarantine for i in ids)
-    out = dict(counts=dict(c))
+    out = dict(counts=dict(c), _ids=ids)
     if sc_path:
         sc = statcast_pa(sc_path)
         rk = {k for k, v in pa.items() if v > 0}; sk = set(sc)
@@ -126,6 +154,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     xw, quarantine, xstats = crosswalk(a.register)
+    ump_ids = umpires(a.register)
     sc = dict(s.split("=", 1) for s in a.statcast)
     res = dict(status="DATA_ONLY_NO_MODEL_CHANGE", generated_utc=dt.datetime.now(dt.timezone.utc).isoformat(),
                attribution=dict(retrosheet=ATTRIBUTION, chadwick="Chadwick Baseball Bureau register, ODC-BY 1.0"),
@@ -136,7 +165,10 @@ def main(argv=None):
         y, p = spec.split("=", 1)
         res["seasons"][y] = dict(source=f"https://www.retrosheet.org/downloads/{y}/{y}csvs.zip",
                                  sha256=sha256(p), bytes=Path(p).stat().st_size,
-                                 **season(p, xw, quarantine, sc.get(y)))
+                                 **season(p, xw, quarantine, sc.get(y), ump_ids))
+    allids = set().union(*(v.pop("_ids") for v in res["seasons"].values()))
+    res["distinct_batters_all_seasons_deduplicated"] = dict(n=len(allids), mapped=sum(i in xw for i in allids),
+                                                           quarantined=sum(i in quarantine for i in allids))
     Path(a.out).write_text(json.dumps(res, indent=1) + "\n")
     print(json.dumps(res, indent=1))
 

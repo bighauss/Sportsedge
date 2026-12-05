@@ -1,6 +1,6 @@
 {
  "status": "DATA_ONLY_NO_MODEL_CHANGE",
- "generated_utc": "2026-12-05T23:38:03.922602+00:00",
+ "generated_utc": "2026-12-05T23:44:26.196228+00:00",
  "attribution": {
   "retrosheet": "The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at www.retrosheet.org.",
   "chadwick": "Chadwick Baseball Bureau register, ODC-BY 1.0"
@@ -12,7 +12,26 @@
   "register_files": 16,
   "retro_ids_with_mlbam": 24672,
   "exact_unambiguous": 24672,
-  "quarantined": 0
+  "quarantined": 0,
+  "file_sha256": {
+   "people-0.csv": "e8836c40889a5ed598c38768ea89a3bee48cce1ce60f9b65f6e5c3faae8fce96",
+   "people-1.csv": "0980bde52cc8250de13b4494306f3bfc03f8c31c9c9ec932a51ee85b7f54232d",
+   "people-2.csv": "84f7ba43f41935159ae3cbc4ef6bf65e595aecd8f2e49ca081d570a00431c875",
+   "people-3.csv": "e784bd70ef7c89f5864d2dac1a847b8f2bffbaea792de2eb83f5a40884e437b6",
+   "people-4.csv": "654cc9346656cc5801a661d928f5e46247f75816ad91c4d627b49a3582002dfa",
+   "people-5.csv": "4ea551119893908d057b60cd30e1ac789bff32bb5ceef5dd9879797fa54db39b",
+   "people-6.csv": "5808e9cb345cb1f45ab830141feb69b801e06f6902ab5472cfcf9a7a97baeb0c",
+   "people-7.csv": "37fd5d0eae133369523597aadd65b28daab2b2497f833e3c90d345f55d1b12ea",
+   "people-8.csv": "229bfd7d130350beb7eaf56ef485f9c164e18bd325917836c86aa219b137a9a8",
+   "people-9.csv": "47d2e4b0e325af949a8db5c93b0d40101ee004800c938507b13519d000d63579",
+   "people-a.csv": "11273c3ccf690b01430ea94e48cd4c8a5ab496e16b1a5213506d6ecbbbece890",
+   "people-b.csv": "7d70e52787209621f5209e3da989e0d398d0467d4a68c4a84e42322334540821",
+   "people-c.csv": "180aed099ccfb23fa8a70da5698bc25470392b28f8c01113687e09d2e6877543",
+   "people-d.csv": "9ee6d5371b3e3228c584af599cf977ecfe77a252ac7d66dd9ef8d4a1824e3451",
+   "people-e.csv": "7dec37e6c5a9a9569f98204bfc41b41d19b19f704484fba193be5877b2798b7d",
+   "people-f.csv": "e83fbf90393a94c66ac6969db70bb40fcb50b5fa423b20b87149e3953c860803"
+  },
+  "combined_sha256": "4ae6e4552c50bd3a436a2ac911fbc3f5c59d0e985d32fd13ada718e5c13cd1d7"
  },
  "seasons": {
   "2023": {
@@ -22,14 +41,19 @@
    "counts": {
     "games_regular": 2430,
     "games_umphome_present": 2430,
+    "games_umphome_in_register": 2430,
     "games_lineups_flag_y": 2430,
     "games_box_flag_y": 2430,
     "batter_game_rows": 71144,
     "starter_rows": 43740,
     "starter_rows_slot_1_9": 43740,
     "rows_mapped": 71144,
-    "sides_with_exactly_9_starters": 4860,
+    "sides_slots_exactly_1_to_9": 4860,
     "sides_total": 4860,
+    "sides_starting_pitcher_exactly_one": 4860,
+    "sides_starting_pitcher_mapped": 4860,
+    "sides_starting_catcher_exactly_one": 4860,
+    "sides_starting_catcher_mapped": 4860,
     "distinct_batters": 1457,
     "distinct_batters_mapped": 1457,
     "distinct_batters_quarantined": 0
@@ -51,14 +75,19 @@
    "counts": {
     "games_regular": 2429,
     "games_umphome_present": 2429,
+    "games_umphome_in_register": 2429,
     "games_lineups_flag_y": 2429,
     "games_box_flag_y": 2429,
     "batter_game_rows": 71272,
     "starter_rows": 43722,
     "starter_rows_slot_1_9": 43722,
     "rows_mapped": 71272,
-    "sides_with_exactly_9_starters": 4858,
+    "sides_slots_exactly_1_to_9": 4858,
     "sides_total": 4858,
+    "sides_starting_pitcher_exactly_one": 4858,
+    "sides_starting_pitcher_mapped": 4858,
+    "sides_starting_catcher_exactly_one": 4857,
+    "sides_starting_catcher_mapped": 4857,
     "distinct_batters": 1454,
     "distinct_batters_mapped": 1454,
     "distinct_batters_quarantined": 0
@@ -80,14 +109,19 @@
    "counts": {
     "games_regular": 2430,
     "games_umphome_present": 2430,
+    "games_umphome_in_register": 2430,
     "games_lineups_flag_y": 2430,
     "games_box_flag_y": 2430,
     "batter_game_rows": 71550,
     "starter_rows": 43740,
     "starter_rows_slot_1_9": 43740,
     "rows_mapped": 71550,
-    "sides_with_exactly_9_starters": 4860,
+    "sides_slots_exactly_1_to_9": 4860,
     "sides_total": 4860,
+    "sides_starting_pitcher_exactly_one": 4860,
+    "sides_starting_pitcher_mapped": 4860,
+    "sides_starting_catcher_exactly_one": 4860,
+    "sides_starting_catcher_mapped": 4860,
     "distinct_batters": 1470,
     "distinct_batters_mapped": 1470,
     "distinct_batters_quarantined": 0
@@ -102,5 +136,10 @@
     "pa_abs_diff_le_1_share": 0.99998
    }
   }
+ },
+ "distinct_batters_all_seasons_deduplicated": {
+  "n": 2070,
+  "mapped": 2070,
+  "quarantined": 0
  }
 }
