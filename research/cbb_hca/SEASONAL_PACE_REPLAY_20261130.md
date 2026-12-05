@@ -1,0 +1,7 @@
+# Seasonal CBB residual replay: measured negative result
+Research only. Source: exact head adcda78728bfa7411599b432e7f00f9d412ec006, [Actions run 46566918379](https://github.com/bighauss/Sportsedge/actions/runs/46566918379), artifact 15448746631, pace_efficiency.json SHA256 65d57d44b6b59011130a2c7825eee69e90390faed23da57fbca3deb33dd9cfd7.
+Train 17,476 matched games (2019–22); evaluate 15,093 matched games (2023–25).
+Observed November 68.366878 possessions and 104.788450 points per 100 possessions per team (n=1,419); March 67.530783 and 106.923984 (n=2,120). This is descriptive, not causal, and not the complete November population.
+Total MAE: global 13.203298679; month pace 13.210221939; month efficiency 13.201692632; month joint 13.200458031. Joint team score MAE 8.476368615 versus global 8.475593672.
+Independent extraction from benchmark and pace_efficiency artifacts with a 2,000-draw paired calendar-week bootstrap (seed 627; 65 weeks) gave joint-minus-global delta -0.002840648, 95% interval [-0.010068359, +0.004626415] points. Conditional on fitted parameters; no training uncertainty or cross-week dependence accounted for.
+Disposition: NO PROMOTION. The raw seasonal pattern is interesting but adding month residuals beyond existing pace and efficiency calibration yields negligible predictive improvement. Avoid double-counting changes already reflected by prior-date ratings. Retrospective sample includes overtime and lacks authenticated pretip ratings, verified D-I membership, or untouched holdout.
