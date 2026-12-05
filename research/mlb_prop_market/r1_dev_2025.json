@@ -1,0 +1,83 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_DEV_2025_NOT_A_MARKET_TEST",
+ "M_U": 8000,
+ "C_H": 0.95,
+ "M_U_fit_2024": [
+  {
+   "M_U": 500,
+   "mean_log_score": -2.21565
+  },
+  {
+   "M_U": 1000,
+   "mean_log_score": -2.21484
+  },
+  {
+   "M_U": 2000,
+   "mean_log_score": -2.21411
+  },
+  {
+   "M_U": 4000,
+   "mean_log_score": -2.21369
+  },
+  {
+   "M_U": 8000,
+   "mean_log_score": -2.21364
+  },
+  {
+   "M_U": 16000,
+   "mean_log_score": -2.21381
+  }
+ ],
+ "constants": {
+  "M_BAT": 200,
+  "M_PRIOR": 300,
+  "M_PIT": 300,
+  "BF_PRIOR": 22.0,
+  "BF_W": 3.0,
+  "LAST": 10,
+  "PA_CAP": 7,
+  "PARK_REG": 0.5
+ },
+ "dev_2025": {
+  "strikeouts": {
+   "n": 4573,
+   "games": 2422,
+   "mean_poisson_log_score": {
+    "K_FULL": -2.21097,
+    "K_NO_UMP": -2.21082,
+    "K_NO_LINEUP": -2.21318,
+    "K_BASE": -2.22584
+   },
+   "umpire_gain": [
+    -0.00121,
+    0.00083
+   ],
+   "lineup_gain": [
+    -0.0014,
+    0.00565
+   ],
+   "full_vs_base": [
+    0.00981,
+    0.0202
+   ]
+  },
+  "hits": {
+   "n": 43626,
+   "games": 2430,
+   "log_loss": {
+    "H_LAG10": 0.66233,
+    "H_PREV1": 0.66236,
+    "H_POOLED": 0.66399
+   },
+   "lag10_minus_prev1": [
+    -0.0003,
+    0.00022
+   ],
+   "lag10_minus_pooled": [
+    -0.00221,
+    -0.00109
+   ]
+  }
+ },
+ "note": "Higher Poisson log score is better (gains > 0 favour the feature); lower log loss is better (negative hits deltas favour LAG10). 95% game-clustered CIs, 1,000 reps."
+}

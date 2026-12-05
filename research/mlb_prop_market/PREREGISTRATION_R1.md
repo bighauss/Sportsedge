@@ -47,3 +47,19 @@ After development, the frozen R1 (with carried features) is scored only on 2027 
 independently timestamped, against DK no-vig (POWER_V1) and the frozen K1/H2. The test, its α and its stopping rule
 will be fixed in an amendment committed before the first 2027 capture. No exposed 2026 PropLine data will be
 rebranded as evidence.
+
+## Result (2025 development, scored once at r1_dev_2025.json; fit on 2024: M_U = 8000, C_H = 0.95)
+
+| Comparison (2025, 95% game-clustered CI) | Estimate | Carried? |
+|---|---|---|
+| Strikeouts: umpire gain (FULL − NO_UMP), log score | [−0.00121, +0.00083] | **No** |
+| Strikeouts: lineup gain (FULL − NO_LINEUP), log score | [−0.00140, +0.00565] | **No** |
+| Strikeouts: FULL − BASE (opponent adjustment overall) | [+0.00981, +0.02020] | (not a new feature) |
+| Hits: LAG10 − PREV1, log loss | [−0.00030, +0.00022] | **No** |
+| Hits: LAG10 − POOLED, log loss | [−0.00221, −0.00109] | (slot vs none; already in H2) |
+
+Decision under the rule above: neither new feature group (home-plate umpire factor, multi-game lagged batting
+order) improves 2025 out-of-sample accuracy. With both dropped, R1 reduces to the pitcher/opponent-team and
+previous-slot structure that K1/H2 already test. A separate 2027 R1 market test would be redundant, so **R1 is
+RETIRED** as a challenger. The pinned Retrosheet/Chadwick data remain available. The 2024 fit grid is in the result
+file. 4,573 starter-games and 43,626 batter-games scored.
