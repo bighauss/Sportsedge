@@ -1,0 +1,58 @@
+{
+ "status": "RETRO_CHECK_NOT_COUNTED_PAPER_0U",
+ "note": "Dec 4 captures priced with box rows < 2026-12-04, graded with the Dec 4 box. Outcomes existed when the engine was frozen (7b197f46) but were not used to fit it. Not part of the forward checkpoint. Capture rows are Drive-only (public repo): only hashes and aggregates here.",
+ "engine_commit_frozen": "7b197f46",
+ "inputs": {
+  "cbb_lines_20261204_morning.csv": {
+   "capture_sha256": "c5ca705ae322d256d7340a6cf712359cc1043dc286de699b56d4bbbc7ec5b06c",
+   "box_sha256": "e1e7d1b02ef72bd3ed0a1e437fce6cab8e9b57c1dd7e7918751129f917588cad",
+   "box_max_date_used": "2026-12-03",
+   "counts": {
+    "PRICED": 59,
+    "NO_PRICE": 0,
+    "NO_MODEL": 0
+   },
+   "grades": {
+    "GRADED": 53,
+    "VOID_DID_NOT_PLAY": 6
+   }
+  },
+  "cbb_lines_20261204_close.csv": {
+   "capture_sha256": "e392c302969039a1f05f75e3ad8829716367bea843721c1538734b9f94a877e2",
+   "box_sha256": "e1e7d1b02ef72bd3ed0a1e437fce6cab8e9b57c1dd7e7918751129f917588cad",
+   "box_max_date_used": "2026-12-03",
+   "counts": {
+    "PRICED": 260,
+    "NO_PRICE": 0,
+    "NO_MODEL": 0
+   },
+   "grades": {
+    "GRADED": 240,
+    "VOID_DID_NOT_PLAY": 20
+   }
+  }
+ },
+ "summary": {
+  "n": 293,
+  "players": 14,
+  "games": 2,
+  "hit_rate": 0.4915,
+  "mean_p_model": 0.4317,
+  "mean_p_market_vig": 0.4992,
+  "brier": {
+   "model_U": 0.21302,
+   "market_vig": 0.23169
+  },
+  "logloss": {
+   "model_U": 0.6181,
+   "market_vig": 0.65837
+  },
+  "market_basis": [
+   "ONE_SIDED_VIG_INCLUDED_NO_DEVIG"
+  ],
+  "model_ev_positive": {
+   "n": 65,
+   "units": 25.869
+  }
+ }
+}

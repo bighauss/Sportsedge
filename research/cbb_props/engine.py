@@ -49,6 +49,13 @@ def pname(s):
     return " ".join(w for w in s.split() if w not in ("jr", "sr", "ii", "iii", "iv"))
 
 
+def _prefix_match(a, b):
+    a, b = pname(a).split(), pname(b).split()
+    if len(a) < 2 or len(b) < 2 or a[-1] != b[-1] or min(len(a[0]), len(b[0])) < 3:
+        return False
+    return a[0].startswith(b[0]) or b[0].startswith(a[0])
+
+
 def file_sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -144,6 +151,9 @@ def price_row(r, players_by_team, game_teams, phi, recon):
         return dict(base, status="NO_PRICE", reason="UNPARSEABLE_LINE_OR_PRICE")
     cands = [(tid, p) for tid in game_teams if players_by_team.get(tid)
              for p in players_by_team[tid].values() if pname(p["name"]) == pname(r["player"])]
+    if not cands:  # "Dezdrick Lindsay" vs ESPN "Dez Lindsay": same last name, first-name prefix, unique in the game
+        cands = [(tid, p) for tid in game_teams if players_by_team.get(tid)
+                 for p in players_by_team[tid].values() if _prefix_match(p["name"], r["player"])]
     if len(cands) != 1:
         return dict(base, status="NO_MODEL", reason="PLAYER_NOT_MATCHED" if not cands else "PLAYER_AMBIGUOUS")
     tid, p = cands[0]

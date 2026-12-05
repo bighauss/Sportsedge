@@ -79,3 +79,10 @@ def test_reconcile_adds_arm_r_and_leaves_arm_u():
     assert math.isclose(sum(p["mean_r"]["points"] for p in ok), 40.0)
     assert all(st[a]["mean"] == u[a] for a in st) and k > 0
     assert math.isclose(st[1]["mean_r"]["rebounds"], st[1]["mean"]["rebounds"] * 1.1)
+
+
+def test_prefix_name_fallback_is_narrow():
+    assert E._prefix_match("Dez Lindsay", "Dezdrick Lindsay")
+    assert not E._prefix_match("Dez Lindsay", "Dezdrick Lindsey")
+    assert not E._prefix_match("Al Smith", "Alan Smith")  # first name under 3 letters
+    assert not E._prefix_match("Lindsay", "Dez Lindsay")
