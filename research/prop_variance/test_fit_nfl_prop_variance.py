@@ -119,14 +119,24 @@ class WeekBootstrap(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first["clusters"], 2)
         self.assertEqual(first["n"], 15)
-        self.assertLess(first["brier"]["ci95"][1], 0)
-        self.assertLess(first["logloss"]["ci95"][1], 0)
+        self.assertIsNone(first["brier"]["ci95"])
+        self.assertIsNone(first["logloss"]["ci95"])
+        for n in (3, 4, 5):
+            expanded = rows + [(2023, w, 20., 0.) for w in range(4, 4 + n - 2)]
+            result = V.paired_week_bootstrap(expanded, bins, .5, draws=200, seed=7)
+            self.assertEqual(result["blocks"], n)
+            self.assertEqual((result["seed"], result["block_unit"]), (7, "SEASON_WEEK"))
+            if n < 5:
+                self.assertIsNone(result["brier"]["ci95"])
+            else:
+                self.assertLess(result["brier"]["ci95"][1], 0)
+                self.assertLess(result["logloss"]["ci95"][1], 0)
 
     def test_single_week_cannot_claim_confidence(self):
         result = V.paired_week_bootstrap([(2023, 1, 20., 0.)],
                                          {(10, 25): [0., 1.]}, .5)
-        self.assertEqual(result["state"], "INSUFFICIENT_CLUSTERS")
-        self.assertNotIn("brier", result)
+        self.assertEqual(result["state"], "INSUFFICIENT_BLOCKS")
+        self.assertIsNone(result["brier"]["ci95"])
 
     def test_overlapping_training_and_holdout_rejected_before_io(self):
         with self.assertRaises(SystemExit):
