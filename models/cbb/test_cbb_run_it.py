@@ -546,7 +546,8 @@ class EVReporting(unittest.TestCase):
                     self.assertAlmostEqual(value, ev_per_unit(w * raw + (1 - w) * quote, 0, row["price"]))
                 blend = market["blend"]
                 w = blend["weight_model"]
-                self.assertAlmostEqual(blend["prob"][side], w * raw + (1 - w) * quote)
+                priced = market["model_prob"][side]          # card blend stays on main's (anchored) basis
+                self.assertAlmostEqual(blend["prob"][side], w * priced + (1 - w) * quote)
                 anchored_differs |= abs(raw - market["model_prob"][side]) > 1e-6
             self.assertTrue(anchored_differs)
 
@@ -567,16 +568,21 @@ class EVReporting(unittest.TestCase):
                 self.assertEqual(row["grid"], [None] * len(R.PR.CANDIDATE_BLEND_WEIGHTS))
             self.assertIn("MARKET_ANCHORED", "\n".join(R.render_ev_report(legacy, names, extra)))
 
-    def test_anchor_scale_tracks_margin_sd(self):
+    def test_anchor_numbers_equal_main_fixed_scale(self):
+        # #617 split: provenance only. The anchor keeps main's fixed 7.8-point logistic scale for every sd_margin.
+        import math
+        from statistics import NormalDist
         p = {"home": .67, "away": .33, "push": 0.0}
         q = {"home": .55, "away": .45}
         sides = ("home", "away")
-        standard = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config())
-        for sd in (8.0, 25.0):
+        self.assertEqual(R.PR.ML_LOGIT_SCALE_PTS, 7.8)
+        for sd in (8.0, 12.5, 25.0):
             with self.subTest(sd=sd):
-                changed = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config(sd_margin=sd))
-                self.assertAlmostEqual(changed["home"], standard["home"])
-                self.assertAlmostEqual(changed["away"], standard["away"])
+                got = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config(sd_margin=sd))
+                gap = (NormalDist().inv_cdf(.67) - NormalDist().inv_cdf(.55)) * sd
+                main = 1 / (1 + math.exp(-(math.log(.55 / .45) + gap / 7.8)))
+                self.assertAlmostEqual(got["home"], main, places=12)
+                self.assertAlmostEqual(got["away"], 1 - main, places=12)
 
     def test_ladder_push_and_blowout_preserved(self):
         from cbbd_native_score_model import ev_per_unit
