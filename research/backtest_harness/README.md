@@ -6,7 +6,7 @@ PAPER research only. Any lane can feed it one CSV of **pregame-captured** priced
 - `model_p`: model P(win), unconditional. `push_p`: model P(push), 0 on half-point lines.
 - `price` / `opp_price`: DraftKings American odds for this side and the opposite side.
 - `outcome`: W / L / P / V. Voids are dropped and counted.
-- Malformed rows are rejected and counted by reason. Duplicate (event, market, selection, line) rows are refused.
+- Malformed required inputs are rejected and counted by reason. Malformed optional closing odds exclude a row from CLV only and are reported in the CLV diagnostic. Duplicate (event, market, selection, line) rows are refused.
 
 Run: `python research/backtest_harness/harness.py rows.csv --k 20 --block event`
 
@@ -17,7 +17,7 @@ Run: `python research/backtest_harness/harness.py rows.csv --k 20 --block event`
 | `paired_*_model_minus_market` | Per-row loss difference with a **block bootstrap** 95% CI. Blocks are events (or dates), so same-game selections are not treated as independent. Negative = model better. |
 | `flat_stake_ev_gt_threshold` | Flat 1u ROI, units and max drawdown for EV > threshold (push returns the stake). |
 | `clv_diagnostic` | Mean EV at the no-vig close. A diagnostic only, not proof of profit. |
-| `selection_bias` | Shuffles `model_p` within each market (zero true edge, same EV spread), takes the top-k by EV, and repeats 500×. Reports observed top-k EV **net of the null's expected fake edge**, plus realized ROI vs the null with a p-value. |
+| `selection_bias` | Reports descriptive top-k EV and realized ROI. Permutation p-values and adjusted EV are withheld pending verified exchangeability. |
 | `power` | Intra-block correlation, design effect, effective n and **minimum detectable ROI** (α .05 two-sided, power .80). |
 
 ## Real data in the repo (Nov 28 2026): none qualifies

@@ -89,11 +89,18 @@ class Metrics(unittest.TestCase):
         c = H.clv(H.load(write(rows))[0])
         self.assertEqual(c["n"], 1); self.assertGreater(c["mean_clv_ev"], 0)
 
-    def test_selection_bias_null_shows_fake_edge_without_real_edge(self):
+    def test_selection_null_withholds_inference_for_heterogeneous_prices(self):
         rows = H.load(write(synth(2000, edge=0.0)))[0]
-        s = H.selection_null(rows, k=20, reps=100)
-        self.assertGreater(s["null_expected_topk_ev"], 0.02)  # top-20 of 2000 looks +EV under zero edge
-        self.assertLess(abs(s["ev_net_of_selection_bias"]), s["null_expected_topk_ev"])
+        for row in rows:
+            row.p = row.q
+        report = H.selection_null(rows, k=20, reps=100)
+        self.assertLess(report["observed_topk_mean_ev"], 0)
+        self.assertEqual(report["state"], "WITHHELD_UNVERIFIED_EXCHANGEABILITY")
+        for key in ("null_expected_topk_ev", "ev_net_of_selection_bias",
+                    "null_topk_roi_mean", "p_value_roi_vs_null"):
+            self.assertIsNone(report[key])
+        self.assertEqual(H.run(rows, reps=10)["selection_bias_limit"],
+                         "WITHHELD_UNVERIFIED_EXCHANGEABILITY")
 
     def test_mde_grows_with_clustering(self):
         ind = H.mde(H.load(write(synth(2000, per_game=1)))[0], lambda x: x.event)
@@ -109,6 +116,89 @@ class Metrics(unittest.TestCase):
         self.assertEqual(len(rows), 1); self.assertEqual(sum(rej.values()), 3)
         with self.assertRaisesRegex(ValueError, "DUPLICATE"):
             H.load(write([good, good]))
+
+
+class Integrity(unittest.TestCase):
+    def test_clv_push_adjustment_and_void_exclusion(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.4,
+                    push_p=.2, price=120, opp_price=-130, outcome="P",
+                    close_price=-110, close_opp_price=-110)
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", outcome="V"),
+                                      dict(good, event_id="e3", close_opp_price="")]))
+        report = H.clv(rows)
+        self.assertEqual(report["n"], 1)
+        self.assertAlmostEqual(report["mean_conditional_clv_ev"], .1)
+        self.assertAlmostEqual(report["mean_clv_ev"], .08)
+        self.assertEqual(report["push_source"], "MODEL_PROXY_NOT_CLOSING_PUSH_RATE")
+        self.assertIsNone(H.clv([])["mean_clv_ev"])
+
+    def test_bad_closing_quote_only_excludes_clv(self):
+        win = dict(event_id="e1", market="m", selection="a", model_p=.7, price=-110,
+                   opp_price=-110, outcome="W", close_price=-110, close_opp_price=-110)
+        loss = dict(win, event_id="e2", outcome="L", close_price="bad")
+        rows, rejected = H.load(write([win, loss]))
+        report = H.run(rows, reps=20)
+        self.assertEqual(rejected, {})
+        self.assertEqual(report["model"]["n"], 2)
+        self.assertEqual(report["flat_stake_ev_gt_threshold"]["n"], 2)
+        self.assertEqual(report["clv_diagnostic"]["n"], 1)
+        self.assertEqual(report["clv_diagnostic"]["invalid_closing_odds_rows"], 1)
+
+    def test_mde_single_block_suppresses_precision(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.7,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, selection="b", outcome="L")]))
+        self.assertEqual(len(rows), 2)
+        report = H.mde(rows, lambda x: x.event)
+        self.assertEqual(report["blocks"], 1)
+        self.assertIsNone(report["mde_roi"])
+        self.assertEqual(report["state"], "INSUFFICIENT_BLOCKS")
+
+    def test_mde_few_blocks_is_exploratory(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.7,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", outcome="L")]))
+        report = H.mde(rows, lambda x: x.event)
+        self.assertEqual(report["blocks"], 2)
+        self.assertEqual(report["state"], "EXPLORATORY_FEW_BLOCKS")
+
+    def test_odds_are_not_silently_truncated(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.5,
+                    price=-110, opp_price=-110, outcome="W")
+        rows, rejected = H.load(write([good, dict(good, event_id="e2", price=-110.5),
+                                      dict(good, event_id="e3", opp_price="inf"),
+                                      dict(good, event_id="e4", close_price=110.5),
+                                      dict(good, event_id="")]))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(sum(rejected.values()), 3)
+        self.assertEqual(H.clv(rows)["invalid_closing_odds_rows"], 1)
+
+    def test_single_event_cannot_claim_interval(self):
+        out = H.block_bootstrap({"event": [0.1, -0.2]})
+        self.assertIsNone(out["ci95"])
+        self.assertEqual(out["state"], "INSUFFICIENT_BLOCKS")
+        self.assertIsNone(H.block_bootstrap({})["mean"])
+
+    def test_small_cluster_sample_explicitly_exploratory(self):
+        out = H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50)
+        self.assertEqual(out["state"], "EXPLORATORY_FEW_BLOCKS")
+        self.assertEqual(out, H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50))
+
+    def test_invalid_parameters_rejected(self):
+        for kwargs in ({"k": 0}, {"reps": 1}, {"ev_threshold": float("nan")}, {"block": "invalid"}):
+            with self.assertRaisesRegex(ValueError, "INVALID_BACKTEST_PARAMETERS"):
+                H.run([], **kwargs)
+        with self.assertRaises(ValueError):
+            H.block_bootstrap({"a": [float("nan")]})
+
+    def test_missing_dates_not_collapsed_into_one_block(self):
+        good = dict(event_id="e1", market="m", selection="a", model_p=.5,
+                    price=-110, opp_price=-110, outcome="W")
+        with self.assertRaisesRegex(ValueError, "MISSING_BLOCK_DATE"):
+            H.run(H.load(write([good]))[0], block="date")
+        report = H.run(H.load(write([good]))[0], reps=10)
+        self.assertEqual(report["flat_stake_ev_gt_threshold"]["drawdown_order"],
+                         "INPUT_ORDER_NOT_VERIFIED_CHRONOLOGICAL")
 
 
 if __name__ == "__main__":
