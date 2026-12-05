@@ -1,0 +1,286 @@
+{
+  "arm_elo": {
+    "test": {
+      "cover_full": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.26924,
+          "n": 2353
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.27073,
+          "n": 2353
+        },
+        "market_half": {
+          "brier": 0.25,
+          "n": 2353
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 50,
+          "hi": 0.003106,
+          "level": 0.9875,
+          "lo": -9.4e-05,
+          "mean": 0.00149,
+          "n": 2353
+        }
+      },
+      "cover_near_key": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.26026,
+          "n": 689
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.26038,
+          "n": 689
+        },
+        "market_half": {
+          "brier": 0.25,
+          "n": 689
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 49,
+          "hi": 0.002867,
+          "level": 0.9875,
+          "lo": -0.002768,
+          "mean": 0.000126,
+          "n": 689
+        }
+      },
+      "ml_full": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.18843,
+          "n": 2398
+        },
+        "current_same_rows": {
+          "brier": 0.19265,
+          "n": 2342
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.18879,
+          "n": 2398
+        },
+        "key37_same_rows": {
+          "brier": 0.19298,
+          "n": 2342
+        },
+        "market_novig": {
+          "brier": 0.17992,
+          "n": 2342
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 50,
+          "hi": 0.000853,
+          "level": 0.9875,
+          "lo": -8.8e-05,
+          "mean": 0.000369,
+          "n": 2398
+        }
+      },
+      "ml_near_key": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.23411,
+          "n": 712
+        },
+        "current_same_rows": {
+          "brier": 0.23411,
+          "n": 712
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.23376,
+          "n": 712
+        },
+        "key37_same_rows": {
+          "brier": 0.23376,
+          "n": 712
+        },
+        "market_novig": {
+          "brier": 0.22588,
+          "n": 712
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 49,
+          "hi": 0.000578,
+          "level": 0.9875,
+          "lo": -0.001471,
+          "mean": -0.00035,
+          "n": 712
+        }
+      }
+    },
+    "tested": true,
+    "weights_frozen_on_train": {
+      "train_loglik": -8192.87,
+      "w3": 1.5,
+      "w7": 1.5
+    }
+  },
+  "arm_market_center": {
+    "test": {
+      "cover_full": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.25006,
+          "n": 2353
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.25084,
+          "n": 2353
+        },
+        "market_half": {
+          "brier": 0.25,
+          "n": 2353
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 50,
+          "hi": 0.002346,
+          "level": 0.9875,
+          "lo": -0.000727,
+          "mean": 0.000777,
+          "n": 2353
+        }
+      },
+      "cover_near_key": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.24992,
+          "n": 689
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.25117,
+          "n": 689
+        },
+        "market_half": {
+          "brier": 0.25,
+          "n": 689
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 49,
+          "hi": 0.004059,
+          "level": 0.9875,
+          "lo": -0.001682,
+          "mean": 0.001253,
+          "n": 689
+        }
+      },
+      "ml_full": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.17669,
+          "n": 2398
+        },
+        "current_same_rows": {
+          "brier": 0.18085,
+          "n": 2342
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.17709,
+          "n": 2398
+        },
+        "key37_same_rows": {
+          "brier": 0.18126,
+          "n": 2342
+        },
+        "market_novig": {
+          "brier": 0.17992,
+          "n": 2342
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 50,
+          "hi": 0.000867,
+          "level": 0.9875,
+          "lo": -7.9e-05,
+          "mean": 0.000397,
+          "n": 2398
+        }
+      },
+      "ml_near_key": {
+        "beats_market": false,
+        "current": {
+          "brier": 0.22703,
+          "n": 712
+        },
+        "current_same_rows": {
+          "brier": 0.22703,
+          "n": 712
+        },
+        "improves_on_current": false,
+        "key37": {
+          "brier": 0.22758,
+          "n": 712
+        },
+        "key37_same_rows": {
+          "brier": 0.22758,
+          "n": 712
+        },
+        "market_novig": {
+          "brier": 0.22588,
+          "n": 712
+        },
+        "paired_brier_key37_minus_current": {
+          "clusters": 49,
+          "hi": 0.001321,
+          "level": 0.9875,
+          "lo": -0.000313,
+          "mean": 0.00055,
+          "n": 712
+        }
+      }
+    },
+    "tested": false,
+    "weights_frozen_on_train": {
+      "train_loglik": -8075.89,
+      "w3": 1.5,
+      "w7": 1.5
+    }
+  },
+  "census": {
+    "games_with_spread": 4379,
+    "no_two_sided_spread": 1460
+  },
+  "centers": {
+    "elo_beta": [
+      -1.31127,
+      0.04151,
+      3.73736
+    ],
+    "sd_elo": 16.5087,
+    "sd_mkt": 15.5664
+  },
+  "empirical_margin_freq_train": {
+    "1": 0.0363,
+    "10": 0.0439,
+    "14": 0.0419,
+    "2": 0.0318,
+    "3": 0.1065,
+    "4": 0.0369,
+    "6": 0.0369,
+    "7": 0.0843,
+    "8": 0.0262
+  },
+  "inputs_sha256": {
+    "betting/parquet/cfb_line_odds.parquet": "0c876488f11feccc10a0ec7e9665ee5700354ee23e72a4abaf876577b3a54262",
+    "schedules/parquet/cfb_schedules_2018.parquet": "384c53865c1e12cab7115e1ea9646f622bd07182668d0815d4763bb15bb5242a",
+    "schedules/parquet/cfb_schedules_2019.parquet": "7ab3e13313ad8c6d37b8f6f64859107eded64992c281e934b463bacd1076ff7f",
+    "schedules/parquet/cfb_schedules_2020.parquet": "b5f1f74681f0eb275d3b3a4335a1ed21b35edf548713aee5721cebb53c369c11",
+    "schedules/parquet/cfb_schedules_2021.parquet": "8b2d1306c92de0c12930e30156af35c3ae4441e97a4ac5226eac60765fb97585",
+    "schedules/parquet/cfb_schedules_2022.parquet": "b9dcbee1e823edf54c811941190e4b678e6774d86156396888c3ee38e0dc9034",
+    "schedules/parquet/cfb_schedules_2023.parquet": "6bf45f7ade2353fc6f511162eb9fe67f999d2fc7eb0bfaca660554a9c84c5246",
+    "schedules/parquet/cfb_schedules_2024.parquet": "c6b9b210c0771155c5805657747814a0d9197a4f236c286c4cc56964bbf86bbf",
+    "schedules/parquet/cfb_schedules_2025.parquet": "7c172a3bdc48dc1965606ba594ea856c70193d5f84ef58138f0b774f878eba29"
+  },
+  "n_test": 2398,
+  "n_train": 1981,
+  "note": "'current' = integer Normal margin pmf on a free public center; the operative CFB blend (0.30 fit + 0.20 SP+ + 0.50 market) is NOT rebuildable here (CFBD/SP+ unreachable). Spread prices are absent in the source, so the cover market baseline is 0.5 (symmetric -110 assumed). Line timing (open/close) in the source is unverified.",
+  "prereg": "research/go_20261205/PREREGISTRATION.md",
+  "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED"
+}
