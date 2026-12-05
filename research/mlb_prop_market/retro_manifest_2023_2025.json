@@ -1,0 +1,106 @@
+{
+ "status": "DATA_ONLY_NO_MODEL_CHANGE",
+ "generated_utc": "2026-12-05T23:38:03.922602+00:00",
+ "attribution": {
+  "retrosheet": "The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at www.retrosheet.org.",
+  "chadwick": "Chadwick Baseball Bureau register, ODC-BY 1.0"
+ },
+ "point_in_time": "post-game records; lagged history only unless an independent pre-quote timestamp exists",
+ "register": {
+  "repo": "https://github.com/chadwickbureau/register",
+  "commit": "836c6e8ad3904d175a6efa858eccc54a59bb8b53",
+  "register_files": 16,
+  "retro_ids_with_mlbam": 24672,
+  "exact_unambiguous": 24672,
+  "quarantined": 0
+ },
+ "seasons": {
+  "2023": {
+   "source": "https://www.retrosheet.org/downloads/2023/2023csvs.zip",
+   "sha256": "7faea3925007ea469fb8a72393b3b1b901a4156e248ec07854d7aa2eb389d1ed",
+   "bytes": 9939843,
+   "counts": {
+    "games_regular": 2430,
+    "games_umphome_present": 2430,
+    "games_lineups_flag_y": 2430,
+    "games_box_flag_y": 2430,
+    "batter_game_rows": 71144,
+    "starter_rows": 43740,
+    "starter_rows_slot_1_9": 43740,
+    "rows_mapped": 71144,
+    "sides_with_exactly_9_starters": 4860,
+    "sides_total": 4860,
+    "distinct_batters": 1457,
+    "distinct_batters_mapped": 1457,
+    "distinct_batters_quarantined": 0
+   },
+   "statcast_crosscheck": {
+    "retro_date_batter_with_pa": 48253,
+    "statcast_date_batter": 48256,
+    "in_both": 48252,
+    "retro_found_in_statcast": 0.99998,
+    "statcast_found_in_retro": 0.99992,
+    "pa_exact_match_share": 0.9943,
+    "pa_abs_diff_le_1_share": 1.0
+   }
+  },
+  "2024": {
+   "source": "https://www.retrosheet.org/downloads/2024/2024csvs.zip",
+   "sha256": "f438fb7574ba068ae66976d4c2597fd8a5f5838f4b56702515f8afb941630b28",
+   "bytes": 9879666,
+   "counts": {
+    "games_regular": 2429,
+    "games_umphome_present": 2429,
+    "games_lineups_flag_y": 2429,
+    "games_box_flag_y": 2429,
+    "batter_game_rows": 71272,
+    "starter_rows": 43722,
+    "starter_rows_slot_1_9": 43722,
+    "rows_mapped": 71272,
+    "sides_with_exactly_9_starters": 4858,
+    "sides_total": 4858,
+    "distinct_batters": 1454,
+    "distinct_batters_mapped": 1454,
+    "distinct_batters_quarantined": 0
+   },
+   "statcast_crosscheck": {
+    "retro_date_batter_with_pa": 48358,
+    "statcast_date_batter": 48358,
+    "in_both": 48358,
+    "retro_found_in_statcast": 1.0,
+    "statcast_found_in_retro": 1.0,
+    "pa_exact_match_share": 0.99351,
+    "pa_abs_diff_le_1_share": 0.99996
+   }
+  },
+  "2025": {
+   "source": "https://www.retrosheet.org/downloads/2025/2025csvs.zip",
+   "sha256": "3d1e0e81d5913a635ae7a80366b811b777b832b488274124b4e38e04dd892753",
+   "bytes": 9943553,
+   "counts": {
+    "games_regular": 2430,
+    "games_umphome_present": 2430,
+    "games_lineups_flag_y": 2430,
+    "games_box_flag_y": 2430,
+    "batter_game_rows": 71550,
+    "starter_rows": 43740,
+    "starter_rows_slot_1_9": 43740,
+    "rows_mapped": 71550,
+    "sides_with_exactly_9_starters": 4860,
+    "sides_total": 4860,
+    "distinct_batters": 1470,
+    "distinct_batters_mapped": 1470,
+    "distinct_batters_quarantined": 0
+   },
+   "statcast_crosscheck": {
+    "retro_date_batter_with_pa": 48417,
+    "statcast_date_batter": 48417,
+    "in_both": 48416,
+    "retro_found_in_statcast": 0.99998,
+    "statcast_found_in_retro": 0.99998,
+    "pa_exact_match_share": 0.99335,
+    "pa_abs_diff_le_1_share": 0.99998
+   }
+  }
+ }
+}
