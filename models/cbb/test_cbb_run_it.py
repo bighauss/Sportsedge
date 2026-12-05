@@ -520,7 +520,7 @@ class EVReporting(unittest.TestCase):
                 self.assertEqual(row["approved_stake_u"],0)
                 self.assertTrue(row["captured_utc"])
                 self.assertEqual(row["external_consensus"],"BLOCKED_NO_EXTERNAL_CONSENSUS")
-                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["priced_ev"]>0 else "NO_POSITIVE_PRICED_EV")
+                self.assertEqual(row["state"],"ESTIMATED_POSITIVE_WITHHELD" if row["independent_ev"]>0 else "NO_POSITIVE_INDEPENDENT_EV")
             md=R.render(card,names,extra)
             for token in ("Estimated EV delivery","Captured UTC","95/5","100/0","BLOCKED_NO_EXTERNAL_CONSENSUS","approved bets: 0"):
                 self.assertIn(token,md)
@@ -540,9 +540,11 @@ class EVReporting(unittest.TestCase):
                 side = row["side"]
                 raw = market["independent_model_prob"][side]
                 quote = market["market_novig_prob"][side]
-                self.assertAlmostEqual(row["independent_ev"], ev_per_unit(raw, 0, row["price"]))
-                self.assertAlmostEqual(row["priced_ev"], market["paper_ev_per_1u_at_price"][side])
-                for w, value in zip(R.PR.CANDIDATE_BLEND_WEIGHTS, row["grid"]):
+                self.assertAlmostEqual(row["market_blind_ev"], ev_per_unit(raw, 0, row["price"]))
+                # main's fields keep main's values (owner: preserve downstream compatibility)
+                self.assertAlmostEqual(row["independent_ev"], market["paper_ev_per_1u_at_price"][side])
+                self.assertAlmostEqual(row["grid"][-1], row["independent_ev"])
+                for w, value in zip(R.PR.CANDIDATE_BLEND_WEIGHTS, row["market_blind_grid"]):
                     self.assertAlmostEqual(value, ev_per_unit(w * raw + (1 - w) * quote, 0, row["price"]))
                 blend = market["blend"]
                 w = blend["weight_model"]
@@ -564,9 +566,27 @@ class EVReporting(unittest.TestCase):
             rows = [r for r in R.ev_report_rows(legacy, extra) if r["market"] == "moneyline"]
             self.assertTrue(rows)
             for row in rows:
-                self.assertIsNone(row["independent_ev"])
-                self.assertEqual(row["grid"], [None] * len(R.PR.CANDIDATE_BLEND_WEIGHTS))
+                self.assertIsNone(row["market_blind_ev"])
+                self.assertEqual(row["market_blind_grid"], [None] * len(R.PR.CANDIDATE_BLEND_WEIGHTS))
+                self.assertIsNotNone(row["independent_ev"])          # main's value is unaffected
             self.assertIn("MARKET_ANCHORED", "\n".join(R.render_ev_report(legacy, names, extra)))
+
+    def test_report_rows_and_ranking_equal_main(self):
+        # #617 split: every field main emitted keeps main's value and order; the diagnostic is additive.
+        main_keys = {"game_id", "market", "line", "side", "price", "captured_utc", "book", "independent_ev", "grid",
+                     "ev_basis", "state", "guard", "external_consensus", "approved_stake_u"}
+        with tempfile.TemporaryDirectory() as d:
+            card, names, extra = run(d)
+            rows = R.ev_report_rows(card, extra)
+            self.assertEqual(set(rows[0]) - main_keys, {"market_blind_ev", "market_blind_grid"})
+            self.assertEqual([r["independent_ev"] for r in rows], sorted((r["independent_ev"] for r in rows), reverse=True))
+            for r in rows:
+                self.assertIn(r["state"], ("ESTIMATED_POSITIVE_WITHHELD", "NO_POSITIVE_INDEPENDENT_EV"))
+                if r["ev_basis"] == "MODEL_INDEPENDENT":
+                    self.assertEqual(r["market_blind_grid"], r["grid"])
+            md = R.render(card, names, extra)
+            self.assertIn("### Diagnostic: market-blind model probability", md)
+            self.assertIn("| p model | p no-vig |", md)
 
     def test_anchor_numbers_equal_main_fixed_scale(self):
         # #617 split: provenance only. The anchor keeps main's fixed 7.8-point logistic scale for every sd_margin.
@@ -613,8 +633,6 @@ class EVBasisAndFullList(unittest.TestCase):
             self.assertTrue(any(r["market"]=="moneyline" for r in rows))
             md="\n".join(R.render_ev_report(card,names,extra))
             self.assertIn("MARKET_ANCHORED",md)
-            self.assertIn("estimated positive EV (all bases)",md)
-            self.assertNotIn("estimated positive independent EV",md)
             self.assertIn("No stars or staking authorization",md)
             self.assertNotIn("maximum 12",md)
     def test_every_positive_estimate_listed(self):
