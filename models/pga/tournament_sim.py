@@ -56,6 +56,10 @@ def simulate(players, n=10000, seed=17, rounds=4, cut_after=2, cut_size=65,
     for _ in range(n):
         score = {p["player_id"]: 0.0 for p in players}
         made_cut = set(ids)
+        if cut_after is None:
+            # No-cut event: every player plays every round, so everyone "makes the cut".
+            for pid in ids:
+                counts[pid]["make_cut"] += 1
         for r in range(rounds):
             common = rng.gauss(0, common_sd)
             for p in players:
