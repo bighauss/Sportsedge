@@ -27,10 +27,17 @@ is complete and committed before any eligible game starts. No earlier row counts
 Record protocol commit SHA and UTC timestamp, unchanged current model/config
 and card selection version hashes, exact frozen Platt slope AND intercept
 and the mapping formula/source fit cutoff/hash, archive and grade schema hashes,
-and the exact captured-close designation and settlement convention. The
-reported development Platt slope alone (0.4914) does not establish the intercept;
-do not reconstruct or fit it. If any item is unavailable, status is
-BLOCKED_PRE_ENROLLMENT. Do not use prospective rows to estimate parameters.
+and the exact captured-close designation and settlement convention. Owner clarification (Dec 4 CT): the Dec 3 study already froze intercept
+**a = -0.0066** and slope **b = 0.4914**, and posted them to #57. The specified
+Platt convention is `sigmoid(a + b * logit(p_raw))`; confirm the original
+study's convention, fit cutoff and source hash against its record before
+activation. No new fit or rounding beyond the supplied frozen constants.
+The owner identifies Rocky's existing daily DraftKings closing captures as
+the designated source, beginning with the Dec 5 CT slate. These inputs are
+reported available in Rocky's workspace; the remaining issue is access/wiring
+and a complete immutable receipt, not a request for new data or parameters.
+If any receipt item is unavailable, status is BLOCKED_PRE_ENROLLMENT.
+Do not use prospective rows to estimate parameters.
 Recalibration is a reported sidecar only; raw probabilities and card selection
 remain unchanged.
 
@@ -106,9 +113,16 @@ remain unchanged.
 
 ## State and reporting
 
-Register this protocol before the next eligible row. The exact Platt freeze
-receipt and authenticated close access are outstanding; actual enrollment
-cannot begin until both are resolved. Report on #57: DONE / STATE / NEXT /
+Register this protocol before the next eligible row. Target start is the Dec 5
+CT slate, subject to the pregame freeze receipt. Use Rocky's daily closing
+capture rather than the morning card or the evening preview. The feed owner
+must expose original capture bytes/receipt and paired prices to the unchanged
+pricing path, with the raw pregame prediction and frozen Platt sidecar written
+before tip. Record the input and output paths and hashes on #57. Do not claim
+activation from this documentation commit: the separate capture workspace is
+not mounted in this lane. If a game tips before wiring/receipt, it is ineligible;
+no backfill. Current state: COMPLETED_BUT_UNVERIFIED (design); enrollment
+BLOCKED_PRE_ENROLLMENT (wiring and provenance receipt). Report on #57: DONE / STATE / NEXT /
 BLOCKED, exact immutable paths, hashes, complete attempted/eligible/settled
 denominators, candidate checkpoint disposition, all three Briers, ROI interval
 and block metadata. No certification or production promotion.
