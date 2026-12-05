@@ -3,7 +3,9 @@
 Spent-holdout guard, American odds, no-vig, grading with pushes, Brier/log loss, calibration, day-block bootstrap.
 """
 import math
-import random
+import json
+import sys
+from research.shared_bootstrap import block_bootstrap, MIN_BLOCKS
 from datetime import date
 
 SPENT_HOLDOUTS = {"CBB": (date(2026, 11, 10), date(2026, 12, 1))}
@@ -91,23 +93,23 @@ def calibration(ps, ys, bins=10):
     return {"bins": out, "slope": slope, "intercept": my - slope * mp if vp > 0 else float("nan")}
 
 
-def day_block_bootstrap(by_day, stat, reps=2000, seed=20261203, min_blocks=5):
-    """by_day: {day: [items]}; stat(list_of_items) -> float. Resample whole days with replacement.
-    Returns (point, lo95, hi95). Fewer than min_blocks blocks gives a degenerate CI, so it is refused; a caller that
-    wants a pair-level bootstrap must pass one block per item explicitly."""
-    days = sorted(by_day)
-    if not days:
-        raise ValueError("NO_DAYS")
-    if len(days) < min_blocks:
+def day_block_bootstrap(by_day, stat, reps=2000, seed=20261203, min_blocks=5,
+                        *, block_unit="day", report=None):
+    """Legacy tuple API, delegated to the canonical block-resampling engine.
+
+    Never permit fewer than five blocks, even with a caller override.
+    Always print provenance; optionally attach it to the caller's report.
+    """
+    if type(min_blocks) is not int or min_blocks < MIN_BLOCKS:
+        raise ValueError("TOO_FEW_BLOCKS_MINIMUM_FIVE")
+    result = block_bootstrap(by_day, lambda sample: stat([x for block in sample for x in block]),
+                             reps=reps, seed=seed, block_unit=block_unit)
+    if result["blocks"] < min_blocks:
+        result["ci95"] = None
+        result["state"] = "INSUFFICIENT_BLOCKS"
+    if report is not None:
+        report.update(result)
+    print(json.dumps({"bootstrap": result}), file=sys.stderr)
+    if result["ci95"] is None:
         raise ValueError("TOO_FEW_BLOCKS")
-    allitems = [x for d in days for x in by_day[d]]
-    point = stat(allitems)
-    rng = random.Random(seed)
-    vals = []
-    for _ in range(reps):
-        items = []
-        for _ in days:
-            items.extend(by_day[days[rng.randrange(len(days))]])
-        vals.append(stat(items))
-    vals.sort()
-    return point, vals[int(0.025 * reps)], vals[int(0.975 * reps) - 1]
+    return result["mean"], *result["ci95"]

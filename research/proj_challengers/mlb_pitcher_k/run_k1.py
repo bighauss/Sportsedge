@@ -81,7 +81,7 @@ def summarize(recs, seasons):
         out[f"mae_{m}"] = round(sum(abs(r[f"m_{m}"] - r["k"]) for r in R) / len(R), 4)
         out[f"rmse_{m}"] = round(math.sqrt(sum((r[f"m_{m}"] - r["k"]) ** 2 for r in R) / len(R)), 4)
     for a, b in (("k1", "b0"), ("k1", "b1")):
-        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(abs(x[f"m_{a}"] - x["k"]) - abs(x[f"m_{b}"] - x["k"]) for x in L) / len(L))
+        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(abs(x[f"m_{a}"] - x["k"]) - abs(x[f"m_{b}"] - x["k"]) for x in L) / len(L), report=out.setdefault(f"bootstrap_{a}_minus_{b}", {}))
         out[f"mae_diff_{a}_minus_{b}"] = [round(pt, 4), round(lo, 4), round(hi, 4)]
     out["ladder"] = {}
     allp, ally = [], []
