@@ -1,0 +1,254 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "window": [
+  "2026-11-15",
+  "2026-11-29"
+ ],
+ "box_sha256": "e1e7d1b02ef72bd3ed0a1e437fce6cab8e9b57c1dd7e7918751129f917588cad",
+ "chosen": {
+  "w_last5": 0.6,
+  "k_min": {
+   "points": 50,
+   "rebounds": 50,
+   "assists": 50,
+   "3pm": 0
+  },
+  "normalize_200": false
+ },
+ "grid": [
+  {
+   "w_last5": 0.0,
+   "k_min": 0.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1647,
+    "rebounds": 1.8364,
+    "assists": 1.0436,
+    "three_point_field_goals_made": 0.6922,
+    "minutes": 5.7384
+   }
+  },
+  {
+   "w_last5": 0.0,
+   "k_min": 0.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2354,
+    "rebounds": 1.8733,
+    "assists": 1.0594,
+    "three_point_field_goals_made": 0.7031,
+    "minutes": 5.8215
+   }
+  },
+  {
+   "w_last5": 0.0,
+   "k_min": 50.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1321,
+    "rebounds": 1.7851,
+    "assists": 1.0411,
+    "three_point_field_goals_made": 0.7207,
+    "minutes": 5.7384
+   }
+  },
+  {
+   "w_last5": 0.0,
+   "k_min": 50.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.1883,
+    "rebounds": 1.8148,
+    "assists": 1.0515,
+    "three_point_field_goals_made": 0.7291,
+    "minutes": 5.8215
+   }
+  },
+  {
+   "w_last5": 0.0,
+   "k_min": 150.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1763,
+    "rebounds": 1.8061,
+    "assists": 1.0604,
+    "three_point_field_goals_made": 0.7481,
+    "minutes": 5.7384
+   }
+  },
+  {
+   "w_last5": 0.0,
+   "k_min": 150.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2259,
+    "rebounds": 1.8355,
+    "assists": 1.0693,
+    "three_point_field_goals_made": 0.7549,
+    "minutes": 5.8215
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 0.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1656,
+    "rebounds": 1.8365,
+    "assists": 1.0437,
+    "three_point_field_goals_made": 0.6926,
+    "minutes": 5.7216
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 0.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2344,
+    "rebounds": 1.8726,
+    "assists": 1.0589,
+    "three_point_field_goals_made": 0.7031,
+    "minutes": 5.8091
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 50.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1318,
+    "rebounds": 1.7848,
+    "assists": 1.0408,
+    "three_point_field_goals_made": 0.7208,
+    "minutes": 5.7216
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 50.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.1867,
+    "rebounds": 1.8141,
+    "assists": 1.0509,
+    "three_point_field_goals_made": 0.7289,
+    "minutes": 5.8091
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 150.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1752,
+    "rebounds": 1.8057,
+    "assists": 1.0602,
+    "three_point_field_goals_made": 0.7481,
+    "minutes": 5.7216
+   }
+  },
+  {
+   "w_last5": 0.3,
+   "k_min": 150.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2237,
+    "rebounds": 1.8347,
+    "assists": 1.0687,
+    "three_point_field_goals_made": 0.7547,
+    "minutes": 5.8091
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 0.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1678,
+    "rebounds": 1.8372,
+    "assists": 1.044,
+    "three_point_field_goals_made": 0.693,
+    "minutes": 5.7117
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 0.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2349,
+    "rebounds": 1.8725,
+    "assists": 1.0587,
+    "three_point_field_goals_made": 0.7032,
+    "minutes": 5.803
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 50.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.133,
+    "rebounds": 1.7851,
+    "assists": 1.0407,
+    "three_point_field_goals_made": 0.7209,
+    "minutes": 5.7117
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 50.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.1863,
+    "rebounds": 1.8137,
+    "assists": 1.0505,
+    "three_point_field_goals_made": 0.7288,
+    "minutes": 5.803
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 150.0,
+   "normalize_200": false,
+   "n": 15252,
+   "mae": {
+    "points": 4.1754,
+    "rebounds": 1.8061,
+    "assists": 1.0601,
+    "three_point_field_goals_made": 0.7482,
+    "minutes": 5.7117
+   }
+  },
+  {
+   "w_last5": 0.6,
+   "k_min": 150.0,
+   "normalize_200": true,
+   "n": 15252,
+   "mae": {
+    "points": 4.2224,
+    "rebounds": 1.8342,
+    "assists": 1.0682,
+    "three_point_field_goals_made": 0.7545,
+    "minutes": 5.803
+   }
+  }
+ ]
+}

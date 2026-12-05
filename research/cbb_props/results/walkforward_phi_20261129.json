@@ -1,0 +1,57 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "window": [
+  "2026-11-15",
+  "2026-11-29"
+ ],
+ "box_sha256": "e1e7d1b02ef72bd3ed0a1e437fce6cab8e9b57c1dd7e7918751129f917588cad",
+ "n_player_games": 15261,
+ "phi": {
+  "points": 3.865,
+  "rebounds": 1.703,
+  "assists": 1.445,
+  "three_point_field_goals_made": 1.433,
+  "points+rebounds": 4.098,
+  "points+assists": 3.863,
+  "rebounds+assists": 1.931,
+  "points+rebounds+assists": 4.187
+ },
+ "mae": {
+  "points": {
+   "engine": 4.132,
+   "season_avg_baseline": 4.164
+  },
+  "rebounds": {
+   "engine": 1.785,
+   "season_avg_baseline": 1.836
+  },
+  "assists": {
+   "engine": 1.041,
+   "season_avg_baseline": 1.043
+  },
+  "three_point_field_goals_made": {
+   "engine": 0.693,
+   "season_avg_baseline": 0.692
+  },
+  "points+rebounds": {
+   "engine": 5.14,
+   "season_avg_baseline": 5.207
+  },
+  "points+assists": {
+   "engine": 4.531,
+   "season_avg_baseline": 4.56
+  },
+  "rebounds+assists": {
+   "engine": 2.308,
+   "season_avg_baseline": 2.378
+  },
+  "points+rebounds+assists": {
+   "engine": 5.541,
+   "season_avg_baseline": 5.612
+  },
+  "minutes": {
+   "engine": 5.712,
+   "season_avg_baseline": 5.739
+  }
+ }
+}
