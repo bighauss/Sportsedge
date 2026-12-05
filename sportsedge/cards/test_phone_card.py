@@ -60,7 +60,7 @@ class PhoneCardTests(unittest.TestCase):
         self.assertIn("TOTAL 48.9",a)
         self.assertIn("NO DATA",a)
         self.assertIn("RESEARCH ONLY",a)
-        self.assertIn("Win",a)
+        self.assertIn("% MODEL",a)
 
     def test_cannot_promote_official_status(self):
         d=fixture()
@@ -190,12 +190,29 @@ class PhoneCardTests(unittest.TestCase):
         self.assertIn("UNRATED",svg)
         self.assertNotIn("★",svg)
 
-    def test_non_cbb_legacy_card_star_render_is_unchanged(self):
-        d=fixture()
-        svg=m.render(d,self.root)
-        self.assertIn("★★★",svg)
-        self.assertNotIn("UNRATED",svg)
+    def test_non_cbb_cards_never_display_stars(self):
+        for sport in ("CFB","NFL"):
+            d=fixture();d["game"]["sport"]=sport
+            d["plays"][0]["stars"]=5
+            original=copy.deepcopy(d)
+            svg=m.render(d,self.root)
+            self.assertEqual(d,original)
+            self.assertNotIn("★",svg)
+            self.assertIn("UNRATED",svg)
+            self.assertIn("% MODEL",svg)
+            self.assertNotIn("% Win",svg)
 
+    def test_non_cbb_accepts_unrated_rows(self):
+        d=fixture();d["game"]["sport"]="CFB"
+        d["plays"][0]["stars"]=None
+        d["plays"][1].pop("stars")
+        self.assertNotIn("★",m.render(d,self.root))
+
+    def test_present_star_value_still_validated(self):
+        d=fixture();d["game"]["sport"]="CFB"
+        d["plays"][0]["stars"]=9
+        with self.assertRaises(m.InvalidCard):
+            m.render(d,self.root)
 
 if __name__=="__main__":
     unittest.main()

@@ -134,8 +134,8 @@ def validate_card(card,root):
         finite(p.get("win_probability"),minimum=0,maximum=1)
         finite(p.get("ev_estimate_pct"),minimum=-100,maximum=1000)
         finite(p.get("projection"),minimum=0,maximum=500)
-        if game["sport"]=="CBB" and p.get("stars") is None:
-            pass  # CBB paper rows may omit the deprecated raw-EV rating.
+        if p.get("stars") is None:
+            pass  # Paper rows may omit the deprecated raw-EV rating (any sport).
         elif type(p.get("stars"))!=int or not 1<=p["stars"]<=5:
             raise InvalidCard("Invalid star rating")
     if any(p.get("status")=="PAPER_0U" for p in plays):
@@ -217,15 +217,11 @@ def render(card,root):
         out.append(t(594,y+20,("+" if price>0 else "")+str(price),size=27,weight=700,anchor="middle"))
         out.append(t(703,y+20,fmt_score(p["projection"]),size=26,weight=700,anchor="middle"))
         out.append(t(804,y+20,("%+.1f" % p["ev_estimate_pct"])+"%",size=26,weight=800,color=COLORS["green"],anchor="middle"))
-        if g["sport"]=="CBB":
-            # Raw-EV stars remain in the immutable source but are never
-            # displayed as independent confidence on an unvalidated card.
-            out.append(t(990,y+17,"UNRATED",size=17,weight=700,color=COLORS["amber"],anchor="end"))
-            out.append(t(990,y+48,("%.1f" % (p["win_probability"]*100))+"% MODEL",size=17,color=COLORS["muted"],anchor="end"))
-            out.append(t(155,y+68,"Quote "+utc(p["price_observed_utc"]).strftime("%Y-%m-%d %H:%M UTC"),size=15,color=COLORS["muted"]))
-        else:
-            out.append(t(990,y+17,"★"*p["stars"],size=18,weight=600,color=COLORS["amber"],anchor="end"))
-            out.append(t(990,y+48,("%.1f" % (p["win_probability"]*100))+"% Win",size=17,color=COLORS["muted"],anchor="end"))
+        # Raw-EV stars remain in the immutable source but are never displayed
+        # as confidence on an unvalidated card, for any sport (#57 P1).
+        out.append(t(990,y+17,"UNRATED",size=17,weight=700,color=COLORS["amber"],anchor="end"))
+        out.append(t(990,y+48,("%.1f" % (p["win_probability"]*100))+"% MODEL",size=17,color=COLORS["muted"],anchor="end"))
+        out.append(t(155,y+68,"Quote "+utc(p["price_observed_utc"]).strftime("%Y-%m-%d %H:%M UTC"),size=15,color=COLORS["muted"]))
     out.extend([
         '<path d="M68 1818H1010" stroke="#285b50" stroke-width="2"/>',
         t(68,1860,"RESEARCH ONLY • UNVALIDATED ESTIMATES • 0u",size=23,weight=670,color=COLORS["muted"]),
