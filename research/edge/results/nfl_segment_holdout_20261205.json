@@ -1,0 +1,22 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "phase": "HOLDOUT_2019_2025",
+ "k": 2,
+ "alpha_each": 0.025,
+ "cells": {
+  "spread_away_dog|line_size=0-3": {
+   "n": 390,
+   "record": "204-172-14",
+   "roi": 0.0582,
+   "one_sided_lb": -0.0392,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "spread_home_dog|month=Sep": {
+   "n": 145,
+   "record": "74-69-2",
+   "roi": -0.0034,
+   "one_sided_lb": -0.1185,
+   "verdict": "DID_NOT_REPLICATE"
+  }
+ }
+}
