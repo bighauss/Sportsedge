@@ -5,7 +5,9 @@ Appends one GAME_GRADED entry per frozen row (losses and pushes kept) to the exi
 hash-chained cfb_ledger, keyed by (card_sha256, row_index). Frozen rows are never edited.
 Results come only from CFBD finals matched by the exact CFBD game ID; props only from CFBD
 per-game player stats matched by the exact CFBD playerId. Anything that cannot be graded from
-those sources is recorded UNGRADED with a reason, never guessed.
+those sources is recorded UNGRADED with a reason, never guessed. A prop whose game has no player
+box score in the supplied payload stays pending (not written), so a late or failed stats fetch
+cannot permanently void it; a player absent from a present box score is UNGRADED (DNP / no action).
 
 An UNGRADED entry (result None) is NOT final: a later run with better source data may append a
 graded entry for the same row. Appended entries are never edited; the LATEST entry per
@@ -137,6 +139,10 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
             teams = (gs[0].get("homeTeam"), gs[0].get("awayTeam"))
             if any(not isinstance(team, str) or not team.strip() for team in teams):
                 census["pending_final_identity"] += 1
+                continue
+            if str(r.get("market") or "").startswith("Prop ") and r.get("player_id") and \
+                    not any(k[0] == str(gs[0].get("id")) for k in pstats):
+                census["pending_no_player_box"] += 1   # box score not supplied yet: retry later, never burn the row
                 continue
             res, why, units = _safe_grade(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
