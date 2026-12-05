@@ -90,7 +90,7 @@ class Runner(unittest.TestCase):
         self.assertTrue(all(c["unit_cap_u"] is None for c in res["clusters"].values()))
 
     def test_exposure_cap_keeps_every_row_and_caps_ranked_per_game(self):
-        full = self.run_it(config={"ranked_rows_per_game": None})
+        full = self.run_it(config={"ranked_rows_per_game": 10 ** 6})
         self.assertEqual(full["second_opinion_unranked_exposure_cap"], [])
         res = self.run_it(config={"ranked_rows_per_game": 1})
         key = lambda r: (r["game"], r["market"], r["selection"])
@@ -101,12 +101,26 @@ class Runner(unittest.TestCase):
         self.assertEqual(len(games), len(set(games)))
         self.assertEqual([r["second_opinion_rank"] for r in ranked], list(range(1, len(ranked) + 1)))
         ledger = {key(r) for r in res["rows"]}
-        self.assertTrue(all(key(r) in ledger and r["exposure_cap"] == "UNRANKED_EXPOSURE_CAP" for r in demoted))
+        self.assertTrue(all(key(r) in ledger and r["second_opinion_exposure_cap"] == "UNRANKED_EXPOSURE_CAP" for r in demoted))
         # best-ranked row of each game survives, in the uncapped order
         first = {}
         for r in full["second_opinion"]:
             first.setdefault(r["game"], key(r))
         self.assertEqual([key(r) for r in ranked], [v for v in first.values()])
+
+    def test_exposure_tags_are_per_list_and_match_membership(self):
+        """#57 c7443642933: a row in both the validated card and the second opinion keeps one tag per list."""
+        for cfgx in ({"ranked_rows_per_game": 1}, {"ranked_rows_per_game": 1, "card_model_weight": 1.0}):
+            res = self.run_it(config=cfgx)
+            for lst, tag in (("card", "card_exposure_cap"), ("second_opinion", "second_opinion_exposure_cap")):
+                self.assertTrue(all(r[tag] == "RANKED" for r in res[lst]))
+                self.assertTrue(all(r[tag] == "UNRANKED_EXPOSURE_CAP" for r in res[lst + "_unranked_exposure_cap"]))
+            self.assertFalse(any("exposure_cap" in r for r in res["rows"]))  # no shared, overwritable key
+
+    def test_invalid_exposure_cap_fails_closed(self):
+        for bad in (None, 0, -1, 2.5):
+            with self.assertRaises(ValueError):
+                self.run_it(config={"ranked_rows_per_game": bad})
 
     def test_exposure_cap_default_is_three(self):
         self.assertEqual(self.run_it()["config"]["ranked_rows_per_game"], 3)

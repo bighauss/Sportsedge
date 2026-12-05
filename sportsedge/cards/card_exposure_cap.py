@@ -8,6 +8,7 @@ PGA stays uncapped until its own correlation key is specced.
   * Keep the CAP best-ranked rows of each game in RANKED; the rest are tagged UNRANKED_EXPOSURE_CAP and listed
     below RANKED. They stay in the full record and are graded and CLV-tracked. No row is dropped.
   * Order inside RANKED is unchanged. No probability, price or threshold changes.
+  * Each ranked list gets its own tag key (rows can sit in more than one list); an invalid cap fails closed.
 
 Also a post-processor for runner JSON that this lane does not edit (CFB/CBB runners have open PRs):
   python3 sportsedge/cards/card_exposure_cap.py CARD.json --rows-path card.rows --rank rank --out CAPPED.json
@@ -21,10 +22,20 @@ DEMOTED = "UNRANKED_EXPOSURE_CAP"
 CAPPED_SPORTS = ("CBB", "CFB", "NFL")
 
 
-def cap_ranked(rows, cap=CAP, game=lambda r: r["game"]):
+def check_cap(cap):
+    """The verified rule is a positive integer row count. None / 0 / negative / non-int fail closed."""
+    if type(cap) is not int or cap < 1:
+        raise ValueError(f"EXPOSURE_CAP_INVALID: {cap!r} (ranked rows per game must be an int >= 1)")
+    return cap
+
+
+def cap_ranked(rows, cap=CAP, game=lambda r: r["game"], tag=None):
     """`rows` must already be in ranked order (best first). Returns (ranked, demoted), both in that order.
 
-    Each returned row is the same dict, tagged `exposure_cap` = "RANKED" or UNRANKED_EXPOSURE_CAP."""
+    Does not mutate rows unless `tag` is given; then it writes only r[tag] = "RANKED" or UNRANKED_EXPOSURE_CAP.
+    A row object that appears in two ranked lists (e.g. the validated card and the second opinion) must be
+    tagged under a different `tag` per list, so one list's result never overwrites the other's (#57 c7443642933)."""
+    check_cap(cap)
     seen = defaultdict(int)
     ranked, demoted = [], []
     for r in rows:
@@ -32,8 +43,12 @@ def cap_ranked(rows, cap=CAP, game=lambda r: r["game"]):
         if k in (None, ""):
             raise ValueError("EXPOSURE_CAP_GAME_KEY_MISSING")
         seen[k] += 1
-        r["exposure_cap"] = "RANKED" if cap is None or seen[k] <= cap else DEMOTED
-        (ranked if r["exposure_cap"] == "RANKED" else demoted).append(r)
+        (ranked if seen[k] <= cap else demoted).append(r)
+    if tag:
+        for r in ranked:
+            r[tag] = "RANKED"
+        for r in demoted:
+            r[tag] = DEMOTED
     assert len(ranked) + len(demoted) == len(rows)
     return ranked, demoted
 
@@ -50,7 +65,7 @@ def postprocess(doc, rows_path, rank_key, cap=CAP, game_key="game"):
     demoted rows move to `<list>_unranked_exposure_cap` with their original rank kept as `original_<rank_key>`."""
     parent, last = _walk(doc, rows_path)
     rows = sorted(parent[last], key=lambda r: r[rank_key])
-    ranked, demoted = cap_ranked(rows, cap, lambda r: r[game_key])
+    ranked, demoted = cap_ranked(rows, cap, lambda r: r[game_key], tag="exposure_cap")
     for r in rows:
         r["original_" + rank_key] = r[rank_key]
     for i, r in enumerate(ranked, 1):

@@ -14,7 +14,7 @@ DEC4 = [r for r in json.loads((ROOT / "research/card_exposure/dec4_cbb_card_rank
 
 
 def test_matches_verified_reference_on_dec4_card_for_every_cap():
-    for cap in (None, 1, 2, 3, 4):
+    for cap in (1, 2, 3, 4):
         rows = sorted((dict(r) for r in DEC4), key=lambda r: r["rank"])
         ranked, demoted = X.cap_ranked(rows, cap)
         rr, rd = REF.apply_cap([dict(r) for r in DEC4], cap)
@@ -55,3 +55,26 @@ def test_cli_refuses_to_overwrite(tmp_path):
     r = subprocess.run([sys.executable, str(HERE / "card_exposure_cap.py"), str(card), "--rows-path", "card.rows",
                         "--rank", "rank", "--out", str(out)], capture_output=True, text=True)
     assert r.returncode != 0 and out.read_text() == "prior"
+
+
+def test_two_rankings_of_shared_rows_keep_independent_tags():
+    """#57 c7443642933 reproduction: the same row objects ranked in two orders (validated card vs second
+    opinion) must not overwrite each other's exposure tags."""
+    rows = [dict(game="G", id=i) for i in range(4)]
+    card_ranked, card_demoted = X.cap_ranked(rows, 3, tag="card_exposure_cap")
+    lean_ranked, lean_demoted = X.cap_ranked(list(reversed(rows)), 3, tag="second_opinion_exposure_cap")
+    assert [r["id"] for r in card_demoted] == [3] and [r["id"] for r in lean_demoted] == [0]
+    assert all(r["card_exposure_cap"] == "RANKED" for r in card_ranked)
+    assert all(r["card_exposure_cap"] == X.DEMOTED for r in card_demoted)
+    assert all(r["second_opinion_exposure_cap"] == "RANKED" for r in lean_ranked)
+    assert rows[0]["card_exposure_cap"] == "RANKED" and rows[0]["second_opinion_exposure_cap"] == X.DEMOTED
+
+
+def test_invalid_cap_fails_closed():
+    for bad in (None, 0, -1, 2.5, True, "3"):
+        try:
+            X.cap_ranked([dict(game="G")], bad)
+        except ValueError as e:
+            assert "EXPOSURE_CAP_INVALID" in str(e)
+        else:
+            raise AssertionError(bad)

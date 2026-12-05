@@ -321,14 +321,14 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     card = sorted([r for r in rows if r.get("model_p") is not None and r.get("card_ev", -1) > 0
                    and not r.get("policy_holds") and r.get("status") != "filtered_contradicts_projection"],
                   key=lambda r: -r["card_ev"])
-    card, card_x = X.cap_ranked(card, cfg["ranked_rows_per_game"])
+    card, card_x = X.cap_ranked(card, cfg["ranked_rows_per_game"], tag="card_exposure_cap")
     for n, r in enumerate(card, 1):
         r["card_rank"] = n
     # second opinion: model-only EV between 2% and 25%, no policy hold, labelled unvalidated
     leans = sorted([r for r in rows if r.get("model_p") is not None and r.get("status") != "filtered_contradicts_projection"
                     and 0.02 <= r.get("raw_ev", -1) <= 0.25 and not r.get("policy_holds")],
                    key=lambda r: -r["raw_ev"])
-    leans, leans_x = X.cap_ranked(leans, cfg["ranked_rows_per_game"])
+    leans, leans_x = X.cap_ranked(leans, cfg["ranked_rows_per_game"], tag="second_opinion_exposure_cap")
     for n, r in enumerate(leans, 1):
         r["second_opinion_rank"], r["second_opinion_label"] = n, "MODEL_ONLY_UNVALIDATED"
     for r in leans_x:  # past the per-game cap: still in the ledger, graded and CLV-tracked; not ranked
