@@ -18,6 +18,9 @@ Outputs (JSON):
 """
 from __future__ import annotations
 import argparse, csv, json, math, random, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from shared_bootstrap import mean_difference
 from collections import defaultdict
 
 EPS = 1e-6
@@ -113,28 +116,8 @@ def _ll(p, o):
     return -(o * math.log(max(p, EPS)) + (1 - o) * math.log(max(1 - p, EPS)))
 
 
-def block_bootstrap(diffs_by_block, reps=2000, seed=7):
-    if not isinstance(reps, int) or reps < 2:
-        raise ValueError("INVALID_BOOTSTRAP_REPS")
-    blocks = [b for b in diffs_by_block.values() if b]
-    if any(not math.isfinite(v) for b in blocks for v in b):
-        raise ValueError("NONFINITE_BOOTSTRAP_DIFF")
-    if not blocks:
-        return {"mean": None, "ci95": None, "blocks": 0, "state": "INSUFFICIENT_BLOCKS"}
-    rng = random.Random(seed)
-    tot_n = sum(len(b) for b in blocks)
-    point = sum(sum(b) for b in blocks) / tot_n
-    if len(blocks) < 2:
-        return {"mean": point, "ci95": None, "blocks": len(blocks), "state": "INSUFFICIENT_BLOCKS"}
-    stats = []
-    for _ in range(reps):
-        s = n = 0
-        for _ in range(len(blocks)):
-            b = blocks[rng.randrange(len(blocks))]; s += sum(b); n += len(b)
-        stats.append(s / n)
-    stats.sort()
-    return {"mean": point, "ci95": [stats[int(.025 * (reps - 1))], stats[math.ceil(.975 * (reps - 1))]], "blocks": len(blocks),
-            "state": "EXPLORATORY_FEW_BLOCKS" if len(blocks) < 30 else "RESEARCH_ONLY"}
+def block_bootstrap(diffs_by_block, reps=2000, seed=7, block_unit="event"):
+    return mean_difference(diffs_by_block, reps=reps, seed=seed, block_unit=block_unit)
 
 
 def returns(rows):
@@ -240,8 +223,8 @@ def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
         "schema": "sportsedge-backtest-harness-v1", "status": "PAPER_RESEARCH_ONLY",
         "rows": len(rows), "voids": sum(x.out == "V" for x in rows), "block": block,
         "model": score(mp), "market_novig": score(qp),
-        "paired_logloss_model_minus_market": block_bootstrap(dll, reps) if dll else None,
-        "paired_brier_model_minus_market": block_bootstrap(dbr, reps) if dbr else None,
+        "paired_logloss_model_minus_market": block_bootstrap(dll, reps, block_unit=block),
+        "paired_brier_model_minus_market": block_bootstrap(dbr, reps, block_unit=block),
         "flat_stake_ev_gt_threshold": {"threshold": ev_threshold, **roi_dd(picked),
                                         "drawdown_order": "INPUT_ORDER_NOT_VERIFIED_CHRONOLOGICAL"},
         "clv_diagnostic": clv(picked),
