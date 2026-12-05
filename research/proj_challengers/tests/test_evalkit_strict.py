@@ -10,11 +10,16 @@ class Strict(unittest.TestCase):
         with self.assertRaises(ValueError):
             ek.day_block_bootstrap(by, lambda L: sum(L) / len(L))
 
-    def test_bootstrap_explicit_min_blocks_still_allowed(self):
+    def test_bootstrap_explicit_min_blocks_cannot_weaken_floor(self):
         by = {1: [0.0], 2: [1.0]}
-        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(L) / len(L), min_blocks=2)
-        self.assertEqual(pt, 0.5)
-        self.assertLessEqual(lo, hi)
+        with self.assertRaises(ValueError):
+            ek.day_block_bootstrap(by, lambda L: sum(L) / len(L), min_blocks=2)
+
+    def test_bootstrap_report_provenance(self):
+        metadata = {}
+        ek.day_block_bootstrap({i: [i] for i in range(5)}, lambda L: sum(L) / len(L),
+                               seed=7, reps=50, report=metadata)
+        self.assertEqual((metadata["seed"], metadata["blocks"], metadata["block_unit"]), (7, 5, "day"))
 
     def test_bootstrap_enough_blocks_unchanged(self):
         by = {d: [float(d)] for d in range(10)}
