@@ -105,3 +105,17 @@ any mismatch.
 Tests: 20 synthetic gate cases (8 of them fail on the E1 version). End-to-end checks: the Dec 3 capture gives 0 of
 80 passing; a SYNTHETIC 3-row file (not a capture, never committed) gives 1 row passing to pending receipt, with the
 pricer's capture time equal to the gate's.
+
+## Amendment E3 (2026-12-05, audit only; owner go in #57): WalrusQuant point-in-time audit
+
+`n2_wq_audit.py` adds a `wq_audit` block to each priced row when `enroll` is given `--wq-injuries/--wq-depth/--wq-manifest`
+(WalrusQuant sportsleader-data `nfl/injuries/2026.parquet`, `nfl/depth_charts/2026.parquet`, `manifest.json`).
+It NEVER changes N2's inputs, prices, gate reasons or enrollment status. It reports what WalrusQuant had seen at
+the capture time and flags differences from what N2 read. Input SHA-256s are checked against the WQ manifest.
+- Depth: WQ '3WR 1TE' chart as of capture (valid_from <= t < valid_to), WR rank flattened as nflverse does. On the
+  Dec 3 capture's 36 diagnostic rows WQ agrees with N2's depth rank 36/36. Both files are ESPN-derived, so this
+  checks timing, not source independence.
+- Injuries: FAIL CLOSED. Since ~2026-11-04 the WQ ESPN injury feed holds only the 25 newest entries per scrape
+  (2-4 teams/day); its week-13 statuses agree with nflverse for 31 of 151 players. When fewer than 28 teams have
+  rows first seen in the 7 days before capture, the row gets WQ_INJURY_FEED_INCOMPLETE and no injury comparison.
+Tests: 13 synthetic audit cases (`test_n2_wq_audit.py`); the 20 gate cases still pass.

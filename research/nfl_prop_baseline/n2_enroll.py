@@ -17,6 +17,7 @@ The public record (no prices) is committed before kickoff; the git push is the p
 
   manifest (+ n2_depth price args) --manifest results/n2_frozen_manifest.json
   enroll   --capture CSV --receipt RECEIPT.json --manifest M (+ price args) --out-dir DIR  -> PASSED_GATE_PENDING_RECEIPT
+  (enroll optional: --wq-injuries P --wq-depth P --wq-manifest M  -> n2_wq_audit flags per priced row; audit only)
   verify   --public F --repo-path P --commit SHA --out V   -> ENROLLED only with a server push receipt before kickoff
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, subprocess, sys, tempfile
@@ -208,6 +209,12 @@ def enroll(a):
         priced = json.loads(Path(b.out).read_text())
     pk = {(p["game"], p["player"], p["market"], p["line"]): p for p in priced["rows"]}
     depth_audit = depth_flags(a.depth, inj_dups(a.inj_dir, season))
+    wq, wq_inputs = None, {}
+    if a.wq_injuries:                                  # audit only: never alters reasons, status or prices
+        import n2_wq_audit as WQA
+        wq_inputs = WQA.manifest_check(a.wq_manifest, season, {"injuries": a.wq_injuries, "depth_charts": a.wq_depth})
+        wq = WQA.WQ(a.wq_injuries, a.wq_depth, a.players)
+        nfl_inj = N2.N1.load_injuries(a.inj_dir, a.games, [season])[0]
     recs = []
     for r, cu, kick, gid, why in gated:
         why = list(fatal) + why
@@ -223,6 +230,12 @@ def enroll(a):
         if p:
             rec.update(gsis_id=p["gsis_id"], p_market=p["p_market"], p_b=p["p_b"], p_n2=p["p_n2"], depth_rank=p["depth_rank"],
                        injury_report=p["injury_report"], audit_flags=depth_audit(p["gsis_id"], R.team_abbr(r["team"]), cu, p["week"]))
+            if wq:
+                tst = nfl_inj.get((season, p["week"], R.team_abbr(r["team"])), {})
+                rec["wq_audit"] = wq.audit(p["gsis_id"], R.team_abbr(r["team"]), cu, tst.get(p["gsis_id"], ""),
+                                           p["depth_rank"], tst)
+                if not all(v["match"] for k, v in wq_inputs.items() if isinstance(v, dict)):
+                    rec["wq_audit"]["flags"].append("WQ_FILE_NOT_IN_MANIFEST_SHA")
         recs.append(rec)
     # prediction time is taken AFTER pricing; a row still needs a verified pre-kickoff push receipt (verify) to enroll
     prediction_utc = dt.datetime.now(dt.timezone.utc)
@@ -238,6 +251,8 @@ def enroll(a):
                   players=sha256(a.players), depth=sha256(a.depth), n2_enroll=sha256(__file__),
                   injuries=sha256(Path(a.inj_dir) / f"injuries_{season}.csv"),
                   stats_current=sha256(Path(a.stats_dir) / f"stats_player_week_{season}.csv"))
+    if wq:
+        inputs.update(n2_wq_audit=sha256(HERE / "n2_wq_audit.py"), wq=wq_inputs)
     full = dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED", freeze_utc=FREEZE_UTC.isoformat(),
                 prediction_utc=prediction_utc.isoformat(), receipt=receipt, input_sha256=inputs, census=dict(census),
                 pricer_census=priced["census"], rows=recs)
@@ -328,6 +343,8 @@ def main(argv=None):
         if name == "enroll":
             for k in ("--capture", "--receipt", "--out-dir"):
                 s.add_argument(k, required=True)
+            for k in ("--wq-injuries", "--wq-depth", "--wq-manifest"):
+                s.add_argument(k, default=None)
     v = sub.add_parser("verify")
     for k in ("--public", "--repo-path", "--commit", "--out"):
         v.add_argument(k, required=True)
