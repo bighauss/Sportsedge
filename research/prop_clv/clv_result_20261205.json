@@ -1,0 +1,80 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED_NO_OUTCOMES",
+ "prereg": "PREREGISTRATION.md",
+ "threshold": 0.05,
+ "alpha_each": 0.025,
+ "CLV_N_nfl_p1r_b": {
+  "census": {
+   "LINE_MOVED_OR_NO_OPENING_POINT": 442,
+   "ELIGIBLE": 351,
+   "OPENING_NOT_SYNCHRONIZED_BEFORE_CLOSE": 8
+  },
+  "eligible": 351,
+  "acted": 259,
+  "events": 32,
+  "mean_signed_move": 0.00113,
+  "share_positive": 0.486,
+  "share_zero_move": 0.054,
+  "test": {
+   "ci": [
+    -0.00316,
+    0.00549
+   ],
+   "blocks": 32,
+   "passes": false,
+   "status": "CONFIRMATORY"
+  },
+  "slope_move_on_d": 0.0162,
+  "pit_note": "Not re-run as of the open; the result is a fail either way."
+ },
+ "CLV_M_mlb_k1": {
+  "census": {
+   "ELIGIBLE": 233,
+   "LINE_MOVED_OR_NO_OPENING_POINT": 78
+  },
+  "eligible": 233,
+  "acted": 134,
+  "events": 111,
+  "mean_signed_move": 0.01697,
+  "share_positive": 0.664,
+  "share_zero_move": 0.0,
+  "test": {
+   "ci": [
+    0.0075,
+    0.0259
+   ],
+   "blocks": 111,
+   "passes": true,
+   "status": "CONFIRMATORY"
+  },
+  "slope_move_on_d": 0.1328,
+  "pit_note": "PREREG RUN NOT POINT-IN-TIME VS THE OPEN: 161 of 233 MLB openings preceded the end of the prior night's games that K1's state included. Superseded by CLV_M_mlb_k1_strict_pit (state = games on US-Eastern dates before the opening's date); the strict run is the result of record."
+ },
+ "CLV_M_mlb_k1_strict_pit": {
+  "census": {
+   "ELIGIBLE": 233,
+   "LINE_MOVED_OR_NO_OPENING_POINT": 78
+  },
+  "eligible": 233,
+  "acted": 133,
+  "events": 111,
+  "mean_signed_move": 0.01662,
+  "share_positive": 0.662,
+  "share_zero_move": 0.0,
+  "test": {
+   "ci": [
+    0.00698,
+    0.02568
+   ],
+   "blocks": 111,
+   "passes": true,
+   "status": "CONFIRMATORY"
+  },
+  "slope_move_on_d": 0.1324,
+  "mean_abs_prob_change_vs_prereg_run": 0.0004
+ },
+ "verdict": {
+  "CLV_N": "FAIL: no evidence NFL P1R-B anticipates DK open-to-close moves",
+  "CLV_M": "PASS (strict PIT): when K1 differs from the DK open by >= 5 points, the close moves toward K1 (mean +1.66 points, 66% of rows, 111 games). Market-relative signal only: not profit, not a validated play, not adoption."
+ }
+}
