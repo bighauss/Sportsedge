@@ -49,3 +49,30 @@ regular-season week 18, whichever comes first. Before then, only counts are repo
 ## Dependency
 - Forward rows exist only if DK captures of NFL props continue (owner capture process).
 - Without them this test cannot run, and it is reported as BLOCKED_NO_FORWARD_CAPTURES, not as a pass or a fail.
+
+## Amendment E1 — enrollment gate (Dec 5 2026, owner audit #57 c7447142604; before any forward row exists)
+`n2_price()` output alone is DIAGNOSTIC: its `kickoff_after_capture` field was a hard-coded label, not a check. Only
+`n2_enroll.py` enrolls rows. N2's code, parameters and pricer are unchanged.
+
+A row is ENROLLED only if all of these hold; otherwise it is kept with every failing reason:
+- The capture file's SHA256 equals the receipt's; the receipt declares book DraftKings and source dk_rendered_page;
+  any per-row book column says DraftKings.
+- The market is one of N2's four. Both prices are valid American odds (integer, |x| >= 100). There is exactly one
+  scheduled game.
+- There is no conflicting duplicate identity (game, player, market, line); exact copies keep one.
+- Time order is strict, with timezone-explicit times:
+  freeze (2026-12-05T22:50:18Z) < capture < file receipt (Google Drive createdTime) < prediction < kickoff
+  (nflverse gameday + gametime ET). A time equal to kickoff is rejected.
+- Model inputs are hashed: capture, receipt, stats, injury file vintage, depth snapshot file, params, and the code.
+- The public record (no prices) is pushed before kickoff; the push time is the prediction receipt. The
+  price-bearing record stays local and its SHA256 is in the public record.
+- If several captures exist, the latest ENROLLED capture before kickoff per identity is used. Nothing is added or
+  priced after kickoff.
+- Audit flags, not model changes:
+  - a player with several teams or offensive positions in the depth snapshot;
+  - snapshot team differs from the capture team;
+  - conflicting duplicate injury statuses (N1 uses CSV order).
+- Source authentication: the DK page bytes are not archived, so the book is DECLARED, not verified. Rows carry
+  `UNVERIFIED_DECLARED_DK_RENDERED`, and results will be reported with that label.
+Tests: `test_n2_enroll.py`, 12 synthetic gate cases including the owner's three counterexamples (pre-freeze capture,
+post-kickoff capture, FanDuel), all rejected.
