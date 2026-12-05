@@ -8,7 +8,12 @@ each state, so they give an independent "what was visible at capture" view.
 
 Per priced row (as of capture_utc: valid_from <= t and (valid_to is null or valid_to > t)):
   WQ_NO_ESPN_ID                         gsis -> espn mapping (nflverse players.csv) missing
-  WQ_STALE_AT_CAPTURE                   newest WQ observation at/before capture (either file) is > 36 h old
+  WQ_DEPTH_STALE_AT_CAPTURE             the TEAM's '3WR 1TE' chart was last confirmed > 36 h before capture, or its
+                                        age is unknown; depth comparison is then SKIPPED (unknown = unavailable)
+  WQ_INJURY_FEED_STALE                  the injury feed's newest confirmation at/before capture is > 36 h old or
+                                        unknown; injury comparisons are then SKIPPED
+  (Freshness is tracked per feed and, for depth, per team: a fresh injury row never vouches for an old chart.
+   A row with valid_from <= t confirms its state up to min(last_seen, t).)
   WQ_INJURY_FEED_INCOMPLETE             fewer than 28 teams have ESPN injury rows first seen in the 7 days before
                                         capture; injury comparisons are then SKIPPED (fail closed, no status flags).
                                         Observed 2026-12-05: since ~2026-11-04 the feed holds only the 25 newest
@@ -70,7 +75,6 @@ class WQ:
         wr = self.dep_off.slot.str.fullmatch(r"wr[123]")
         self.dep_off["rank"] = self.dep_off.depth
         self.dep_off.loc[wr, "rank"] = (self.dep_off.depth[wr] - 1) * 3 + self.dep_off.slot[wr].str[2].astype(int)
-        self.seen = pd.concat([inj.valid_from, inj.last_seen, d.valid_from, d.last_seen]).dropna().sort_values()
         self.espn = {}
         with open(players_csv) as f:
             for r in csv.DictReader(f):
@@ -80,6 +84,16 @@ class WQ:
                         self.espn[r["gsis_id"]] = int(float(e))
                     except ValueError:
                         pass
+
+    @staticmethod
+    def confirmed(df, t):
+        """Latest time <= t at which a row of df was confirmed present; None = unknown."""
+        z = df[(df.valid_from <= t)]
+        if not len(z):
+            return None
+        c = z.last_seen.where(z.last_seen.isna() | (z.last_seen <= t), t)   # seen across t -> confirmed at t
+        c = c.dropna()
+        return c.max() if len(c) else None
 
     def injury_teams(self, t):
         w = self.inj[(self.inj.valid_from <= t) & (self.inj.valid_from > t - dt.timedelta(days=COVER_DAYS))]
@@ -97,14 +111,15 @@ class WQ:
         """team_statuses: nflverse {gsis: status} for the player's team-week (what N1 read)."""
         t = self.pd.Timestamp(capture_utc)
         flags, out = [], dict(nflverse_status=nfl_status or "", n2_depth_rank=n2_rank)
-        seen = self.seen[self.seen <= t]
-        if not len(seen) or seen.iloc[-1] < t - STALE:
-            flags.append("WQ_STALE_AT_CAPTURE")
+        ci = self.confirmed(self.inj, t)
+        out["wq_injury_confirmed_utc"] = ci.isoformat() if ci is not None else None
         out["wq_injury_teams_7d"] = self.injury_teams(t)
-        inj_ok = out["wq_injury_teams_7d"] >= COVER_TEAMS
-        if not inj_ok:
-            flags.append("WQ_INJURY_FEED_INCOMPLETE")        # fail closed: no injury comparison at all
-        else:
+        inj_ok = True
+        if ci is None or ci < t - STALE:
+            flags.append("WQ_INJURY_FEED_STALE"); inj_ok = False
+        if out["wq_injury_teams_7d"] < COVER_TEAMS:
+            flags.append("WQ_INJURY_FEED_INCOMPLETE"); inj_ok = False   # fail closed: no injury comparison at all
+        if inj_ok:
             diff, late = [], []
             for g, st in sorted((team_statuses or {}).items()):
                 if g == gsis or g not in self.espn:
@@ -133,6 +148,11 @@ class WQ:
         tm = _asof(self.dep[self.dep.team == team], t)
         if not len(tm):
             flags.append("WQ_TEAM_DEPTH_NOT_OBSERVED")
+            return dict(out, wq_depth_rank=None, flags=flags)
+        cd = self.confirmed(tm, t)
+        out["wq_depth_confirmed_utc"] = cd.isoformat() if cd is not None else None
+        if cd is None or cd < t - STALE:
+            flags.append("WQ_DEPTH_STALE_AT_CAPTURE")
             return dict(out, wq_depth_rank=None, flags=flags)
         me = _asof(self.dep_off[(self.dep_off.team == team) & (self.dep_off.player_id == e)], t)
         rank = int(me["rank"].min()) if len(me) else None

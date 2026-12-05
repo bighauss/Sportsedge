@@ -119,3 +119,21 @@ the capture time and flags differences from what N2 read. Input SHA-256s are che
   (2-4 teams/day); its week-13 statuses agree with nflverse for 31 of 151 players. When fewer than 28 teams have
   rows first seen in the 7 days before capture, the row gets WQ_INJURY_FEED_INCOMPLETE and no injury comparison.
 Tests: 13 synthetic audit cases (`test_n2_wq_audit.py`); the 20 gate cases still pass.
+
+### E3.1 correction (2026-12-05; owner reproduction #57 c7447635474): per-feed / per-team freshness
+
+Defect: E3 judged freshness from the newest observation across BOTH WQ files, so a 1-hour-old injury row let a
+10-day-old team depth chart be compared as if current. Fix (audit only; N2, gate and status untouched):
+- Freshness is tracked separately: injury feed (`WQ_INJURY_FEED_STALE`) and each team's '3WR 1TE' chart
+  (`WQ_DEPTH_STALE_AT_CAPTURE`). A row with valid_from <= t confirms its state up to min(last_seen, t);
+  confirmation older than 36 h or unknown (no last_seen) = unavailable, and that comparison is skipped.
+- Any audit failure (bad/missing file, schema error, WQ manifest SHA mismatch) gives `WQ_AUDIT_UNAVAILABLE` with the
+  error in `input_sha256.wq.audit_unavailable`; it never gates, delays or alters enrollment.
+- The runner is committed (`run_n2_enroll.sh`, using the committed frozen parameter files). A failed WQ download
+  enrolls without the audit.
+Effect on real data: WQ re-confirms only some teams' charts each day (13-20 of 32 teams within 36 h on typical days;
+6 of 32 in the Dec 5 10:16Z file), so many rows will be depth-unavailable. Dec 3 capture: 19 rows compared (KC),
+19/19 agree; 17 LA rows unavailable (chart last confirmed > 36 h before capture). The E3 "36/36" figure is
+superseded. Tests: 4 new cases fail on 1723dc8a and pass here; 17 audit + 20 gate tests pass. End-to-end with
+a SYNTHETIC capture (not committed): normal, corrupt/mismatched WQ file, and failed WQ download all give the same
+enrollment census.

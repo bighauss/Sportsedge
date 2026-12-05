@@ -10,13 +10,19 @@ T = pd.Timestamp("2026-12-06T17:00:00Z")
 H = pd.Timedelta(hours=1)
 
 
-def inj(pid, status, vf, vt=None):
-    return dict(source="espn", player_id=float(pid), status=status, valid_from=vf, valid_to=vt, last_seen=T)
+def inj(pid, status, vf, vt=None, ls=T):
+    return dict(source="espn", player_id=float(pid), status=status, valid_from=vf, valid_to=vt, last_seen=ls)
 
 
-def dep(team, pid, pos, depth, vf, vt=None, formation="3WR 1TE", slot=None):
+def dep(team, pid, pos, depth, vf, vt=None, formation="3WR 1TE", slot=None, ls=T):
     return dict(team_abbr=team, formation=formation, slot=slot or pos.lower(), player_id=pid, position=pos, depth=depth, valid_from=vf,
-                valid_to=vt, last_seen=T)
+                valid_to=vt, last_seen=ls)
+
+
+def utc(df):
+    for c in ("valid_from", "valid_to", "last_seen"):
+        df[c] = pd.to_datetime(df[c], utc=True)
+    return df
 
 
 class WQAudit(unittest.TestCase):
@@ -26,9 +32,8 @@ class WQAudit(unittest.TestCase):
         if cover:                                   # a complete feed: 28 teams seen in the prior 7 days
             inj_rows += [dict(inj(1000 + k, "Active", T - 2 * H), team_abbr=f"T{k}") for k in range(28)]
         inj_rows = [dict(dict(team_abbr="KC"), **r) for r in inj_rows]
-        cols = dict(valid_from="datetime64[us, UTC]", valid_to="datetime64[us, UTC]", last_seen="datetime64[us, UTC]")
-        pd.DataFrame(inj_rows).astype(cols).to_parquet(td / "i.parquet")
-        pd.DataFrame(dep_rows or [dep("KC", 99, "WR", 1, T - 9 * H)]).astype(cols).to_parquet(td / "d.parquet")
+        pd.DataFrame(inj_rows).pipe(utc).to_parquet(td / "i.parquet")
+        pd.DataFrame(dep_rows or [dep("KC", 99, "WR", 1, T - 9 * H)]).pipe(utc).to_parquet(td / "d.parquet")
         with open(td / "p.csv", "w", newline="") as f:
             w = csv.writer(f); w.writerow(["gsis_id", "espn_id"]); w.writerows(players)
         self.td = td
@@ -79,7 +84,35 @@ class WQAudit(unittest.TestCase):
     def test_missing_espn_id_and_stale(self):
         w = self.make(None, None)
         self.assertIn("WQ_NO_ESPN_ID", w.audit("G3", "KC", T, "", 1)["flags"])
-        self.assertIn("WQ_STALE_AT_CAPTURE", w.audit("G1", "KC", T + 48 * H, "", 1)["flags"])
+        f = w.audit("G1", "KC", T + 48 * H, "", 1)["flags"]
+        self.assertIn("WQ_INJURY_FEED_STALE", f)
+
+    def test_fresh_injury_row_does_not_mask_stale_depth(self):
+        # owner reproduction (#57 c7447635474): KC chart 10 days old + injury row 1 h old -> depth must be unavailable
+        D = 24 * H
+        w = self.make([inj(11, "Active", T - H)],
+                      [dep("KC", 11, "WR", 1, T - 10 * D, ls=T - 10 * D)])
+        r = w.audit("G1", "KC", T, "", 1)
+        self.assertIn("WQ_DEPTH_STALE_AT_CAPTURE", r["flags"])
+        self.assertIsNone(r["wq_depth_rank"])
+        self.assertNotIn("WQ_INJURY_FEED_STALE", r["flags"])
+        r = w.audit("G1", "KC", T, "", 2)               # stale chart must not produce a rank comparison either way
+        self.assertNotIn("WQ_DEPTH_RANK_DIFFERS", r["flags"])
+
+    def test_depth_freshness_is_per_team(self):
+        D = 24 * H
+        w = self.make(None, [dep("KC", 11, "WR", 1, T - 2 * H), dep("BUF", 22, "WR", 1, T - 10 * D, ls=T - 10 * D)])
+        self.assertNotIn("WQ_DEPTH_STALE_AT_CAPTURE", w.audit("G1", "KC", T, "", 1)["flags"])
+        self.assertIn("WQ_DEPTH_STALE_AT_CAPTURE", w.audit("G2", "BUF", T, "", 1)["flags"])
+
+    def test_unknown_last_seen_is_unavailable(self):
+        w = self.make(None, [dep("KC", 11, "WR", 1, T - 2 * H, ls=pd.NaT)])
+        self.assertIn("WQ_DEPTH_STALE_AT_CAPTURE", w.audit("G1", "KC", T, "", 1)["flags"])
+
+    def test_row_seen_across_capture_is_fresh(self):
+        D = 24 * H
+        w = self.make(None, [dep("KC", 11, "WR", 1, T - 10 * D, ls=T + D)])   # still current after capture
+        self.assertEqual(w.audit("G1", "KC", T, "", 1)["flags"], [])
 
     def test_teammate_status_lookahead(self):
         w = self.make([inj(22, "Out", T + H)], [dep("KC", 11, "WR", 1, T - H)])
