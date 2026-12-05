@@ -1,0 +1,1728 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "phase": "DISCOVERY_2006_2018",
+ "n_bets": 13328,
+ "cells_tested": 179,
+ "survivors": [
+  "spread_away_dog|line_size=0-3",
+  "spread_home_dog|month=Sep"
+ ],
+ "cells": {
+  "spread_away_dog|all=all": {
+   "n": 2204,
+   "record": "1113-1034-57",
+   "roi": 0.015,
+   "ci95": [
+    -0.0253,
+    0.0526
+   ]
+  },
+  "spread_away_dog|division=div": {
+   "n": 756,
+   "record": "389-350-17",
+   "roi": 0.0307,
+   "ci95": [
+    -0.0423,
+    0.1012
+   ]
+  },
+  "spread_away_dog|division=nondiv": {
+   "n": 1448,
+   "record": "724-684-40",
+   "roi": 0.0068,
+   "ci95": [
+    -0.0392,
+    0.0571
+   ]
+  },
+  "spread_away_dog|line_size=0-3": {
+   "n": 660,
+   "record": "341-287-32",
+   "roi": 0.0835,
+   "ci95": [
+    0.0108,
+    0.1563
+   ]
+  },
+  "spread_away_dog|line_size=10.5+": {
+   "n": 278,
+   "record": "139-136-3",
+   "roi": -0.02,
+   "ci95": [
+    -0.1312,
+    0.0935
+   ]
+  },
+  "spread_away_dog|line_size=3.5-7": {
+   "n": 885,
+   "record": "445-425-15",
+   "roi": -0.003,
+   "ci95": [
+    -0.061,
+    0.0584
+   ]
+  },
+  "spread_away_dog|line_size=7.5-10": {
+   "n": 381,
+   "record": "188-186-7",
+   "roi": -0.0363,
+   "ci95": [
+    -0.1237,
+    0.0491
+   ]
+  },
+  "spread_away_dog|month=Dec": {
+   "n": 580,
+   "record": "290-281-9",
+   "roi": -0.0048,
+   "ci95": [
+    -0.0804,
+    0.0732
+   ]
+  },
+  "spread_away_dog|month=Jan": {
+   "n": 164,
+   "record": "85-76-3",
+   "roi": 0.0345,
+   "ci95": [
+    -0.1307,
+    0.2105
+   ]
+  },
+  "spread_away_dog|month=Nov": {
+   "n": 550,
+   "record": "281-251-18",
+   "roi": 0.0323,
+   "ci95": [
+    -0.0416,
+    0.1073
+   ]
+  },
+  "spread_away_dog|month=Oct": {
+   "n": 524,
+   "record": "260-248-16",
+   "roi": 0.0011,
+   "ci95": [
+    -0.0838,
+    0.0897
+   ]
+  },
+  "spread_away_dog|month=Sep": {
+   "n": 386,
+   "record": "197-178-11",
+   "roi": 0.0308,
+   "ci95": [
+    -0.0505,
+    0.1175
+   ]
+  },
+  "spread_away_dog|playoff=playoff": {
+   "n": 112,
+   "record": "61-49-2",
+   "roi": 0.0859
+  },
+  "spread_away_dog|playoff=regular": {
+   "n": 2092,
+   "record": "1052-985-55",
+   "roi": 0.0112,
+   "ci95": [
+    -0.0315,
+    0.0525
+   ]
+  },
+  "spread_away_dog|primetime=non_sunday": {
+   "n": 324,
+   "record": "148-168-8",
+   "roi": -0.0792,
+   "ci95": [
+    -0.1784,
+    0.0253
+   ]
+  },
+  "spread_away_dog|primetime=sunday": {
+   "n": 1880,
+   "record": "965-866-49",
+   "roi": 0.0312,
+   "ci95": [
+    -0.0117,
+    0.0716
+   ]
+  },
+  "spread_away_dog|rest_edge=away_more_rest": {
+   "n": 238,
+   "record": "125-109-4",
+   "roi": 0.0448,
+   "ci95": [
+    -0.0877,
+    0.1708
+   ]
+  },
+  "spread_away_dog|rest_edge=even": {
+   "n": 1714,
+   "record": "868-800-46",
+   "roi": 0.0194,
+   "ci95": [
+    -0.0274,
+    0.0639
+   ]
+  },
+  "spread_away_dog|rest_edge=home_more_rest": {
+   "n": 252,
+   "record": "120-125-7",
+   "roi": -0.0432,
+   "ci95": [
+    -0.1698,
+    0.0809
+   ]
+  },
+  "spread_away_dog|roof=indoor": {
+   "n": 548,
+   "record": "279-257-12",
+   "roi": 0.0171,
+   "ci95": [
+    -0.0589,
+    0.0955
+   ]
+  },
+  "spread_away_dog|roof=outdoor": {
+   "n": 1602,
+   "record": "806-753-43",
+   "roi": 0.0128,
+   "ci95": [
+    -0.0374,
+    0.0629
+   ]
+  },
+  "spread_away_dog|roof=retractable_open": {
+   "n": 54,
+   "record": "28-24-2",
+   "roi": 0.0596
+  },
+  "spread_away_dog|total_size=41-47": {
+   "n": 1159,
+   "record": "588-542-29",
+   "roi": 0.0172,
+   "ci95": [
+    -0.0335,
+    0.0676
+   ]
+  },
+  "spread_away_dog|total_size=<41": {
+   "n": 514,
+   "record": "260-242-12",
+   "roi": 0.0187,
+   "ci95": [
+    -0.0726,
+    0.113
+   ]
+  },
+  "spread_away_dog|total_size=>47": {
+   "n": 531,
+   "record": "265-250-16",
+   "roi": 0.0067,
+   "ci95": [
+    -0.0782,
+    0.0882
+   ]
+  },
+  "spread_away|all=all": {
+   "n": 3332,
+   "record": "1662-1580-90",
+   "roi": 0.0052,
+   "ci95": [
+    -0.0269,
+    0.0372
+   ]
+  },
+  "spread_away|division=div": {
+   "n": 1188,
+   "record": "607-548-33",
+   "roi": 0.0292,
+   "ci95": [
+    -0.0257,
+    0.0864
+   ]
+  },
+  "spread_away|division=nondiv": {
+   "n": 2144,
+   "record": "1055-1032-57",
+   "roi": -0.0081,
+   "ci95": [
+    -0.0476,
+    0.0298
+   ]
+  },
+  "spread_away|line_size=0-3": {
+   "n": 1194,
+   "record": "601-538-55",
+   "roi": 0.0403,
+   "ci95": [
+    -0.0109,
+    0.0927
+   ]
+  },
+  "spread_away|line_size=10.5+": {
+   "n": 327,
+   "record": "162-162-3",
+   "roi": -0.0259,
+   "ci95": [
+    -0.1317,
+    0.0736
+   ]
+  },
+  "spread_away|line_size=3.5-7": {
+   "n": 1325,
+   "record": "666-634-25",
+   "roi": 0.0044,
+   "ci95": [
+    -0.0483,
+    0.0578
+   ]
+  },
+  "spread_away|line_size=7.5-10": {
+   "n": 486,
+   "record": "233-246-7",
+   "roi": -0.058,
+   "ci95": [
+    -0.1367,
+    0.025
+   ]
+  },
+  "spread_away|month=Dec": {
+   "n": 909,
+   "record": "454-435-20",
+   "roi": 0.0032,
+   "ci95": [
+    -0.0548,
+    0.0601
+   ]
+  },
+  "spread_away|month=Jan": {
+   "n": 220,
+   "record": "109-104-7",
+   "roi": 0.0053,
+   "ci95": [
+    -0.1277,
+    0.1462
+   ]
+  },
+  "spread_away|month=Nov": {
+   "n": 819,
+   "record": "426-364-29",
+   "roi": 0.0539,
+   "ci95": [
+    -0.0067,
+    0.115
+   ]
+  },
+  "spread_away|month=Oct": {
+   "n": 801,
+   "record": "395-386-20",
+   "roi": -0.0096,
+   "ci95": [
+    -0.0827,
+    0.0629
+   ]
+  },
+  "spread_away|month=Sep": {
+   "n": 583,
+   "record": "278-291-14",
+   "roi": -0.0399,
+   "ci95": [
+    -0.1046,
+    0.0252
+   ]
+  },
+  "spread_away|playoff=playoff": {
+   "n": 140,
+   "record": "73-63-4",
+   "roi": 0.0535
+  },
+  "spread_away|playoff=regular": {
+   "n": 3192,
+   "record": "1589-1517-86",
+   "roi": 0.0031,
+   "ci95": [
+    -0.0308,
+    0.0363
+   ]
+  },
+  "spread_away|primetime=non_sunday": {
+   "n": 486,
+   "record": "229-244-13",
+   "roi": -0.0489,
+   "ci95": [
+    -0.1329,
+    0.0328
+   ]
+  },
+  "spread_away|primetime=sunday": {
+   "n": 2846,
+   "record": "1433-1336-77",
+   "roi": 0.0144,
+   "ci95": [
+    -0.0195,
+    0.049
+   ]
+  },
+  "spread_away|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "197-176-11",
+   "roi": 0.0357,
+   "ci95": [
+    -0.0711,
+    0.142
+   ]
+  },
+  "spread_away|rest_edge=even": {
+   "n": 2615,
+   "record": "1300-1245-70",
+   "roi": 0.002,
+   "ci95": [
+    -0.0349,
+    0.0379
+   ]
+  },
+  "spread_away|rest_edge=home_more_rest": {
+   "n": 333,
+   "record": "165-159-9",
+   "roi": -0.0049,
+   "ci95": [
+    -0.1131,
+    0.1064
+   ]
+  },
+  "spread_away|roof=indoor": {
+   "n": 814,
+   "record": "401-396-17",
+   "roi": -0.0132,
+   "ci95": [
+    -0.0823,
+    0.0558
+   ]
+  },
+  "spread_away|roof=outdoor": {
+   "n": 2447,
+   "record": "1226-1152-69",
+   "roi": 0.0107,
+   "ci95": [
+    -0.0279,
+    0.0501
+   ]
+  },
+  "spread_away|roof=retractable_open": {
+   "n": 71,
+   "record": "35-32-4",
+   "roi": 0.0259
+  },
+  "spread_away|total_size=41-47": {
+   "n": 1796,
+   "record": "890-855-51",
+   "roi": -0.0012,
+   "ci95": [
+    -0.0454,
+    0.0435
+   ]
+  },
+  "spread_away|total_size=<41": {
+   "n": 764,
+   "record": "380-366-18",
+   "roi": 0.0012,
+   "ci95": [
+    -0.0665,
+    0.07
+   ]
+  },
+  "spread_away|total_size=>47": {
+   "n": 772,
+   "record": "392-359-21",
+   "roi": 0.024,
+   "ci95": [
+    -0.046,
+    0.0963
+   ]
+  },
+  "spread_dog|all=all": {
+   "n": 3327,
+   "record": "1656-1581-90",
+   "roi": 0.0016,
+   "ci95": [
+    -0.0294,
+    0.0327
+   ]
+  },
+  "spread_dog|division=div": {
+   "n": 1188,
+   "record": "587-568-33",
+   "roi": -0.0042,
+   "ci95": [
+    -0.0596,
+    0.0499
+   ]
+  },
+  "spread_dog|division=nondiv": {
+   "n": 2139,
+   "record": "1069-1013-57",
+   "roi": 0.0048,
+   "ci95": [
+    -0.0356,
+    0.0428
+   ]
+  },
+  "spread_dog|line_size=0-3": {
+   "n": 1189,
+   "record": "589-545-55",
+   "roi": 0.0348,
+   "ci95": [
+    -0.0191,
+    0.0906
+   ]
+  },
+  "spread_dog|line_size=10.5+": {
+   "n": 327,
+   "record": "165-159-3",
+   "roi": -0.0121,
+   "ci95": [
+    -0.1184,
+    0.0921
+   ]
+  },
+  "spread_dog|line_size=3.5-7": {
+   "n": 1325,
+   "record": "654-646-25",
+   "roi": -0.0204,
+   "ci95": [
+    -0.0656,
+    0.0257
+   ]
+  },
+  "spread_dog|line_size=7.5-10": {
+   "n": 486,
+   "record": "248-231-7",
+   "roi": -0.0101,
+   "ci95": [
+    -0.0877,
+    0.0633
+   ]
+  },
+  "spread_dog|month=Dec": {
+   "n": 907,
+   "record": "443-444-20",
+   "roi": -0.0218,
+   "ci95": [
+    -0.0819,
+    0.0411
+   ]
+  },
+  "spread_dog|month=Jan": {
+   "n": 219,
+   "record": "113-99-7",
+   "roi": 0.0447,
+   "ci95": [
+    -0.0902,
+    0.1836
+   ]
+  },
+  "spread_dog|month=Nov": {
+   "n": 819,
+   "record": "394-396-29",
+   "roi": -0.0248,
+   "ci95": [
+    -0.0888,
+    0.0418
+   ]
+  },
+  "spread_dog|month=Oct": {
+   "n": 800,
+   "record": "397-383-20",
+   "roi": -0.003,
+   "ci95": [
+    -0.0662,
+    0.0592
+   ]
+  },
+  "spread_dog|month=Sep": {
+   "n": 582,
+   "record": "309-259-14",
+   "roi": 0.0654,
+   "ci95": [
+    -0.0027,
+    0.1303
+   ]
+  },
+  "spread_dog|playoff=playoff": {
+   "n": 139,
+   "record": "75-60-4",
+   "roi": 0.0868
+  },
+  "spread_dog|playoff=regular": {
+   "n": 3188,
+   "record": "1581-1521-86",
+   "roi": -0.0021,
+   "ci95": [
+    -0.0346,
+    0.0299
+   ]
+  },
+  "spread_dog|primetime=non_sunday": {
+   "n": 486,
+   "record": "224-249-13",
+   "roi": -0.0711,
+   "ci95": [
+    -0.1625,
+    0.0212
+   ]
+  },
+  "spread_dog|primetime=sunday": {
+   "n": 2841,
+   "record": "1432-1332-77",
+   "roi": 0.0141,
+   "ci95": [
+    -0.0207,
+    0.0469
+   ]
+  },
+  "spread_dog|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "192-181-11",
+   "roi": 0.0091,
+   "ci95": [
+    -0.0846,
+    0.104
+   ]
+  },
+  "spread_dog|rest_edge=even": {
+   "n": 2611,
+   "record": "1310-1231-70",
+   "roi": 0.0095,
+   "ci95": [
+    -0.0252,
+    0.0471
+   ]
+  },
+  "spread_dog|rest_edge=home_more_rest": {
+   "n": 332,
+   "record": "154-169-9",
+   "roi": -0.0688,
+   "ci95": [
+    -0.175,
+    0.0351
+   ]
+  },
+  "spread_dog|roof=indoor": {
+   "n": 813,
+   "record": "417-379-17",
+   "roi": 0.0232,
+   "ci95": [
+    -0.0454,
+    0.0866
+   ]
+  },
+  "spread_dog|roof=outdoor": {
+   "n": 2443,
+   "record": "1203-1171-69",
+   "roi": -0.007,
+   "ci95": [
+    -0.0472,
+    0.0306
+   ]
+  },
+  "spread_dog|roof=retractable_open": {
+   "n": 71,
+   "record": "36-31-4",
+   "roi": 0.0508
+  },
+  "spread_dog|total_size=41-47": {
+   "n": 1792,
+   "record": "898-843-51",
+   "roi": 0.0084,
+   "ci95": [
+    -0.0336,
+    0.0507
+   ]
+  },
+  "spread_dog|total_size=<41": {
+   "n": 764,
+   "record": "384-362-18",
+   "roi": 0.0129,
+   "ci95": [
+    -0.0627,
+    0.0894
+   ]
+  },
+  "spread_dog|total_size=>47": {
+   "n": 771,
+   "record": "374-376-21",
+   "roi": -0.0253,
+   "ci95": [
+    -0.0914,
+    0.0424
+   ]
+  },
+  "spread_fav|all=all": {
+   "n": 3327,
+   "record": "1581-1656-90",
+   "roi": -0.0401,
+   "ci95": [
+    -0.0707,
+    -0.0091
+   ]
+  },
+  "spread_fav|division=div": {
+   "n": 1188,
+   "record": "568-587-33",
+   "roi": -0.0338,
+   "ci95": [
+    -0.0873,
+    0.0223
+   ]
+  },
+  "spread_fav|division=nondiv": {
+   "n": 2139,
+   "record": "1013-1069-57",
+   "roi": -0.0436,
+   "ci95": [
+    -0.0816,
+    -0.0023
+   ]
+  },
+  "spread_fav|line_size=0-3": {
+   "n": 1189,
+   "record": "545-589-55",
+   "roi": -0.0682,
+   "ci95": [
+    -0.1216,
+    -0.0159
+   ]
+  },
+  "spread_fav|line_size=10.5+": {
+   "n": 327,
+   "record": "159-165-3",
+   "roi": -0.0285,
+   "ci95": [
+    -0.1326,
+    0.0809
+   ]
+  },
+  "spread_fav|line_size=3.5-7": {
+   "n": 1325,
+   "record": "646-654-25",
+   "roi": -0.0202,
+   "ci95": [
+    -0.0669,
+    0.0254
+   ]
+  },
+  "spread_fav|line_size=7.5-10": {
+   "n": 486,
+   "record": "231-248-7",
+   "roi": -0.033,
+   "ci95": [
+    -0.1085,
+    0.0488
+   ]
+  },
+  "spread_fav|month=Dec": {
+   "n": 907,
+   "record": "444-443-20",
+   "roi": -0.0163,
+   "ci95": [
+    -0.0785,
+    0.0418
+   ]
+  },
+  "spread_fav|month=Jan": {
+   "n": 219,
+   "record": "99-113-7",
+   "roi": -0.0837,
+   "ci95": [
+    -0.2203,
+    0.0496
+   ]
+  },
+  "spread_fav|month=Nov": {
+   "n": 819,
+   "record": "396-394-29",
+   "roi": -0.0151,
+   "ci95": [
+    -0.0829,
+    0.05
+   ]
+  },
+  "spread_fav|month=Oct": {
+   "n": 800,
+   "record": "383-397-20",
+   "roi": -0.0366,
+   "ci95": [
+    -0.0979,
+    0.0266
+   ]
+  },
+  "spread_fav|month=Sep": {
+   "n": 582,
+   "record": "259-309-14",
+   "roi": -0.1006,
+   "ci95": [
+    -0.165,
+    -0.0341
+   ]
+  },
+  "spread_fav|playoff=playoff": {
+   "n": 139,
+   "record": "60-75-4",
+   "roi": -0.1276
+  },
+  "spread_fav|playoff=regular": {
+   "n": 3188,
+   "record": "1521-1581-86",
+   "roi": -0.0363,
+   "ci95": [
+    -0.0682,
+    -0.0045
+   ]
+  },
+  "spread_fav|primetime=non_sunday": {
+   "n": 486,
+   "record": "249-224-13",
+   "roi": 0.03,
+   "ci95": [
+    -0.06,
+    0.1211
+   ]
+  },
+  "spread_fav|primetime=sunday": {
+   "n": 2841,
+   "record": "1332-1432-77",
+   "roi": -0.0521,
+   "ci95": [
+    -0.0851,
+    -0.0167
+   ]
+  },
+  "spread_fav|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "181-192-11",
+   "roi": -0.0472,
+   "ci95": [
+    -0.1412,
+    0.0496
+   ]
+  },
+  "spread_fav|rest_edge=even": {
+   "n": 2611,
+   "record": "1231-1310-70",
+   "roi": -0.0473,
+   "ci95": [
+    -0.0846,
+    -0.0122
+   ]
+  },
+  "spread_fav|rest_edge=home_more_rest": {
+   "n": 332,
+   "record": "169-154-9",
+   "roi": 0.0254,
+   "ci95": [
+    -0.0793,
+    0.1323
+   ]
+  },
+  "spread_fav|roof=indoor": {
+   "n": 813,
+   "record": "379-417-17",
+   "roi": -0.063,
+   "ci95": [
+    -0.1256,
+    0.0059
+   ]
+  },
+  "spread_fav|roof=outdoor": {
+   "n": 2443,
+   "record": "1171-1203-69",
+   "roi": -0.0308,
+   "ci95": [
+    -0.0677,
+    0.0097
+   ]
+  },
+  "spread_fav|roof=retractable_open": {
+   "n": 71,
+   "record": "31-36-4",
+   "roi": -0.0966
+  },
+  "spread_fav|total_size=41-47": {
+   "n": 1792,
+   "record": "843-898-51",
+   "roi": -0.0481,
+   "ci95": [
+    -0.0912,
+    -0.0047
+   ]
+  },
+  "spread_fav|total_size=<41": {
+   "n": 764,
+   "record": "362-384-18",
+   "roi": -0.0473,
+   "ci95": [
+    -0.1245,
+    0.0282
+   ]
+  },
+  "spread_fav|total_size=>47": {
+   "n": 771,
+   "record": "376-374-21",
+   "roi": -0.0142,
+   "ci95": [
+    -0.0825,
+    0.0527
+   ]
+  },
+  "spread_home_dog|all=all": {
+   "n": 1123,
+   "record": "543-547-33",
+   "roi": -0.0247,
+   "ci95": [
+    -0.0761,
+    0.0252
+   ]
+  },
+  "spread_home_dog|division=div": {
+   "n": 432,
+   "record": "198-218-16",
+   "roi": -0.0653,
+   "ci95": [
+    -0.1566,
+    0.0254
+   ]
+  },
+  "spread_home_dog|division=nondiv": {
+   "n": 691,
+   "record": "345-329-17",
+   "roi": 0.0007,
+   "ci95": [
+    -0.0724,
+    0.0661
+   ]
+  },
+  "spread_home_dog|line_size=0-3": {
+   "n": 529,
+   "record": "248-258-23",
+   "roi": -0.0261,
+   "ci95": [
+    -0.1042,
+    0.0545
+   ]
+  },
+  "spread_home_dog|line_size=10.5+": {
+   "n": 49,
+   "record": "26-23-0",
+   "roi": 0.0324
+  },
+  "spread_home_dog|line_size=3.5-7": {
+   "n": 440,
+   "record": "209-221-10",
+   "roi": -0.0555,
+   "ci95": [
+    -0.1461,
+    0.0383
+   ]
+  },
+  "spread_home_dog|line_size=7.5-10": {
+   "n": 105,
+   "record": "60-45-0",
+   "roi": 0.0849
+  },
+  "spread_home_dog|month=Dec": {
+   "n": 327,
+   "record": "153-163-11",
+   "roi": -0.0519,
+   "ci95": [
+    -0.1426,
+    0.0373
+   ]
+  },
+  "spread_home_dog|month=Jan": {
+   "n": 55,
+   "record": "28-23-4",
+   "roi": 0.075
+  },
+  "spread_home_dog|month=Nov": {
+   "n": 269,
+   "record": "113-145-11",
+   "roi": -0.1415,
+   "ci95": [
+    -0.261,
+    -0.0171
+   ]
+  },
+  "spread_home_dog|month=Oct": {
+   "n": 276,
+   "record": "137-135-4",
+   "roi": -0.0106,
+   "ci95": [
+    -0.1253,
+    0.1068
+   ]
+  },
+  "spread_home_dog|month=Sep": {
+   "n": 196,
+   "record": "112-81-3",
+   "roi": 0.1333,
+   "ci95": [
+    0.0402,
+    0.2322
+   ]
+  },
+  "spread_home_dog|playoff=playoff": {
+   "n": 27,
+   "record": "14-11-2",
+   "roi": 0.0906
+  },
+  "spread_home_dog|playoff=regular": {
+   "n": 1096,
+   "record": "529-536-31",
+   "roi": -0.0275,
+   "ci95": [
+    -0.0834,
+    0.0276
+   ]
+  },
+  "spread_home_dog|primetime=non_sunday": {
+   "n": 162,
+   "record": "76-81-5",
+   "roi": -0.055,
+   "ci95": [
+    -0.1999,
+    0.084
+   ]
+  },
+  "spread_home_dog|primetime=sunday": {
+   "n": 961,
+   "record": "467-466-28",
+   "roi": -0.0195,
+   "ci95": [
+    -0.0815,
+    0.0411
+   ]
+  },
+  "spread_home_dog|rest_edge=away_more_rest": {
+   "n": 146,
+   "record": "67-72-7",
+   "roi": -0.0492
+  },
+  "spread_home_dog|rest_edge=even": {
+   "n": 897,
+   "record": "442-431-24",
+   "roi": -0.0096,
+   "ci95": [
+    -0.071,
+    0.0511
+   ]
+  },
+  "spread_home_dog|rest_edge=home_more_rest": {
+   "n": 80,
+   "record": "34-44-2",
+   "roi": -0.1492
+  },
+  "spread_home_dog|roof=indoor": {
+   "n": 265,
+   "record": "138-122-5",
+   "roi": 0.0359,
+   "ci95": [
+    -0.0832,
+    0.1527
+   ]
+  },
+  "spread_home_dog|roof=outdoor": {
+   "n": 841,
+   "record": "397-418-26",
+   "roi": -0.0447,
+   "ci95": [
+    -0.1085,
+    0.0178
+   ]
+  },
+  "spread_home_dog|roof=retractable_open": {
+   "n": 17,
+   "record": "8-7-2",
+   "roi": 0.0227
+  },
+  "spread_home_dog|total_size=41-47": {
+   "n": 633,
+   "record": "310-301-22",
+   "roi": -0.0077,
+   "ci95": [
+    -0.0881,
+    0.07
+   ]
+  },
+  "spread_home_dog|total_size=<41": {
+   "n": 250,
+   "record": "124-120-6",
+   "roi": 0.001,
+   "ci95": [
+    -0.1071,
+    0.1063
+   ]
+  },
+  "spread_home_dog|total_size=>47": {
+   "n": 240,
+   "record": "109-126-5",
+   "roi": -0.0961,
+   "ci95": [
+    -0.2135,
+    0.0218
+   ]
+  },
+  "spread_home|all=all": {
+   "n": 3332,
+   "record": "1580-1662-90",
+   "roi": -0.0436,
+   "ci95": [
+    -0.075,
+    -0.0111
+   ]
+  },
+  "spread_home|division=div": {
+   "n": 1188,
+   "record": "548-607-33",
+   "roi": -0.0671,
+   "ci95": [
+    -0.1238,
+    -0.0115
+   ]
+  },
+  "spread_home|division=nondiv": {
+   "n": 2144,
+   "record": "1032-1055-57",
+   "roi": -0.0306,
+   "ci95": [
+    -0.0689,
+    0.0086
+   ]
+  },
+  "spread_home|line_size=0-3": {
+   "n": 1194,
+   "record": "538-601-55",
+   "roi": -0.0737,
+   "ci95": [
+    -0.1243,
+    -0.0218
+   ]
+  },
+  "spread_home|line_size=10.5+": {
+   "n": 327,
+   "record": "162-162-3",
+   "roi": -0.0147,
+   "ci95": [
+    -0.1149,
+    0.0932
+   ]
+  },
+  "spread_home|line_size=3.5-7": {
+   "n": 1325,
+   "record": "634-666-25",
+   "roi": -0.0451,
+   "ci95": [
+    -0.0984,
+    0.0067
+   ]
+  },
+  "spread_home|line_size=7.5-10": {
+   "n": 486,
+   "record": "246-233-7",
+   "roi": 0.0148,
+   "ci95": [
+    -0.0679,
+    0.0934
+   ]
+  },
+  "spread_home|month=Dec": {
+   "n": 909,
+   "record": "435-454-20",
+   "roi": -0.0411,
+   "ci95": [
+    -0.0965,
+    0.0152
+   ]
+  },
+  "spread_home|month=Jan": {
+   "n": 220,
+   "record": "104-109-7",
+   "roi": -0.0443,
+   "ci95": [
+    -0.1852,
+    0.0902
+   ]
+  },
+  "spread_home|month=Nov": {
+   "n": 819,
+   "record": "364-426-29",
+   "roi": -0.0939,
+   "ci95": [
+    -0.1552,
+    -0.0323
+   ]
+  },
+  "spread_home|month=Oct": {
+   "n": 801,
+   "record": "386-395-20",
+   "roi": -0.0299,
+   "ci95": [
+    -0.102,
+    0.0422
+   ]
+  },
+  "spread_home|month=Sep": {
+   "n": 583,
+   "record": "291-278-14",
+   "roi": 0.0045,
+   "ci95": [
+    -0.0589,
+    0.0689
+   ]
+  },
+  "spread_home|playoff=playoff": {
+   "n": 140,
+   "record": "63-73-4",
+   "roi": -0.0942
+  },
+  "spread_home|playoff=regular": {
+   "n": 3192,
+   "record": "1517-1589-86",
+   "roi": -0.0414,
+   "ci95": [
+    -0.0748,
+    -0.0069
+   ]
+  },
+  "spread_home|primetime=non_sunday": {
+   "n": 486,
+   "record": "244-229-13",
+   "roi": 0.0079,
+   "ci95": [
+    -0.0734,
+    0.0921
+   ]
+  },
+  "spread_home|primetime=sunday": {
+   "n": 2846,
+   "record": "1336-1433-77",
+   "roi": -0.0524,
+   "ci95": [
+    -0.0866,
+    -0.0182
+   ]
+  },
+  "spread_home|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "176-197-11",
+   "roi": -0.0738,
+   "ci95": [
+    -0.1793,
+    0.033
+   ]
+  },
+  "spread_home|rest_edge=even": {
+   "n": 2615,
+   "record": "1245-1300-70",
+   "roi": -0.0399,
+   "ci95": [
+    -0.0753,
+    -0.0026
+   ]
+  },
+  "spread_home|rest_edge=home_more_rest": {
+   "n": 333,
+   "record": "159-165-9",
+   "roi": -0.0385,
+   "ci95": [
+    -0.151,
+    0.071
+   ]
+  },
+  "spread_home|roof=indoor": {
+   "n": 814,
+   "record": "396-401-17",
+   "roi": -0.0266,
+   "ci95": [
+    -0.0947,
+    0.0424
+   ]
+  },
+  "spread_home|roof=outdoor": {
+   "n": 2447,
+   "record": "1152-1226-69",
+   "roi": -0.0485,
+   "ci95": [
+    -0.0877,
+    -0.0089
+   ]
+  },
+  "spread_home|roof=retractable_open": {
+   "n": 71,
+   "record": "32-35-4",
+   "roi": -0.0717
+  },
+  "spread_home|total_size=41-47": {
+   "n": 1796,
+   "record": "855-890-51",
+   "roi": -0.0385,
+   "ci95": [
+    -0.0829,
+    0.0057
+   ]
+  },
+  "spread_home|total_size=<41": {
+   "n": 764,
+   "record": "366-380-18",
+   "roi": -0.0356,
+   "ci95": [
+    -0.1035,
+    0.0308
+   ]
+  },
+  "spread_home|total_size=>47": {
+   "n": 772,
+   "record": "359-392-21",
+   "roi": -0.0636,
+   "ci95": [
+    -0.1352,
+    0.0057
+   ]
+  },
+  "total_over|all=all": {
+   "n": 3332,
+   "record": "1642-1633-57",
+   "roi": -0.0222,
+   "ci95": [
+    -0.0518,
+    0.0086
+   ]
+  },
+  "total_over|division=div": {
+   "n": 1188,
+   "record": "543-621-24",
+   "roi": -0.0879,
+   "ci95": [
+    -0.1427,
+    -0.029
+   ]
+  },
+  "total_over|division=nondiv": {
+   "n": 2144,
+   "record": "1099-1012-33",
+   "roi": 0.0142,
+   "ci95": [
+    -0.0227,
+    0.0496
+   ]
+  },
+  "total_over|line_size=0-3": {
+   "n": 1194,
+   "record": "602-568-24",
+   "roi": 0.0026,
+   "ci95": [
+    -0.0511,
+    0.0527
+   ]
+  },
+  "total_over|line_size=10.5+": {
+   "n": 327,
+   "record": "161-160-6",
+   "roi": -0.017,
+   "ci95": [
+    -0.1108,
+    0.0799
+   ]
+  },
+  "total_over|line_size=3.5-7": {
+   "n": 1325,
+   "record": "650-654-21",
+   "roi": -0.0286,
+   "ci95": [
+    -0.0786,
+    0.024
+   ]
+  },
+  "total_over|line_size=7.5-10": {
+   "n": 486,
+   "record": "229-251-6",
+   "roi": -0.0694,
+   "ci95": [
+    -0.1615,
+    0.0188
+   ]
+  },
+  "total_over|month=Dec": {
+   "n": 909,
+   "record": "422-465-22",
+   "roi": -0.0689,
+   "ci95": [
+    -0.1357,
+    -0.0047
+   ]
+  },
+  "total_over|month=Jan": {
+   "n": 220,
+   "record": "106-109-5",
+   "roi": -0.0378,
+   "ci95": [
+    -0.1655,
+    0.0923
+   ]
+  },
+  "total_over|month=Nov": {
+   "n": 819,
+   "record": "399-405-15",
+   "roi": -0.0339,
+   "ci95": [
+    -0.0935,
+    0.027
+   ]
+  },
+  "total_over|month=Oct": {
+   "n": 801,
+   "record": "415-377-9",
+   "roi": 0.0219,
+   "ci95": [
+    -0.0364,
+    0.0753
+   ]
+  },
+  "total_over|month=Sep": {
+   "n": 583,
+   "record": "300-277-6",
+   "roi": 0.0123,
+   "ci95": [
+    -0.0573,
+    0.085
+   ]
+  },
+  "total_over|playoff=playoff": {
+   "n": 140,
+   "record": "69-68-3",
+   "roi": -0.02
+  },
+  "total_over|playoff=regular": {
+   "n": 3192,
+   "record": "1573-1565-54",
+   "roi": -0.0223,
+   "ci95": [
+    -0.0534,
+    0.0076
+   ]
+  },
+  "total_over|primetime=non_sunday": {
+   "n": 486,
+   "record": "238-239-9",
+   "roi": -0.0304,
+   "ci95": [
+    -0.1241,
+    0.0671
+   ]
+  },
+  "total_over|primetime=sunday": {
+   "n": 2846,
+   "record": "1404-1394-48",
+   "roi": -0.0208,
+   "ci95": [
+    -0.053,
+    0.0119
+   ]
+  },
+  "total_over|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "196-181-7",
+   "roi": 0.014,
+   "ci95": [
+    -0.0779,
+    0.1029
+   ]
+  },
+  "total_over|rest_edge=even": {
+   "n": 2615,
+   "record": "1276-1293-46",
+   "roi": -0.0311,
+   "ci95": [
+    -0.0635,
+    0.002
+   ]
+  },
+  "total_over|rest_edge=home_more_rest": {
+   "n": 333,
+   "record": "170-159-4",
+   "roi": 0.0058,
+   "ci95": [
+    -0.0941,
+    0.1088
+   ]
+  },
+  "total_over|roof=indoor": {
+   "n": 814,
+   "record": "413-389-12",
+   "roi": 0.0035,
+   "ci95": [
+    -0.0624,
+    0.0735
+   ]
+  },
+  "total_over|roof=outdoor": {
+   "n": 2447,
+   "record": "1195-1207-45",
+   "roi": -0.0294,
+   "ci95": [
+    -0.0638,
+    0.0047
+   ]
+  },
+  "total_over|roof=retractable_open": {
+   "n": 71,
+   "record": "34-37-0",
+   "roi": -0.0679
+  },
+  "total_over|total_size=41-47": {
+   "n": 1796,
+   "record": "861-900-35",
+   "roi": -0.0467,
+   "ci95": [
+    -0.0962,
+    -0.0014
+   ]
+  },
+  "total_over|total_size=<41": {
+   "n": 764,
+   "record": "410-342-12",
+   "roi": 0.0632,
+   "ci95": [
+    -0.0001,
+    0.1312
+   ]
+  },
+  "total_over|total_size=>47": {
+   "n": 772,
+   "record": "371-391-10",
+   "roi": -0.0498,
+   "ci95": [
+    -0.113,
+    0.014
+   ]
+  },
+  "total_under|all=all": {
+   "n": 3332,
+   "record": "1633-1642-57",
+   "roi": -0.0231,
+   "ci95": [
+    -0.0536,
+    0.0068
+   ]
+  },
+  "total_under|division=div": {
+   "n": 1188,
+   "record": "621-543-24",
+   "roi": 0.0435,
+   "ci95": [
+    -0.0141,
+    0.0984
+   ]
+  },
+  "total_under|division=nondiv": {
+   "n": 2144,
+   "record": "1012-1099-33",
+   "roi": -0.0599,
+   "ci95": [
+    -0.0956,
+    -0.0221
+   ]
+  },
+  "total_under|line_size=0-3": {
+   "n": 1194,
+   "record": "568-602-24",
+   "roi": -0.048,
+   "ci95": [
+    -0.0974,
+    0.0068
+   ]
+  },
+  "total_under|line_size=10.5+": {
+   "n": 327,
+   "record": "160-161-6",
+   "roi": -0.0218,
+   "ci95": [
+    -0.1176,
+    0.0729
+   ]
+  },
+  "total_under|line_size=3.5-7": {
+   "n": 1325,
+   "record": "654-650-21",
+   "roi": -0.0175,
+   "ci95": [
+    -0.0705,
+    0.032
+   ]
+  },
+  "total_under|line_size=7.5-10": {
+   "n": 486,
+   "record": "251-229-6",
+   "roi": 0.022,
+   "ci95": [
+    -0.067,
+    0.1162
+   ]
+  },
+  "total_under|month=Dec": {
+   "n": 909,
+   "record": "465-422-22",
+   "roi": 0.0244,
+   "ci95": [
+    -0.0399,
+    0.0913
+   ]
+  },
+  "total_under|month=Jan": {
+   "n": 220,
+   "record": "109-106-5",
+   "roi": -0.005,
+   "ci95": [
+    -0.1357,
+    0.1273
+   ]
+  },
+  "total_under|month=Nov": {
+   "n": 819,
+   "record": "405-399-15",
+   "roi": -0.0113,
+   "ci95": [
+    -0.0727,
+    0.0481
+   ]
+  },
+  "total_under|month=Oct": {
+   "n": 801,
+   "record": "377-415-9",
+   "roi": -0.0679,
+   "ci95": [
+    -0.1212,
+    -0.0098
+   ]
+  },
+  "total_under|month=Sep": {
+   "n": 583,
+   "record": "277-300-6",
+   "roi": -0.0588,
+   "ci95": [
+    -0.1312,
+    0.011
+   ]
+  },
+  "total_under|playoff=playoff": {
+   "n": 140,
+   "record": "68-69-3",
+   "roi": -0.0223
+  },
+  "total_under|playoff=regular": {
+   "n": 3192,
+   "record": "1565-1573-54",
+   "roi": -0.0231,
+   "ci95": [
+    -0.053,
+    0.0081
+   ]
+  },
+  "total_under|primetime=non_sunday": {
+   "n": 486,
+   "record": "239-238-9",
+   "roi": -0.0121,
+   "ci95": [
+    -0.1098,
+    0.0815
+   ]
+  },
+  "total_under|primetime=sunday": {
+   "n": 2846,
+   "record": "1394-1404-48",
+   "roi": -0.0249,
+   "ci95": [
+    -0.0579,
+    0.0074
+   ]
+  },
+  "total_under|rest_edge=away_more_rest": {
+   "n": 384,
+   "record": "181-196-7",
+   "roi": -0.0584,
+   "ci95": [
+    -0.1474,
+    0.0338
+   ]
+  },
+  "total_under|rest_edge=even": {
+   "n": 2615,
+   "record": "1293-1276-46",
+   "roi": -0.0145,
+   "ci95": [
+    -0.0476,
+    0.0185
+   ]
+  },
+  "total_under|rest_edge=home_more_rest": {
+   "n": 333,
+   "record": "159-170-4",
+   "roi": -0.05,
+   "ci95": [
+    -0.1518,
+    0.052
+   ]
+  },
+  "total_under|roof=indoor": {
+   "n": 814,
+   "record": "389-413-12",
+   "roi": -0.0489,
+   "ci95": [
+    -0.1202,
+    0.0176
+   ]
+  },
+  "total_under|roof=outdoor": {
+   "n": 2447,
+   "record": "1207-1195-45",
+   "roi": -0.0157,
+   "ci95": [
+    -0.05,
+    0.0189
+   ]
+  },
+  "total_under|roof=retractable_open": {
+   "n": 71,
+   "record": "37-34-0",
+   "roi": 0.0186
+  },
+  "total_under|total_size=41-47": {
+   "n": 1796,
+   "record": "900-861-35",
+   "roi": 0.0006,
+   "ci95": [
+    -0.0455,
+    0.0505
+   ]
+  },
+  "total_under|total_size=<41": {
+   "n": 764,
+   "record": "342-410-12",
+   "roi": -0.1073,
+   "ci95": [
+    -0.1754,
+    -0.0439
+   ]
+  },
+  "total_under|total_size=>47": {
+   "n": 772,
+   "record": "391-371-10",
+   "roi": 0.0053,
+   "ci95": [
+    -0.0592,
+    0.0701
+   ]
+  }
+ }
+}
