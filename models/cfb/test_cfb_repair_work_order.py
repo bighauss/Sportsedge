@@ -2,6 +2,7 @@
 import contextlib
 import datetime as dt
 import io
+import sys
 from pathlib import Path
 import unittest
 
@@ -53,6 +54,20 @@ class Repair(unittest.TestCase):
         self.assertEqual(R.model_pricing_digest(source.replace("# SportsEdge CFB RUN IT card", "New display title")), R.MODEL_PRICING_SHA256_PIN)
         self.assertNotEqual(R.model_pricing_digest(source.replace("P_BLEND_MODEL = 0.30", "P_BLEND_MODEL = 0.31")), R.MODEL_PRICING_SHA256_PIN)
         self.assertNotEqual(R.model_pricing_digest(source.replace('r["rank"] = i', 'r["rank"] = i + 1')), R.MODEL_PRICING_SHA256_PIN)
+
+    def test_pricing_pin_is_identical_on_every_available_interpreter(self):
+        """The pin must not depend on the Python version (ast.dump-based digests differed on 3.11/3.12/3.13)."""
+        import shutil, subprocess
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import cfb_run_it as R; "
+                "print(R.model_pricing_digest(open(R.M.__file__, encoding='utf-8').read()))")
+        ran = 0
+        for exe in sorted({sys.executable} | {shutil.which(f"python3.{v}") for v in range(9, 15)} - {None}):
+            out = subprocess.run([exe, "-c", code, str(Path(R.__file__).parent)], capture_output=True, text=True)
+            if out.returncode:      # interpreter lacks a dependency of the runner: not evidence either way
+                continue
+            ran += 1
+            self.assertEqual(out.stdout.strip(), R.MODEL_PRICING_SHA256_PIN, exe)
+        self.assertGreaterEqual(ran, 1)
 
     def test_mid_favourite_ml_band_no_price_changes(self):
         p, tagged = R.home_market_ml_band({"homeMoneyline": -150, "awayMoneyline": 150})

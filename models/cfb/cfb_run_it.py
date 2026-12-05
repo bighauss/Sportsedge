@@ -29,7 +29,7 @@ CT = ZoneInfo("America/Chicago")
 # Semantic pin derived from the reviewed frozen file SHA-256
 # 1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be.
 # All executable module definitions/constants are pinned except standalone display/CLI paths.
-MODEL_PRICING_SHA256_PIN = 'fbd8dacf7080eaac13e3146710d15539f73a027643bdc13286a008011536897b'
+MODEL_PRICING_SHA256_PIN = 'daa752e3b6c1aa0b6911f71b112cd75b16ba0cbde530a3bc4be92842518abe8b'
 
 def model_pricing_digest(source):
     exclusions = {"render_md", "run_card", "_f"}
@@ -40,12 +40,15 @@ def model_pricing_digest(source):
             continue
         if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id == "CARD_COLS" for t in node.targets):
             continue
-        if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body):
+        if isinstance(node, ast.If) and ast.get_source_segment(source, node.test) == '__name__ == "__main__"':
             continue
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
             continue
         nodes.append(node)
-    return hashlib.sha256(ast.dump(ast.Module(body=nodes, type_ignores=[]), include_attributes=False).encode()).hexdigest()
+    # Hash the exact source text of the pinned nodes, not ast.dump(): ast.dump output changes between
+    # Python versions (3.11/3.12/3.13 gave three different digests), so the pin held on one interpreter only.
+    segments = [ast.get_source_segment(source, n) for n in nodes]
+    return hashlib.sha256("\n\0".join(segments).encode("utf-8")).hexdigest()
 
 LEGACY_INPUT_STAMP = "LEGACY_INPUTS_POINT_IN_TIME_GUARDS_BYPASSED"
 
