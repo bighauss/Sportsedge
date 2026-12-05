@@ -24,7 +24,8 @@ from cbb_pace_shrinkage import norm as _base_norm  # noqa: E402
 LOCAL_ALIASES = {"connecticut": "uconn", "grambling state": "grambling", "sam houston state": "sam houston",
                  "cal baptist": "california baptist", "louisiana monroe": "ul monroe", "ulm": "ul monroe",
                  "tennessee martin": "ut martin", "md eastern shore": "maryland eastern shore",
-                 "csu bakersfield": "cal state bakersfield", "csun": "cal state northridge"}
+                 "csu bakersfield": "cal state bakersfield", "csun": "cal state northridge",
+                 "queens university": "queens", "loyola maryland": "loyola md"}
 
 
 def norm(s):
