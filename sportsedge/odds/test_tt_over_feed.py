@@ -8,7 +8,7 @@ TORVIK = "rank,team,conf,record,adjoe,adjde,adjt\n1,Ohio St.,B10,5-1,115,95,70\n
 def _run(tmp, spread_line, tt_away=55.5, tt_home=80.5):
     cap = tmp / "c.csv"
     cap.write_text(HDR + f",,Mount St. Mary's @ Ohio State,Spread,{spread_line},-110,-110,17:30 CT\n"
-                   ",,Mount St. Mary's @ Ohio State,Total,140.5,-110,-110,17:30 CT\n"
+                   f",,Mount St. Mary's @ Ohio State,Total,{tt_away + tt_home},-110,-110,17:30 CT\n"
                    f",Mount St. Mary's,Mount St. Mary's @ Ohio State,Team Total,{tt_away},-110,-110,17:30 CT\n"
                    f",Ohio State,Mount St. Mary's @ Ohio State,Team Total,{tt_home},-110,-110,17:30 CT\n")
     t = tmp / "t.csv"; t.write_text(TORVIK)
@@ -24,7 +24,7 @@ def test_roles_from_closing_home_spread(tmp_path):
 
 
 def test_pickem_gets_no_role(tmp_path):
-    r = _run(tmp_path, 0, tt_away=40.5, tt_home=60.5)
+    r = _run(tmp_path, 0, tt_away=40.5, tt_home=40.5)
     assert not r["candidates"] and {c["reason"] for c in r["census"]} == {"PICKEM_NO_ROLE"}
 
 
