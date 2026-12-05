@@ -79,7 +79,11 @@
     "board_2026-11-21_0914CT_CBB.csv": "130941e3ff55bb58e724914a03c098df785c2a2298a83216c7a599eacdfccead",
     "board_2026-11-24_operator_transcript.csv": "dff86302c4ebf3c333dfa31f1f835cbb3df8cc57850b7ecd7d456d956298e223",
     "board_2026-11-25_0900CT_operator_transcript.csv": "b6d9f42056bc6b1f32030a3c3f413ab261c10f7f7cf850d2eeea49e207d08938",
+    "cbb_lines_20261130_morning.csv": "9434f5c22efc8689756742dec5707ab0f8065ff80353e52805b564b84160c9a1",
+    "cbb_lines_20261201_morning.csv": "4498823a358e974cd669f720c8914fde31279cd7ecd9481e337e2767128fa4a5",
     "cbb_lines_20261202_close_issue57_c7362503330.csv": "0633d5ff62c0e1b1a31ed25c8e4c4dfcb30c2efa7df0daad9afd5f0a3c92a393",
+    "cbb_lines_20261203_close.csv": "1eaa5ebe438383b18633a96a58bb98f2f75535b6ac5593f2260177e897100ad0",
+    "cbb_lines_20261204_close.csv": "e392c302969039a1f05f75e3ad8829716367bea843721c1538734b9f94a877e2",
     "mbb_sched_2024.parquet": "27889ecf392a9a6281e7898dc39d51a2f4a4576f689533dda0d67c4d57d52602",
     "mbb_sched_2025.parquet": "e01bf54b51c8d71b00cd8144e9a022ed170af2c2e57787b1cef672340891c45b",
     "mbb_sched_2026.parquet": "480896940f9502e537513386efa1ece6ed9cac0bcd8bd30f3493aa6254912aec",
@@ -122,39 +126,45 @@
     },
     "beats_market": "NO: market Brier lower",
     "brier_over": {
-      "current_k0": 0.2959,
-      "market_novig": 0.251,
-      "shrunk_k3": 0.2932
+      "current_k0": 0.2832,
+      "market_novig": 0.2501,
+      "shrunk_k3": 0.2812
     },
-    "dk_total_rows": 176,
+    "dk_total_rows": 266,
     "duplicate_identities_dropped": 0,
-    "excluded_from_roi_pricing_exclusions": 4,
+    "excluded_from_roi_pricing_exclusions": 5,
     "flat_1u_roi_positive_ev_side": {
       "current_k0": {
-        "n": 151,
-        "roi": -0.0599
+        "n": 224,
+        "roi": -0.0515
       },
       "shrunk_k3": {
-        "n": 147,
-        "roi": -0.1646
+        "n": 222,
+        "roi": -0.1379
       }
     },
     "home_away_swapped_matches": 14,
     "mae_vs_actual_total": {
-      "current_k0": 15.0,
-      "market_line": 12.612,
-      "shrunk_k3": 14.736
+      "current_k0": 14.477,
+      "market_line": 12.725,
+      "shrunk_k3": 14.321
     },
-    "n_decided": 169,
-    "n_games": 169,
+    "n_decided": 253,
+    "n_games": 253,
     "unmatched": [
       "2026-11-21 Maine @ UMass (no ESPN match)",
       "2026-11-21 New Orleans @ Texas Southern (no ESPN match)",
       "2026-11-24 Mount Saint Marys @ Morgan State (no ESPN match)",
       "2026-11-24 Houston Christian @ ULM (no ESPN match)",
       "2026-11-24 Stanford @ Colorado (no ESPN match)",
+      "2026-11-30 Lindenwood @ Missouri State (no ESPN match)",
+      "2026-12-01 Mississippi Valley @ Michigan (no ESPN match)",
+      "2026-12-01 New Orleans @ Arizona (no ESPN match)",
+      "2026-12-01 Norfolk State @ Seattle (no ESPN match)",
       "2026-12-02 American @ Maryland (no ESPN match)",
-      "2026-12-02 ULM @ Lamar (no ESPN match)"
+      "2026-12-02 ULM @ Lamar (no ESPN match)",
+      "2026-12-03 UC Santa Barbara @ CSU Bakersfield (no ESPN match)",
+      "2026-12-03 Cal Poly @ CSUN (no ESPN match)"
     ]
   },
   "note_current_model": "'current' = same public pace x efficiency projection with k = 0 (no shrinkage). It is NOT the operative Torvik->v5 CBB pipeline; Torvik is not reachable here.",

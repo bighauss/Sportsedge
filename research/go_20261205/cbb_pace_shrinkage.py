@@ -201,7 +201,8 @@ def read_dk_totals(paths):
                     if r["market"] != "Total" or r["player"]:
                         continue
                     away, home = [x.strip() for x in r["game"].split(" @ ")]
-                    date = "2026-12-02" if "20261202" in name else None
+                    md = re.search(r"_(\d{4})(\d{2})(\d{2})_", name)
+                    date = f"{md.group(1)}-{md.group(2)}-{md.group(3)}" if md else None
                     rows.append(dict(date=date, home=home, away=away, line=float(r["line"]),
                                      over=int(r["over_price"]), under=int(r["under_price"]), source=name))
                 else:                                           # repo operator transcripts
