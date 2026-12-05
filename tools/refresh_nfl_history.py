@@ -59,7 +59,28 @@ def numeric_equal(a,b):
         return float(a) == float(b)
     except (ValueError,TypeError):
         return False
-def compare(r, w):
+def home_venues(rows):
+    """Modal ESPN venue per (home team, season) over completed games; ties are ambiguous (None)."""
+    from collections import Counter
+    c={}
+    for w in rows:
+        if w.get("completed") and w.get("venue"):
+            c.setdefault((w["home_team_abbr"],w["season"]),Counter())[w["venue"]]+=1
+    out={}
+    for k,v in c.items():
+        top=v.most_common(2)
+        out[k]=top[0][0] if len(top)==1 or top[0][1]>top[1][1] else None
+    return out
+def espn_neutral(w, home_venue):
+    """ESPN governs venue (owner ruling relayed Dec 5 2026). ESPN's venue field decides; its neutral_site
+    boolean is only used when the venue cannot be resolved (it is wrong for 2021_01_GB_NO and 2024_19_MIN_LA:
+    neutralSite=False while the venue is Jacksonville / Glendale)."""
+    if w.get("venue") and home_venue:
+        return w["venue"]!=home_venue,"ESPN_VENUE"
+    if isinstance(w.get("neutral_site"),bool):
+        return w["neutral_site"],"ESPN_FLAG"
+    return None,"UNRESOLVED"
+def compare(r, w, home_venue=None):
     bad = {}
     for side in ("home","away"):
         for k, a, b in [(side+"_score",r[side+"_score"],w[side+"_score"]),
@@ -71,8 +92,9 @@ def compare(r, w):
                   ("gameday",r["gameday"],str(w["game_date"]))]:
         if a != b:
             bad[k] = [a,b]
-    if bool(w["neutral_site"]) != (r["location"] == "Neutral"):
-        bad["neutral_site"] = [r["location"], w["neutral_site"]]
+    neutral,basis = espn_neutral(w, home_venue)
+    if neutral is None or neutral != (r["location"] == "Neutral"):
+        bad["neutral_site"] = [r["location"], w.get("neutral_site"), w.get("venue"), basis]
     return bad
 def run(args, report):
     import pyarrow.parquet as pq
@@ -106,6 +128,7 @@ def run(args, report):
     problems=[]
     report["mismatches"]=problems
     report["walrus_missing_scores"]=[]
+    report["espn_neutral_flag_overridden_by_venue"]=[]
     for season in range(2015,last_season+1):
         e=seasons.get(season)
         if not e:
@@ -124,7 +147,9 @@ def run(args, report):
         tab=pq.read_table(io.BytesIO(raw))
         if tab.num_rows != e["rows"]:
             raise ValueError("manifest row count mismatch")
-        for w in tab.to_pylist():
+        wrows=tab.to_pylist()
+        hv=home_venues(wrows)
+        for w in wrows:
             if w["season_type"] not in {"regular","postseason"} or str(w["game_date"]) >= asof:
                 continue
             if w["status"] == "final_no_data" or (w["completed"] and (w["home_score"] is None or w["away_score"] is None)):
@@ -140,7 +165,11 @@ def run(args, report):
             if r is None:
                 problems.append({"espn":eid,"error":"Walrus final has no nflverse match"})
                 continue
-            diff=compare(r,w)
+            home_venue=hv.get((w["home_team_abbr"],w["season"]))
+            diff=compare(r,w,home_venue)
+            neutral,basis=espn_neutral(w,home_venue)
+            if basis=="ESPN_VENUE" and isinstance(w.get("neutral_site"),bool) and w["neutral_site"]!=neutral:
+                report["espn_neutral_flag_overridden_by_venue"].append({"game_id":r["game_id"],"espn":eid,"espn_flag":w["neutral_site"],"espn_venue":w["venue"],"home_venue":home_venue,"neutral":neutral})
             if diff:
                 problems.append({"game_id":r["game_id"],"espn":eid,"fields":diff})
                 continue
