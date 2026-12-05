@@ -32,8 +32,12 @@ def dec(am):
         raise ValueError("INVALID_AMERICAN_ODDS")
     return 1 + (am / 100 if am > 0 else 100 / -am)
 
+CONFLICT = object()   # same (game, player, stat) reported twice with different values: never graded
+
 def player_stats(players_payload):
-    """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
+    """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}.
+    A stat reported more than once with different values is marked CONFLICT (quarantined), never
+    overwritten by whichever copy came last."""
     out = {}
     for g in players_payload or []:
         gid = str(g.get("id"))
@@ -45,7 +49,8 @@ def player_stats(players_payload):
                         except (TypeError, ValueError): continue
                         stats = out.setdefault((gid, str(a.get("id"))), {})
                         if math.isfinite(v):
-                            stats[f"{cat.get('name')}.{typ.get('name')}"] = v
+                            k = f"{cat.get('name')}.{typ.get('name')}"
+                            stats[k] = v if stats.get(k, v) == v else CONFLICT
     return out
 
 _SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+(-?\d+(?:\.\d+)?)\s*$")
@@ -59,15 +64,35 @@ def _ou(pick, value, line):
     if value == line: return "P", None
     return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
+def _score(x):
+    """A football score: a non-negative integer. bool, fractions, negatives and NaN are not scores."""
+    return type(x) is int and x >= 0
+
 def _halves_ok(hl, al):
-    return len(hl) >= 2 and len(al) >= 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in hl[:2] + al[:2])
+    return len(hl) >= 2 and len(al) >= 2 and all(_score(x) for x in hl[:2] + al[:2])
+
+def final_problem(g):
+    """None if the final is usable; else a pending reason (nothing is written for these).
+    Scores must be non-negative ints; any period line scores supplied must be valid and, when they
+    cover the game (>= 4 periods), sum to the final; a first half can never exceed the final."""
+    hp, ap = g.get("homePoints"), g.get("awayPoints")
+    if hp is None or ap is None or not g.get("completed"): return "NO_FINAL"
+    if not (_score(hp) and _score(ap)): return "INVALID_FINAL_SCORE"
+    for lines, pts in ((g.get("homeLineScores") or [], hp), (g.get("awayLineScores") or [], ap)):
+        if not isinstance(lines, list) or not all(_score(x) for x in lines): return "INVALID_LINE_SCORES"
+        if sum(lines[:2]) > pts or (len(lines) >= 4 and sum(lines) != pts): return "FINAL_LINESCORE_CONFLICT"
+    return None
+
+def identity_problem(row, g):
+    """The frozen row's game label must equal the final's exact CFBD 'away @ home' names (no fuzzy match)."""
+    if row.get("game") != f"{g['awayTeam']} @ {g['homeTeam']}": return "FINAL_IDENTITY_MISMATCH"
+    return None
 
 def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
-    if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
-    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (hp, ap)):
-        return None, "NO_FINAL"              # nonfinite provider score: pending, never graded or written
+    bad = final_problem(g) or identity_problem(row, g)
+    if bad: return None, bad
     m, pick = row["market"], row["pick"]
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
@@ -102,6 +127,7 @@ def result(row, g, pstats):
         cat, typ = STAT[mk]
         v = st.get(f"{cat}.{typ}")
         if v is None: return None, "PROP_STAT_MISSING"
+        if v is CONFLICT: return None, "PROP_STAT_CONFLICT"
         return _ou(pick, v, float(row["line"]))
     return None, "MARKET_UNSUPPORTED"
 
@@ -127,6 +153,12 @@ def _latest_by_row(entries):
         latest[(e.get("card_sha256"), e.get("row_index"))] = e
     return latest
 
+# Provider-side problems with the final itself: nothing is written, the row stays pending for a later
+# corrected final. A frozen-row/final identity mismatch is the same: the final may be for another game.
+PENDING = {"NO_FINAL": "pending_no_final", "INVALID_FINAL_SCORE": "pending_invalid_final",
+           "INVALID_LINE_SCORES": "pending_invalid_final", "FINAL_LINESCORE_CONFLICT": "pending_invalid_final",
+           "FINAL_IDENTITY_MISMATCH": "quarantine_identity_mismatch"}
+
 def grade(ledger_path, finals, players_payload, receipts, now=None):
     entries = ledger.verify(ledger_path)
     latest = _latest_by_row(entries)
@@ -150,7 +182,7 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
                 census["pending_no_player_box"] += 1   # box score not supplied yet: retry later, never burn the row
                 continue
             res, why, units = _safe_grade(r, gs[0], pstats)
-            if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
+            if res is None and why in PENDING: census[PENDING[why]] += 1; continue
             if res is None and prev is not None and prev.get("ungraded_reason") == why:
                 census["still_ungraded:" + why] += 1; continue
             ledger.append(ledger_path, {

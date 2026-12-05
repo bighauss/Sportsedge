@@ -68,7 +68,61 @@ class Regrade(unittest.TestCase):
             p = seed(d)
             res = G.grade(p, nan_final, PLAYERS, [], now=NOW)
             self.assertEqual(graded(p), [])                      # NaN final points: pending, nothing written
-            self.assertEqual(res["pending_no_final"], 7)            # 6 NaN-final rows + 1 unfinished game
+            self.assertEqual(res["pending_invalid_final"], 6)       # NaN final points
+            self.assertEqual(res["pending_no_final"], 1)            # unfinished game
+
+    def test_invalid_final_scores_never_grade_and_regrade_when_corrected(self):
+        """#57 c7443891721: bool / negative / fractional / string scores and line scores that contradict
+        the final are provider defects: nothing is written, the rows stay pending, a corrected final grades."""
+        bad_finals = {"bool": dict(FINALS[0], homePoints=False, awayPoints=True),
+                      "negative": dict(FINALS[0], homePoints=-10),
+                      "fractional": dict(FINALS[0], awayPoints=24.5),
+                      "integral_float": dict(FINALS[0], awayPoints=24.0),
+                      "string": dict(FINALS[0], awayPoints="24"),
+                      "bad_line_score": dict(FINALS[0], awayLineScores=[7, True, 3, 7]),
+                      "line_sum_conflict": dict(FINALS[0], awayLineScores=[7, 7, 3, 6]),
+                      "half_exceeds_final": dict(FINALS[0], homeLineScores=[9, 9]),
+                      "line_scores_not_list": dict(FINALS[0], homeLineScores="0,3,7,0")}
+        for name, g in bad_finals.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                p = seed(d)
+                res = G.grade(p, [g, FINALS[1]], PLAYERS, [], now=NOW)
+                self.assertEqual(graded(p), [])
+                self.assertEqual(res["pending_invalid_final"], 6)
+                fixed = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=1))
+                self.assertEqual(fixed["graded"], 6)
+
+    def test_final_for_other_teams_on_same_game_id_is_quarantined(self):
+        """Wrong (nonempty) team names on the frozen CFBD game ID must not settle any market, totals included."""
+        for home, away in (("Ohio State", "Purdue"), ("UCLA", "Michigan"), ("michigan", "UCLA"), ("Michigan ", "UCLA")):
+            with self.subTest(home=home, away=away), tempfile.TemporaryDirectory() as d:
+                p = seed(d)
+                res = G.grade(p, [dict(FINALS[0], homeTeam=home, awayTeam=away), FINALS[1]], PLAYERS, [], now=NOW)
+                self.assertEqual(graded(p), [])
+                self.assertEqual(res["quarantine_identity_mismatch"], 6)
+
+    def test_row_without_game_label_never_grades(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "priv", "ledger.jsonl")
+            row = {k: v for k, v in ROWS[1].items() if k != "game"}
+            ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "e" * 64,
+                              "game_ids": ["1"], "rows": [row]}, now=NOW - dt.timedelta(hours=30))
+            res = G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            self.assertEqual(res, {"quarantine_identity_mismatch": 1})
+
+    def test_conflicting_duplicate_player_stat_is_quarantined_not_overwritten(self):
+        def box(*vals):
+            return [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS",
+                     "athletes": [{"id": 77, "stat": v} for v in vals]}]}]}]}]
+        self.assertEqual(G.player_stats(box("41", "41"))[("1", "77")], {"rushing.YDS": 41.0})   # agreeing copies are fine
+        for order in (("41", "12"), ("12", "41")):
+            with self.subTest(order=order), tempfile.TemporaryDirectory() as d:
+                p = seed(d)
+                G.grade(p, FINALS, box(*order), [], now=NOW)
+                self.assertEqual([(e["result"], e["ungraded_reason"]) for e in graded(p, "Prop rush_yds")],
+                                 [(None, "PROP_STAT_CONFLICT")])
+                G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=1))   # corrected box supersedes
+                self.assertEqual([e["result"] for e in graded(p, "Prop rush_yds")], [None, "W"])
 
     def test_malformed_row_does_not_block_other_rows(self):
         with tempfile.TemporaryDirectory() as d:
