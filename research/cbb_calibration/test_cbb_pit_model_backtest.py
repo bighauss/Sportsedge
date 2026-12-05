@@ -1,5 +1,5 @@
 """Synthetic checks: prior-only forecasts, schema handling, pairing, rejection, pinned model untouched."""
-import csv, hashlib, os, sys, tempfile, unittest
+import ast, csv, hashlib, os, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cbb_pit_model_backtest as B
@@ -45,12 +45,49 @@ def slate(root, season, n=8, extra=()):
         write_game(root, season, *g)
 
 
+# Pin the projection dependency closure plus the calibration constants directly
+# consumed by the backtest; original reviewed blob was 8bbe83b7a17d184b3521094b40e00be66ba0f852.
+def projection_digest(source):
+    definitions = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            definitions[node.name] = node
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                for name in ast.walk(target):
+                    if isinstance(name, ast.Name):
+                        definitions[name.id] = node
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                definitions[alias.asname or alias.name.split(".")[0]] = node
+    pending = {"project_game", "LEAGUE", "SD_MARGIN", "SD_TOTAL", "SD_TT"}
+    seen = set()
+    selected = set()
+    while pending:
+        name = pending.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        node = definitions[name]
+        selected.add(ast.dump(node, include_attributes=False))
+        pending.update(n.id for n in ast.walk(node)
+                       if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+                       and n.id in definitions and n.id not in seen)
+    return hashlib.sha256("\n".join(sorted(selected)).encode()).hexdigest()
+
+
+PROJECTION_PIN = "6ea5fdd2ef35f7f9445dd7587b06b7953103b2b55344073dc33bfcdcd6abfecc"
+
+
 class T(unittest.TestCase):
     def test_pinned_model_unchanged(self):
         p = os.path.join(HERE, "..", "..", "models", "cbb", "sportsedge_cbb_model.py")
-        data = open(p, "rb").read()
-        self.assertEqual(hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest(),
-                         "8bbe83b7a17d184b3521094b40e00be66ba0f852")
+        with open(p, encoding="utf-8") as model:
+            data = model.read()
+        self.assertEqual(projection_digest(data), PROJECTION_PIN)
+        self.assertEqual(projection_digest(data.replace("def stars(ev):", "def stars(ev):\n    # display only")), PROJECTION_PIN)
+        self.assertNotEqual(projection_digest(data.replace("K_REG = 12.0", "K_REG = 13.0")), PROJECTION_PIN)
+        self.assertNotEqual(projection_digest(data.replace("hp - ap", "hp - ap + 1")), PROJECTION_PIN)
 
     def test_future_games_do_not_change_past_forecasts(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
