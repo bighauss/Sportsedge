@@ -1,0 +1,928 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "phase": "DISCOVERY_<=2026-11-18",
+ "pool_sha256": "3214397f882e3017563cc28b426e43037188d4564054ed9f42a326cff07d198b",
+ "nba_rows_excluded": 15,
+ "n_rows": 661,
+ "cells_tested": 55,
+ "survivors": [
+  "ANY|ou=over",
+  "ANY|venue_x_ou=away_over",
+  "TEAM_TOTAL|ou=over",
+  "TEAM_TOTAL|venue=away",
+  "TEAM_TOTAL|venue_x_ou=away_over",
+  "TOTAL|ou=over"
+ ],
+ "cells": {
+  "1H_ML|all=all": {
+   "n": 39,
+   "record": "17-21-1",
+   "roi": -0.1043
+  },
+  "1H_ML|bucket=card": {
+   "n": 39,
+   "record": "17-21-1",
+   "roi": -0.1043
+  },
+  "1H_ML|model_p=.55-.60": {
+   "n": 1,
+   "record": "1-0-0",
+   "roi": 0.8333
+  },
+  "1H_ML|model_p=.60-.65": {
+   "n": 2,
+   "record": "1-1-0",
+   "roi": -0.1
+  },
+  "1H_ML|model_p=<.55": {
+   "n": 23,
+   "record": "5-17-1",
+   "roi": -0.1543
+  },
+  "1H_ML|model_p=>=.65": {
+   "n": 13,
+   "record": "10-3-0",
+   "roi": -0.0885
+  },
+  "1H_ML|price=minus": {
+   "n": 16,
+   "record": "12-4-0",
+   "roi": -0.0323
+  },
+  "1H_ML|price=plus": {
+   "n": 23,
+   "record": "5-17-1",
+   "roi": -0.1543
+  },
+  "1H_ML|role=dog": {
+   "n": 23,
+   "record": "5-17-1",
+   "roi": -0.1543
+  },
+  "1H_ML|role=fav": {
+   "n": 16,
+   "record": "12-4-0",
+   "roi": -0.0323
+  },
+  "1H_ML|venue=away": {
+   "n": 19,
+   "record": "5-13-1",
+   "roi": 0.0237
+  },
+  "1H_ML|venue=home": {
+   "n": 20,
+   "record": "12-8-0",
+   "roi": -0.2258
+  },
+  "1H_SPREAD|all=all": {
+   "n": 65,
+   "record": "27-38-0",
+   "roi": -0.2201,
+   "ci95": [
+    -0.441,
+    0.0003
+   ]
+  },
+  "1H_SPREAD|bucket=card": {
+   "n": 61,
+   "record": "26-35-0",
+   "roi": -0.1996,
+   "ci95": [
+    -0.4237,
+    0.0323
+   ]
+  },
+  "1H_SPREAD|bucket=doubted": {
+   "n": 4,
+   "record": "1-3-0",
+   "roi": -0.5326
+  },
+  "1H_SPREAD|model_p=.55-.60": {
+   "n": 28,
+   "record": "13-15-0",
+   "roi": -0.1287
+  },
+  "1H_SPREAD|model_p=.60-.65": {
+   "n": 14,
+   "record": "5-9-0",
+   "roi": -0.3261
+  },
+  "1H_SPREAD|model_p=<.55": {
+   "n": 7,
+   "record": "2-5-0",
+   "roi": -0.4401
+  },
+  "1H_SPREAD|model_p=>=.65": {
+   "n": 16,
+   "record": "7-9-0",
+   "roi": -0.1911
+  },
+  "1H_SPREAD|price=minus": {
+   "n": 64,
+   "record": "26-38-0",
+   "roi": -0.24,
+   "ci95": [
+    -0.46,
+    -0.0084
+   ]
+  },
+  "1H_SPREAD|price=plus": {
+   "n": 1,
+   "record": "1-0-0",
+   "roi": 1.05
+  },
+  "1H_SPREAD|role=dog": {
+   "n": 58,
+   "record": "21-37-0",
+   "roi": -0.3209,
+   "ci95": [
+    -0.5433,
+    -0.0771
+   ]
+  },
+  "1H_SPREAD|role=fav": {
+   "n": 7,
+   "record": "6-1-0",
+   "roi": 0.6148
+  },
+  "1H_SPREAD|venue=away": {
+   "n": 53,
+   "record": "21-32-0",
+   "roi": -0.2568,
+   "ci95": [
+    -0.5014,
+    0.001
+   ]
+  },
+  "1H_SPREAD|venue=home": {
+   "n": 12,
+   "record": "6-6-0",
+   "roi": -0.058
+  },
+  "1H_TEAM_TOTAL|all=all": {
+   "n": 134,
+   "record": "65-69-0",
+   "roi": -0.0681,
+   "ci95": [
+    -0.2411,
+    0.1126
+   ]
+  },
+  "1H_TEAM_TOTAL|bucket=card": {
+   "n": 131,
+   "record": "63-68-0",
+   "roi": -0.0759,
+   "ci95": [
+    -0.2521,
+    0.1022
+   ]
+  },
+  "1H_TEAM_TOTAL|bucket=doubted": {
+   "n": 3,
+   "record": "2-1-0",
+   "roi": 0.2727
+  },
+  "1H_TEAM_TOTAL|model_p=.55-.60": {
+   "n": 55,
+   "record": "28-27-0",
+   "roi": -0.0434,
+   "ci95": [
+    -0.2626,
+    0.1877
+   ]
+  },
+  "1H_TEAM_TOTAL|model_p=.60-.65": {
+   "n": 19,
+   "record": "10-9-0",
+   "roi": -0.0171
+  },
+  "1H_TEAM_TOTAL|model_p=<.55": {
+   "n": 28,
+   "record": "12-16-0",
+   "roi": -0.088
+  },
+  "1H_TEAM_TOTAL|model_p=>=.65": {
+   "n": 32,
+   "record": "15-17-0",
+   "roi": -0.1232
+  },
+  "1H_TEAM_TOTAL|ou=over": {
+   "n": 64,
+   "record": "34-30-0",
+   "roi": 0.0451,
+   "ci95": [
+    -0.2423,
+    0.3208
+   ]
+  },
+  "1H_TEAM_TOTAL|ou=under": {
+   "n": 70,
+   "record": "31-39-0",
+   "roi": -0.1716,
+   "ci95": [
+    -0.4023,
+    0.0672
+   ]
+  },
+  "1H_TEAM_TOTAL|price=minus": {
+   "n": 119,
+   "record": "59-60-0",
+   "roi": -0.0704,
+   "ci95": [
+    -0.247,
+    0.1043
+   ]
+  },
+  "1H_TEAM_TOTAL|price=plus": {
+   "n": 15,
+   "record": "6-9-0",
+   "roi": -0.0493
+  },
+  "1H_TEAM_TOTAL|venue=away": {
+   "n": 69,
+   "record": "34-35-0",
+   "roi": -0.0306,
+   "ci95": [
+    -0.2766,
+    0.2392
+   ]
+  },
+  "1H_TEAM_TOTAL|venue=home": {
+   "n": 65,
+   "record": "31-34-0",
+   "roi": -0.1078,
+   "ci95": [
+    -0.3252,
+    0.1265
+   ]
+  },
+  "1H_TEAM_TOTAL|venue_x_ou=away_over": {
+   "n": 45,
+   "record": "24-21-0",
+   "roi": 0.0713,
+   "ci95": [
+    -0.2553,
+    0.3919
+   ]
+  },
+  "1H_TEAM_TOTAL|venue_x_ou=away_under": {
+   "n": 24,
+   "record": "10-14-0",
+   "roi": -0.2218
+  },
+  "1H_TEAM_TOTAL|venue_x_ou=home_over": {
+   "n": 19,
+   "record": "10-9-0",
+   "roi": -0.0169
+  },
+  "1H_TEAM_TOTAL|venue_x_ou=home_under": {
+   "n": 46,
+   "record": "21-25-0",
+   "roi": -0.1454,
+   "ci95": [
+    -0.4177,
+    0.1341
+   ]
+  },
+  "1H_TOTAL|all=all": {
+   "n": 58,
+   "record": "32-26-0",
+   "roi": 0.0392,
+   "ci95": [
+    -0.2175,
+    0.2662
+   ]
+  },
+  "1H_TOTAL|bucket=card": {
+   "n": 58,
+   "record": "32-26-0",
+   "roi": 0.0392,
+   "ci95": [
+    -0.2175,
+    0.2662
+   ]
+  },
+  "1H_TOTAL|model_p=.55-.60": {
+   "n": 23,
+   "record": "10-13-0",
+   "roi": -0.1851
+  },
+  "1H_TOTAL|model_p=.60-.65": {
+   "n": 13,
+   "record": "8-5-0",
+   "roi": 0.1429
+  },
+  "1H_TOTAL|model_p=<.55": {
+   "n": 10,
+   "record": "7-3-0",
+   "roi": 0.3497
+  },
+  "1H_TOTAL|model_p=>=.65": {
+   "n": 12,
+   "record": "7-5-0",
+   "roi": 0.0982
+  },
+  "1H_TOTAL|ou=over": {
+   "n": 19,
+   "record": "13-6-0",
+   "roi": 0.2722
+  },
+  "1H_TOTAL|ou=under": {
+   "n": 39,
+   "record": "19-20-0",
+   "roi": -0.0743
+  },
+  "1H_TOTAL|price=minus": {
+   "n": 57,
+   "record": "31-26-0",
+   "roi": 0.0215,
+   "ci95": [
+    -0.2142,
+    0.2536
+   ]
+  },
+  "1H_TOTAL|price=plus": {
+   "n": 1,
+   "record": "1-0-0",
+   "roi": 1.05
+  },
+  "1Q_SPREAD|all=all": {
+   "n": 3,
+   "record": "1-2-0",
+   "roi": -0.4502
+  },
+  "1Q_SPREAD|bucket=card": {
+   "n": 3,
+   "record": "1-2-0",
+   "roi": -0.4502
+  },
+  "1Q_SPREAD|model_p=.55-.60": {
+   "n": 2,
+   "record": "0-2-0",
+   "roi": -1.0
+  },
+  "1Q_SPREAD|model_p=.60-.65": {
+   "n": 1,
+   "record": "1-0-0",
+   "roi": 0.6494
+  },
+  "1Q_SPREAD|price=minus": {
+   "n": 3,
+   "record": "1-2-0",
+   "roi": -0.4502
+  },
+  "1Q_SPREAD|role=dog": {
+   "n": 3,
+   "record": "1-2-0",
+   "roi": -0.4502
+  },
+  "1Q_SPREAD|venue=away": {
+   "n": 2,
+   "record": "0-2-0",
+   "roi": -1.0
+  },
+  "1Q_SPREAD|venue=home": {
+   "n": 1,
+   "record": "1-0-0",
+   "roi": 0.6494
+  },
+  "1Q_TOTAL|all=all": {
+   "n": 2,
+   "record": "2-0-0",
+   "roi": 0.8348
+  },
+  "1Q_TOTAL|bucket=card": {
+   "n": 2,
+   "record": "2-0-0",
+   "roi": 0.8348
+  },
+  "1Q_TOTAL|model_p=.55-.60": {
+   "n": 2,
+   "record": "2-0-0",
+   "roi": 0.8348
+  },
+  "1Q_TOTAL|ou=under": {
+   "n": 2,
+   "record": "2-0-0",
+   "roi": 0.8348
+  },
+  "1Q_TOTAL|price=minus": {
+   "n": 2,
+   "record": "2-0-0",
+   "roi": 0.8348
+  },
+  "ANY|all=all": {
+   "n": 661,
+   "record": "332-328-1",
+   "roi": -0.0031,
+   "ci95": [
+    -0.125,
+    0.116
+   ]
+  },
+  "ANY|bucket=card": {
+   "n": 620,
+   "record": "316-303-1",
+   "roi": 0.0011,
+   "ci95": [
+    -0.1139,
+    0.1106
+   ]
+  },
+  "ANY|bucket=doubted": {
+   "n": 41,
+   "record": "16-25-0",
+   "roi": -0.0668,
+   "ci95": [
+    -0.5886,
+    0.5632
+   ]
+  },
+  "ANY|model_p=.55-.60": {
+   "n": 213,
+   "record": "104-109-0",
+   "roi": -0.0818,
+   "ci95": [
+    -0.1939,
+    0.0354
+   ]
+  },
+  "ANY|model_p=.60-.65": {
+   "n": 110,
+   "record": "64-46-0",
+   "roi": 0.091,
+   "ci95": [
+    -0.1167,
+    0.284
+   ]
+  },
+  "ANY|model_p=<.55": {
+   "n": 146,
+   "record": "51-94-1",
+   "roi": -0.035,
+   "ci95": [
+    -0.3192,
+    0.2483
+   ]
+  },
+  "ANY|model_p=>=.65": {
+   "n": 192,
+   "record": "113-79-0",
+   "roi": 0.0546,
+   "ci95": [
+    -0.1429,
+    0.2525
+   ]
+  },
+  "ANY|ou=over": {
+   "n": 220,
+   "record": "137-83-0",
+   "roi": 0.2751,
+   "ci95": [
+    0.0324,
+    0.5226
+   ]
+  },
+  "ANY|ou=under": {
+   "n": 198,
+   "record": "89-109-0",
+   "roi": -0.1538,
+   "ci95": [
+    -0.3695,
+    0.0647
+   ]
+  },
+  "ANY|price=minus": {
+   "n": 572,
+   "record": "304-268-0",
+   "roi": -0.0181,
+   "ci95": [
+    -0.1222,
+    0.0837
+   ]
+  },
+  "ANY|price=plus": {
+   "n": 89,
+   "record": "28-60-1",
+   "roi": 0.0929,
+   "ci95": [
+    -0.3558,
+    0.5411
+   ]
+  },
+  "ANY|role=dog": {
+   "n": 192,
+   "record": "73-118-1",
+   "roi": -0.1723,
+   "ci95": [
+    -0.3694,
+    0.0618
+   ]
+  },
+  "ANY|role=fav": {
+   "n": 51,
+   "record": "33-18-0",
+   "roi": 0.0189,
+   "ci95": [
+    -0.2835,
+    0.2854
+   ]
+  },
+  "ANY|venue=away": {
+   "n": 311,
+   "record": "153-157-1",
+   "roi": 0.0294,
+   "ci95": [
+    -0.1389,
+    0.1966
+   ]
+  },
+  "ANY|venue=home": {
+   "n": 203,
+   "record": "94-109-0",
+   "roi": -0.1587,
+   "ci95": [
+    -0.3203,
+    0.0206
+   ]
+  },
+  "ANY|venue_x_ou=away_over": {
+   "n": 102,
+   "record": "64-38-0",
+   "roi": 0.3033,
+   "ci95": [
+    0.013,
+    0.5842
+   ]
+  },
+  "ANY|venue_x_ou=away_under": {
+   "n": 37,
+   "record": "16-21-0",
+   "roi": -0.1939
+  },
+  "ANY|venue_x_ou=home_over": {
+   "n": 47,
+   "record": "27-20-0",
+   "roi": 0.1408,
+   "ci95": [
+    -0.1867,
+    0.4788
+   ]
+  },
+  "ANY|venue_x_ou=home_under": {
+   "n": 85,
+   "record": "34-51-0",
+   "roi": -0.2512,
+   "ci95": [
+    -0.4957,
+    0.0081
+   ]
+  },
+  "ML|all=all": {
+   "n": 41,
+   "record": "14-27-0",
+   "roi": -0.2328,
+   "ci95": [
+    -0.5978,
+    0.2153
+   ]
+  },
+  "ML|bucket=card": {
+   "n": 36,
+   "record": "14-22-0",
+   "roi": -0.1263
+  },
+  "ML|bucket=doubted": {
+   "n": 5,
+   "record": "0-5-0",
+   "roi": -1.0
+  },
+  "ML|model_p=.55-.60": {
+   "n": 3,
+   "record": "1-2-0",
+   "roi": -0.4198
+  },
+  "ML|model_p=.60-.65": {
+   "n": 2,
+   "record": "1-1-0",
+   "roi": -0.0833
+  },
+  "ML|model_p=<.55": {
+   "n": 28,
+   "record": "5-23-0",
+   "roi": -0.3629
+  },
+  "ML|model_p=>=.65": {
+   "n": 8,
+   "record": "7-1-0",
+   "roi": 0.2549
+  },
+  "ML|price=minus": {
+   "n": 15,
+   "record": "9-6-0",
+   "roi": -0.0924
+  },
+  "ML|price=plus": {
+   "n": 26,
+   "record": "5-21-0",
+   "roi": -0.3138
+  },
+  "ML|role=dog": {
+   "n": 26,
+   "record": "5-21-0",
+   "roi": -0.3138
+  },
+  "ML|role=fav": {
+   "n": 15,
+   "record": "9-6-0",
+   "roi": -0.0924
+  },
+  "ML|venue=away": {
+   "n": 22,
+   "record": "6-16-0",
+   "roi": -0.1884
+  },
+  "ML|venue=home": {
+   "n": 19,
+   "record": "8-11-0",
+   "roi": -0.2843
+  },
+  "SPREAD|all=all": {
+   "n": 95,
+   "record": "47-48-0",
+   "roi": -0.0299,
+   "ci95": [
+    -0.2332,
+    0.1716
+   ]
+  },
+  "SPREAD|bucket=card": {
+   "n": 86,
+   "record": "44-42-0",
+   "roi": -0.0204,
+   "ci95": [
+    -0.2215,
+    0.1781
+   ]
+  },
+  "SPREAD|bucket=doubted": {
+   "n": 9,
+   "record": "3-6-0",
+   "roi": -0.1208
+  },
+  "SPREAD|model_p=.55-.60": {
+   "n": 32,
+   "record": "19-13-0",
+   "roi": 0.1408
+  },
+  "SPREAD|model_p=.60-.65": {
+   "n": 12,
+   "record": "7-5-0",
+   "roi": 0.12
+  },
+  "SPREAD|model_p=<.55": {
+   "n": 17,
+   "record": "4-13-0",
+   "roi": -0.416
+  },
+  "SPREAD|model_p=>=.65": {
+   "n": 34,
+   "record": "17-17-0",
+   "roi": -0.0504
+  },
+  "SPREAD|price=minus": {
+   "n": 87,
+   "record": "45-42-0",
+   "roi": -0.0114,
+   "ci95": [
+    -0.2109,
+    0.1861
+   ]
+  },
+  "SPREAD|price=plus": {
+   "n": 8,
+   "record": "2-6-0",
+   "roi": -0.2313
+  },
+  "SPREAD|role=dog": {
+   "n": 82,
+   "record": "41-41-0",
+   "roi": -0.0171,
+   "ci95": [
+    -0.2385,
+    0.2134
+   ]
+  },
+  "SPREAD|role=fav": {
+   "n": 13,
+   "record": "6-7-0",
+   "roi": -0.1105
+  },
+  "SPREAD|venue=away": {
+   "n": 76,
+   "record": "41-35-0",
+   "roi": 0.0615,
+   "ci95": [
+    -0.1625,
+    0.2964
+   ]
+  },
+  "SPREAD|venue=home": {
+   "n": 19,
+   "record": "6-13-0",
+   "roi": -0.3954
+  },
+  "TEAM_TOTAL|all=all": {
+   "n": 137,
+   "record": "76-61-0",
+   "roi": 0.1325,
+   "ci95": [
+    -0.0872,
+    0.3613
+   ]
+  },
+  "TEAM_TOTAL|bucket=card": {
+   "n": 123,
+   "record": "70-53-0",
+   "roi": 0.1422,
+   "ci95": [
+    -0.0788,
+    0.3684
+   ]
+  },
+  "TEAM_TOTAL|bucket=doubted": {
+   "n": 14,
+   "record": "6-8-0",
+   "roi": 0.0465
+  },
+  "TEAM_TOTAL|model_p=.55-.60": {
+   "n": 39,
+   "record": "20-19-0",
+   "roi": -0.0509
+  },
+  "TEAM_TOTAL|model_p=.60-.65": {
+   "n": 30,
+   "record": "19-11-0",
+   "roi": 0.1809
+  },
+  "TEAM_TOTAL|model_p=<.55": {
+   "n": 19,
+   "record": "8-11-0",
+   "roi": 0.5107
+  },
+  "TEAM_TOTAL|model_p=>=.65": {
+   "n": 49,
+   "record": "29-20-0",
+   "roi": 0.1021,
+   "ci95": [
+    -0.1869,
+    0.3853
+   ]
+  },
+  "TEAM_TOTAL|ou=over": {
+   "n": 85,
+   "record": "57-28-0",
+   "roi": 0.4078,
+   "ci95": [
+    0.1231,
+    0.7131
+   ]
+  },
+  "TEAM_TOTAL|ou=under": {
+   "n": 52,
+   "record": "19-33-0",
+   "roi": -0.3177,
+   "ci95": [
+    -0.5765,
+    -0.0457
+   ]
+  },
+  "TEAM_TOTAL|price=minus": {
+   "n": 128,
+   "record": "72-56-0",
+   "roi": 0.0479,
+   "ci95": [
+    -0.1237,
+    0.2075
+   ]
+  },
+  "TEAM_TOTAL|price=plus": {
+   "n": 9,
+   "record": "4-5-0",
+   "roi": 1.3356
+  },
+  "TEAM_TOTAL|venue=away": {
+   "n": 70,
+   "record": "46-24-0",
+   "roi": 0.3697,
+   "ci95": [
+    0.0722,
+    0.6842
+   ]
+  },
+  "TEAM_TOTAL|venue=home": {
+   "n": 67,
+   "record": "30-37-0",
+   "roi": -0.1154,
+   "ci95": [
+    -0.354,
+    0.1552
+   ]
+  },
+  "TEAM_TOTAL|venue_x_ou=away_over": {
+   "n": 57,
+   "record": "40-17-0",
+   "roi": 0.4865,
+   "ci95": [
+    0.152,
+    0.8274
+   ]
+  },
+  "TEAM_TOTAL|venue_x_ou=away_under": {
+   "n": 13,
+   "record": "6-7-0",
+   "roi": -0.1424
+  },
+  "TEAM_TOTAL|venue_x_ou=home_over": {
+   "n": 28,
+   "record": "17-11-0",
+   "roi": 0.2477
+  },
+  "TEAM_TOTAL|venue_x_ou=home_under": {
+   "n": 39,
+   "record": "13-26-0",
+   "roi": -0.3761
+  },
+  "TOTAL|all=all": {
+   "n": 87,
+   "record": "51-36-0",
+   "roi": 0.1963,
+   "ci95": [
+    -0.0528,
+    0.4342
+   ]
+  },
+  "TOTAL|bucket=card": {
+   "n": 81,
+   "record": "47-34-0",
+   "roi": 0.1614,
+   "ci95": [
+    -0.0708,
+    0.4039
+   ]
+  },
+  "TOTAL|bucket=doubted": {
+   "n": 6,
+   "record": "4-2-0",
+   "roi": 0.6685
+  },
+  "TOTAL|model_p=.55-.60": {
+   "n": 28,
+   "record": "10-18-0",
+   "roi": -0.3195
+  },
+  "TOTAL|model_p=.60-.65": {
+   "n": 17,
+   "record": "12-5-0",
+   "roi": 0.3467
+  },
+  "TOTAL|model_p=<.55": {
+   "n": 14,
+   "record": "8-6-0",
+   "roi": 0.5725
+  },
+  "TOTAL|model_p=>=.65": {
+   "n": 28,
+   "record": "21-7-0",
+   "roi": 0.4329
+  },
+  "TOTAL|ou=over": {
+   "n": 52,
+   "record": "33-19-0",
+   "roi": 0.342,
+   "ci95": [
+    0.0192,
+    0.6829
+   ]
+  },
+  "TOTAL|ou=under": {
+   "n": 35,
+   "record": "18-17-0",
+   "roi": -0.0201
+  },
+  "TOTAL|price=minus": {
+   "n": 81,
+   "record": "47-34-0",
+   "roi": 0.1066,
+   "ci95": [
+    -0.1054,
+    0.2994
+   ]
+  },
+  "TOTAL|price=plus": {
+   "n": 6,
+   "record": "4-2-0",
+   "roi": 1.4083
+  }
+ }
+}
