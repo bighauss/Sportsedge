@@ -86,3 +86,7 @@ def test_prefix_name_fallback_is_narrow():
     assert not E._prefix_match("Dez Lindsay", "Dezdrick Lindsey")
     assert not E._prefix_match("Al Smith", "Alan Smith")  # first name under 3 letters
     assert not E._prefix_match("Lindsay", "Dez Lindsay")
+
+
+def test_accents_fold_not_drop():
+    assert E.pname("Amaël L'Etang") == E.pname("Amael L'Etang") == "amael letang"

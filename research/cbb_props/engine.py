@@ -19,7 +19,7 @@ Projection (constants fixed in PREREGISTRATION.md before any capture was graded)
   P(stat >= k) from a negative binomial with variance PHI[stat] * mean (Poisson if PHI <= 1).
 DK CBB prop ladders are milestones ("15+"): the event is stat >= ceil(line).
 """
-import hashlib, math, re, sys
+import hashlib, math, re, sys, unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -45,7 +45,8 @@ def market_key(m):
 
 
 def pname(s):
-    s = re.sub(r"[^a-z ]", "", (s or "").lower().replace("-", " "))
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()  # "Amaël" -> "Amael"
+    s = re.sub(r"[^a-z ]", "", s.lower().replace("-", " "))
     return " ".join(w for w in s.split() if w not in ("jr", "sr", "ii", "iii", "iv"))
 
 
