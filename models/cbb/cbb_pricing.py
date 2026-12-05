@@ -24,7 +24,10 @@ DEFAULT_CONFIG = {
     "blend_weight_model": 0.25,          # EXPERIMENTAL
     "blowout_spread_abs": 15.0,
     "team_total_sd_factor": 1 / math.sqrt(2),
-    "max_quote_age_hours": 24.0,         # alt rungs older than this at freeze are rejected (STALE_QUOTE)
+    # Nov 23 2026 owner ruling: no "stale line" rule; a price he sends (or an earlier capture)
+    # stays usable until the game starts. None = no capture-age cutoff (the CAPTURED_AFTER_TIP and
+    # CAPTURED_AFTER_FREEZE checks still apply). Pass a positive number to opt back in.
+    "max_quote_age_hours": None,
     "require_event_and_tip": True,       # alt rungs must carry a DK event ID AND a tip time that match
 }
 LADDER_MARKETS = {"ALT_SPREAD": "alt_spread", "ALT_TOTAL": "alt_total",
@@ -52,7 +55,7 @@ def make_config(**over):
     for key in ("sd_margin", "sd_total", "team_total_sd_factor"):
         if finite(key, "SD_CONFIG_INVALID") <= 0:
             raise ValueError("SD_CONFIG_INVALID")
-    if finite("max_quote_age_hours", "MAX_QUOTE_AGE_INVALID") <= 0:
+    if cfg["max_quote_age_hours"] is not None and finite("max_quote_age_hours", "MAX_QUOTE_AGE_INVALID") <= 0:
         raise ValueError("MAX_QUOTE_AGE_INVALID")
     if not 0 <= finite("blend_weight_model", "BLEND_WEIGHT_OUT_OF_RANGE") <= 1:
         raise ValueError("BLEND_WEIGHT_OUT_OF_RANGE")
@@ -64,7 +67,7 @@ def make_config(**over):
     team_sd = float(cfg["sd_total"]) * float(cfg["team_total_sd_factor"])
     if not math.isfinite(team_sd) or team_sd <= 0:
         raise ValueError("SD_CONFIG_INVALID")
-    if not math.isfinite(cfg["max_quote_age_hours"] * 3600.0):
+    if cfg["max_quote_age_hours"] is not None and not math.isfinite(cfg["max_quote_age_hours"] * 3600.0):
         raise ValueError("MAX_QUOTE_AGE_INVALID")
     return cfg
 
@@ -200,8 +203,9 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
     only if: both prices are explicitly posted, valid and plausible with a sane no-vig sum; the line is
     on the half-point grid; name + tip (+ DK event ID, required when cfg.require_event_and_tip) match
     one CBBD game and the event<->game binding is one-to-one with the main rows; its capture time (row
-    ``captured_utc`` column, else the board capture) is before the freeze and the tip and not older than
-    cfg.max_quote_age_hours; totals order is verified for the board format (swap honoured); it is oriented
+    ``captured_utc`` column, else the board capture) is before the freeze and the tip (and, only if
+    cfg.max_quote_age_hours is set, not older than that: off by default per the Nov 23 ruling); totals
+    order is verified for the board format (swap honoured); it is oriented
     consistently with the main line (alt spread/total) or monotone within its ladder (team totals); and it
     is not a duplicate (game, kind, line), which quarantines every copy.
     """
@@ -218,8 +222,9 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
             return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
         if cap >= tip: return "CAPTURED_AFTER_TIP: quote not pregame"
         if cap > freeze: return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
-        if (freeze - cap).total_seconds() > cfg["max_quote_age_hours"] * 3600:
-            return f"STALE_QUOTE: older than {cfg['max_quote_age_hours']:g}h at freeze"
+        limit = cfg["max_quote_age_hours"]
+        if limit is not None and (freeze - cap).total_seconds() > limit * 3600:
+            return f"STALE_QUOTE: older than {limit:g}h at freeze"
         return None
     # pass 1: match every relevant board row (main + ladder) to build the event <-> game binding
     cand = []
