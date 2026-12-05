@@ -1,0 +1,758 @@
+[
+{
+"section": "ranked",
+"rank": 1,
+"pick": "Canisius Over 71.5",
+"game": "Rider @ Canisius",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 2,
+"pick": "1H Harvard +17.5",
+"game": "Harvard @ Duke",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 3,
+"pick": "Florida A&M Over 64.5",
+"game": "Florida A&M @ Norfolk State",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 4,
+"pick": "Over 139.5",
+"game": "Rider @ Canisius",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 5,
+"pick": "Marist Over 72.5",
+"game": "Sacred Heart @ Marist",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 6,
+"pick": "Florida A&M +7.5",
+"game": "Florida A&M @ Norfolk State",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 7,
+"pick": "Harvard Over 54.5",
+"game": "Harvard @ Duke",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 8,
+"pick": "Tennessee St. Under 81.5",
+"game": "Grambling @ Tennessee State",
+"price": -120,
+"result": "W",
+"units": 0.83
+},
+{
+"section": "ranked",
+"rank": 9,
+"pick": "Under 154.5",
+"game": "Grambling @ Tennessee State",
+"price": -112,
+"result": "W",
+"units": 0.89
+},
+{
+"section": "ranked",
+"rank": 10,
+"pick": "Over 142.5",
+"game": "Sacred Heart @ Marist",
+"price": -108,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 11,
+"pick": "Canisius -3.5",
+"game": "Rider @ Canisius",
+"price": -107,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 12,
+"pick": "1H Under 73.5",
+"game": "Grambling @ Tennessee State",
+"price": -115,
+"result": "W",
+"units": 0.87
+},
+{
+"section": "ranked",
+"rank": 13,
+"pick": "Marist -2.5",
+"game": "Sacred Heart @ Marist",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 14,
+"pick": "1H Florida A&M ML",
+"game": "Florida A&M @ Norfolk State",
+"price": 180,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 15,
+"pick": "Marist ML",
+"game": "Sacred Heart @ Marist",
+"price": -142,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 16,
+"pick": "New Haven +9.5",
+"game": "Columbia @ New Haven",
+"price": -111,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 17,
+"pick": "Canisius ML",
+"game": "Rider @ Canisius",
+"price": -162,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 18,
+"pick": "1H Over 65.5",
+"game": "Rider @ Canisius",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 19,
+"pick": "Over 136.5",
+"game": "Florida A&M @ Norfolk State",
+"price": -108,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 20,
+"pick": "1H Florida A&M +3.5",
+"game": "Florida A&M @ Norfolk State",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 21,
+"pick": "1H Canisius -1.5",
+"game": "Rider @ Canisius",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 22,
+"pick": "New Haven Over 59.5",
+"game": "Columbia @ New Haven",
+"price": -125,
+"result": "W",
+"units": 0.8
+},
+{
+"section": "ranked",
+"rank": 23,
+"pick": "Duke Under 86.5",
+"game": "Harvard @ Duke",
+"price": -115,
+"result": "W",
+"units": 0.87
+},
+{
+"section": "ranked",
+"rank": 24,
+"pick": "Loyola Marymount Over 74.5",
+"game": "Hawaii @ Loyola Marymount",
+"price": -105,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 25,
+"pick": "1H Canisius ML",
+"game": "Rider @ Canisius",
+"price": -160,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 26,
+"pick": "Loyola Marymount -3.5",
+"game": "Hawaii @ Loyola Marymount",
+"price": -104,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 27,
+"pick": "1H Marist ML",
+"game": "Sacred Heart @ Marist",
+"price": -145,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 28,
+"pick": "Loyola Marymount ML",
+"game": "Hawaii @ Loyola Marymount",
+"price": -155,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 29,
+"pick": "Rider Over 68.5",
+"game": "Rider @ Canisius",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 30,
+"pick": "1H Marist -1.5",
+"game": "Sacred Heart @ Marist",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 31,
+"pick": "Grambling St. Under 73.5",
+"game": "Grambling @ Tennessee State",
+"price": -115,
+"result": "W",
+"units": 0.87
+},
+{
+"section": "ranked",
+"rank": 32,
+"pick": "1H New Haven +4.5",
+"game": "Columbia @ New Haven",
+"price": -105,
+"result": "W",
+"units": 0.95
+},
+{
+"section": "ranked",
+"rank": 33,
+"pick": "Niagara Over 73.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 34,
+"pick": "Under 155.5",
+"game": "Sam Houston @ Rice",
+"price": -105,
+"result": "W",
+"units": 0.95
+},
+{
+"section": "ranked",
+"rank": 35,
+"pick": "Over 144.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -108,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 36,
+"pick": "Over 132.5",
+"game": "Quinnipiac @ Iona",
+"price": -114,
+"result": "W",
+"units": 0.88
+},
+{
+"section": "ranked",
+"rank": 37,
+"pick": "Under 138.5",
+"game": "Brown @ Bryant",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 38,
+"pick": "Rice Under 77.5",
+"game": "Sam Houston @ Rice",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 39,
+"pick": "Over 145.5",
+"game": "Hawaii @ Loyola Marymount",
+"price": -104,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 40,
+"pick": "1H Over 66.5",
+"game": "Sacred Heart @ Marist",
+"price": -125,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 41,
+"pick": "1H Loyola Marymount ML",
+"game": "Hawaii @ Loyola Marymount",
+"price": -154,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 42,
+"pick": "Grambling St. +7.5",
+"game": "Grambling @ Tennessee State",
+"price": -111,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 43,
+"pick": "Quinnipiac Over 64.5",
+"game": "Quinnipiac @ Iona",
+"price": -115,
+"result": "W",
+"units": 0.87
+},
+{
+"section": "ranked",
+"rank": 44,
+"pick": "Over 129.5",
+"game": "Columbia @ New Haven",
+"price": -113,
+"result": "W",
+"units": 0.88
+},
+{
+"section": "ranked",
+"rank": 45,
+"pick": "Niagara ML",
+"game": "Mount Saint Marys @ Niagara",
+"price": -135,
+"result": "W",
+"units": 0.74
+},
+{
+"section": "ranked",
+"rank": 46,
+"pick": "Seton Hall -7.5",
+"game": "Kansas State @ Seton Hall",
+"price": -111,
+"result": "W",
+"units": 0.9
+},
+{
+"section": "ranked",
+"rank": 47,
+"pick": "Niagara -1.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -117,
+"result": "W",
+"units": 0.85
+},
+{
+"section": "ranked",
+"rank": 48,
+"pick": "Iona Over 68.5",
+"game": "Quinnipiac @ Iona",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 49,
+"pick": "Bryant Under 70.5",
+"game": "Brown @ Bryant",
+"price": -115,
+"result": "W",
+"units": 0.87
+},
+{
+"section": "ranked",
+"rank": 50,
+"pick": "Fairleigh Dickinson Over 68.5",
+"game": "Lafayette @ Fairleigh Dickinson",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 51,
+"pick": "1H Wagner +15.5",
+"game": "Wagner @ High Point",
+"price": -120,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 52,
+"pick": "Fairleigh Dickinson +1.5",
+"game": "Lafayette @ Fairleigh Dickinson",
+"price": -113,
+"result": "W",
+"units": 0.88
+},
+{
+"section": "ranked",
+"rank": 53,
+"pick": "Brown Under 68.5",
+"game": "Brown @ Bryant",
+"price": -120,
+"result": "W",
+"units": 0.83
+},
+{
+"section": "ranked",
+"rank": 54,
+"pick": "1H Loyola Marymount -1.5",
+"game": "Hawaii @ Loyola Marymount",
+"price": -120,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 55,
+"pick": "Sam Houston St. -1.5",
+"game": "Sam Houston @ Rice",
+"price": 106,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 56,
+"pick": "Fairleigh Dickinson ML",
+"game": "Lafayette @ Fairleigh Dickinson",
+"price": 100,
+"result": "W",
+"units": 1.0
+},
+{
+"section": "ranked",
+"rank": 57,
+"pick": "1H Fairleigh Dickinson +0.5",
+"game": "Lafayette @ Fairleigh Dickinson",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 58,
+"pick": "1H Fairleigh Dickinson ML",
+"game": "Lafayette @ Fairleigh Dickinson",
+"price": 100,
+"result": "W",
+"units": 1.0
+},
+{
+"section": "ranked",
+"rank": 59,
+"pick": "Grambling St. ML",
+"game": "Grambling @ Tennessee State",
+"price": 240,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 60,
+"pick": "1H Fairfield ML",
+"game": "Manhattan @ Fairfield",
+"price": -245,
+"result": "W",
+"units": 0.41
+},
+{
+"section": "ranked",
+"rank": 61,
+"pick": "1H Over 62.5",
+"game": "Quinnipiac @ Iona",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 62,
+"pick": "Fairfield -7.5",
+"game": "Manhattan @ Fairfield",
+"price": -112,
+"result": "W",
+"units": 0.89
+},
+{
+"section": "ranked",
+"rank": 63,
+"pick": "Wagner +26.5",
+"game": "Wagner @ High Point",
+"price": -106,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 64,
+"pick": "1H New Haven ML",
+"game": "Columbia @ New Haven",
+"price": 210,
+"result": "W",
+"units": 2.1
+},
+{
+"section": "ranked",
+"rank": 65,
+"pick": "1H Under 73.5",
+"game": "Sam Houston @ Rice",
+"price": -120,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 66,
+"pick": "Manhattan Under 67.5",
+"game": "Manhattan @ Fairfield",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 67,
+"pick": "Over 150.5",
+"game": "Merrimack @ Siena",
+"price": -111,
+"result": "W",
+"units": 0.9
+},
+{
+"section": "ranked",
+"rank": 68,
+"pick": "1H Over 64.5",
+"game": "Florida A&M @ Norfolk State",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 69,
+"pick": "Under 143.5",
+"game": "Manhattan @ Fairfield",
+"price": -111,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 70,
+"pick": "Kansas St. Under 68.5",
+"game": "Kansas State @ Seton Hall",
+"price": -110,
+"result": "W",
+"units": 0.91
+},
+{
+"section": "ranked",
+"rank": 71,
+"pick": "1H Seton Hall ML",
+"game": "Kansas State @ Seton Hall",
+"price": -270,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 72,
+"pick": "Sam Houston St. ML",
+"game": "Sam Houston @ Rice",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 73,
+"pick": "1H Over 67.5",
+"game": "Hawaii @ Loyola Marymount",
+"price": -120,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 74,
+"pick": "Over 141.5",
+"game": "Harvard @ Duke",
+"price": -104,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 75,
+"pick": "1H Niagara ML",
+"game": "Mount Saint Marys @ Niagara",
+"price": -140,
+"result": "W",
+"units": 0.71
+},
+{
+"section": "ranked",
+"rank": 76,
+"pick": "Sacred Heart Over 70.5",
+"game": "Sacred Heart @ Marist",
+"price": -105,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 77,
+"pick": "1H Over 67.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -120,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 78,
+"pick": "1H Fairfield -4.5",
+"game": "Manhattan @ Fairfield",
+"price": -105,
+"result": "W",
+"units": 0.95
+},
+{
+"section": "ranked",
+"rank": 79,
+"pick": "Mount St. Mary's Over 71.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 80,
+"pick": "Seton Hall ML",
+"game": "Kansas State @ Seton Hall",
+"price": -350,
+"result": "W",
+"units": 0.29
+},
+{
+"section": "ranked",
+"rank": 81,
+"pick": "1H Under 68.5",
+"game": "Kansas State @ Seton Hall",
+"price": -110,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 82,
+"pick": "Wagner Over 55.5",
+"game": "Wagner @ High Point",
+"price": -115,
+"result": "L",
+"units": -1.0
+},
+{
+"section": "ranked",
+"rank": 83,
+"pick": "Sam Houston St. Under 78.5",
+"game": "Sam Houston @ Rice",
+"price": -120,
+"result": "W",
+"units": 0.83
+},
+{
+"section": "ranked",
+"rank": 84,
+"pick": "1H Niagara -1.5",
+"game": "Mount Saint Marys @ Niagara",
+"price": -105,
+"result": "W",
+"units": 0.95
+}
+]

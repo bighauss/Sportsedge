@@ -1,0 +1,164 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "card": "dec4_cbb_card_ranked_rows.json",
+ "card_recut": {
+  "uncapped": {
+   "ranked": {
+    "n": 84,
+    "record": "36-48-0",
+    "units": -15.96,
+    "roi": -0.19,
+    "games": 16,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -8.0
+   },
+   "unranked_exposure_cap": {
+    "n": 0,
+    "record": "0-0-0",
+    "units": 0,
+    "roi": null,
+    "games": 0,
+    "worst_game": null,
+    "worst_game_units": 0.0
+   },
+   "full_record": {
+    "n": 84,
+    "record": "36-48-0",
+    "units": -15.96,
+    "roi": -0.19,
+    "games": 16,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -8.0
+   }
+  },
+  "cap_2": {
+   "ranked": {
+    "n": 31,
+    "record": "16-15-0",
+    "units": -1.29,
+    "roi": -0.0416,
+    "games": 16,
+    "worst_game": "Rider @ Canisius",
+    "worst_game_units": -2.0
+   },
+   "unranked_exposure_cap": {
+    "n": 53,
+    "record": "20-33-0",
+    "units": -14.67,
+    "roi": -0.2768,
+    "games": 15,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -6.0
+   },
+   "full_record": {
+    "n": 84,
+    "record": "36-48-0",
+    "units": -15.96,
+    "roi": -0.19,
+    "games": 16,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -8.0
+   }
+  },
+  "cap_3": {
+   "ranked": {
+    "n": 46,
+    "record": "23-23-0",
+    "units": -3.12,
+    "roi": -0.0678,
+    "games": 16,
+    "worst_game": "Rider @ Canisius",
+    "worst_game_units": -3.0
+   },
+   "unranked_exposure_cap": {
+    "n": 38,
+    "record": "13-25-0",
+    "units": -12.84,
+    "roi": -0.3379,
+    "games": 13,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -5.0
+   },
+   "full_record": {
+    "n": 84,
+    "record": "36-48-0",
+    "units": -15.96,
+    "roi": -0.19,
+    "games": 16,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -8.0
+   }
+  },
+  "cap_4": {
+   "ranked": {
+    "n": 59,
+    "record": "29-30-0",
+    "units": -5.41,
+    "roi": -0.0917,
+    "games": 16,
+    "worst_game": "Rider @ Canisius",
+    "worst_game_units": -4.0
+   },
+   "unranked_exposure_cap": {
+    "n": 25,
+    "record": "7-18-0",
+    "units": -10.55,
+    "roi": -0.422,
+    "games": 11,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -4.0
+   },
+   "full_record": {
+    "n": 84,
+    "record": "36-48-0",
+    "units": -15.96,
+    "roi": -0.19,
+    "games": 16,
+    "worst_game": "Sacred Heart @ Marist",
+    "worst_game_units": -8.0
+   }
+  }
+ },
+ "pool_proxy": {
+  "pool_sha256": "3214397f882e3017563cc28b426e43037188d4564054ed9f42a326cff07d198b",
+  "rank": "model EV proxy",
+  "result": {
+   "uncapped": {
+    "n": 1140,
+    "record": "572-562-6",
+    "units": -33.75,
+    "roi": -0.0296,
+    "games": 196,
+    "worst_game": "2026-12-03|Sacramento St. @ Cal St. Fullerton",
+    "worst_game_units": -16.0
+   },
+   "cap_2": {
+    "n": 410,
+    "record": "205-205-0",
+    "units": -10.03,
+    "roi": -0.0245,
+    "games": 196,
+    "worst_game": "2026-12-03|Cal Poly @ Cal St. Northridge",
+    "worst_game_units": -4.0
+   },
+   "cap_3": {
+    "n": 594,
+    "record": "307-285-2",
+    "units": 10.03,
+    "roi": 0.0169,
+    "games": 196,
+    "worst_game": "2026-12-03|Cal Poly @ Cal St. Northridge",
+    "worst_game_units": -6.0
+   },
+   "cap_4": {
+    "n": 753,
+    "record": "384-366-3",
+    "units": -5.67,
+    "roi": -0.0075,
+    "games": 196,
+    "worst_game": "2026-12-03|Sacramento St. @ Cal St. Fullerton",
+    "worst_game_units": -8.0
+   }
+  }
+ }
+}
