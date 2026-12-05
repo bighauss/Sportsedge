@@ -14,7 +14,7 @@ DEC4 = [r for r in json.loads((ROOT / "research/card_exposure/dec4_cbb_card_rank
 
 
 def test_matches_verified_reference_on_dec4_card_for_every_cap():
-    for cap in (1, 2, 3, 4):
+    for cap in (1, 2, 3):                     # 4 was the research recut; production refuses > 3
         rows = sorted((dict(r) for r in DEC4), key=lambda r: r["rank"])
         ranked, demoted = X.cap_ranked(rows, cap)
         rr, rd = REF.apply_cap([dict(r) for r in DEC4], cap)
@@ -71,10 +71,49 @@ def test_two_rankings_of_shared_rows_keep_independent_tags():
 
 
 def test_invalid_cap_fails_closed():
-    for bad in (None, 0, -1, 2.5, True, "3"):
+    for bad in (None, 0, -1, 2.5, True, "3", 4, 10 ** 6):
         try:
             X.cap_ranked([dict(game="G")], bad)
         except ValueError as e:
             assert "EXPOSURE_CAP_INVALID" in str(e)
         else:
             raise AssertionError(bad)
+
+
+def test_tighter_caps_allowed_looser_refused():
+    rows = [dict(game="G", id=i) for i in range(4)]
+    assert [len(X.cap_ranked(rows, c)[0]) for c in (1, 2, 3)] == [1, 2, 3]
+
+
+def test_variant_spellings_of_one_event_fail_closed():
+    """#57 c7443891721: casing / whitespace variants must not evade the per-game cap."""
+    for variant in ("ucla @ michigan", "UCLA  @ Michigan", "UCLA@Michigan", " UCLA @ Michigan", "UCLA @ MICHIGAN"):
+        rows = [dict(game="UCLA @ Michigan", id=i) for i in range(3)] + [dict(game=variant, id=3)]
+        try:
+            X.cap_ranked(rows)
+        except ValueError as e:
+            assert "EXPOSURE_CAP_EVENT_ID_INCONSISTENT" in str(e)
+        else:
+            raise AssertionError(variant)
+    for bad in (None, "", "  ", 7):
+        try:
+            X.cap_ranked([dict(game=bad)])
+        except ValueError as e:
+            assert "EXPOSURE_CAP_GAME_KEY_MISSING" in str(e)
+        else:
+            raise AssertionError(bad)
+
+
+def test_postprocess_cli_refuses_cap_above_three(tmp_path):
+    import subprocess, sys
+    card = tmp_path / "card.json"
+    card.write_text(json.dumps({"card": {"rows": [dict(game="G", rank=i) for i in range(1, 6)]}}))
+    script = Path(X.__file__)
+    bad = subprocess.run([sys.executable, str(script), str(card), "--rows-path", "card.rows", "--rank", "rank",
+                          "--cap", "4", "--out", str(tmp_path / "o4.json")], capture_output=True, text=True)
+    assert bad.returncode != 0 and "EXPOSURE_CAP_INVALID" in bad.stderr and not (tmp_path / "o4.json").exists()
+    ok = subprocess.run([sys.executable, str(script), str(card), "--rows-path", "card.rows", "--rank", "rank",
+                         "--out", str(tmp_path / "o3.json")], capture_output=True, text=True)
+    assert ok.returncode == 0, ok.stderr
+    out = json.loads((tmp_path / "o3.json").read_text())["card"]
+    assert len(out["rows"]) == 3 and len(out["rows_unranked_exposure_cap"]) == 2

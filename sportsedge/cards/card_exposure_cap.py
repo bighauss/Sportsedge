@@ -9,6 +9,10 @@ PGA stays uncapped until its own correlation key is specced.
     below RANKED. They stay in the full record and are graded and CLV-tracked. No row is dropped.
   * Order inside RANKED is unchanged. No probability, price or threshold changes.
   * Each ranked list gets its own tag key (rows can sit in more than one list); an invalid cap fails closed.
+  * Hard maximum: the cap may be tightened (1 or 2) but never raised above the approved 3 (#57 c7443891721).
+  * Event identity: rows are grouped by the event key the runner supplies. Keys that differ only in case,
+    whitespace or spacing around '@' are the same event spelled two ways; that fails closed
+    (EXPOSURE_CAP_EVENT_ID_INCONSISTENT) instead of letting a variant spelling escape the cap.
 
 Also a post-processor for runner JSON that this lane does not edit (CFB/CBB runners have open PRs):
   python3 sportsedge/cards/card_exposure_cap.py CARD.json --rows-path card.rows --rank rank --out CAPPED.json
@@ -18,15 +22,23 @@ from collections import defaultdict
 from pathlib import Path
 
 CAP = 3
+MAX_CAP = 3   # owner-approved ceiling (#57 c7438799503); raising it needs a new owner approval
 DEMOTED = "UNRANKED_EXPOSURE_CAP"
 CAPPED_SPORTS = ("CBB", "CFB", "NFL")
 
 
 def check_cap(cap):
-    """The verified rule is a positive integer row count. None / 0 / negative / non-int fail closed."""
-    if type(cap) is not int or cap < 1:
-        raise ValueError(f"EXPOSURE_CAP_INVALID: {cap!r} (ranked rows per game must be an int >= 1)")
+    """The verified rule is an integer row count in 1..MAX_CAP. None / 0 / negative / non-int / above MAX_CAP fail closed."""
+    if type(cap) is not int or not 1 <= cap <= MAX_CAP:
+        raise ValueError(f"EXPOSURE_CAP_INVALID: {cap!r} (ranked rows per game must be an int in 1..{MAX_CAP})")
     return cap
+
+
+def canonical_event(k):
+    """Identity used for grouping: case-folded, whitespace collapsed, no spaces around '@'."""
+    if not isinstance(k, str) or not k.strip():
+        raise ValueError(f"EXPOSURE_CAP_GAME_KEY_MISSING: {k!r}")
+    return "@".join(" ".join(part.split()) for part in k.casefold().split("@"))
 
 
 def cap_ranked(rows, cap=CAP, game=lambda r: r["game"], tag=None):
@@ -36,12 +48,13 @@ def cap_ranked(rows, cap=CAP, game=lambda r: r["game"], tag=None):
     A row object that appears in two ranked lists (e.g. the validated card and the second opinion) must be
     tagged under a different `tag` per list, so one list's result never overwrites the other's (#57 c7443642933)."""
     check_cap(cap)
-    seen = defaultdict(int)
+    seen, spelled = defaultdict(int), {}
     ranked, demoted = [], []
     for r in rows:
-        k = game(r)
-        if k in (None, ""):
-            raise ValueError("EXPOSURE_CAP_GAME_KEY_MISSING")
+        raw = game(r)
+        k = canonical_event(raw)
+        if spelled.setdefault(k, raw) != raw:
+            raise ValueError(f"EXPOSURE_CAP_EVENT_ID_INCONSISTENT: {spelled[k]!r} vs {raw!r}")
         seen[k] += 1
         (ranked if seen[k] <= cap else demoted).append(r)
     if tag:

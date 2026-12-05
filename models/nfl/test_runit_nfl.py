@@ -90,7 +90,9 @@ class Runner(unittest.TestCase):
         self.assertTrue(all(c["unit_cap_u"] is None for c in res["clusters"].values()))
 
     def test_exposure_cap_keeps_every_row_and_caps_ranked_per_game(self):
-        full = self.run_it(config={"ranked_rows_per_game": 10 ** 6})
+        from unittest import mock
+        with mock.patch.object(R.X, "MAX_CAP", 10 ** 6):   # uncapped reference only; production refuses > 3
+            full = self.run_it(config={"ranked_rows_per_game": 10 ** 6})
         self.assertEqual(full["second_opinion_unranked_exposure_cap"], [])
         res = self.run_it(config={"ranked_rows_per_game": 1})
         key = lambda r: (r["game"], r["market"], r["selection"])
@@ -118,7 +120,7 @@ class Runner(unittest.TestCase):
             self.assertFalse(any("exposure_cap" in r for r in res["rows"]))  # no shared, overwritable key
 
     def test_invalid_exposure_cap_fails_closed(self):
-        for bad in (None, 0, -1, 2.5):
+        for bad in (None, 0, -1, 2.5, 4, 10 ** 6):
             with self.assertRaises(ValueError):
                 self.run_it(config={"ranked_rows_per_game": bad})
 
