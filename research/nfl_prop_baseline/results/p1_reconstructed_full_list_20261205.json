@@ -1,0 +1,95 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED_RECONSTRUCTED_NOT_ORIGINAL_P1",
+ "graded_rows": 510,
+ "census": {
+  "NO_MODEL:Anytime TD": 77,
+  "PRICED": 357,
+  "POSITION_MARKET_MISMATCH": 21,
+  "NO_MODEL:Rush + Rec Yards": 33,
+  "PLAYER_ID_UNMATCHED": 3,
+  "FEWER_THAN_3_PRIOR_GAMES": 18,
+  "PRICED_EXTRAPOLATED_BIN": 1
+ },
+ "model_vs_market": {
+  "n": 358,
+  "unmatched_graded": 152,
+  "brier_model": 0.26855,
+  "brier_market": 0.24651,
+  "diff_ci95_game_clustered": [
+   0.00897,
+   0.03551
+  ]
+ },
+ "by_market": {
+  "Completions": {
+   "n": 18,
+   "brier_p1r": 0.2413,
+   "brier_market": 0.2475
+  },
+  "Pass Attempts": {
+   "n": 18,
+   "brier_p1r": 0.2093,
+   "brier_market": 0.2485
+  },
+  "Passing TDs": {
+   "n": 18,
+   "brier_p1r": 0.1991,
+   "brier_market": 0.2213
+  },
+  "Passing Yards": {
+   "n": 18,
+   "brier_p1r": 0.282,
+   "brier_market": 0.2492
+  },
+  "Receiving Yards": {
+   "n": 123,
+   "brier_p1r": 0.2585,
+   "brier_market": 0.2492
+  },
+  "Receptions": {
+   "n": 123,
+   "brier_p1r": 0.3122,
+   "brier_market": 0.2458
+  },
+  "Rushing Yards": {
+   "n": 40,
+   "brier_p1r": 0.2296,
+   "brier_market": 0.2493
+  }
+ },
+ "table_sha256": "70a4c064d9bc932046ca33fb63a398cd99596ea6698200e913debf6dd45d0967",
+ "train_seasons": [
+  2018,
+  2019,
+  2020,
+  2021,
+  2022
+ ],
+ "code": {
+  "p1_props_model_blob": "db50d318b708f90f5e9daa129909f8c69ad4b770",
+  "pricer_blob": "d221c83f1d100eda272230a1a612ac4050743c3e"
+ },
+ "inputs": {
+  "stats_player_week_2018.csv": "8793f1e497a475e13df15a615cad8225c3c87eb0b568b49318c7bd12f6895cb8",
+  "stats_player_week_2019.csv": "8270011443ba945e6eb3f5cd19e06cb73228f8b089c7318e36b352752578117f",
+  "stats_player_week_2020.csv": "25e5d262e2d8bbbcbc8fae9a3a5d875b01ad473d4e95802eeb38dca19c043141",
+  "stats_player_week_2021.csv": "cdd5cb7f9f46b7fab689f366024d425d7e4379f13f35f154b88f67657961142e",
+  "stats_player_week_2022.csv": "4068dff8d58e2ec31e051165c8c97d5a434029eac9dc96944f17817a4d8c1b8f",
+  "stats_player_week_2023.csv": "10b5a3be2c6c42baf43246b5ddfd65773b8015af6445dd11c68dde6e3142b0e6",
+  "stats_player_week_2024.csv": "6c31b380a3bce9adada93cad353d92a0aa7b6e49d7b59d6fe5409f00abfef68f",
+  "stats_player_week_2025.csv": "f7b117394e1435efd368e31ed8a83fe14188c4f96d886b0e8930d986bb75bc1b",
+  "stats_player_week_2026.csv": "41c10a7d0d5a442e9136e19742feab958cc24a029856762557ba5a7c9a67ae8c",
+  "games.csv": "8735bb118125cf9465b74e36ddf9017353c1a1b70e2d9e55ee71c47a1256d3f4",
+  "graded": "4a045c90ca80f2f2fd30a17a49c4281873ddebef4e8be4d64063778f00f8e648"
+ },
+ "reproduction_check": {
+  "against": "models/nfl/props_p1/today_20261129_summary.json top_leans (origin/claude/nfl-player-props-p1-20261129)",
+  "matched_projections": 8,
+  "mean_abs_diff": 0.06,
+  "unmatched": 7,
+  "note": "unmatched leans are not among the graded two-sided rows (one-sided or other markets)"
+ },
+ "verdict": "MARKET_BETTER: Brier(P1 reconstructed) - Brier(market) CI excludes 0 on the paired rows",
+ "rows_note": "Per-row output (DK-derived prices) kept off the public repo; sha256 of the full local output recorded.",
+ "full_output_sha256": "653e33a517b32946689cd825741dcaf3069d241c7fc30b96e0f21baf08b7a140"
+}

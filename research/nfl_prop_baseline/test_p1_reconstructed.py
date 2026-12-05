@@ -16,6 +16,7 @@ def _games(tmp):
         w.writerow(["2026_12_ATL_MIN", "2026", "12", "2026-11-29", "ATL", "MIN"])
         w.writerow(["2026_13_LA_CAR", "2026", "13", "2026-12-03", "LA", "CAR"])
         w.writerow(["2025_12_ATL_MIN", "2025", "12", "2025-11-30", "ATL", "MIN"])
+        w.writerow(["2026_13_NYJ_LAC", "2026", "13", "2026-12-03", "NYJ", "LAC"])
     return p
 
 
@@ -23,10 +24,11 @@ def test_week_from_schedule_and_abbreviation_map(tmp_path):
     g = _games(tmp_path)
     rows = [dict(game="ATL Falcons @ MIN Vikings", capture="nfl_props_20261129_morning.csv"),
             dict(game="LAR Rams @ CAR Panthers", capture="nfl_props_20261203_primetime_close.csv"),
+            dict(game="NY Jets @ LA Chargers", capture="nfl_props_20261203_primetime_close.csv"),
             dict(game="ATL Falcons @ MIN Vikings", capture="nfl_props_20261210_morning.csv")]   # no game within 4 days
-    w = R.week_of(g, rows[:2])
-    assert w == {"ATL Falcons @ MIN Vikings": 12, "LAR Rams @ CAR Panthers": 13}
-    assert R.week_of(g, rows[2:]) == {"ATL Falcons @ MIN Vikings": None}
+    w = R.week_of(g, rows[:3])
+    assert w == {"ATL Falcons @ MIN Vikings": 12, "LAR Rams @ CAR Panthers": 13, "NY Jets @ LA Chargers": 13}
+    assert R.week_of(g, rows[3:]) == {"ATL Falcons @ MIN Vikings": None}
 
 
 def test_markets_without_a_p1_stat_are_named_not_dropped():

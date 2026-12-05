@@ -32,6 +32,12 @@ MARKET = {"Receiving Yards": "receiving_yards", "Receptions": "receptions", "Rus
 PASSING = {"passing_yards", "passing_tds", "attempts", "completions"}
 TRAIN = range(2018, 2023)
 ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX"}
+# DK game labels share a city prefix for the two New York and two Los Angeles teams: resolve by full label.
+LABEL = {"NY Jets": "NYJ", "NY Giants": "NYG", "LA Chargers": "LAC", "LA Rams": "LA"}
+
+
+def team_abbr(label):
+    return LABEL.get(label.strip(), ABBR.get(label.split()[0], label.split()[0]))
 
 
 def load_mod(path, name):
@@ -69,7 +75,9 @@ def train_pairs(P, H, rows):
         if g["season"] not in TRAIN:
             continue
         wk = P.key(g)
-        pm = pm_cache.setdefault(wk, H.pos_means(wk))
+        if wk not in pm_cache:                     # (setdefault would evaluate pos_means every call)
+            pm_cache[wk] = H.pos_means(wk)
+        pm = pm_cache[wk]
         qb = g["position"] == "QB"
         p = H.project(g["player_id"], g["position"], wk, pm, min_pct=0.5 if qb else 0.0)
         if p["n_games"] < 3:
@@ -87,7 +95,7 @@ def week_of(games_csv, graded):
     sched = [r for r in csv.DictReader(open(games_csv)) if r["season"] == "2026"]
     out = {}
     for x in graded:
-        a, h = (ABBR.get(t.split()[0], t.split()[0]) for t in x["game"].split(" @ "))
+        a, h = (team_abbr(t) for t in x["game"].split(" @ "))
         d = dt.date(int(x["capture"][10:14]), int(x["capture"][14:16]), int(x["capture"][16:18]))
         hit = [r for r in sched if r["away_team"] == a and r["home_team"] == h
                and 0 <= (dt.date.fromisoformat(r["gameday"]) - d).days <= 4]
