@@ -1,0 +1,16 @@
+{
+ "label": "#669 freeze receipt (support copy, Claude build lane). PAPER / 0u / NON_COUNTED. Null = not supplied; enrollment stays BLOCKED_PRE_ENROLLMENT until every required field is filled from its original source.",
+ "assembled_utc": "2026-12-05T19:40Z",
+ "platt_a": -0.0066,
+ "platt_b": 0.4914,
+ "platt_source_comment": "https://github.com/bighauss/Sportsedge/issues/57#issuecomment-7394495628 (Rocky, 2026-12-03T22:38:46Z, CBB Calibration Study)",
+ "platt_fit_train_window": "Gate D graded rows Nov 11-18 + Nov 30 PM card; 381 rows (per source comment)",
+ "platt_fit_test_window": "Dec 1 + Dec 2 cards; 277 decided rows (per source comment)",
+ "platt_fit_dataset_sha256": null,
+ "platt_fit_row_mapping_sha256": null,
+ "owner_confirmation_comment": "https://github.com/bighauss/Sportsedge/issues/57#issuecomment-7431407003",
+ "designated_close_feed": "Rocky daily DK closing capture, 17:30 CT wave (#57 c7431443092)",
+ "designated_close_operator_receipt": null,
+ "historical_rows_count": false,
+ "historical_rows_note": "Every row graded before enrollment (Gate D, Nov 30, Dec 1-4, including the 7431226715 segmentation pool and the Platt fit/test rows) is discovery data and never counts toward the 200 / 75 thresholds."
+}
