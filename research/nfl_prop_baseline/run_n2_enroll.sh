@@ -9,13 +9,25 @@ S=$1; CAP=$2; RC=$3; OUT=$4
 W=$S/wq/$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$W"
 B=${WQ_BASE:-https://github.com/WalrusQuant/sportsleader-data/releases/download}
 WQ=()
-if curl -sfL --retry 2 --max-time 60 -o "$W/manifest.json" "$B/manifest/manifest.json" &&
-   curl -sfL --retry 2 --max-time 60 -o "$W/nfl_injuries.parquet" "$B/nfl_injuries/2026.parquet" &&
-   curl -sfL --retry 2 --max-time 60 -o "$W/nfl_depth_charts.parquet" "$B/nfl_depth_charts/2026.parquet"; then
-  WQ=(--wq-injuries "$W/nfl_injuries.parquet" --wq-depth "$W/nfl_depth_charts.parquet" --wq-manifest "$W/manifest.json")
-  echo "wq audit files downloaded $(date -u +%FT%TZ) -> $W"
+# Hard total budget for the optional audit download (owner review #57 c7447756217): enrollment never waits on it.
+# Use a prefetched set (WQ_PREFETCH dir, < 12 h old) if present; otherwise one attempt, WQ_BUDGET seconds total.
+P=${WQ_PREFETCH:-}
+if [ -n "$P" ] && [ -s "$P/manifest.json" ] && [ -s "$P/nfl_injuries.parquet" ] && [ -s "$P/nfl_depth_charts.parquet" ] &&
+   [ -n "$(find "$P/manifest.json" -mmin -720 2>/dev/null)" ]; then
+  W=$P
+elif timeout "${WQ_BUDGET:-25}" bash -c '
+    curl -sfL --max-time 20 -o "$1/manifest.json" "$2/manifest/manifest.json" &&
+    curl -sfL --max-time 20 -o "$1/nfl_injuries.parquet" "$2/nfl_injuries/2026.parquet" &&
+    curl -sfL --max-time 20 -o "$1/nfl_depth_charts.parquet" "$2/nfl_depth_charts/2026.parquet"' _ "$W" "$B"; then
+  :
 else
-  echo "WQ_DOWNLOAD_FAILED: enrolling WITHOUT the optional audit" >&2
+  W=
+fi
+if [ -n "$W" ]; then
+  WQ=(--wq-injuries "$W/nfl_injuries.parquet" --wq-depth "$W/nfl_depth_charts.parquet" --wq-manifest "$W/manifest.json")
+  echo "wq audit files: $W ($(date -u +%FT%TZ))"
+else
+  echo "WQ_UNAVAILABLE_WITHIN_BUDGET: enrolling WITHOUT the optional audit" >&2
 fi
 cd "$S" || exit 2
 exec python3 -I "$N/n2_enroll.py" enroll --stats-dir nflstats --games nflv/games.csv --inj-dir nflinj \
