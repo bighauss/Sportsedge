@@ -1,6 +1,6 @@
 """Pregame prediction log v2: schema, chain integrity, pregame-only, duplicates,
 full denominator, separate results via settle(), harness export, CBB wiring."""
-import csv, json, os, sys, tempfile, unittest
+import csv, hashlib, json, os, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +14,9 @@ ROW = {"sport": "CBB", "event_id": "9001", "team": None, "player_id": None, "pla
        "price": -110, "opp_price": -110, "novig_p": 0.5, "projection": -5.0,
        "distribution_id": "normal(12.5)", "win_p": 0.55, "push_p": 0.0, "loss_p": 0.45,
        "raw_ev": 0.05, "adj_ev": None, "adj_ev_method": "NOT_COMPUTED",
-       "model_version": "v", "model_commit_sha": "c" * 40, "model_code_sha256": "a" * 64,
-       "config_sha256": "b" * 64, "source_provenance": {"board_sha256": "d" * 64},
+       "model_version": "v", "model_commit_sha": hashlib.sha1(b"commit").hexdigest(),
+       "model_code_sha256": hashlib.sha256(b"model").hexdigest(), "config_sha256": hashlib.sha256(b"config").hexdigest(),
+       "source_provenance": {"board_sha256": hashlib.sha256(b"board").hexdigest(), "probability_basis": "MODEL_INDEPENDENT"},
        "selection_state": "SELECTED", "rejection_reason": None}
 AWAY = dict(ROW, selection="away", line=3.5, win_p=0.45, loss_p=0.55, raw_ev=-0.14,
             selection_state="REJECTED", rejection_reason="NONPOSITIVE_RAW_EV", novig_p=0.5)
@@ -171,17 +172,50 @@ class Results(unittest.TestCase):
         self.assertEqual((rows[0]["model_p"], rows[0]["outcome"], rows[1]["outcome"]), ("0.55", "W", "L"))
 
 
+class DkBacktestIntegrity(unittest.TestCase):
+    """#640 hold (Dec 5): FanDuel prices, missing probability provenance and placeholder hashes were accepted."""
+    def setUp(self):
+        self.p = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+
+    def test_non_draftkings_priced_row_refused(self):
+        for book in ("FanDuel", "fanduel", "BetMGM", "", None):
+            with self.subTest(book=book), self.assertRaisesRegex(L.LogError, "NON_DRAFTKINGS_BOOK|BAD_TEXT"):
+                L.append(self.p, [dict(ROW, book=book)])
+        self.assertEqual(L.read(self.p), [])
+
+    def test_priced_row_needs_probability_basis(self):
+        for prov in ({"board_sha256": ROW["model_code_sha256"]}, {"probability_basis": "UNKNOWN"}):
+            with self.subTest(prov=prov), self.assertRaisesRegex(L.LogError, "PROBABILITY_BASIS_REQUIRED"):
+                L.append(self.p, [dict(ROW, source_provenance=prov)])
+
+    def test_placeholder_hashes_refused(self):
+        for f, v in (("model_code_sha256", "UNAVAILABLE"), ("model_code_sha256", "a" * 64), ("model_code_sha256", None),
+                     ("config_sha256", "0" * 64), ("model_commit_sha", "UNAVAILABLE"), ("model_commit_sha", "c" * 40),
+                     ("model_code_sha256", "A" * 63 + "b")):
+            with self.subTest(f=f, v=v), self.assertRaisesRegex(L.LogError, "PLACEHOLDER_OR_INVALID_HASH|BAD_TEXT"):
+                L.append(self.p, [dict(ROW, **{f: v})])
+        self.assertEqual(L.read(self.p), [])
+
+    def test_card_without_model_hash_cannot_be_logged(self):
+        import test_cbb_run_it as T
+        with tempfile.TemporaryDirectory() as d:
+            card, names, extra = T.run(d)
+        card = dict(card); card.pop("model_code_sha256", None)
+        with self.assertRaisesRegex(L.LogError, "PLACEHOLDER_OR_INVALID_HASH|BAD_TEXT"):
+            L.append(self.p, L.rows_from_cbb_card(card, names, extra, commit_sha=ROW["model_commit_sha"]))
+
+
 class CbbWiring(unittest.TestCase):
     def test_card_rows_cover_every_market_both_sides_and_validate(self):
         import test_cbb_run_it as T
         with tempfile.TemporaryDirectory() as d:
             card, names, extra = T.run(d)
-        rows = L.rows_from_cbb_card(card, names, extra, commit_sha="c" * 40)
+        rows = L.rows_from_cbb_card(card, names, extra, commit_sha=ROW["model_commit_sha"])
         n = sum(len(r["markets"]) for r in card["rows"]) + len(extra.get("ladders", []))
         self.assertEqual(len(rows), 2 * n)
         self.assertEqual({r["selection_state"] for r in rows} - set(L.STATES), set())
         for r in rows:
-            if r["selection_state"] != "WITHHELD":
+            if r["selection_state"] != "WITHHELD" and r["distribution_id"] != "ladder":
                 m = next(m for g in card["rows"] for m in g["markets"]
                          if str(g["game_id"]) == r["event_id"] and m["market"] == r["market"])
                 expected_basis = "MARKET_ANCHORED" if r["market"] == "moneyline" else "MODEL_INDEPENDENT"

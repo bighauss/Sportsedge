@@ -46,8 +46,21 @@ CBB_SETTLEMENT_MARKETS = {
 }
 
 
+PROBABILITY_BASES = ("MODEL_INDEPENDENT", "MARKET_ANCHORED")
+
+
 class LogError(ValueError):
     pass
+
+
+def _is_draftkings(book):
+    return isinstance(book, str) and book.strip().casefold().startswith("draftkings")
+
+
+def _hex_digest(v, f, n):
+    """A real digest: n lowercase hex chars, not one repeated character (no UNAVAILABLE / 000... placeholders)."""
+    if not isinstance(v, str) or len(v) != n or any(c not in "0123456789abcdef" for c in v) or len(set(v)) == 1:
+        raise LogError("PLACEHOLDER_OR_INVALID_HASH:" + f)
 
 
 def canon(obj):
@@ -98,6 +111,9 @@ def validate(r):
     if not isinstance(r["source_provenance"], dict) or not r["source_provenance"]:
         raise LogError("SOURCE_PROVENANCE_REQUIRED")
     canon(r["source_provenance"])
+    _hex_digest(r["model_code_sha256"], "model_code_sha256", 64)
+    _hex_digest(r["config_sha256"], "config_sha256", 64)
+    _hex_digest(r["model_commit_sha"], "model_commit_sha", 40)
     if r["selection_state"] not in STATES:
         raise LogError("BAD_SELECTION_STATE")
     if r["selection_state"] == "SELECTED":
@@ -119,6 +135,10 @@ def validate(r):
         return r
     if r["quote_captured_utc"] is None:
         raise LogError("QUOTE_CAPTURE_REQUIRED")
+    if not _is_draftkings(r["book"]):          # DK-only: other books must never reach a DK backtest
+        raise LogError("NON_DRAFTKINGS_BOOK")
+    if r["source_provenance"].get("probability_basis") not in PROBABILITY_BASES:
+        raise LogError("PROBABILITY_BASIS_REQUIRED")
     for f in ("win_p", "push_p", "loss_p", "novig_p"):
         _real(r[f], f, lo=0, hi=1)
     if abs(r["win_p"] + r["push_p"] + r["loss_p"] - 1) > 1e-9:
@@ -253,8 +273,8 @@ def export_harness(log_path, results_path, out_csv):
         for r in rows:
             if r["selection_state"] == "WITHHELD":
                 census["withheld_not_exported"] += 1; continue
-            if r["source_provenance"].get("probability_basis") == "MARKET_ANCHORED":
-                census["market_anchored_not_exported"] += 1; continue
+            if r["source_provenance"].get("probability_basis") != "MODEL_INDEPENDENT" or not _is_draftkings(r["book"]):
+                census["market_anchored_not_exported"] += 1; continue      # only explicit model-independent DK rows
             o = latest.get(selection_id(r))
             if o not in ("W", "L", "P", "VOID"):
                 census["ungraded"] += 1; continue
@@ -292,7 +312,7 @@ def rows_from_cbb_card(card, names, extra=None, commit_sha=None):
     base = {"sport": "CBB", "team": None, "player_id": None, "player_name": None, "period": "FG",
             "prediction_utc": card["freeze_utc"], "model_version": card["model_version"],
             "model_commit_sha": commit_sha or _commit_sha(),
-            "model_code_sha256": card.get("model_code_sha256") or "UNAVAILABLE",
+            "model_code_sha256": card.get("model_code_sha256"),      # no placeholder: validate() refuses a missing hash
             "config_sha256": cfg_sha, "source_provenance": prov,
             "adj_ev": None, "adj_ev_method": "NOT_COMPUTED"}
     out = []
@@ -347,6 +367,7 @@ def rows_from_cbb_card(card, names, extra=None, commit_sha=None):
                         "quote_captured_utc": m["captured_utc"], "game_start_utc": start, "book": "DraftKings",
                         "line": line, "price": int(m["price"][i]), "opp_price": int(m["price"][1 - i]),
                         "novig_p": m["market_novig"][i], "projection": None, "distribution_id": "ladder",
+                        "source_provenance": {**prov, "probability_basis": "MODEL_INDEPENDENT"},
                         "win_p": win, "push_p": push, "loss_p": max(0.0, 1 - win - push),
                         "raw_ev": m["paper_ev"][i], "selection_state": st, "rejection_reason": why})
     return out
