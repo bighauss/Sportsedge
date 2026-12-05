@@ -42,7 +42,7 @@ the ratings, so no historical window is valid. The window is forward-only.
 Every ESPN D-I game on each slate date is listed; each is either graded or carries one reason:
 NO_DK_TOTAL, NAME_UNMATCHED, SNAPSHOT_AFTER_TIP, NOT_FINAL, PUSH, TEAM_NOT_IN_TORVIK.
 
-## AMENDMENT 1 — 2026-12-05 ~13:15 UTC, before first tip (17:00 UTC) and before ANY priced or graded output
+## AMENDMENT 1 — 2026-12-05 12:57 UTC (commit f31db0f), before first tip (17:00 UTC) and before ANY priced or graded output
 **Reason:** the original text named `models/cbb/sportsedge_cbb_model.py` as the operative model. That is wrong.
 The operative chain is Rocky's consumer r1 (Drive `1_WDaO1qRt4QQ9UQrVYPG5N2ilAvCxV4n`,
 `sportsedge_cbb_torvik_consumer_r1.py`) feeding `engine/sportsedge_v5.py`. Fed Torvik's `team_results.csv`,
