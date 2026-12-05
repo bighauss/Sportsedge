@@ -39,3 +39,10 @@ def test_markets_without_a_p1_stat_are_named_not_dropped():
 
 def test_train_window_excludes_scored_seasons():
     assert max(R.TRAIN) < 2026 and list(R.TRAIN) == [2018, 2019, 2020, 2021, 2022]
+
+
+def test_p1r_b_changes_only_receptions_low_bins():
+    import p1r_b as B2
+    assert B2.REC_EDGES_B[5:] == (2.5, 3.5, 4.5, 6, 1e9)          # edges above 2.5 kept from #670
+    assert B2.REC_EDGES_B[:6] == (0, 0.5, 1.0, 1.5, 2.0, 2.5)      # the preregistered split
+    assert B2.ALPHA == 0.025

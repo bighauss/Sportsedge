@@ -1,0 +1,39 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "prereg": "PREREG_receptions_bins.md",
+ "n": 358,
+ "games": 11,
+ "alpha_each": 0.025,
+ "brier": {
+  "p1r_b": 0.24974,
+  "p1r": 0.26855,
+  "market": 0.24651
+ },
+ "C1_p1rb_minus_p1r": [
+  -0.02678,
+  -0.0098
+ ],
+ "C2_p1rb_minus_market": [
+  -0.01157,
+  0.01827
+ ],
+ "C1_pass": true,
+ "C2_pass": false,
+ "secondary_receptions": {
+  "n": 123,
+  "brier_p1r_b": 0.2574,
+  "brier_p1r": 0.3122,
+  "brier_market": 0.2458,
+  "mean_p_b": 0.433,
+  "hit": 0.52
+ },
+ "secondary_logloss": {
+  "p_b": 0.7113,
+  "p_p1r": 0.7708,
+  "p_market": 0.6861
+ },
+ "table_sha256": {
+  "p1r": "70a4c064d9bc932046ca33fb63a398cd99596ea6698200e913debf6dd45d0967",
+  "p1r_b": "7633266a4538d537f63289843aa81639dbdef430f2c77e551ce64667ccab1b97"
+ }
+}

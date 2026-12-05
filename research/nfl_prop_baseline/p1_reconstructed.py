@@ -103,19 +103,8 @@ def week_of(games_csv, graded):
     return out
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--stats-dir", required=True); ap.add_argument("--games", required=True)
-    ap.add_argument("--graded", required=True); ap.add_argument("--p1", required=True)
-    ap.add_argument("--pricer", required=True); ap.add_argument("--out", required=True)
-    a = ap.parse_args(argv)
-    P = load_mod(a.p1, "p1"); Q = load_mod(a.pricer, "pricer")
-    P.HL, P.K = 8.0, 1.0                                   # tuned values recorded in the P1 file header
-    rows = load_stats(a.stats_dir, P.STATS)
-    H = P.History(rows)
-    table = Q.fit_table(train_pairs(P, H, rows), train_seasons=list(TRAIN))
-    graded = [x for x in json.loads(Path(a.graded).read_text()) if x["status"] == "GRADED"]
-    weeks = week_of(a.games, graded)
+def price_rows(P, Q, H, rows, table, graded, weeks):
+    """Price every graded row P1 can price with `table`. Returns (model rows, census, scored rows)."""
     ids = defaultdict(set)
     for g in rows:
         if g["season"] == 2026:
@@ -146,8 +135,24 @@ def main(argv=None):
             census["PRICER_" + pr["flag"]] += 1; continue
         census["PRICED" + ("_EXTRAPOLATED_BIN" if pr["flag"] == "EXTRAPOLATED_BIN" else "")] += 1
         model.append(dict(game=x["game"], player=x["player"], market=x["market"], line=x["line"], p_over=pr["p_over"]))
-        scored.append(dict(player=x["player"], market=x["market"], line=x["line"], proj=round(p[stat], 2),
+        scored.append(dict(game=x["game"], player=x["player"], market=x["market"], line=x["line"], proj=round(p[stat], 2),
                            p_p1r=round(pr["p_over"], 4), p_market=x["p_market"], y=x["y"], week=wk))
+    return model, census, scored
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--stats-dir", required=True); ap.add_argument("--games", required=True)
+    ap.add_argument("--graded", required=True); ap.add_argument("--p1", required=True)
+    ap.add_argument("--pricer", required=True); ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    P = load_mod(a.p1, "p1"); Q = load_mod(a.pricer, "pricer")
+    P.HL, P.K = 8.0, 1.0                                   # tuned values recorded in the P1 file header
+    rows = load_stats(a.stats_dir, P.STATS)
+    H = P.History(rows)
+    table = Q.fit_table(train_pairs(P, H, rows), train_seasons=list(TRAIN))
+    graded = [x for x in json.loads(Path(a.graded).read_text()) if x["status"] == "GRADED"]
+    model, census, scored = price_rows(P, Q, H, rows, table, graded, week_of(a.games, graded))
     rep = B.report(graded, model)
     res = dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED_RECONSTRUCTED_NOT_ORIGINAL_P1",
                graded_rows=len(graded), census=dict(census), model_vs_market=rep.get("model_vs_market"),
