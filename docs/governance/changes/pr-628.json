@@ -1,0 +1,62 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 628,
+  "base_commit": "08cfbfb4ebf5bbab25fdf20a0a6b4deba8cdf69b",
+  "protected_paths": [
+    ".github/workflows/backtest-harness-integrity.yml"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "Harden the shared research backtest harness (raw American odds validated before integer conversion; missing identities and date clusters rejected; CI withheld under 2 blocks, under 30 labelled exploratory) and add a CI workflow that runs its regression tests. Research only; no production or model change.",
+  "assumptions": [
+    "The workflow only runs research/backtest_harness unit tests with read-only permissions and no secrets.",
+    "Stacked on #572 (base claude/backtest-harness at 08cfbfb4); #664 is stacked on this PR and must merge after it.",
+    "Synthetic regression fixtures do not authenticate sources, certify a market or establish chronological drawdown."
+  ],
+  "agent_identity": "ChatGPT (code); Claude Code (this governance record, Dec 5 2026)",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "backtest-harness-integrity",
+    "before": null,
+    "unit": "runs",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s research/backtest_harness -p test_harness.py -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "08cfbfb4ebf5bbab25fdf20a0a6b4deba8cdf69b",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
