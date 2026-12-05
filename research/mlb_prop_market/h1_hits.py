@@ -30,6 +30,15 @@ def ts(s):
     return dt.datetime.fromisoformat(s)
 
 
+def known_cutoff(t):
+    """Latest ET game date X whose games are known strictly before t (X known from X+1 10:00 UTC)."""
+    t = t.astimezone(dt.timezone.utc)
+    cut = (t - dt.timedelta(hours=KNOWN_AT_H)).date() - dt.timedelta(days=1)
+    if not dt.datetime.combine(cut + dt.timedelta(days=1), dt.time(KNOWN_AT_H), dt.timezone.utc) < t:
+        cut -= dt.timedelta(days=1)
+    return cut
+
+
 def binom(n, p):
     return [math.comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(n + 1)]
 
@@ -167,15 +176,14 @@ def score(a):
     close_rows, open_rows = coh["close"], coh["open"]
     bg = batter_games(a.statcast_dir)
     req = {}
+    moved_cut = 0
     for i, x in enumerate(close_rows):
         gd = dt.date.fromisoformat(x["game_date"])
-        req[("c", i)] = (gd - dt.timedelta(days=1), x["batter"], gd.year, x["line"])
+        cut = min(known_cutoff(ts(x["key"].split("|", 3)[3])), gd - dt.timedelta(days=1))   # amendment A1-PIT
+        moved_cut += cut < gd - dt.timedelta(days=1)
+        req[("c", i)] = (cut, x["batter"], gd.year, x["line"])
     for i, x in enumerate(open_rows):
-        t = ts(x["opening_at"]).astimezone(dt.timezone.utc)
-        cut = (t - dt.timedelta(hours=KNOWN_AT_H)).date() - dt.timedelta(days=1)
-        if not dt.datetime.combine(cut + dt.timedelta(days=1), dt.time(KNOWN_AT_H), dt.timezone.utc) < t:
-            cut -= dt.timedelta(days=1)
-        req[("o", i)] = (cut, x["batter"], dt.date.fromisoformat(x["game_date"]).year, x["line"])
+        req[("o", i)] = (known_cutoff(ts(x["opening_at"])), x["batter"], dt.date.fromisoformat(x["game_date"]).year, x["line"])
     P = walk(bg, req)
     # independent settlement: Statcast hits for the batter in his team's single game that ET date
     games = collections.defaultdict(list)
@@ -211,7 +219,8 @@ def score(a):
     sh, sn = signed(orows, "p_h1"), signed(orows, "p_n50")
     dis = [x for x in orows if abs(x["p_h1"] - x["p_open"]) >= 0.05 and (x["p_h1"] - x["p_open"]) * (0.5 - x["p_open"]) < 0]
     res = dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED", prereg="PREREGISTRATION_H1.md", census=dict(census),
-               cohort_census=coh["census"], n=len(scored), events=len({s["event_id"] for s in scored}), alpha_each=ALPHA,
+               cohort_census=coh["census"], close_rows_with_earlier_pit_cutoff=moved_cut,
+               settlement_agreement=dict(agree=len(scored), conflict=census["RESULT_CONFLICT_PROPLINE_VS_STATCAST"]), n=len(scored), events=len({s["event_id"] for s in scored}), alpha_each=ALPHA,
                brier={k: round(brier(scored, k), 5) for k in ("p_h1", "p_market")},
                logloss={k: round(logloss(scored, k), 5) for k in ("p_h1", "p_market")},
                A1_h1_minus_dk=boot(scored, lambda rs: brier(rs, "p_h1") - brier(rs, "p_market")),

@@ -1,0 +1,92 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "prereg": "PREREGISTRATION_H1.md",
+ "census": {
+  "SCORED": 3099,
+  "PROPLINE_VOID_OR_PUSH": 402,
+  "NO_PA_THAT_DATE": 38,
+  "RESULT_CONFLICT_PROPLINE_VS_STATCAST": 8,
+  "TWO_GAMES_THAT_DATE": 84
+ },
+ "cohort_census": {
+  "NO_MLBAM_ID": 30,
+  "CLOSE_COHORT": 3631,
+  "OPEN_LINE_MOVED": 107,
+  "OPEN_CLOSE_COHORT": 3315,
+  "OPEN_NOT_USABLE": 209,
+  "NO_SYNCHRONIZED_PRE_GAME_CLOSE": 5
+ },
+ "close_rows_with_earlier_pit_cutoff": 168,
+ "settlement_agreement": {
+  "agree": 3099,
+  "conflict": 8
+ },
+ "n": 3099,
+ "events": 173,
+ "alpha_each": 0.025,
+ "brier": {
+  "p_h1": 0.2411,
+  "p_market": 0.23932
+ },
+ "logloss": {
+  "p_h1": 0.67557,
+  "p_market": 0.67156
+ },
+ "A1_h1_minus_dk": {
+  "ci": [
+   -0.00045,
+   0.00409
+  ],
+  "blocks": 173,
+  "status": "CONFIRMATORY"
+ },
+ "mean": {
+  "p_h1": 0.5694,
+  "p_market": 0.5725,
+  "over_rate": 0.557
+ },
+ "by_line": {
+  "0.5": {
+   "n": 2877,
+   "over_rate": 0.573,
+   "brier_h1": 0.2415,
+   "brier_dk": 0.2399
+  },
+  "1.5": {
+   "n": 222,
+   "over_rate": 0.347,
+   "brier_h1": 0.2353,
+   "brier_dk": 0.2316
+  }
+ },
+ "propline_result_agreement": {
+  "True": 3099
+ },
+ "open_close": {
+  "n": 3315,
+  "events": 174,
+  "b_h1": 0.0888,
+  "A2_b_h1": {
+   "ci": [
+    0.06653,
+    0.1133
+   ],
+   "blocks": 174,
+   "status": "CONFIRMATORY"
+  },
+  "H1_signed": {
+   "acted": 1167,
+   "mean_pp": 0.772
+  },
+  "N50_signed": {
+   "acted": 2586,
+   "mean_pp": 0.459
+  },
+  "disagreement": {
+   "n": 557,
+   "mean_move_toward_H1_pp": 0.345
+  }
+ },
+ "A1_pass": false,
+ "A2_pass": true
+}

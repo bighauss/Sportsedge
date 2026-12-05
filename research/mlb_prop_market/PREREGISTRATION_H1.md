@@ -40,3 +40,12 @@ Descriptive, identical rows: log loss; means vs over rate; by line; H1 and N50 (
 ## Reading
 A1 fail = H1 less accurate than the DK close (the expected outcome for a model without lineup/opponent inputs).
 An A2 pass is a candidate signal only: not profit, not validated, not adoption; forward capture would be needed.
+
+## Amendment A1-PIT (Dec 5 2026, after the first result a54758af; owner audit #57)
+The close test's state cutoff ("ET dates before the game date") could include games not yet known under the
+conservative availability rule at `closing_at` (owner count: 168 of 3,631 close quotes). Correction, the only change:
+the close-test state holds games known strictly before `closing_at` under the same rule as the open test (ET date X
+known from X+1 10:00 UTC), capped at the day before the game. Model constants, cohort, settlement, tests and alpha are
+unchanged. This is a correction made AFTER outcomes were seen, so the rerun is a PIT-clean restatement of A1, not a
+fresh confirmatory test. Settlement reporting also corrected: agreement is 3,099 of 3,107 comparable rows (99.74%);
+the 8 conflicts are excluded, not counted as agreements.
