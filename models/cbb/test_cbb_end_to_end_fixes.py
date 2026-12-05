@@ -450,7 +450,8 @@ class ChecklistRequirements(unittest.TestCase):
         self.assertEqual(len(one("2026-11-21T14:00:00Z")["ladders"]), 1)
         e = one("2026-11-21T23:30:00Z"); self.assertTrue(reasons(e)[0].startswith("CAPTURED_AFTER_TIP"))
         e = one("2026-11-21T15:30:00Z"); self.assertTrue(reasons(e)[0].startswith("CAPTURED_AFTER_FREEZE"))
-        e = one("2026-11-20T10:00:00Z"); self.assertTrue(reasons(e)[0].startswith("STALE_QUOTE"))          # 29h old, max 24
+        self.assertEqual(len(one("2026-11-20T10:00:00Z")["ladders"]), 1)                                   # 29h old, no default cutoff (Nov 23 ruling)
+        e = one("2026-11-20T10:00:00Z", max_quote_age_hours=24); self.assertTrue(reasons(e)[0].startswith("STALE_QUOTE"))  # opt-in 24h
         self.assertEqual(len(one("2026-11-20T10:00:00Z", max_quote_age_hours=48)["ladders"]), 1)           # configurable
         e = one("not-a-time"); self.assertTrue(reasons(e)[0].startswith("CAPTURE_TIME_INVALID"))
         with self.assertRaises(ValueError): PR.make_config(max_quote_age_hours=0)
