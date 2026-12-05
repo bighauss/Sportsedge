@@ -622,6 +622,52 @@ class MainQuoteSanityAllMarkets(unittest.TestCase):
             self.assertEqual(len(q), 1)
             self.assertIsNone(q[0]["line"])
 
+    def test_duplicate_full_game_moneyline_slot_quarantines_all(self):
+        fg = row("ML", "", "-150", "+130", period="FG", dk_event_id="E1",
+                 captured_utc="2026-11-21T14:00:00Z")
+        for second in (dict(fg), dict(fg, price_a="-120", price_b="+100",
+                                      captured_utc="2026-11-21T14:10:00Z"),
+                       dict(fg, price_a="bad"),
+                       {k: v for k, v in fg.items() if k != "period"}):
+            for board in ([fg, second], [second, fg]):
+                with self.subTest(second=second):
+                    q, un = self.quotes(board + [row("SPREAD", "-3.5", period="FG", dk_event_id="E1")])
+                    self.assertEqual([x["market"] for x in q], ["spread"])
+                    self.assertEqual(len(un), 2)
+                    self.assertTrue(all(x[2].startswith("DUPLICATE_FG_ML_SLOT") for x in un))
+
+    def test_duplicate_spread_and_total_slots_withhold_every_copy(self):
+        unaffected = row("ML", "", "-150", "+130", period="FG", dk_event_id="E1")
+        for market, line, changed_line in (("SPREAD", "-3.5", "-4.5"),
+                                          ("TOTAL", "145.5", "146.5")):
+            for period in ({}, {"period": "FG"}):
+                with self.subTest(market=market, period=period):
+                    first = row(market, line, dk_event_id="E1", totals_order="over_under", **period)
+                    second = dict(first, line=changed_line, captured_utc="2026-11-26T14:10:00Z")
+                    q, un = self.quotes([first, second, unaffected])
+                    self.assertEqual([x["market"] for x in q], ["moneyline"])
+                    self.assertEqual(len(un), 2)
+                    self.assertTrue(all(x[2].startswith(f"DUPLICATE_FG_{market}_SLOT") for x in un))
+
+    def test_explicit_half_spread_and_total_do_not_poison_full_game(self):
+        for market, line in (("SPREAD", "-3.5"), ("TOTAL", "145.5")):
+            with self.subTest(market=market):
+                full = row(market, line, period="FG", dk_event_id="E1", totals_order="over_under")
+                q, un = self.quotes([full, dict(full, period="H1")])
+                self.assertEqual([x["market"] for x in q], [market.lower()])
+                self.assertEqual(len(un), 1)
+                self.assertTrue(un[0][2].startswith("UNSUPPORTED_PERIOD"))
+
+    def test_explicit_half_moneylines_do_not_poison_full_game(self):
+        fg = row("ML", "", "-150", "+130", period="FG", dk_event_id="E1")
+        for period in ("H1", "H2", "1H", "2H"):
+            q, un = self.quotes([fg, dict(fg, period=period)])
+            self.assertEqual([x["market"] for x in q], ["moneyline"])
+            self.assertEqual(len(un), 1)
+            self.assertTrue(un[0][2].startswith("UNSUPPORTED_PERIOD"))
+            q, un = self.quotes([dict(fg, period=period)])
+            self.assertEqual(q, [])
+
     def test_pickem_zero_line_preserved(self):
         for line in (0, "0", 0.0, "0.0"):
             with self.subTest(line=line):

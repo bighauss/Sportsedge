@@ -99,6 +99,15 @@ class CardGameGateTest(CardBase):
         c = self.card(slate_kw={"season": 2026})
         self.assertTrue(all(r["pass_reason"] == "WRONG_SEASON" for r in c["rows"]))
 
+    def test_non_ascii_or_oversized_season_is_wrong_season_not_crash(self):
+        # regression: str.isdecimal() accepted full-width / Arabic-Indic seasons, and a 5000-digit
+        # season raised ValueError from int() that aborted the whole card instead of passing one row.
+        for bad in ("\uff12\uff10\uff12\uff17", "\u0662\u0660\u0662\u0667", "9" * 5000, "02027", " 2027"):
+            c = self.card(slate_kw={"season": bad})
+            self.assertTrue(all(r["pass_reason"] == "WRONG_SEASON" for r in c["rows"]), bad[:8])
+        ok = self.card(slate_kw={"season": str(SEASON)})
+        self.assertEqual(self.row(ok, "9001")["status"], "PROJECTED")
+
     def test_neutral_site_unknown(self):
         c = self.card(slate_kw={"registry_skip": ("9001",)})
         self.assertTrue(self.row(c, "9001")["pass_reason"].startswith("NEUTRAL_SITE_UNVERIFIED"))
@@ -165,6 +174,15 @@ class QuoteSelectionTest(unittest.TestCase):
         chosen, census = self.sel(rows)
         self.assertEqual(chosen, {})
         self.assertEqual(sum(v for k, v in census.items() if k.startswith("rejected:")), len(rows))
+
+    def test_malformed_operator_price_does_not_abort_other_quotes(self):
+        rejected = quote("9001", "spread", -3.5, "+-150", "-110")
+        valid = quote("9001", "total", 140.5, "+100", " -110 ")
+        chosen, census = self.sel([rejected, valid])
+        self.assertEqual(set(chosen), {("9001", "total")})
+        self.assertEqual(chosen[("9001", "total")]["price_a"], 100)
+        self.assertEqual(chosen[("9001", "total")]["price_b"], -110)
+        self.assertEqual(census["rejected:QUOTE_PRICE_NOT_TWO_SIDED_AMERICAN"], 1)
 
     def test_conflicting_duplicates_quarantined(self):
         rows = [quote("9001", "total", 140.5, -110, -110), quote("9001", "total", 141.5, -110, -110)]

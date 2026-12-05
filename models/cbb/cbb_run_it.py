@@ -380,8 +380,17 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
         if g:
             ev_games.setdefault(e, set()).add(g["game_id"])
             game_evs.setdefault(g["game_id"], set()).add(e)
+    # The bridge reconciles legitimate updates before this adapter. A direct
+    # board must have at most one full-game quote per matched primary market,
+    # including copies that would later fail price validation.
+    slot_counts = Counter((g["game_id"], b["market"]) for b, g, _ in matched)
     out = []
     for b, g, order in matched:
+        market = b["market"]
+        if slot_counts[(g["game_id"], market)] > 1:
+            unmatched.append((f"{b['away']} @ {b['home']}", market,
+                              f"DUPLICATE_FG_{market}_SLOT: all copies withheld"))
+            continue
         e = board_event_id(b)
         if (e and (len(ev_games[e]) > 1 or len(game_evs[g["game_id"]]) > 1)) or (
                 not e and game_evs.get(g["game_id"])):

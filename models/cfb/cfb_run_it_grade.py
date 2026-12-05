@@ -96,6 +96,10 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
             if (e["card_sha256"], i) in done: census["already_graded"] += 1; continue
             gs = by_id.get(str(r.get("cfbd_game_id")), [])
             if len(gs) != 1: census["pending_or_ambiguous_final"] += 1; continue
+            teams = (gs[0].get("homeTeam"), gs[0].get("awayTeam"))
+            if any(not isinstance(team, str) or not team.strip() for team in teams):
+                census["pending_final_identity"] += 1
+                continue
             res, why = result(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
             units = None
