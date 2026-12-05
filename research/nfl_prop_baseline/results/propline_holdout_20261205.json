@@ -1,0 +1,335 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED_FRESH_HOLDOUT",
+ "prereg": "PREREG_propline_holdout.md",
+ "source": {
+  "name": "PropLine graded-player-props-sample (CC BY 4.0)",
+  "file": "nfl_graded_props_14d.csv.gz",
+  "sha256": "053f6a5ef9b68ee4eb9f4f9bb71fe6daf9e3759d092c414bd1df28ea0b2a7b5c"
+ },
+ "cohort_rows": 1016,
+ "census": {
+  "SCORED": 801,
+  "P1R_C": 597,
+  "POSITION_MARKET_MISMATCH": 64,
+  "PROPLINE_VOID_OR_PUSH": 80,
+  "ROLE_FALLBACK_NOT_ELIGIBLE": 204,
+  "FEWER_THAN_3_PRIOR_GAMES": 71
+ },
+ "snap_census": {
+  "SNAP_FOUND": 159466,
+  "SNAP_MISSING_PCT_0": 271
+ },
+ "n": 801,
+ "events": 32,
+ "alpha_each": 0.0125,
+ "k": 4,
+ "brier": {
+  "p_r": 0.29255,
+  "p_b": 0.27431,
+  "p_c": 0.27209,
+  "p_market": 0.24978
+ },
+ "logloss": {
+  "p_r": 0.82704,
+  "p_b": 0.76971,
+  "p_c": 0.76213,
+  "p_market": 0.69289
+ },
+ "comparisons": {
+  "C1_p1rb_minus_p1r": {
+   "ci": [
+    -0.02799,
+    -0.0089
+   ],
+   "blocks": 32,
+   "passes": true,
+   "status": "CONFIRMATORY"
+  },
+  "C2_p1rb_minus_dk": {
+   "ci": [
+    0.00843,
+    0.04163
+   ],
+   "blocks": 32,
+   "passes": false,
+   "status": "CONFIRMATORY"
+  },
+  "C3_p1rc_minus_p1rb": {
+   "ci": [
+    -0.00747,
+    0.00237
+   ],
+   "blocks": 32,
+   "passes": false,
+   "status": "CONFIRMATORY"
+  },
+  "C4_p1rc_minus_dk": {
+   "ci": [
+    0.00633,
+    0.03869
+   ],
+   "blocks": 32,
+   "passes": false,
+   "status": "CONFIRMATORY"
+  }
+ },
+ "by_market": {
+  "player_pass_yds": {
+   "n": 64,
+   "over_rate": 0.547,
+   "brier_p_r": 0.2514,
+   "brier_p_b": 0.2514,
+   "brier_p_c": 0.2531,
+   "brier_p_market": 0.2498,
+   "mean_p_b": 0.458,
+   "mean_p_c": 0.474,
+   "mean_p_market": 0.5
+  },
+  "player_reception_yds": {
+   "n": 320,
+   "over_rate": 0.509,
+   "brier_p_r": 0.2935,
+   "brier_p_b": 0.2935,
+   "brier_p_c": 0.2888,
+   "brier_p_market": 0.2516,
+   "mean_p_b": 0.418,
+   "mean_p_c": 0.436,
+   "mean_p_market": 0.498
+  },
+  "player_receptions": {
+   "n": 313,
+   "over_rate": 0.473,
+   "brier_p_r": 0.3054,
+   "brier_p_b": 0.2588,
+   "brier_p_c": 0.2557,
+   "brier_p_market": 0.2479,
+   "mean_p_b": 0.425,
+   "mean_p_c": 0.437,
+   "mean_p_market": 0.485
+  },
+  "player_rush_yds": {
+   "n": 104,
+   "over_rate": 0.452,
+   "brier_p_r": 0.2761,
+   "brier_p_b": 0.2761,
+   "brier_p_c": 0.2816,
+   "brier_p_market": 0.2499,
+   "mean_p_b": 0.431,
+   "mean_p_c": 0.431,
+   "mean_p_market": 0.499
+  }
+ },
+ "calibration": {
+  "p_b": {
+   "0.0": {
+    "n": 29,
+    "mean_p": 0.044,
+    "hit": 0.621
+   },
+   "0.1": {
+    "n": 33,
+    "mean_p": 0.167,
+    "hit": 0.424
+   },
+   "0.2": {
+    "n": 72,
+    "mean_p": 0.26,
+    "hit": 0.472
+   },
+   "0.3": {
+    "n": 172,
+    "mean_p": 0.352,
+    "hit": 0.419
+   },
+   "0.4": {
+    "n": 273,
+    "mean_p": 0.451,
+    "hit": 0.513
+   },
+   "0.5": {
+    "n": 147,
+    "mean_p": 0.544,
+    "hit": 0.531
+   },
+   "0.6": {
+    "n": 43,
+    "mean_p": 0.636,
+    "hit": 0.535
+   },
+   "0.7": {
+    "n": 27,
+    "mean_p": 0.733,
+    "hit": 0.444
+   },
+   "0.8": {
+    "n": 4,
+    "mean_p": 0.834,
+    "hit": 0.5
+   },
+   "0.9": {
+    "n": 1,
+    "mean_p": 0.912,
+    "hit": 0.0
+   }
+  },
+  "p_c": {
+   "0.0": {
+    "n": 28,
+    "mean_p": 0.047,
+    "hit": 0.571
+   },
+   "0.1": {
+    "n": 28,
+    "mean_p": 0.171,
+    "hit": 0.464
+   },
+   "0.2": {
+    "n": 62,
+    "mean_p": 0.26,
+    "hit": 0.484
+   },
+   "0.3": {
+    "n": 163,
+    "mean_p": 0.356,
+    "hit": 0.399
+   },
+   "0.4": {
+    "n": 259,
+    "mean_p": 0.451,
+    "hit": 0.521
+   },
+   "0.5": {
+    "n": 169,
+    "mean_p": 0.544,
+    "hit": 0.521
+   },
+   "0.6": {
+    "n": 60,
+    "mean_p": 0.641,
+    "hit": 0.533
+   },
+   "0.7": {
+    "n": 25,
+    "mean_p": 0.728,
+    "hit": 0.44
+   },
+   "0.8": {
+    "n": 6,
+    "mean_p": 0.825,
+    "hit": 0.5
+   },
+   "0.9": {
+    "n": 1,
+    "mean_p": 0.902,
+    "hit": 0.0
+   }
+  },
+  "p_market": {
+   "0.2": {
+    "n": 1,
+    "mean_p": 0.217,
+    "hit": 1.0
+   },
+   "0.3": {
+    "n": 31,
+    "mean_p": 0.376,
+    "hit": 0.484
+   },
+   "0.4": {
+    "n": 376,
+    "mean_p": 0.476,
+    "hit": 0.463
+   },
+   "0.5": {
+    "n": 382,
+    "mean_p": 0.517,
+    "hit": 0.508
+   },
+   "0.6": {
+    "n": 11,
+    "mean_p": 0.63,
+    "hit": 0.818
+   }
+  }
+ },
+ "propline_result_agreement": {
+  "True": 801
+ },
+ "tables": {
+  "p1r": "70a4c064d9bc932046ca33fb63a398cd99596ea6698200e913debf6dd45d0967",
+  "p1r_b": "7633266a4538d537f63289843aa81639dbdef430f2c77e551ce64667ccab1b97",
+  "p1r_c": "6aa641c1fd72cb6dbae49778d9b5d57a38e72c0ec526636852d74c741596de17",
+  "p1r_c_bins_refit": {
+   "attempts": [
+    "2"
+   ],
+   "completions": [
+    "1",
+    "2"
+   ],
+   "passing_tds": [
+    "0"
+   ],
+   "passing_yards": [
+    "4",
+    "5"
+   ],
+   "receiving_yards": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "receptions": [
+    "0",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "rushing_yards": [
+    "0",
+    "2",
+    "3"
+   ]
+  }
+ },
+ "inputs": {
+  "cohort": "c84d7957e172a644914bb10a6fe64f4fad46c47737fd510ceea34d7eb1658485",
+  "players.csv": "ae14e22016e870f06558a6fd20f6560cebb6b9e774dc68eb96426ef64d81ad9e"
+ },
+ "verdict": {
+  "C1": "PASS: bin fix replicates on fresh data",
+  "C2": "FAIL: P1R-B significantly worse than DK",
+  "C3": "FAIL: role rule no significant change",
+  "C4": "FAIL: P1R-C significantly worse than DK",
+  "answer": "More accurate than P1R: yes (C1). More accurate than DraftKings: no."
+ },
+ "development_358_exploratory": {
+  "n": 358,
+  "games": 11,
+  "brier": {
+   "p_b": 0.24974,
+   "p_c": 0.24963,
+   "p_market": 0.24651
+  },
+  "C3_ci": [
+   -0.01412,
+   0.01215
+  ],
+  "C4_ci": [
+   -0.01064,
+   0.02277
+  ],
+  "status": "EXPLORATORY_UNDER_30_BLOCKS",
+  "p1r_c_basis": {
+   "P1R_C": 255,
+   "ROLE_FALLBACK_NOT_ELIGIBLE": 100,
+   "ROLE_FALLBACK_FEWER_THAN_3_ROLE_GAMES": 3
+  }
+ },
+ "p1r_b_dev_regression_after_key_join": "identical: n 358, Brier 0.24974 / 0.26855 / 0.24651, C1 and C2 CIs unchanged"
+}
