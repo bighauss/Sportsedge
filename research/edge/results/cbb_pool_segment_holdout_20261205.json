@@ -1,0 +1,64 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "phase": "HOLDOUT_>=2026-11-30",
+ "pool_sha256": "3214397f882e3017563cc28b426e43037188d4564054ed9f42a326cff07d198b",
+ "nba_rows_excluded": 15,
+ "n_rows": 529,
+ "k": 6,
+ "alpha_each": 0.008333333333333333,
+ "cells": {
+  "ANY|ou=over": {
+   "n": 139,
+   "record": "75-64-0",
+   "roi": 0.0125,
+   "one_sided_lb": -0.2691,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "ANY|venue_x_ou=away_over": {
+   "n": 49,
+   "record": "29-20-0",
+   "roi": 0.1108,
+   "one_sided_lb": -0.2638,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "TEAM_TOTAL|ou=over": {
+   "n": 73,
+   "record": "38-35-0",
+   "roi": -0.0276,
+   "one_sided_lb": -0.3106,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "TEAM_TOTAL|venue=away": {
+   "n": 80,
+   "record": "43-37-0",
+   "roi": 0.0091,
+   "one_sided_lb": -0.2702,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "TEAM_TOTAL|venue_x_ou=away_over": {
+   "n": 46,
+   "record": "27-19-0",
+   "roi": 0.1028,
+   "one_sided_lb": -0.2541,
+   "verdict": "DID_NOT_REPLICATE"
+  },
+  "TOTAL|ou=over": {
+   "n": 40,
+   "record": "22-18-0",
+   "roi": 0.0515,
+   "one_sided_lb": -0.3498,
+   "verdict": "DID_NOT_REPLICATE"
+  }
+ },
+ "market_baseline_holdout": {
+  "n": 529,
+  "brier_model": 0.2597,
+  "brier_market": 0.244,
+  "excluded_no_market_p": 0
+ },
+ "holdout_all": {
+  "n": 529,
+  "record": "259-265-5",
+  "roi": -0.0712
+ }
+}
