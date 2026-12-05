@@ -67,3 +67,25 @@ def test_summary_withholds_inference_under_5_dates(tmp_path):
     p.write_text(json.dumps({"slate_date_ct": "d1", "rows": [dict(p_A=.6, p_B=.55, p_M=.5, y=1.0, proj_A=150, proj_B=149, actual=151)]}))
     s = F.summary([str(p)])
     assert s["inference"] == "WITHHELD_FEWER_THAN_5_DATES" and s["checkpoint_1_reached"] is False
+
+
+def test_operative_matches_consumer_r1_arithmetic():
+    import operative as O
+    h = {"team": "H", "games": 6.0, "adjoe": 115.0, "adjde": 95.0, "adj_t": 70.0}
+    a = {"team": "A", "games": 6.0, "adjoe": 100.0, "adjde": 105.0, "adj_t": 64.0}
+    hp, ap = O.project(h, a, 105.0, neutral=False)
+    poss = 67.0; rh = (115 + 105 - 105) * poss / 100; ra = (100 + 95 - 105) * poss / 100
+    m = rh - ra + 3.260655725219634
+    assert abs(hp - (rh + ra + m) / 2) < 1e-9 and abs(ap - (rh + ra - m) / 2) < 1e-9
+    hn, an = O.project(h, a, 105.0, neutral=True)
+    assert abs((hn - an) - (rh - ra)) < 1e-9
+    hb, ab = O.project(h, a, 105.0, neutral=False, shrink=True)
+    assert abs((hb + ab) / (hp + ap) - ((6 * 70 + 3 * 67.5) / 9 + (6 * 64 + 3 * 67.5) / 9) / 2 / poss) < 1e-9
+
+
+def test_v5_probability_is_monotone_in_line():
+    import operative as O
+    lo = O.prob("H", "A", 75.0, 70.0, "TOTAL", 140.5)
+    hi = O.prob("H", "A", 75.0, 70.0, "TOTAL", 150.5)
+    assert 0 < hi < lo < 1
+    assert O.prob("H", "A", 75.0, 70.0, "PLAYER_POINTS", 10.5) is None

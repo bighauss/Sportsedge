@@ -41,3 +41,17 @@ the ratings, so no historical window is valid. The window is forward-only.
 ## Denominator
 Every ESPN D-I game on each slate date is listed; each is either graded or carries one reason:
 NO_DK_TOTAL, NAME_UNMATCHED, SNAPSHOT_AFTER_TIP, NOT_FINAL, PUSH, TEAM_NOT_IN_TORVIK.
+
+## AMENDMENT 1 — 2026-12-05 ~13:15 UTC, before first tip (17:00 UTC) and before ANY priced or graded output
+**Reason:** the original text named `models/cbb/sportsedge_cbb_model.py` as the operative model. That is wrong.
+The operative chain is Rocky's consumer r1 (Drive `1_WDaO1qRt4QQ9UQrVYPG5N2ilAvCxV4n`,
+`sportsedge_cbb_torvik_consumer_r1.py`) feeding `engine/sportsedge_v5.py`. Fed Torvik's `team_results.csv`,
+the repo model also silently halves efficiency gaps because the four-factor columns are absent. No game had
+started, and no output of either version had been produced, when this amendment was written.
+**Arms now (supersede "Arms" above):**
+- A: consumer r1 projection (additive efficiencies, poss = mean of the two `adjt`, lg_off = table mean `adjoe`,
+  home court V1_OPERATIVE 3.260655725219634 unless ESPN neutral) → v5 `simulate("CBB", hp, ap, seed_of("CBB|home|away"), N_SIM)`
+  → `cond(wl(diff(S,"CBB","TOTAL",line)))`.
+- B: identical, with each team's `adjt` replaced by `(games*adjt + 3*67.5)/(games+3)` before the projection.
+Everything else (inputs, metrics, α, checkpoints, kill rule, denominator) is unchanged.
+Code: `research/torvik_pace_forward/operative.py`, `forward.py`.

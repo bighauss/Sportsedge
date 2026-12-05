@@ -15,10 +15,10 @@ from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "engine"))
-sys.path.insert(0, str(ROOT / "models" / "cbb"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "research" / "go_20261205"))
 from sportsedge_v5 import devig_power, implied, payout  # noqa: E402 (frozen, read-only)
-import sportsedge_cbb_model as M  # noqa: E402 (frozen pin, read-only)
+import operative as O  # noqa: E402 (consumer r1 + frozen v5, read-only)
 from cbb_pace_shrinkage import norm as _base_norm  # noqa: E402
 
 LOCAL_ALIASES = {"connecticut": "uconn", "grambling state": "grambling", "sam houston state": "sam houston",
@@ -35,8 +35,7 @@ def norm(s):
     s = re.sub(r"(?<=\w) st (?=\w)", " saint ", s)
     return LOCAL_ALIASES.get(s, s)
 
-K = 3
-LEAGUE_T = M.LEAGUE["tempo"]
+K, LEAGUE_T = O.K, O.LEAGUE_T
 TORVIK_URL = "https://barttorvik.com/2027_team_results.csv"
 ESPN_URL = ("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"
             "?dates={d}&groups=50&limit=500")
@@ -81,8 +80,7 @@ def load_torvik(path):
 
 def shrunk(t):
     s = dict(t)
-    g = t["games"]
-    s["adj_t"] = (g * t["adj_t"] + K * LEAGUE_T) / (g + K)
+    s["adj_t"] = O.tempo(t, True)
     return s
 
 
@@ -125,6 +123,7 @@ def grade(snapshot_csv, receipt, morning, espn_json):
     if hashlib.sha256(Path(snapshot_csv).read_bytes()).hexdigest() != rec["sha256"]:
         raise SystemExit("SNAPSHOT_HASH_MISMATCH")
     mkt = dk_totals(morning)
+    lg_off = O.league_off(teams)
     rows, reasons = [], defaultdict(int)
     for g in espn_games(espn_json):
         if not rec["pre_tip"]:
@@ -141,13 +140,12 @@ def grade(snapshot_csv, receipt, morning, espn_json):
         if actual == m["line"]:
             reasons["PUSH"] += 1; continue
         y = 1.0 if actual > m["line"] else 0.0
-        game = {"home": "H", "away": "A", "neutral": int(g["neutral"])}
         out = dict(espn_id=g["id"], home=h["team"], away=a["team"], line=m["line"], over=m["over"],
                    under=m["under"], actual=actual, y=y)
-        for arm, tm in (("A", {"H": h, "A": a}), ("B", {"H": shrunk(h), "A": shrunk(a)})):
-            proj = M.project_game(game, tm, {}, {})
-            out[f"proj_{arm}"] = round(proj["total"], 3)
-            out[f"p_{arm}"] = M.model_prob(proj, "total", "over", m["line"])
+        for arm, shrink in (("A", False), ("B", True)):
+            hp, ap = O.project(h, a, lg_off, g["neutral"], shrink)
+            out[f"proj_{arm}"] = round(hp + ap, 3)
+            out[f"p_{arm}"] = O.prob(h["team"], a["team"], hp, ap, "TOTAL", m["line"])
         out["p_M"], _ = devig_power(implied(m["over"]), implied(m["under"]))
         rows.append(out)
     return dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED", slate_date_ct=rec["slate_date_ct"],
