@@ -76,3 +76,7 @@ A row is ENROLLED only if all of these hold; otherwise it is kept with every fai
   `UNVERIFIED_DECLARED_DK_RENDERED`, and results will be reported with that label.
 Tests: `test_n2_enroll.py`, 12 synthetic gate cases including the owner's three counterexamples (pre-freeze capture,
 post-kickoff capture, FanDuel), all rejected.
+
+Correction (text only): "2026 week 14 onward" above is wrong. The binding rule is kickoff after the freeze, which
+first applies to week 13's Sunday Dec 6 games (nflverse schedule; the Dec 3 KC @ LA game is before the freeze and
+is excluded).
