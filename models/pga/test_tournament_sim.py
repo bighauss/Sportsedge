@@ -19,6 +19,13 @@ class TournamentTests(unittest.TestCase):
     def test_stronger_player_more_likely(self):
         r=simulate([golfer("a",4),golfer("b",-4)],n=300,seed=2,cut_size=2)
         self.assertGreater(r["players"]["a"]["win_tie_fraction"],r["players"]["b"]["win_tie_fraction"])
+    def test_no_cut_event_everyone_makes_cut(self):
+        r=simulate([golfer("a",2),golfer("b",-2),golfer("c")],n=100,seed=3,cut_after=None)
+        for p in r["players"].values():
+            self.assertEqual(p["make_cut"],1.0)
+    def test_cut_event_make_cut_not_forced(self):
+        r=simulate([golfer("a",4),golfer("b",-4),golfer("c",0)],n=300,seed=5,cut_size=1)
+        self.assertLess(r["players"]["b"]["make_cut"],1.0)
     def test_duplicate_player_rejected(self):
         with self.assertRaisesRegex(ValueError,"DUPLICATE_PLAYER"):
             validate_field([golfer("a"),golfer("a")])
