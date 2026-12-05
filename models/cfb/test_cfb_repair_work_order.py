@@ -5,6 +5,7 @@ import io
 import sys
 from pathlib import Path
 import unittest
+from unittest import mock
 
 import cfb_run_it as R
 from test_cfb_run_it import fixture, INTAKE
@@ -48,26 +49,20 @@ class Repair(unittest.TestCase):
         doc = R.to_doc(card, projections, withheld, INTAKE, now, [])
         self.assertTrue(all("stars" not in r and "flames" not in r for r in doc["card"]["rows"]))
 
-    def test_pricing_pin_ignores_only_display_path(self):
-        source = Path(R.M.__file__).read_text()
-        self.assertEqual(R.model_pricing_digest(source), R.MODEL_PRICING_SHA256_PIN)
-        self.assertEqual(R.model_pricing_digest(source.replace("# SportsEdge CFB RUN IT card", "New display title")), R.MODEL_PRICING_SHA256_PIN)
-        self.assertNotEqual(R.model_pricing_digest(source.replace("P_BLEND_MODEL = 0.30", "P_BLEND_MODEL = 0.31")), R.MODEL_PRICING_SHA256_PIN)
-        self.assertNotEqual(R.model_pricing_digest(source.replace('r["rank"] = i', 'r["rank"] = i + 1')), R.MODEL_PRICING_SHA256_PIN)
-
-    def test_pricing_pin_is_identical_on_every_available_interpreter(self):
-        """The pin must not depend on the Python version (ast.dump-based digests differed on 3.11/3.12/3.13)."""
-        import shutil, subprocess
-        code = ("import sys; sys.path.insert(0, sys.argv[1]); import cfb_run_it as R; "
-                "print(R.model_pricing_digest(open(R.M.__file__, encoding='utf-8').read()))")
-        ran = 0
-        for exe in sorted({sys.executable} | {shutil.which(f"python3.{v}") for v in range(9, 15)} - {None}):
-            out = subprocess.run([exe, "-c", code, str(Path(R.__file__).parent)], capture_output=True, text=True)
-            if out.returncode:      # interpreter lacks a dependency of the runner: not evidence either way
-                continue
-            ran += 1
-            self.assertEqual(out.stdout.strip(), R.MODEL_PRICING_SHA256_PIN, exe)
-        self.assertGreaterEqual(ran, 1)
+    def test_exact_file_pin_refuses_decorator_only_change(self):
+        """Owner decision (Dec 5): keep the exact-file SHA. A pricing-AST digest missed changed decorators."""
+        import tempfile, shutil
+        self.assertEqual(R.sha256(Path(R.M.__file__).read_bytes()), R.MODEL_SHA256_PIN)
+        source = Path(R.M.__file__).read_text(encoding="utf-8")
+        first_def = source.index("\ndef ") + 1
+        changed = source[:first_def] + "@staticmethod\n" + source[first_def:]   # decorator only, no other edit
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "sportsedge_cfb_model.py"
+            p.write_text(changed, encoding="utf-8")
+            with mock.patch.object(R.M, "__file__", str(p)):
+                with self.assertRaises(R.Fail) as e:
+                    R.run({}, {"advanced": [], "games": []}, None)
+        self.assertIn("FROZEN_MODEL_FILE_SHA_DRIFT", str(e.exception))
 
     def test_mid_favourite_ml_band_no_price_changes(self):
         p, tagged = R.home_market_ml_band({"homeMoneyline": -150, "awayMoneyline": 150})

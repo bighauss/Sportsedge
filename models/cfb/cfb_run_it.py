@@ -18,7 +18,7 @@ conservative. Under bets are never generated for one-sided props.
 Keys are never printed; raw captures are written only to --private-dir.
 """
 from __future__ import annotations
-import ast, argparse, datetime as dt, hashlib, json, os, re, sys, unicodedata, urllib.request, urllib.parse
+import argparse, datetime as dt, hashlib, json, os, re, sys, unicodedata, urllib.request, urllib.parse
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,29 +26,7 @@ import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
 
 CT = ZoneInfo("America/Chicago")
-# Semantic pin derived from the reviewed frozen file SHA-256
-# 1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be.
-# All executable module definitions/constants are pinned except standalone display/CLI paths.
-MODEL_PRICING_SHA256_PIN = 'daa752e3b6c1aa0b6911f71b112cd75b16ba0cbde530a3bc4be92842518abe8b'
-
-def model_pricing_digest(source):
-    exclusions = {"render_md", "run_card", "_f"}
-    tree = ast.parse(source)
-    nodes = []
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in exclusions:
-            continue
-        if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id == "CARD_COLS" for t in node.targets):
-            continue
-        if isinstance(node, ast.If) and ast.get_source_segment(source, node.test) == '__name__ == "__main__"':
-            continue
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            continue
-        nodes.append(node)
-    # Hash the exact source text of the pinned nodes, not ast.dump(): ast.dump output changes between
-    # Python versions (3.11/3.12/3.13 gave three different digests), so the pin held on one interpreter only.
-    segments = [ast.get_source_segment(source, n) for n in nodes]
-    return hashlib.sha256("\n\0".join(segments).encode("utf-8")).hexdigest()
+MODEL_SHA256_PIN = "1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be"  # exact file bytes (owner: keep)
 
 LEGACY_INPUT_STAMP = "LEGACY_INPUTS_POINT_IN_TIME_GUARDS_BYPASSED"
 
@@ -360,9 +338,8 @@ def match_player(name, teams, ptable, truncated=False):
 # ---------------------------------------------------------------- run
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
         injury_file=None, quarantine_unsupported=True):
-    with open(M.__file__, encoding="utf-8") as source:
-        if model_pricing_digest(source.read()) != MODEL_PRICING_SHA256_PIN:
-            raise Fail("FROZEN_MODEL_PRICING_SHA_DRIFT")
+    if sha256(open(M.__file__, "rb").read()) != MODEL_SHA256_PIN:
+        raise Fail("FROZEN_MODEL_FILE_SHA_DRIFT")
     adv = cap["advanced"] if legacy_inputs else with_games(cap["advanced"], games_played(cap["games"], now_utc))
     teamkey = {norm(r["team"]): r["team"] for r in adv}
     def resolve(name):
@@ -549,7 +526,6 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
         rows.append(r)
     return {"model_projections": {"schema": "sportsedge-cfb-run-it-raw-v1",
                                   "model_file_sha256": sha256(open(M.__file__, "rb").read()),
-                                  "model_pricing_sha256": MODEL_PRICING_SHA256_PIN,
                                   "run_utc": now_utc.isoformat(), "games": raw},
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])]),

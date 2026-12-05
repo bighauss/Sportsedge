@@ -85,16 +85,15 @@ class Parity(unittest.TestCase):
     # ---------------- same frozen model
     def test_both_use_the_pinned_model_file(self):
         self.assertEqual(R.sha256(open(M.__file__, "rb").read()), baselines.FROZEN_RUNIT["module_sha256"])
-        # #662 replaced the runner's byte pin with a pricing-semantic pin; the frozen bytes are still checked here.
-        self.assertEqual(R.model_pricing_digest(open(M.__file__, encoding="utf-8").read()), R.MODEL_PRICING_SHA256_PIN)
+        self.assertEqual(R.MODEL_SHA256_PIN, baselines.FROZEN_RUNIT["module_sha256"])
         self.assertEqual(os.path.realpath(M.__file__), os.path.realpath(baselines.runit.__file__))
-        self.assertEqual(self.card["models"][FID]["module_sha256"], baselines.FROZEN_RUNIT["module_sha256"])
+        self.assertEqual(self.card["models"][FID]["module_sha256"], R.MODEL_SHA256_PIN)
 
     def test_runner_refuses_model_drift(self):  # defect D1 (was: hash recorded, never gated)
-        with mock.patch.object(R, "MODEL_PRICING_SHA256_PIN", "0" * 64):
+        with mock.patch.object(R, "MODEL_SHA256_PIN", "0" * 64):
             with self.assertRaises(R.Fail) as e:
                 self.runner()
-        self.assertIn("FROZEN_MODEL_PRICING_SHA_DRIFT", str(e.exception))
+        self.assertIn("FROZEN_MODEL_FILE_SHA_DRIFT", str(e.exception))
 
     # ---------------- projections (legacy inputs == paper's games-fallback inputs)
     def test_projection_parity_legacy_inputs(self):
