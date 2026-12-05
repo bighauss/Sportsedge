@@ -38,6 +38,8 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "rush_rec_yds": ("rushing_yards", "receiving_yards"),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
+# Yardage may be negative (sacks, losses); every player stat must be a whole number.
+SIGNED_STATS = ("passing_yards", "rushing_yards", "receiving_yards")
 TD_MARKETS = {"anytime_td": 1, "td_2plus": 2, "td_3plus": 3}
 # TDs that count for scorer markets: rushing, receiving and return TDs; never passing TDs.
 TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds")
@@ -88,6 +90,14 @@ def _score(v, what):
     x = _num(v)
     if x is None or not x.is_integer() or x < 0:
         raise SettlementInputError("BAD_SCORE:" + what)
+    return x
+
+
+def _player_stat(v, col):
+    """Whole-number box-score stat; only yardage may be negative. Malformed values raise."""
+    x = None if isinstance(v, bool) else _num(v)
+    if x is None or not x.is_integer() or (x < 0 and col not in SIGNED_STATS):
+        raise SettlementInputError("BAD_PLAYER_STAT:" + col)
     return x
 
 
@@ -205,9 +215,9 @@ def _player_result(sel, ev, players):
     cols = PLAYER_OU.get(m)
     if cols is None:
         raise SettlementInputError("UNSUPPORTED_MARKET")
-    vals = [_num(rec.get(c)) for c in cols]
-    if any(v is None for v in vals):
+    if any(rec.get(c) in (None, "") for c in cols):
         return None, "PLAYER_STAT_MISSING", None
+    vals = [_player_stat(rec.get(c), c) for c in cols]
     line = _num(sel.get("line"))
     if line is None:
         raise SettlementInputError("LINE_REQUIRED")
