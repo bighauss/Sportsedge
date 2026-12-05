@@ -1,0 +1,164 @@
+{
+  "built_utc": "2026-12-05T12:09Z",
+  "cbb_totals": {
+    "current_k0": {
+      "brier_market_novig": 0.2507,
+      "brier_model": 0.283,
+      "clv_morning_to_close": {
+        "beat_close": 0.2899,
+        "beat_close_ci95": [
+          0.1962,
+          0.4057
+        ],
+        "mean_pts": 0.087,
+        "n": 69
+      },
+      "ece_model": 0.1562,
+      "n_close_rows": 79,
+      "roi_pos_ev": {
+        "n": 72,
+        "roi": -0.0146
+      }
+    },
+    "shrunk_k3": {
+      "brier_market_novig": 0.2507,
+      "brier_model": 0.2855,
+      "clv_morning_to_close": {
+        "beat_close": 0.3636,
+        "beat_close_ci95": [
+          0.2581,
+          0.4842
+        ],
+        "mean_pts": 0.364,
+        "n": 66
+      },
+      "ece_model": 0.1154,
+      "n_close_rows": 79,
+      "roi_pos_ev": {
+        "n": 68,
+        "roi": -0.1256
+      }
+    }
+  },
+  "cbb_tt_roles": {
+    "over_all": {
+      "n": 144,
+      "roi": -0.0007,
+      "win_rate": 0.5347,
+      "win_rate_ci95": [
+        0.4534,
+        0.6142
+      ],
+      "wins": 77
+    },
+    "over_away": {
+      "n": 72,
+      "roi": 0.0363,
+      "win_rate": 0.5556,
+      "win_rate_ci95": [
+        0.4409,
+        0.6646
+      ],
+      "wins": 40
+    },
+    "over_away_favourite": {
+      "n": 11,
+      "roi": 0.1906,
+      "win_rate": 0.6364,
+      "win_rate_ci95": [
+        0.3538,
+        0.8483
+      ],
+      "wins": 7
+    },
+    "over_away_underdog": {
+      "n": 61,
+      "roi": 0.0085,
+      "win_rate": 0.541,
+      "win_rate_ci95": [
+        0.4172,
+        0.6599
+      ],
+      "wins": 33
+    },
+    "over_favourite": {
+      "n": 72,
+      "roi": -0.0098,
+      "win_rate": 0.5278,
+      "win_rate_ci95": [
+        0.414,
+        0.6387
+      ],
+      "wins": 38
+    },
+    "over_home": {
+      "n": 72,
+      "roi": -0.0378,
+      "win_rate": 0.5139,
+      "win_rate_ci95": [
+        0.4007,
+        0.6257
+      ],
+      "wins": 37
+    },
+    "over_home_favourite": {
+      "n": 61,
+      "roi": -0.0459,
+      "win_rate": 0.5082,
+      "win_rate_ci95": [
+        0.386,
+        0.6294
+      ],
+      "wins": 31
+    },
+    "over_home_underdog": {
+      "n": 11,
+      "roi": 0.0074,
+      "win_rate": 0.5455,
+      "win_rate_ci95": [
+        0.2801,
+        0.7873
+      ],
+      "wins": 6
+    },
+    "over_underdog": {
+      "n": 72,
+      "roi": 0.0083,
+      "win_rate": 0.5417,
+      "win_rate_ci95": [
+        0.4274,
+        0.6517
+      ],
+      "wins": 39
+    },
+    "skipped": {
+      "no_espn_final": 4,
+      "no_tt_pair": 2,
+      "tt_ladder_tie_no_role": 5
+    },
+    "under_all": {
+      "n": 144,
+      "roi": -0.1296,
+      "win_rate": 0.4653,
+      "win_rate_ci95": [
+        0.3858,
+        0.5466
+      ],
+      "wins": 67
+    }
+  },
+  "inputs_sha256": {
+    "cbb_lines_20261202_close.csv": "032268feb28d4cde773c7bfabc5b8c5cc5d6899767b5ef9dfc7115e57aafbbf3",
+    "cbb_lines_20261202_morning.csv": "851c9a205dd817c22e87af7bb1e73115c4a99be01a668c1367b32e150aa310d9",
+    "cbb_lines_20261203_close.csv": "1eaa5ebe438383b18633a96a58bb98f2f75535b6ac5593f2260177e897100ad0",
+    "cbb_lines_20261203_morning.csv": "16998f33386386b60a97d116f9eab24d91d7f3db630eea841391bf41a72b777f",
+    "cbb_lines_20261204_close.csv": "e392c302969039a1f05f75e3ad8829716367bea843721c1538734b9f94a877e2",
+    "cbb_lines_20261204_morning.csv": "c5ca705ae322d256d7340a6cf712359cc1043dc286de699b56d4bbbc7ec5b06c",
+    "mbb_sched_2026.parquet": "480896940f9502e537513386efa1ece6ed9cac0bcd8bd30f3493aa6254912aec",
+    "mbb_sched_2027.parquet": "1a679fe67736203fadbbe9384ba729ea2374e23506d7244a700fbdf65e02bfcd",
+    "mbb_tb_2026.parquet": "db58650c1a9b2a1b6c8735507b8e922580ea514bb9f2ccbc1d91ae6588a27f42",
+    "mbb_tb_2027.parquet": "84a426c40b15300980b912be5fca7094a5be9a2a2c479d7d0d5e03aabc374280"
+  },
+  "markdown": "## EDGE DASHBOARD \u2014 SportsEdge (PAPER / 0u / NON_COUNTED) \u2014 built 2026-12-05T12:09Z\n\nCOMPUTED = reproduced in this run from versioned inputs (SHA-256 in the JSON). REPORTED = another lane's #57 number, carried with its comment id, not reproduced here.\n\n| Sport | Market | n | ROI | CLV | Brier model / market | Calib. ECE | Status | Next test | Kill/keep | Source |\n|---|---|---:|---|---|---|---|---|---|---|---|\n| CBB | FG totals, public pace model (k=0) | 79 | -1.5% (n=72) | +0.09 pts, beat 29% [0.1962, 0.4057] (n=69) | 0.2830 / 0.2507 | 0.1562 | MARKET BETTER | none on totals until Brier gap closes | KILL as pricing input; keep shrinkage as component | COMPUTED |\n| CBB | FG totals, pace shrinkage k=3 | 79 | -12.6% (n=68) | +0.36 pts, beat 36% [0.2581, 0.4842] (n=66) | 0.2855 / 0.2507 | 0.1154 | MARKET BETTER | none on totals until Brier gap closes | KILL as pricing input; keep shrinkage as component | COMPUTED |\n| CBB | FG TT Over, away underdog (Dec 2-4 closes) | 61 | +0.9% | n/a | n/a | n/a | win 54.1% [0.4172, 0.6599] | #669 forward from Dec 5 | see #669 kill rule | COMPUTED |\n| CBB | FG TT Over, away | 72 | +3.6% | n/a | n/a | n/a | win 55.6% [0.4409, 0.6646] | #669 forward from Dec 5 | measure | COMPUTED |\n| CBB | FG TT Over, underdog | 72 | +0.8% | n/a | n/a | n/a | win 54.2% [0.4274, 0.6517] | #669 forward from Dec 5 | measure | COMPUTED |\n| CBB | FG TT Over, all | 144 | -0.1% | n/a | n/a | n/a | win 53.5% [0.4534, 0.6142] | #669 forward from Dec 5 | measure | COMPUTED |\n| CBB | FG TT Under, all | 144 | -13.0% | n/a | n/a | n/a | win 46.5% [0.3858, 0.5466] | #669 forward from Dec 5 | measure | COMPUTED |\n| CBB | All graded card rows | n=1,205, ROI -3.27% [CI -13.3, +6.6]; sides beat close 42.1% |  |  |  |  | NO EDGE | keep grading | KEEP MEASURING | REPORTED 7431218320 |\n| CBB | FG team-total Overs, away underdog | n=74, 52-22, ROI +45.5% [CI +17.5, +74.0] (exploratory, in-pool) |  |  |  |  | HYPOTHESIS (prereg #669) | forward from Dec 5: first 75 rows | KILL if ROI <= +5% or win <= 56% | REPORTED 7431226715 |\n| CBB | Operative probabilities (Torvik->v5) | Brier 0.2483 vs market 0.2438; Platt halves ECE 0.102->0.052 |  |  |  |  | MARKET BETTER | report Platt on cards | KEEP (reporting only) | REPORTED 7394495628 |\n| CBB | v2.4 challenger | holdout Brier 0.2540 vs operative+Platt 0.2512 vs market 0.2472 |  |  |  |  | NOT VALIDATED | none (do not retest same window) | RETIRED | REPORTED 7394729217 |\n| CBB | Dec 4 card disagreement buckets | n=71, ROI -4.13% [-37.7, +33.7]; model/market Brier .2704/.2533 |  |  |  |  | NO EDGE | keep grading | KEEP MEASURING | REPORTED 7431213465 |\n| CFB | Blend vs close (542 games, 344 lined) | Brier gaps ML +.0035, spread +.0071, total +.0073 (CIs incl 0); total MAE gap +.32 [.03,.62] favours book |  |  |  |  | MARKET BETTER | ML mid-favourites n=74 collect | KEEP MEASURING | REPORTED 7431226715 |\n| CFB | Team totals | Over-leans 49.7% hit; Brier worse than coin flip |  |  |  |  | NO EDGE | - | KILL | REPORTED 7431226715 |\n| NFL | Projection layer (2024-26 walk-forward) | market beats layer on every metric every season; win ECE 0.063-0.086 vs 0.051-0.065 |  |  |  |  | MARKET BETTER | props need DK history (none) | RESEARCH ONLY | REPORTED 7396540503 |\n| ALL | CLV ledger (Rocky) | 2,472 pairs: 40.7% beat close, mean -0.07pp; NFL 1,136 / CBB 1,094 / PGA 40 / CFB 0 |  |  |  |  | DRIFT ONLY (not card CLV) | re-check 40 Dec 2 CBB close pairs (away perspective) | KEEP | REPORTED 7431226715 |\n| PGA | All markets | no free historical market; matchups permanently rejected |  |  |  |  | NO EVIDENCE | build SG history source | - | REPORTED 7431218320 |\n| MLB | All markets | no captures until late March 2027 |  |  |  |  | NOT STARTED | pipeline backtest | - | REPORTED - |",
+  "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED"
+}
