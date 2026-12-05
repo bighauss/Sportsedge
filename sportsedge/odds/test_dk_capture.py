@@ -1,4 +1,6 @@
 """Unit tests for the DK capture adapter/census. Synthetic rows plus the #57-posted Dec 2 close file."""
+import hashlib
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,7 +8,10 @@ from pathlib import Path
 from sportsedge.odds import dk_capture as C
 
 HDR = "player,team,game,market,line,over_price,under_price,capture_time_ct\n"
-DEC2 = Path(__file__).resolve().parents[2] / "research/go_20261205/inputs/cbb_lines_20261202_close_issue57_c7362503330.csv"
+# Original DK quote files are not committed (public repo, CLAUDE.md section 6). The Dec 2 close capture is the CSV
+# posted in #57 c7362503330 (Drive 1iXJM7BxOikFhABtTZZliKiJKtBH82UJi); point SPORTSEDGE_DEC2_CLOSE_CSV at a local copy.
+DEC2_SHA256 = "0633d5ff62c0e1b1a31ed25c8e4c4dfcb30c2efa7df0daad9afd5f0a3c92a393"
+DEC2 = Path(os.environ.get("SPORTSEDGE_DEC2_CLOSE_CSV", "/nonexistent"))
 
 
 def write(body):
@@ -72,7 +77,9 @@ class Adapter(unittest.TestCase):
         rows, bad, _ = C.parse(write("Scottie Scheffler,,Hero World Challenge 2026,Outright,,+215,,6 PM\n"))
         self.assertEqual((rows[0]["family"], bad), ("GOLF_OUTRIGHT", {}))
 
+    @unittest.skipUnless(DEC2.is_file(), "SPORTSEDGE_DEC2_CLOSE_CSV not set (original quote file is not committed)")
     def test_real_dec2_close_capture_flags_away_perspective_games(self):
+        self.assertEqual(hashlib.sha256(DEC2.read_bytes()).hexdigest(), DEC2_SHA256)
         cen = C.census([str(DEC2)], "CBB")
         self.assertEqual(cen["files"][0]["rows"], 408)
         self.assertEqual(cen["perspective_check"]["PERSPECTIVE_SUSPECT"], 40)
