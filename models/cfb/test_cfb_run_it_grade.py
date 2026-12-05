@@ -64,11 +64,31 @@ class Grade(unittest.TestCase):
             G.grade(p, f, [], [], now=NOW)
             res = [e["result"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"]
             self.assertIn("L", res)
-            un = [e["ungraded_reason"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED" and e["result"] is None]
-            self.assertIn("PROP_PLAYER_NO_GAME_STATS", un)
+            self.assertNotIn("Prop rush_yds", [e["market"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"])
             raw = Path(p).read_text().replace('"result":"L"', '"result":"W"', 1); Path(p).write_text(raw)
             with self.assertRaises(ledger.LedgerRefused):
                 G.evaluate(p)
+
+    def test_prop_pending_until_box_score_then_graded(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            c = G.grade(p, FINALS, [], [], now=NOW)                               # stats fetch empty/late
+            self.assertEqual(c["pending_no_player_box"], 1); self.assertEqual(c["graded"], 5)
+            self.assertNotIn("Prop rush_yds", [e["market"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"])
+            again = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(hours=1))
+            self.assertEqual(again["graded"], 1); self.assertEqual(again["already_graded"], 5)
+            g = {e["market"]: (e["result"], e["paper_units_1u"]) for e in ledger.verify(p) if e["type"] == "GAME_GRADED"}
+            self.assertEqual(g["Prop rush_yds"][0], "W")
+
+    def test_player_absent_from_present_box_is_ungraded_dnp(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            other = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 99, "stat": "5"}]}]}]}]}]
+            G.grade(p, FINALS, other, [], now=NOW)
+            e = [e for e in ledger.verify(p) if e["type"] == "GAME_GRADED" and e["market"] == "Prop rush_yds"][0]
+            self.assertIsNone(e["result"]); self.assertIsNone(e["paper_units_1u"])
+            self.assertEqual(e["ungraded_reason"], "PROP_PLAYER_NO_GAME_STATS")
+            self.assertEqual(G.evaluate(p)["all_decided"]["n"], 5)                # DNP never enters Brier/ROI
 
 if __name__ == "__main__":
     unittest.main()
