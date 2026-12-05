@@ -1,0 +1,603 @@
+{
+ "captured_utc": "2026-12-03T04:20:41Z",
+ "construction": {
+  "k": {
+   "sg_app": 30.0,
+   "sg_arg": 39.0,
+   "sg_ott": 8.7,
+   "sg_putt": 48.0
+  },
+  "k_sd": 40.0,
+  "season_w": {
+   "2024": 0.25,
+   "2025": 0.5,
+   "2026": 1.0
+  }
+ },
+ "event_id": "R2026478",
+ "event_start_utc": "2026-12-03T15:51:00Z",
+ "gate_per_player_if_provider_attested": {
+  "Akshay Bhatia": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Cameron Young": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Chris Gotterup": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Hideki Matsuyama": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "J.J. Spaun": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Jacob Bridgeman": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Justin Thomas": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Keegan Bradley": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Matt Fitzpatrick": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Michael Brennan": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Rickie Fowler": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Robert MacIntyre": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Ryan Gerard": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Sam Burns": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Scottie Scheffler": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Sepp Straka": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Si Woo Kim": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Tiger Woods": [
+   "INVALID_ROUND_SD",
+   "INVALID_SG_APP",
+   "INVALID_SG_ARG",
+   "INVALID_SG_OTT",
+   "INVALID_SG_PUTT"
+  ],
+  "Tom Kim": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED",
+  "Xander Schauffele": "PREGAME_EVIDENCE_ONLY_UNCALIBRATED"
+ },
+ "gate_result_provider_verified_false": {
+  "reasons": [
+   "INVALID_ROUND_SD",
+   "INVALID_SG_APP",
+   "INVALID_SG_ARG",
+   "INVALID_SG_OTT",
+   "INVALID_SG_PUTT",
+   "PROVIDER_NOT_VERIFIED"
+  ],
+  "status": "BLOCKED"
+ },
+ "players": [
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 123.25,
+    "sg_arg": 123.25,
+    "sg_ott": 123.25,
+    "sg_putt": 123.25
+   },
+   "name": "Akshay Bhatia",
+   "otis_slug": "akshay-bhatia",
+   "page_sha256": "168ffc8a5f4675b5dc59966fe783ea09e7b1b546e7e858082af92b551ca76d91",
+   "player_id": "pgatour:56630",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 26,
+    "sg_total_per_round": -0.25400000000000006
+   },
+   "round_sd": 2.9836,
+   "round_sd_df": 95,
+   "round_sd_events": 38,
+   "sg_app": 0.31753670473083195,
+   "sg_arg": 0.03206779661016949,
+   "sg_ott": -0.16159909056460783,
+   "sg_putt": 0.2841883211678832,
+   "tee_time_r1_utc": "2026-12-03T15:51:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 147.0,
+    "sg_arg": 147.0,
+    "sg_ott": 147.0,
+    "sg_putt": 147.0
+   },
+   "name": "Si Woo Kim",
+   "otis_slug": "si-woo-kim",
+   "page_sha256": "00821cafa531f78573d050e4121310c068641da186370a8e92dc02646147e117",
+   "player_id": "pgatour:37455",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 32,
+    "sg_total_per_round": 1.352625
+   },
+   "round_sd": 2.8078,
+   "round_sd_df": 106,
+   "round_sd_events": 38,
+   "sg_app": 0.5086638418079096,
+   "sg_arg": 0.2061586021505376,
+   "sg_ott": 0.3409987154784843,
+   "sg_putt": -0.1796128205128205,
+   "tee_time_r1_utc": "2026-12-03T15:51:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 125.0,
+    "sg_arg": 125.0,
+    "sg_ott": 125.0,
+    "sg_putt": 125.0
+   },
+   "name": "Ryan Gerard",
+   "otis_slug": "ryan-gerard",
+   "page_sha256": "dd022bec94403ae6d2fa5aa74819ff0f2620eb8240d5c395740ae9b85c9d29fa",
+   "player_id": "pgatour:59018",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-11-05",
+    "rounds": 30,
+    "sg_total_per_round": 0.9694
+   },
+   "round_sd": 2.6943,
+   "round_sd_df": 100,
+   "round_sd_events": 38,
+   "sg_app": 0.3042709677419355,
+   "sg_arg": -0.05959756097560976,
+   "sg_ott": 0.20896035901271504,
+   "sg_putt": 0.09115606936416185,
+   "tee_time_r1_utc": "2026-12-03T16:02:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 77.0,
+    "sg_arg": 77.0,
+    "sg_ott": 77.0,
+    "sg_putt": 77.0
+   },
+   "name": "Michael Brennan",
+   "otis_slug": "michael-brennan",
+   "page_sha256": "72d74cf3c0aea9d4f852a1919915a36819a98bc539ead313a44cb42088b8cf5d",
+   "player_id": "pgatour:61522",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-11-19",
+    "rounds": 32,
+    "sg_total_per_round": 1.335625
+   },
+   "round_sd": 2.5563,
+   "round_sd_df": 84,
+   "round_sd_events": 32,
+   "sg_app": 0.19357943925233645,
+   "sg_arg": -0.3451724137931034,
+   "sg_ott": 0.6037806301050175,
+   "sg_putt": 0.068376,
+   "tee_time_r1_utc": "2026-12-03T16:02:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 110.5,
+    "sg_arg": 110.5,
+    "sg_ott": 110.5,
+    "sg_putt": 110.5
+   },
+   "name": "Sepp Straka",
+   "otis_slug": "sepp-straka",
+   "page_sha256": "624720b263fd87b9188db8bce43c3b2b91951a273a6bdddf9c1a0c4769b257b2",
+   "player_id": "pgatour:49960",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-11-19",
+    "rounds": 24,
+    "sg_total_per_round": -1.3521666666666665
+   },
+   "round_sd": 3.0255,
+   "round_sd_df": 93,
+   "round_sd_events": 38,
+   "sg_app": 0.3070284697508897,
+   "sg_arg": -0.09360869565217392,
+   "sg_ott": 0.06129614093959731,
+   "sg_putt": -0.025987381703470036,
+   "tee_time_r1_utc": "2026-12-03T16:13:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 121.75,
+    "sg_arg": 121.75,
+    "sg_ott": 121.75,
+    "sg_putt": 121.75
+   },
+   "name": "Robert MacIntyre",
+   "otis_slug": "robert-macintyre",
+   "page_sha256": "2aff42c6553ecd1f787e9d1d95f8a15f4c3ce618c0ec355cffb794592510bd57",
+   "player_id": "pgatour:52215",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 27,
+    "sg_total_per_round": 0.2664074074074075
+   },
+   "round_sd": 2.8467,
+   "round_sd_df": 103,
+   "round_sd_events": 37,
+   "sg_app": -0.00502306425041186,
+   "sg_arg": 0.04583825816485225,
+   "sg_ott": 0.2652357224990418,
+   "sg_putt": 0.28045802650957286,
+   "tee_time_r1_utc": "2026-12-03T16:13:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 123.25,
+    "sg_arg": 123.25,
+    "sg_ott": 123.25,
+    "sg_putt": 123.25
+   },
+   "name": "J.J. Spaun",
+   "otis_slug": "j-j-spaun",
+   "page_sha256": "4b124f52ffdb86d6e4435f6c46c255c931501b7603ea4567dd581ec64fab8156",
+   "player_id": "pgatour:39324",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-20",
+    "rounds": 30,
+    "sg_total_per_round": 0.8614666666666666
+   },
+   "round_sd": 2.7029,
+   "round_sd_df": 96,
+   "round_sd_events": 38,
+   "sg_app": 0.4771174551386623,
+   "sg_arg": 0.07050693374422189,
+   "sg_ott": 0.21513452065176206,
+   "sg_putt": -0.1151985401459854,
+   "tee_time_r1_utc": "2026-12-03T16:24:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 142.0,
+    "sg_arg": 142.0,
+    "sg_ott": 142.0,
+    "sg_putt": 142.0
+   },
+   "name": "Jacob Bridgeman",
+   "otis_slug": "jacob-bridgeman",
+   "page_sha256": "1a7450148d72a6703c9d053cf39e4178aa90db86c2c16fc96d61bdfffd06015f",
+   "player_id": "pgatour:60004",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-09-17",
+    "rounds": 32,
+    "sg_total_per_round": 1.298125
+   },
+   "round_sd": 2.7986,
+   "round_sd_df": 107,
+   "round_sd_events": 39,
+   "sg_app": 0.1368313953488372,
+   "sg_arg": -0.018950276243093922,
+   "sg_ott": 0.013178500331785008,
+   "sg_putt": 0.46858947368421056,
+   "tee_time_r1_utc": "2026-12-03T16:24:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 122.5,
+    "sg_arg": 122.5,
+    "sg_ott": 122.5,
+    "sg_putt": 122.5
+   },
+   "name": "Sam Burns",
+   "otis_slug": "sam-burns",
+   "page_sha256": "0032d0bfe9948598189b3ed3ab6a616c5a1f5393b0917125a312f64270db485b",
+   "player_id": "pgatour:47504",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 32,
+    "sg_total_per_round": 1.041625
+   },
+   "round_sd": 2.9846,
+   "round_sd_df": 106,
+   "round_sd_events": 38,
+   "sg_app": 0.12764918032786887,
+   "sg_arg": -0.05008978328173375,
+   "sg_ott": 0.1337233231707317,
+   "sg_putt": 0.5255014662756599,
+   "tee_time_r1_utc": "2026-12-03T16:35:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 131.5,
+    "sg_arg": 131.5,
+    "sg_ott": 131.5,
+    "sg_putt": 131.5
+   },
+   "name": "Chris Gotterup",
+   "otis_slug": "chris-gotterup",
+   "page_sha256": "868a6bf52e7e52663a84582812f264c32ec1f15964d25363867a7b6836e43390",
+   "player_id": "pgatour:59095",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 30,
+    "sg_total_per_round": 1.1524666666666668
+   },
+   "round_sd": 2.9578,
+   "round_sd_df": 108,
+   "round_sd_events": 38,
+   "sg_app": 0.06924767801857584,
+   "sg_arg": 0.03474193548387097,
+   "sg_ott": 0.4962945791726106,
+   "sg_putt": 0.12476601671309191,
+   "tee_time_r1_utc": "2026-12-03T16:35:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 120.5,
+    "sg_arg": 120.5,
+    "sg_ott": 120.5,
+    "sg_putt": 120.5
+   },
+   "name": "Rickie Fowler",
+   "otis_slug": "rickie-fowler",
+   "page_sha256": "766bb48624e732f1dafc642fb8d105f7f12e4db08832030149923d372df48bc8",
+   "player_id": "pgatour:32102",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-20",
+    "rounds": 28,
+    "sg_total_per_round": -0.16049999999999995
+   },
+   "round_sd": 3.0009,
+   "round_sd_df": 106,
+   "round_sd_events": 40,
+   "sg_app": 0.10106312292358804,
+   "sg_arg": -0.09038557993730408,
+   "sg_ott": 0.14830882352941174,
+   "sg_putt": 0.13534421364985164,
+   "tee_time_r1_utc": "2026-12-03T16:46:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 120.25,
+    "sg_arg": 120.25,
+    "sg_ott": 120.25,
+    "sg_putt": 120.25
+   },
+   "name": "Keegan Bradley",
+   "otis_slug": "keegan-bradley",
+   "page_sha256": "9dc427754cf74fc1e00450fb26d058b4974f917f29c931d8fa442d61a9425c09",
+   "player_id": "pgatour:33141",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-11-19",
+    "rounds": 30,
+    "sg_total_per_round": 0.8661333333333333
+   },
+   "round_sd": 2.8457,
+   "round_sd_df": 108,
+   "round_sd_events": 40,
+   "sg_app": 0.18040432612312812,
+   "sg_arg": 0.1973343799058085,
+   "sg_ott": 0.1710953858084529,
+   "sg_putt": -0.050952451708766715,
+   "tee_time_r1_utc": "2026-12-03T16:46:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 108.0,
+    "sg_arg": 108.0,
+    "sg_ott": 108.0,
+    "sg_putt": 108.0
+   },
+   "name": "Justin Thomas",
+   "otis_slug": "justin-thomas",
+   "page_sha256": "9c893aa010086a534f22f51672a8e9f52be02f50df37074269d467f6e1c5b129",
+   "player_id": "pgatour:33448",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-20",
+    "rounds": 32,
+    "sg_total_per_round": 1.0745
+   },
+   "round_sd": 2.9435,
+   "round_sd_df": 108,
+   "round_sd_events": 38,
+   "sg_app": 0.10355072463768117,
+   "sg_arg": 0.35660544217687073,
+   "sg_ott": 0.12821765209940017,
+   "sg_putt": 0.02474358974358975,
+   "tee_time_r1_utc": "2026-12-03T16:57:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 0.0,
+    "sg_arg": 0.0,
+    "sg_ott": 0.0,
+    "sg_putt": 0.0
+   },
+   "name": "Tiger Woods",
+   "otis_slug": "tiger-woods",
+   "page_sha256": "fec03b9b8b3fe6962ab07ce84c2dc6ac226e42699469dd969c217c2d8016b907",
+   "player_id": "pgatour:08793",
+   "recent_form": {
+    "events": 0,
+    "last_start": null,
+    "rounds": 0,
+    "sg_total_per_round": null
+   },
+   "round_sd": null,
+   "round_sd_df": 79,
+   "round_sd_events": 32,
+   "sg_app": null,
+   "sg_arg": null,
+   "sg_ott": null,
+   "sg_putt": null,
+   "tee_time_r1_utc": "2026-12-03T16:57:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 134.0,
+    "sg_arg": 134.0,
+    "sg_ott": 134.0,
+    "sg_putt": 134.0
+   },
+   "name": "Tom Kim",
+   "otis_slug": "tom-kim",
+   "page_sha256": "46a815fb109ae023f401a60666a54e33acba727ea07ae63719a4f930dfacfc7e",
+   "player_id": "pgatour:55182",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-10-29",
+    "rounds": 32,
+    "sg_total_per_round": 1.4955
+   },
+   "round_sd": 2.5919,
+   "round_sd_df": 99,
+   "round_sd_events": 37,
+   "sg_app": 0.37771341463414637,
+   "sg_arg": 0.12797687861271675,
+   "sg_ott": -0.045101611772950245,
+   "sg_putt": -0.022873626373626374,
+   "tee_time_r1_utc": "2026-12-03T17:08:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 119.5,
+    "sg_arg": 119.5,
+    "sg_ott": 119.5,
+    "sg_putt": 119.5
+   },
+   "name": "Scottie Scheffler",
+   "otis_slug": "scottie-scheffler",
+   "page_sha256": "33469ab7b8e4b3402d53df0d221308531719371398010b9205b122199614687b",
+   "player_id": "pgatour:46046",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 30,
+    "sg_total_per_round": 2.4406666666666665
+   },
+   "round_sd": 2.5727,
+   "round_sd_df": 112,
+   "round_sd_events": 38,
+   "sg_app": 0.7485585284280937,
+   "sg_arg": 0.27221451104100947,
+   "sg_ott": 0.6322620904836194,
+   "sg_putt": 0.3239194029850746,
+   "tee_time_r1_utc": "2026-12-03T17:08:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 110.25,
+    "sg_arg": 110.25,
+    "sg_ott": 110.25,
+    "sg_putt": 110.25
+   },
+   "name": "Xander Schauffele",
+   "otis_slug": "xander-schauffele",
+   "page_sha256": "b100bfa3fec311d5963b935a32a0897da75dc4cd02cb281731c364d451c3a821",
+   "player_id": "pgatour:48081",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 30,
+    "sg_total_per_round": 0.7752
+   },
+   "round_sd": 2.7013,
+   "round_sd_df": 110,
+   "round_sd_events": 38,
+   "sg_app": 0.34102317290552586,
+   "sg_arg": 0.004936348408710216,
+   "sg_ott": 0.41112442202606136,
+   "sg_putt": 0.096913112164297,
+   "tee_time_r1_utc": "2026-12-03T17:19:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 118.5,
+    "sg_arg": 118.5,
+    "sg_ott": 118.5,
+    "sg_putt": 118.5
+   },
+   "name": "Matt Fitzpatrick",
+   "otis_slug": "matt-fitzpatrick",
+   "page_sha256": "0eec81b942420a587e7e24afe8b297a9495b06a725e4a869260f606037dad5db",
+   "player_id": "pgatour:40098",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 32,
+    "sg_total_per_round": 1.241875
+   },
+   "round_sd": 2.5577,
+   "round_sd_df": 105,
+   "round_sd_events": 37,
+   "sg_app": 0.29978451178451176,
+   "sg_arg": 0.24684126984126983,
+   "sg_ott": 0.08503930817610063,
+   "sg_putt": 0.17112012012012012,
+   "tee_time_r1_utc": "2026-12-03T17:19:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 129.5,
+    "sg_arg": 129.5,
+    "sg_ott": 129.5,
+    "sg_putt": 129.5
+   },
+   "name": "Cameron Young",
+   "otis_slug": "cameron-young",
+   "page_sha256": "f291c36211ffe8bcef40fab684130178c18c8eae5ad3b1815a1eed2f3d03014c",
+   "player_id": "pgatour:57366",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 32,
+    "sg_total_per_round": 0.13762500000000003
+   },
+   "round_sd": 2.8347,
+   "round_sd_df": 108,
+   "round_sd_events": 38,
+   "sg_app": 0.1387398119122257,
+   "sg_arg": 0.07308308605341246,
+   "sg_ott": 0.422760492040521,
+   "sg_putt": 0.0591549295774648,
+   "tee_time_r1_utc": "2026-12-03T17:30:00Z"
+  },
+  {
+   "identity_verified": true,
+   "n_rounds": {
+    "sg_app": 135.5,
+    "sg_arg": 135.5,
+    "sg_ott": 135.5,
+    "sg_putt": 135.5
+   },
+   "name": "Hideki Matsuyama",
+   "otis_slug": "hideki-matsuyama",
+   "page_sha256": "59263de49cbf989aef51e977149c3ded8bca2b378921e0abb8aebf1fa2ec22db",
+   "player_id": "pgatour:32839",
+   "recent_form": {
+    "events": 8,
+    "last_start": "2026-08-27",
+    "rounds": 32,
+    "sg_total_per_round": 0.998625
+   },
+   "round_sd": 2.7375,
+   "round_sd_df": 115,
+   "round_sd_events": 39,
+   "sg_app": 0.37041389728096674,
+   "sg_arg": 0.339406876790831,
+   "sg_ott": -0.03868585298196949,
+   "sg_putt": -0.022931880108991828,
+   "tee_time_r1_utc": "2026-12-03T17:30:00Z"
+  }
+ ],
+ "pooled_within_event_sd": 2.8009,
+ "provider": "otisgolf.com (restating PGA TOUR ShotLink season SG)",
+ "source_sha256": "e3b62db73c284a47c8018b11a5bf82370138be9d51dea4cf3b3374c5e994e562"
+}
