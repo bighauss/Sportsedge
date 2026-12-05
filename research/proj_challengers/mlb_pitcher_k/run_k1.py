@@ -10,6 +10,7 @@ from research.proj_challengers.mlb_pitcher_k import k1
 
 K_EVENTS = {"strikeout", "strikeout_double_play"}
 EXCLUDE_EVENTS = {"truncated_pa"}
+KEEP_PMF_FROM = date(2026, 9, 14)  # MK1 market-test window only
 
 
 def per_game_tables(path):
@@ -61,7 +62,9 @@ def run(statcast_dir, out_dir):
                 b0 = sum(cur) / len(cur) if cur else (sum(prev) / len(prev) if prev else Lbf * L)
                 recs.append(dict(season=season, day=day, k=int(r.k), m_k1=k1.mean_of(pmf), m_b1=k1.mean_of(pmf_b1), m_b0=b0,
                                  p_k1=[k1.p_over(pmf, x) for x in k1.LADDER], p_b1=[k1.p_over(pmf_b1, x) for x in k1.LADDER],
-                                 p_b0=[k1.p_over(k1.poisson_pmf(b0), x) for x in k1.LADDER]))
+                                 p_b0=[k1.p_over(k1.poisson_pmf(b0), x) for x in k1.LADDER],
+                                 gpk=int(r.game_pk), pid=int(r.pitcher),
+                                 pmf=(pmf if day >= KEEP_PMF_FROM else None)))
         for r in g.itertuples(index=False):
             pit_season[(season, r.pitcher)][0] += r.k; pit_season[(season, r.pitcher)][1] += r.bf
             opp_season[(season, r.bat_team)][0] += r.k; opp_season[(season, r.bat_team)][1] += r.bf
@@ -117,6 +120,8 @@ def main(argv=None):
                test_2025=summarize(recs, (2025,)), test_2026=summarize(recs, (2026,)), test_pooled=summarize(recs, (2025, 2026)))
     res["verdict"] = verdict({"2025": res["test_2025"], "2026": res["test_2026"]}, res["test_pooled"])
     os.makedirs(a.out, exist_ok=True)
+    import pickle
+    pickle.dump([r for r in recs if r.get("pmf") is not None], open(os.path.join(a.out, "k1_window_pmfs.pkl"), "wb"))
     json.dump(res, open(os.path.join(a.out, "k1_results.json"), "w"), indent=1, default=str)
     print(json.dumps({k: (v if k == "verdict" else {kk: vv for kk, vv in v.items() if kk != "ladder" and kk != "calib_k1"}) for k, v in res.items() if isinstance(v, dict)}, indent=1, default=str))
 

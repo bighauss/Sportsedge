@@ -1,0 +1,183 @@
+{
+ "schema": "mk1-results-v1",
+ "status": "PAPER / 0u / NON_COUNTED",
+ "census": {
+  "close:matched": 1858,
+  "close:ambiguous": 2649,
+  "close:unmatched_or_void": 320,
+  "open:matched": 1858,
+  "open:ambiguous": 2649,
+  "open:unmatched_or_void": 320
+ },
+ "markets": {
+  "close:pitcher_strikeouts": {
+   "n": 307,
+   "logloss_model": 0.74025,
+   "logloss_dk": 0.68597,
+   "brier_model": 0.26894,
+   "brier_dk": 0.24642,
+   "calib_slope_model": -0.091,
+   "ll_diff_model_minus_dk": [
+    0.05428,
+    0.03207,
+    0.07922
+   ],
+   "bets": {
+    "n": 230,
+    "roi": -0.0907,
+    "ci": [
+     -0.1999,
+     0.0096
+    ]
+   }
+  },
+  "close:batter_hits": {
+   "n": 1351,
+   "logloss_model": 0.68656,
+   "logloss_dk": 0.68101,
+   "brier_model": 0.24677,
+   "brier_dk": 0.24396,
+   "calib_slope_model": 0.758,
+   "ll_diff_model_minus_dk": [
+    0.00555,
+    0.00024,
+    0.01128
+   ],
+   "bets": {
+    "n": 858,
+    "roi": -0.0771,
+    "ci": [
+     -0.1432,
+     -0.0214
+    ]
+   }
+  },
+  "close:batter_total_bases": {
+   "n": 200,
+   "logloss_model": 0.66469,
+   "logloss_dk": 0.66417,
+   "brier_model": 0.23582,
+   "brier_dk": 0.23562,
+   "calib_slope_model": 0.279,
+   "ll_diff_model_minus_dk": [
+    0.00052,
+    -0.01011,
+    0.01341
+   ],
+   "bets": {
+    "n": 100,
+    "roi": 0.0007,
+    "ci": [
+     -0.1818,
+     0.1304
+    ]
+   }
+  },
+  "close:ALL": {
+   "n": 1858,
+   "logloss_model": 0.69308,
+   "logloss_dk": 0.68002,
+   "brier_model": 0.24925,
+   "brier_dk": 0.24347,
+   "calib_slope_model": 0.594,
+   "ll_diff_model_minus_dk": [
+    0.01306,
+    0.00778,
+    0.0199
+   ],
+   "bets": {
+    "n": 1188,
+    "roi": -0.0732,
+    "ci": [
+     -0.1388,
+     -0.02
+    ]
+   }
+  },
+  "open:pitcher_strikeouts": {
+   "n": 307,
+   "logloss_model": 0.73972,
+   "logloss_dk": 0.69289,
+   "brier_model": 0.26758,
+   "brier_dk": 0.24987,
+   "calib_slope_model": -0.054,
+   "ll_diff_model_minus_dk": [
+    0.04684,
+    0.02624,
+    0.06831
+   ],
+   "bets": {
+    "n": 238,
+    "roi": -0.0457,
+    "ci": [
+     -0.152,
+     0.0753
+    ]
+   }
+  },
+  "open:batter_hits": {
+   "n": 1351,
+   "logloss_model": 0.68604,
+   "logloss_dk": 0.68173,
+   "brier_model": 0.24646,
+   "brier_dk": 0.24433,
+   "calib_slope_model": 0.773,
+   "ll_diff_model_minus_dk": [
+    0.00431,
+    -0.00086,
+    0.01008
+   ],
+   "bets": {
+    "n": 854,
+    "roi": -0.0541,
+    "ci": [
+     -0.1219,
+     0.0058
+    ]
+   }
+  },
+  "open:batter_total_bases": {
+   "n": 200,
+   "logloss_model": 0.66469,
+   "logloss_dk": 0.66979,
+   "brier_model": 0.23582,
+   "brier_dk": 0.23834,
+   "calib_slope_model": 0.279,
+   "ll_diff_model_minus_dk": [
+    -0.0051,
+    -0.01752,
+    0.01079
+   ],
+   "bets": {
+    "n": 109,
+    "roi": 0.0617,
+    "ci": [
+     -0.1511,
+     0.2085
+    ]
+   }
+  },
+  "open:ALL": {
+   "n": 1858,
+   "logloss_model": 0.69261,
+   "logloss_dk": 0.68229,
+   "brier_model": 0.24881,
+   "brier_dk": 0.2446,
+   "calib_slope_model": 0.624,
+   "ll_diff_model_minus_dk": [
+    0.01032,
+    0.00628,
+    0.01533
+   ],
+   "bets": {
+    "n": 1201,
+    "roi": -0.0419,
+    "ci": [
+     -0.0933,
+     0.0018
+    ]
+   }
+  }
+ },
+ "verdict": "REJECT"
+}

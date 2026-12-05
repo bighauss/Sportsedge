@@ -62,12 +62,12 @@
    "sport": "CBB",
    "family": "team",
    "market": "team totals",
-   "status": "RESEARCH",
-   "code": "cbb_pricing.py LADDER TT_HOME/TT_AWAY",
-   "tests": "models/cbb tests",
-   "evidence": "Implied-TT MAE: DK 7.739 vs model 8.061 (2024-25).",
-   "data_gap": "no DK team-total history (JDSB has none)",
-   "next": "forward capture"
+   "status": "RESEARCH + CHALLENGER(TT1 rejected)",
+   "code": "cbb_pricing.py LADDER TT_HOME/TT_AWAY; research/proj_challengers/cbb_team_totals/tt1.py",
+   "tests": "research/proj_challengers/tests/test_slice2.py",
+   "evidence": "TT1 (DK implied TT + shrunk skew): pooled 2024-26 RMSE 9.9902 vs 9.9947, CI [-0.0101, +0.0009] -> REJECT; bias 0.39 -> 0.07.",
+   "data_gap": "no DK team-total price history",
+   "next": "forward capture (research/proj_capture)"
   },
   {
    "sport": "CBB",
@@ -98,9 +98,9 @@
    "status": "FROZEN_PROD (uncalibrated) + RESEARCH",
    "code": "models/cfb/sportsedge_cfb_model.py (pinned a07f4cd4), cfb_run_it.py, cfb_paper_card.py; #618 independent baseline (open)",
    "tests": "models/cfb/test_*.py",
-   "evidence": "No OOS win vs DK on main.",
-   "data_gap": "cfbfastR 821k lines = untimed archives, not verified closes",
-   "next": "challenger on CFBD timestamped lines (CFBD key in Actions secrets)"
+   "evidence": "No OOS win vs DK on main. Challenger BLOCKED: only 68 timestamped games (research/proj_challengers/cfb_lines/BLOCKED.md).",
+   "data_gap": "cfbfastR/CFBD lines untimed; one 68-game timestamped week",
+   "next": "forward DK capture (research/proj_capture, needs owner quota OK)"
   },
   {
    "sport": "CFB",
@@ -219,7 +219,7 @@
    "status": "FROZEN_PROD (LOCKED) + RESEARCH",
    "code": "models/nfl/props_p1/props_model.py, runit_ledger.py PROP_MARKETS; #571/#575/#592-#608 open",
    "tests": "test_runit_ledger.py, test_prop_baseline_compare.py",
-   "evidence": "props_p1/backtest_2025_2026.json (projection-only). NFL LOCKED (audit only, no edits to locked models). Challengers allowed as new files.",
+   "evidence": "props_p1/backtest_2025_2026.json (projection-only). NP1 challenger REJECT (P1 better MAE); both P1 and NP1 lose to DK at closes (log loss 0.91-0.92 vs 0.69, 894 pairs); P1 audit A1-A5 in research/proj_challengers/nfl_props/NFL_LOCKED_P1_AUDIT.md. NFL LOCKED (audit only, no edits to locked models). Challengers allowed as new files.",
    "data_gap": "",
    "next": ""
   },
@@ -282,34 +282,34 @@
    "sport": "MLB",
    "family": "props",
    "market": "pitcher strikeouts",
-   "status": "CHALLENGER K1 (PASS vs baselines; no market test)",
+   "status": "CHALLENGER K1 (PASS vs baselines; FAILS vs DK)",
    "code": "research/proj_challengers/mlb_pitcher_k/k1.py (new)",
    "tests": "research/proj_challengers/tests/test_k1.py",
-   "evidence": "K1 test 2025+2026 (9,718 starts): MAE 1.819 vs B0 1.896 (CI of diff [-0.094,-0.059]); log loss better at all 5 lines; calibration slope 0.97.",
-   "data_gap": "no free K prop line history",
-   "next": "forward DK K-prop capture, then pre-registered market test"
+   "evidence": "K1 test 2025+2026: MAE 1.819 vs B0 1.896. MK1 vs DK closes Sep 15-27 2026 (307): log loss 0.740 vs DK 0.686, diff CI [+0.032, +0.079] -> REJECT.",
+   "data_gap": "14 days of DK props only",
+   "next": "forward capture of pitcher_strikeouts"
   },
   {
    "sport": "MLB",
    "family": "props",
    "market": "pitcher outs",
-   "status": "FROZEN_PROD (uncalibrated)",
-   "code": "models/mlb/sportsedge_mlb_model.py (pinned bdedf10c, all weights untested)",
-   "tests": "tests",
-   "evidence": "None.",
-   "data_gap": "",
-   "next": "K1-style BF model already estimates outs; next challenger"
+   "status": "FROZEN_PROD (uncalibrated) + CHALLENGER(O1 rejected)",
+   "code": "models/mlb/sportsedge_mlb_model.py (pinned bdedf10c, all weights untested); research/proj_challengers/mlb_batter_outs/hb1.py",
+   "tests": "test_slice2.py",
+   "evidence": "O1 pooled MAE 2.979 vs B0 2.993, CI [-0.044, +0.017]; 2026 worse; calib slope 1.12 -> REJECT.",
+   "data_gap": "no DK outs history",
+   "next": ""
   },
   {
    "sport": "MLB",
    "family": "props",
-   "market": "batter hits / total bases / HR",
-   "status": "FROZEN_PROD (uncalibrated)",
-   "code": "models/mlb/sportsedge_mlb_model.py (pinned bdedf10c, all weights untested)",
-   "tests": "tests",
-   "evidence": "None.",
-   "data_gap": "",
-   "next": "statcast PA-level challenger (next)"
+   "market": "batter hits / total bases",
+   "status": "CHALLENGER HB1 (PASS vs baselines; FAILS vs DK)",
+   "code": "research/proj_challengers/mlb_batter_outs/hb1.py (new)",
+   "tests": "test_slice2.py",
+   "evidence": "HB1 hits MAE 0.6854 vs 0.7024 (pitcher term dropped), TB 1.3447 vs 1.3638, slopes 0.96. MK1 vs DK (hits 2,996 / TB 704): log loss worse, ROI -5.2% / -4.1%.",
+   "data_gap": "14 days of DK props",
+   "next": "forward capture"
   },
   {
    "sport": "MLB",
