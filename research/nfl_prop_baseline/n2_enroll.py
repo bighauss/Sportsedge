@@ -15,9 +15,11 @@ verified. Every enrolled row carries source_authentication = UNVERIFIED_DECLARED
 The file receipt time should be an independent server timestamp (Google Drive createdTime of the uploaded capture).
 The public record (no prices) is committed before kickoff; the git push is the prediction receipt.
 
-  enroll --capture CSV --receipt RECEIPT.json (+ n2_depth price args) --out-dir DIR
+  manifest (+ n2_depth price args) --manifest results/n2_frozen_manifest.json
+  enroll   --capture CSV --receipt RECEIPT.json --manifest M (+ price args) --out-dir DIR  -> PASSED_GATE_PENDING_RECEIPT
+  verify   --public F --repo-path P --commit SHA --out V   -> ENROLLED only with a server push receipt before kickoff
 """
-import argparse, collections, csv, datetime as dt, hashlib, json, sys, tempfile
+import argparse, collections, csv, datetime as dt, hashlib, json, math, subprocess, sys, tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -48,12 +50,20 @@ def odds_ok(v):
         x = float(v)
     except (TypeError, ValueError):
         return False
-    return x == int(x) and abs(x) >= 100
+    return math.isfinite(x) and x == int(x) and abs(x) >= 100
 
 
 def capture_utc(row, capture_date):
-    if row.get("capture_utc"):
-        return aware(row["capture_utc"])
+    """UTC from `capture_time_ct` (the field the frozen pricer reads); a `capture_utc` field must agree to the minute."""
+    ct = ct_utc(row, capture_date)
+    if row.get("capture_utc", "").strip():
+        iso = aware(row["capture_utc"])
+        if abs((iso - ct).total_seconds()) >= 60:
+            raise ValueError("CONTRADICTORY_CAPTURE_TIMES")
+    return ct
+
+
+def ct_utc(row, capture_date):
     hh, mm = row["capture_time_ct"].split()[0].split(":"); ap = row["capture_time_ct"].split()[1].upper()
     if ap not in ("AM", "PM"):
         raise ValueError("BAD_CAPTURE_TIME")
@@ -71,6 +81,14 @@ def kickoffs(games_csv, season):
     return out
 
 
+def num_line(v):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
 def gate_rows(rows, receipt, ko, prediction_utc):
     """Pure gate: returns [(row, capture_utc, kickoff_utc, game_id, [reasons])]."""
     cd = dt.date.fromisoformat(receipt["capture_date"])
@@ -79,21 +97,30 @@ def gate_rows(rows, receipt, ko, prediction_utc):
     out = []
     for r in rows:
         why = []
-        b = next((r[c] for c in BOOK_COLS if r.get(c, "").strip()), None)
-        if b is not None and b.strip().lower() != "draftkings":
-            why.append("NOT_DRAFTKINGS")
+        books = {r[c].strip().lower() for c in BOOK_COLS if (r.get(c) or "").strip()}
+        if books and books != {"draftkings"}:
+            why.append("NOT_DRAFTKINGS_OR_CONFLICTING_BOOK_LABELS")
         if r["market"] not in N2.MARKET:
             why.append("MARKET_NOT_IN_N2")
         if not (odds_ok(r.get("over_price")) and odds_ok(r.get("under_price"))):
             why.append("INVALID_OR_ONE_SIDED_ODDS")
+        line = num_line(r.get("line"))
+        if line is None:
+            why.append("INVALID_LINE")
+        cu = None
         try:
             cu = capture_utc(r, cd)
-        except (ValueError, KeyError, IndexError):
-            cu = None; why.append("BAD_OR_NAIVE_CAPTURE_TIME")
+        except ValueError as e:
+            why.append("CONTRADICTORY_CAPTURE_TIMES" if str(e) == "CONTRADICTORY_CAPTURE_TIMES" else "BAD_OR_NAIVE_CAPTURE_TIME")
+        except (KeyError, IndexError, AttributeError):
+            why.append("BAD_OR_NAIVE_CAPTURE_TIME")
         try:
             aw, hm = (R.team_abbr(t) for t in r["game"].split(" @ "))
         except ValueError:
             aw = hm = None
+        team = R.team_abbr(r["team"]) if (r.get("team") or "").strip() else None
+        if team is None or team not in (aw, hm):
+            why.append("PLAYER_TEAM_NOT_IN_GAME")
         g = [x for x in ko.get((aw, hm), []) if 0 <= (x[1] - cd).days <= 4]
         gid = kick = None
         if len(g) != 1:
@@ -113,83 +140,144 @@ def gate_rows(rows, receipt, ko, prediction_utc):
             why.append("FILE_RECEIPT_NOT_BEFORE_PREDICTION")
         if kick is not None and not prediction_utc < kick:
             why.append("PREDICTION_NOT_BEFORE_KICKOFF")
-        ident = (gid, r.get("player", "").strip().lower(), r["market"], r.get("line"))
-        seen[ident].add((r.get("over_price"), r.get("under_price")))
+        # identity: one main line per (game, team, player, market); any second line or price set is a conflict
+        ident = (gid, team, " ".join((r.get("player") or "").lower().split()), r["market"])
+        seen[ident].add((line, num_line(r.get("over_price")), num_line(r.get("under_price"))))
         out.append([r, cu, kick, gid, why, ident])
     for x in out:
         if len(seen[x[5]]) > 1:
             x[4].append("CONFLICTING_DUPLICATE_IDENTITY")
-    dup = collections.Counter(x[5] for x in out if not x[4])
     kept = set()
     for x in out:
-        if not x[4] and dup[x[5]] > 1:
+        if not x[4]:
             if x[5] in kept:
                 x[4].append("EXACT_DUPLICATE_COPY")
             kept.add(x[5])
     return [x[:5] for x in out]
 
 
+FROZEN_CODE = ("n2_depth.py", "n1_injury.py", "p1_reconstructed.py", "p1r_b.py", "p1r_c.py", "baseline.py",
+               "propline_holdout.py")
+TRAIN_STATS = tuple(f"stats_player_week_{y}.csv" for y in range(2018, 2026))
+
+
+def dependency_hashes(a):
+    root = HERE.parents[1]
+    d = {f"code/{c}": sha256(HERE / c) for c in FROZEN_CODE}
+    d["engine/sportsedge_v5.py"] = sha256(root / "engine" / "sportsedge_v5.py")
+    d["p1/props_model.py"] = sha256(a.p1); d["p1/empirical_ratio_pricer.py"] = sha256(a.pricer)
+    d["params/n2"] = sha256(a.params); d["params/n1"] = sha256(a.params_n1)
+    for f in TRAIN_STATS:
+        d[f"train/{f}"] = sha256(Path(a.stats_dir) / f)
+    return d
+
+
+def manifest(a):
+    Path(a.manifest).write_text(json.dumps(dict(freeze_commit="d9bb4127", freeze_utc=FREEZE_UTC.isoformat(),
+                                                note="dependency fingerprints; enroll refuses on any mismatch",
+                                                sha256=dependency_hashes(a)), indent=1) + "\n")
+    print(Path(a.manifest).read_text())
+
+
 def enroll(a):
     receipt = json.loads(Path(a.receipt).read_text())
-    prediction_utc = dt.datetime.now(dt.timezone.utc)
     fatal = []
+    frozen = json.loads(Path(a.manifest).read_text())["sha256"]; now_deps = dependency_hashes(a)
+    drift = sorted(k for k in frozen if frozen[k] != now_deps.get(k))
+    if drift:
+        fatal.append("MODEL_FINGERPRINT_MISMATCH:" + ",".join(drift))
     if sha256(a.capture) != receipt.get("capture_file_sha256"):
         fatal.append("CAPTURE_SHA256_MISMATCH")
     if receipt.get("book") != "DraftKings" or receipt.get("source") != "dk_rendered_page":
         fatal.append("RECEIPT_NOT_DK_RENDERED")
     rows = list(csv.DictReader(open(a.capture, encoding="utf-8-sig")))
-    rows = [r for r in rows if r.get("player", "").strip()]
+    rows = [r for r in rows if (r.get("player") or "").strip()]
     season = int(receipt["capture_date"][:4]) - (int(receipt["capture_date"][5:7]) < 3)
-    gated = gate_rows(rows, receipt, kickoffs(a.games, season), prediction_utc)
+    ko = kickoffs(a.games, season)
+    gated = gate_rows(rows, receipt, ko, dt.datetime.now(dt.timezone.utc))     # provisional time, re-checked below
     ok = [g for g in gated if not g[4] and not fatal]
-    # price the passing rows with the frozen N2 code, unchanged
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory() as td:                                  # frozen N2 code, unchanged
         tmp = Path(td) / "pass.csv"
         with open(tmp, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["player"]); w.writeheader()
             for g in ok:
                 w.writerow(g[0])
-        a.capture_date = receipt["capture_date"]; a.out = str(Path(td) / "priced.json"); real_capture = a.capture
-        a.capture = str(tmp)
-        N2.price(a)
-        priced = json.loads(Path(a.out).read_text())
-        a.capture = real_capture
+        b = argparse.Namespace(**vars(a)); b.capture = str(tmp); b.capture_date = receipt["capture_date"]
+        b.out = str(Path(td) / "priced.json")
+        N2.price(b)
+        priced = json.loads(Path(b.out).read_text())
     pk = {(p["game"], p["player"], p["market"], p["line"]): p for p in priced["rows"]}
     depth_audit = depth_flags(a.depth, inj_dups(a.inj_dir, season))
-    recs, census = [], collections.Counter(fatal)
+    recs = []
     for r, cu, kick, gid, why in gated:
         why = list(fatal) + why
         p = pk.get((r["game"], r["player"], r["market"], r["line"])) if not why else None
         if not why and p is None:
             why.append("N2_DID_NOT_PRICE")
-        status = "ENROLLED" if not why else "NOT_ENROLLED"
-        census[status] += 1
-        for w in why:
-            census[w] += 1
-        rec = dict(status=status, reasons=why, game=r["game"], game_id=gid, player=r["player"], team=r.get("team"),
-                   market=r["market"], line=r.get("line"), over_price=r.get("over_price"), under_price=r.get("under_price"),
+        if p and aware(p["capture_utc"]) != cu:
+            why.append("PRICER_CAPTURE_TIME_DIFFERS_FROM_GATE"); p = None
+        rec = dict(reasons=why, game=r["game"], game_id=gid, player=r["player"], team=r.get("team"), market=r["market"],
+                   line=r.get("line"), over_price=r.get("over_price"), under_price=r.get("under_price"),
                    capture_utc=cu.isoformat() if cu else None, kickoff_utc=kick.isoformat() if kick else None,
                    source_authentication="UNVERIFIED_DECLARED_DK_RENDERED")
         if p:
             rec.update(gsis_id=p["gsis_id"], p_market=p["p_market"], p_b=p["p_b"], p_n2=p["p_n2"], depth_rank=p["depth_rank"],
                        injury_report=p["injury_report"], audit_flags=depth_audit(p["gsis_id"], R.team_abbr(r["team"]), cu, p["week"]))
         recs.append(rec)
-    inputs = {k: sha256(v) for k, v in dict(
-        capture=a.capture, receipt=a.receipt, games=a.games, players=a.players, depth=a.depth, params=a.params,
-        params_n1=a.params_n1, injuries=Path(a.inj_dir) / f"injuries_{season}.csv",
-        stats=Path(a.stats_dir) / f"stats_player_week_{season}.csv", n2_depth=HERE / "n2_depth.py",
-        n1_injury=HERE / "n1_injury.py", n2_enroll=Path(__file__)).items()}
+    # prediction time is taken AFTER pricing; a row still needs a verified pre-kickoff push receipt (verify) to enroll
+    prediction_utc = dt.datetime.now(dt.timezone.utc)
+    census = collections.Counter()
+    for rec in recs:
+        if rec["kickoff_utc"] and not prediction_utc < aware(rec["kickoff_utc"]) and "PREDICTION_NOT_BEFORE_KICKOFF" not in rec["reasons"]:
+            rec["reasons"].append("PREDICTION_NOT_BEFORE_KICKOFF")
+        rec["status"] = "PASSED_GATE_PENDING_RECEIPT" if not rec["reasons"] else "NOT_ENROLLED"
+        census[rec["status"]] += 1
+        for w in rec["reasons"]:
+            census[w] += 1
+    inputs = dict(now_deps, capture=sha256(a.capture), receipt=sha256(a.receipt), games=sha256(a.games),
+                  players=sha256(a.players), depth=sha256(a.depth), n2_enroll=sha256(__file__),
+                  injuries=sha256(Path(a.inj_dir) / f"injuries_{season}.csv"),
+                  stats_current=sha256(Path(a.stats_dir) / f"stats_player_week_{season}.csv"))
     full = dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED", freeze_utc=FREEZE_UTC.isoformat(),
-                prediction_utc=prediction_utc.isoformat(), receipt=receipt, input_sha256=inputs, census=dict(census), rows=recs)
+                prediction_utc=prediction_utc.isoformat(), receipt=receipt, input_sha256=inputs, census=dict(census),
+                pricer_census=priced["census"], rows=recs)
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
     stem = f"n2_enroll_{receipt['capture_date']}_{inputs['capture'][:8]}"
     (out / f"{stem}_LOCAL_with_prices.json").write_text(json.dumps(full, indent=1) + "\n")
     local_sha = sha256(out / f"{stem}_LOCAL_with_prices.json")
     public = dict(full, local_record_sha256=local_sha,
                   rows=[{k: v for k, v in x.items() if k not in ("over_price", "under_price", "p_market")} for x in recs])
-    public["receipt"] = {k: v for k, v in receipt.items()}
     (out / f"{stem}_public.json").write_text(json.dumps(public, indent=1) + "\n")
     print(json.dumps(dict(census=dict(census), public=str(out / f"{stem}_public.json"), local_sha256=local_sha), indent=1))
+
+
+def verify(a):
+    """ENROLLED iff the exact public record was pushed (GitHub server push time, repository activity API) strictly
+    before the row's kickoff and its committed blob equals the local public file."""
+    pub = json.loads(Path(a.public).read_text())
+    blob = subprocess.run(["git", "hash-object", a.public], capture_output=True, text=True, check=True).stdout.strip()
+    tree = subprocess.run(["git", "rev-parse", f"{a.commit}:{a.repo_path}"], capture_output=True, text=True, check=True).stdout.strip()
+    acts = json.loads(subprocess.run(["gh", "api", f"repos/{a.repo}/activity?ref={a.branch}&per_page=100"],
+                                     capture_output=True, text=True, check=True).stdout)
+    pushes = [aware(x["timestamp"]) for x in acts if x.get("after") == a.commit or a.commit in (x.get("after") or "")]
+    census = collections.Counter()
+    bad = "PUBLIC_BLOB_MISMATCH" if blob != tree else None if pushes else "NO_SERVER_PUSH_RECEIPT"
+    push_utc = min(pushes) if pushes else None
+    for r in pub["rows"]:
+        if r["status"] == "PASSED_GATE_PENDING_RECEIPT":
+            if bad:
+                r["status"] = "NOT_ENROLLED"; r["reasons"].append(bad)
+            elif push_utc < aware(r["kickoff_utc"]):
+                r["status"] = "ENROLLED"
+            else:
+                r["status"] = "NOT_ENROLLED"; r["reasons"].append("PUSH_NOT_BEFORE_KICKOFF")
+        census[r["status"]] += 1
+    out = dict(public_record=a.repo_path, commit=a.commit, push_utc=push_utc.isoformat() if push_utc else None,
+               blob=blob, census=dict(census),
+               enrolled=[dict(game_id=r["game_id"], player=r["player"], market=r["market"], line=r["line"])
+                         for r in pub["rows"] if r["status"] == "ENROLLED"])
+    Path(a.out).write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps({k: out[k] for k in ("push_utc", "census")}, indent=1))
 
 
 def inj_dups(inj_dir, season):
@@ -231,10 +319,21 @@ def depth_flags(depth_csv, dups):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for k in ("--stats-dir", "--games", "--inj-dir", "--p1", "--pricer", "--depth", "--params-n1", "--params",
-              "--capture", "--receipt", "--players", "--out-dir"):
-        ap.add_argument(k, required=True)
-    enroll(ap.parse_args(argv))
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("manifest", "enroll"):
+        s = sub.add_parser(name)
+        for k in ("--stats-dir", "--games", "--inj-dir", "--p1", "--pricer", "--depth", "--params-n1", "--params",
+                  "--manifest", "--players"):
+            s.add_argument(k, required=True)
+        if name == "enroll":
+            for k in ("--capture", "--receipt", "--out-dir"):
+                s.add_argument(k, required=True)
+    v = sub.add_parser("verify")
+    for k in ("--public", "--repo-path", "--commit", "--out"):
+        v.add_argument(k, required=True)
+    v.add_argument("--repo", default="bighauss/Sportsedge"); v.add_argument("--branch", default="claude/nfl-prop-market-baseline-20261205")
+    a = ap.parse_args(argv)
+    {"manifest": manifest, "enroll": enroll, "verify": verify}[a.cmd](a)
 
 
 if __name__ == "__main__":

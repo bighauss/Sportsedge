@@ -45,10 +45,40 @@ class Gate(unittest.TestCase):
         self.assertIn("CAPTURE_NOT_BEFORE_KICKOFF", why)
 
     def test_fanduel_rejected(self):                             # owner case (c)
-        self.assertIn("NOT_DRAFTKINGS", self.reasons([row(book="FanDuel")])[0])
+        self.assertIn("NOT_DRAFTKINGS_OR_CONFLICTING_BOOK_LABELS", self.reasons([row(book="FanDuel")])[0])
 
     def test_naive_capture_utc_rejected(self):
-        self.assertIn("BAD_OR_NAIVE_CAPTURE_TIME", self.reasons([row(capture_utc="2026-12-06T16:00:00")])[0])
+        self.assertIn("BAD_OR_NAIVE_CAPTURE_TIME", self.reasons([row(capture_utc="2026-12-06T17:00:00")])[0])
+
+    # --- owner audit #57 c7447216231: five further counterexamples ---
+    def test_contradictory_capture_times_rejected(self):
+        why = self.reasons([row("04:00 PM", capture_utc="2026-12-06T17:00:00Z")])[0]
+        self.assertIn("CONTRADICTORY_CAPTURE_TIMES", why)
+
+    def test_agreeing_capture_times_pass(self):
+        self.assertEqual(self.reasons([row("11:00 AM", capture_utc="2026-12-06T17:00:00Z")]), [[]])
+
+    def test_conflicting_book_labels_rejected(self):
+        why = self.reasons([row(book="DraftKings", sportsbook="FanDuel")])[0]
+        self.assertIn("NOT_DRAFTKINGS_OR_CONFLICTING_BOOK_LABELS", why)
+
+    def test_team_outside_game_rejected(self):
+        self.assertIn("PLAYER_TEAM_NOT_IN_GAME", self.reasons([row(team="DAL Cowboys")])[0])
+
+    def test_numerically_equal_lines_with_conflicting_prices_rejected(self):
+        why = self.reasons([row(line="2.5"), row(line="2.50", over_price="-130", under_price="+105")])
+        self.assertTrue(all("CONFLICTING_DUPLICATE_IDENTITY" in w for w in why))
+
+    def test_two_different_lines_same_player_market_rejected(self):
+        why = self.reasons([row(line="4.5"), row(line="5.5")])
+        self.assertTrue(all("CONFLICTING_DUPLICATE_IDENTITY" in w for w in why))
+
+    def test_nan_and_inf_odds_quarantined_not_crash(self):
+        for bad in ("NaN", "nan", "inf", "-Infinity"):
+            self.assertIn("INVALID_OR_ONE_SIDED_ODDS", self.reasons([row(over_price=bad)])[0])
+
+    def test_nan_line_quarantined(self):
+        self.assertIn("INVALID_LINE", self.reasons([row(line="nan")])[0])
 
     def test_invalid_odds_rejected(self):
         self.assertIn("INVALID_OR_ONE_SIDED_ODDS", self.reasons([row(over_price="-50")])[0])

@@ -1,0 +1,27 @@
+{
+ "freeze_commit": "d9bb4127",
+ "freeze_utc": "2026-12-05T22:50:18+00:00",
+ "note": "dependency fingerprints; enroll refuses on any mismatch",
+ "sha256": {
+  "code/n2_depth.py": "d2d78060c0fefd151559b52f37c78cc63b0919191dec593964d5999534e05999",
+  "code/n1_injury.py": "4ccf43e7525eee91ca13137714035e440a9816aef465271f8729e03453f1b973",
+  "code/p1_reconstructed.py": "427e7e22b0ab8931a7a5fa1301ba03ba249c884e5b15865b4bc39f3421576b07",
+  "code/p1r_b.py": "f28f606521c8be73be04d1b0c4606fd6fe1d218c2cac638672f3acb71339296a",
+  "code/p1r_c.py": "c6f6a815cc650ef9dc9db30da682621685e57d7f3dcd0260e48141b0f6e1fc1b",
+  "code/baseline.py": "462b7213bb8ea53f65c5f3b57a94131370c29ccf09d5702c46d99c971c115cf3",
+  "code/propline_holdout.py": "3832436d944ae1817d9a8a423ecf9a1b2e56e7a62903212fb9a5c53b10c7c98d",
+  "engine/sportsedge_v5.py": "72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f",
+  "p1/props_model.py": "7c0f08c29954f23f4fabba8dc68bb02d0c6c5a632884339cddbf917b1dc3dc47",
+  "p1/empirical_ratio_pricer.py": "7909f2f69e869f1c338aacfd587c77b0d81f8256cf1a15075a1af1e4ef6a397d",
+  "params/n2": "5686974342ebee6ca4eb310731c68a2871df611df27ca02497c851369f5b5013",
+  "params/n1": "5e11da452fc89a83161de07a60cc66d552a748723ddcf979238ca19f9a7b219e",
+  "train/stats_player_week_2018.csv": "8793f1e497a475e13df15a615cad8225c3c87eb0b568b49318c7bd12f6895cb8",
+  "train/stats_player_week_2019.csv": "8270011443ba945e6eb3f5cd19e06cb73228f8b089c7318e36b352752578117f",
+  "train/stats_player_week_2020.csv": "25e5d262e2d8bbbcbc8fae9a3a5d875b01ad473d4e95802eeb38dca19c043141",
+  "train/stats_player_week_2021.csv": "cdd5cb7f9f46b7fab689f366024d425d7e4379f13f35f154b88f67657961142e",
+  "train/stats_player_week_2022.csv": "4068dff8d58e2ec31e051165c8c97d5a434029eac9dc96944f17817a4d8c1b8f",
+  "train/stats_player_week_2023.csv": "10b5a3be2c6c42baf43246b5ddfd65773b8015af6445dd11c68dde6e3142b0e6",
+  "train/stats_player_week_2024.csv": "6c31b380a3bce9adada93cad353d92a0aa7b6e49d7b59d6fe5409f00abfef68f",
+  "train/stats_player_week_2025.csv": "f7b117394e1435efd368e31ed8a83fe14188c4f96d886b0e8930d986bb75bc1b"
+ }
+}

@@ -80,3 +80,28 @@ post-kickoff capture, FanDuel), all rejected.
 Correction (text only): "2026 week 14 onward" above is wrong. The binding rule is kickoff after the freeze, which
 first applies to week 13's Sunday Dec 6 games (nflverse schedule; the Dec 3 KC @ LA game is before the freeze and
 is excluded).
+
+## Amendment E2 — gate hardening (Dec 5 2026, owner audit #57 c7447216231; before any forward row exists)
+N2's model, parameters and pricer are still unchanged. `results/n2_frozen_manifest.json` fingerprints the frozen code,
+the v5 engine, the P1 projector and pricer, both parameter files and the 2018-2025 training stats; enroll refuses on
+any mismatch.
+- Capture time: `capture_time_ct` (the field the frozen pricer reads) is required. An ISO `capture_utc`, if present,
+  must agree to the minute (else CONTRADICTORY_CAPTURE_TIMES), and the pricer's returned capture time must equal the
+  gate's.
+- Book: every non-empty book label must be DraftKings (a conflicting second label is rejected).
+- Team: the row's team must be one side of the scheduled game.
+- Identity: one main line per (game, team, normalized player name, market). A second line or price set, including
+  2.5 vs 2.50, rejects all copies.
+- Odds and lines must be finite: NaN and ±Inf are quarantined, never a crash.
+- Receipts: the prediction time is taken AFTER pricing. `enroll` marks rows PASSED_GATE_PENDING_RECEIPT only;
+  `verify` marks a row ENROLLED only if the exact public record (git blob match) was pushed, by the GitHub server
+  push timestamp (repository activity API), strictly before that row's kickoff. Nothing else counts.
+- Still not independently verified by the module: the Drive createdTime is retrieved by the operator through the
+  Drive connector and written into the receipt, and the DK page bytes are not archived. Results stay labelled
+  `UNVERIFIED_DECLARED_DK_RENDERED` and are reported separately from any authenticated source.
+- Coverage note: the frozen pricer matches player names exactly, so a suffix mismatch (e.g. "Jr.") leaves a row
+  unpriced. These rows are counted as N2_DID_NOT_PRICE with the pricer's census; this is not fixed, to keep N2 frozen.
+
+Tests: 20 synthetic gate cases (8 of them fail on the E1 version). End-to-end checks: the Dec 3 capture gives 0 of
+80 passing; a SYNTHETIC 3-row file (not a capture, never committed) gives 1 row passing to pending receipt, with the
+pricer's capture time equal to the gate's.
