@@ -1,0 +1,87 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED_NO_OUTCOMES",
+ "prereg": "PREREGISTRATION_K1_vs_reversion.md",
+ "cohort_census": {
+  "COHORT": 237,
+  "LINE_MOVED": 81,
+  "NO_MLBAM_ID": 1,
+  "UNSYNCHRONIZED_TIMES": 2,
+  "TIME_ORDER": 2
+ },
+ "k1_census": {
+  "PRICED": 236,
+  "PITCHER_TEAM_NOT_IN_EVENT": 1
+ },
+ "n": 236,
+ "events": 154,
+ "game_dates": 13,
+ "ols": {
+  "intercept": -0.00429,
+  "b_rev": 0.3896,
+  "b_k1": 0.096
+ },
+ "PRIMARY_b_k1_event_clustered": {
+  "ci": [
+   0.0445,
+   0.1494
+  ],
+  "blocks": 154,
+  "status": "CONFIRMATORY"
+ },
+ "sensitivity_b_k1_date_blocks": {
+  "ci": [
+   0.037,
+   0.1577
+  ],
+  "blocks": 13,
+  "status": "EXPLORATORY_UNDER_30_BLOCKS"
+ },
+ "signed_move": {
+  "K1": {
+   "acted": 132,
+   "mean_signed_move_pp": 1.711,
+   "share_positive": 0.667
+  },
+  "N50": {
+   "acted": 110,
+   "mean_signed_move_pp": 3.001,
+   "share_positive": 0.764
+  },
+  "SHR": {
+   "acted": 7,
+   "mean_signed_move_pp": 3.602,
+   "share_positive": 1.0
+  }
+ },
+ "paired_K1_minus_N50_where_both_act": {
+  "n": 62,
+  "mean_pp": -1.372
+ },
+ "disagreement_subset": {
+  "n": 55,
+  "mean_move_toward_K1_pp": -0.171,
+  "share_toward_K1": 0.491
+ },
+ "PRIMARY_pass": true,
+ "void_dnp_census_read_after_test": {
+  "lost": 124,
+  "won": 112,
+  "void": 1
+ },
+ "exploratory_post_hoc_not_tests": {
+  "b_k1_with_nonlinear_reversion_terms": {
+   "terms": "r, r|r|, r^3",
+   "b_k1": 0.0974,
+   "ci95_event": [
+    0.0467,
+    0.1517
+   ]
+  },
+  "near_even_openings_abs_open_minus_half_lt_0_03": {
+   "acted": 38,
+   "mean_move_toward_K1_pp": 1.458,
+   "share_toward_K1": 0.711
+  }
+ },
+ "verdict": "CANDIDATE, NOT VALIDATED. Preregistered primary passes: controlling for reversion (b_rev 0.39), K1 deviation from the open predicts the close move (b_k1 0.096, 95% event CI [0.045, 0.149]; date-block CI [0.037, 0.158], exploratory). Against it: where K1 opposes the reversion direction (n=55) the move toward K1 is -0.17 pp (49%); on rows where both act, the neutral control beats K1 by 1.37 pp. Effect is small (~1 pp per 10 pp of K1 deviation), one 13-day window, the same window as discovery. Needs forward opening-line capture (2027 season) before any claim."
+}
