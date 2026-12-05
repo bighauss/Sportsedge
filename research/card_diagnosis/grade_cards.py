@@ -1,6 +1,7 @@
 """Grade card picks.csv rows against ESPN finals and diagnose model vs market. Local research; aggregates only.
 
-usage: python3 -I grade_cards.py OUT.json CARD.csv:ESPN1.json[,ESPN2.json] ...
+usage: python3 -I grade_cards.py [--rows-out=ROWS.json] OUT.json CARD.csv:ESPN1.json[,ESPN2.json] ...
+  --rows-out writes the graded rows (with prices and ESPN tip times) for c1_calibration.py: LOCAL ONLY, never commit.
 """
 import collections, csv, json, math, random, re, sys
 
@@ -27,6 +28,7 @@ def espn_games(paths):
                 side[t["homeAway"]] = dict(names={norm(t["team"].get(k, "")) for k in ("location", "shortDisplayName", "displayName", "name")},
                                            full=norm(t["team"].get("displayName", "")),
                                            score=float(t["score"]), h1=ls[0] if ls else None, ls=ls)
+            side["tip_utc"] = e.get("date")
             out[e["id"]] = side
     return out
 
@@ -132,8 +134,12 @@ def best_w(rows):
 
 
 def main():
+    args = sys.argv[1:]
+    rows_out = None
+    if args and args[0].startswith("--rows-out="):
+        rows_out = args.pop(0).split("=", 1)[1]
     out, allrows = {}, []
-    for spec in sys.argv[2:]:
+    for spec in args[1:]:
         card, js = spec.split(":")
         games = espn_games(js.split(","))
         rows = list(csv.DictReader(open(card)))
@@ -149,7 +155,7 @@ def main():
             cen[why] += 1
             if y is None:
                 continue
-            graded.append(dict(card=card, game=r["game"], section=r.get("card_section") or r.get("section") or "UNKNOWN", bet=r["bet_type"].split("|")[0],
+            graded.append(dict(card=card, sport=r["sport"], tip_utc=g.get("tip_utc"), game=r["game"], section=r.get("card_section") or r.get("section") or "UNKNOWN", bet=r["bet_type"].split("|")[0],
                                price=float(r["price"]), model_p=float(r["model_p"]), market_p=float(r["market_p"]),
                                ev=float(r["ev"]), y=y))
         allrows += graded
@@ -171,7 +177,9 @@ def main():
     out["by_bet_type_positive_ev"] = {t: summary([r for r in R if r["bet"] == t and r["ev"] > 0]) for t in sorted({r["bet"] for r in R})}
     out["positive_ev_rows"] = summary([r for r in R if r["ev"] > 0])
     out["positive_ev_model_minus_market_brier"] = boot([r for r in R if r["ev"] > 0], lambda rs: brier(rs, "model_p") - brier(rs, "market_p"))
-    json.dump(out, open(sys.argv[1], "w"), indent=1)
+    if rows_out:
+        json.dump(R, open(rows_out, "w"), indent=0)
+    json.dump(out, open(args[0], "w"), indent=1)
     print(json.dumps(out, indent=1))
 
 

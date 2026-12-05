@@ -1,0 +1,47 @@
+{
+ "challenger": "C1_MARKET_RELATIVE_SHRINK",
+ "w": 0.0,
+ "train_logloss": 0.67721,
+ "train": {
+  "pool_sha256": "3214397f882e3017563cc28b426e43037188d4564054ed9f42a326cff07d198b",
+  "through": "2026-12-03",
+  "rows": 524,
+  "games": 84,
+  "dates": [
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03"
+  ]
+ },
+ "rolling_origin_development": [
+  {
+   "test_date": "2026-12-01",
+   "train_rows": 31,
+   "test_rows": 196,
+   "w": 1.0,
+   "ll_c1": 0.71614,
+   "ll_market": 0.68121,
+   "ll_model": 0.71614
+  },
+  {
+   "test_date": "2026-12-02",
+   "train_rows": 227,
+   "test_rows": 87,
+   "w": 0.11,
+   "ll_c1": 0.67372,
+   "ll_market": 0.6751,
+   "ll_model": 0.68702
+  },
+  {
+   "test_date": "2026-12-03",
+   "train_rows": 314,
+   "test_rows": 210,
+   "w": 0.16,
+   "ll_c1": 0.67887,
+   "ll_market": 0.67368,
+   "ll_model": 0.72808
+  }
+ ],
+ "note": "w = 0 means C1 equals the no-vig market on the card; that is a legitimate frozen result."
+}
