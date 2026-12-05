@@ -181,7 +181,16 @@ class Integrity(unittest.TestCase):
 
     def test_small_cluster_sample_explicitly_exploratory(self):
         out = H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50)
-        self.assertEqual(out["state"], "EXPLORATORY_FEW_BLOCKS")
+        self.assertEqual(out["state"], "INSUFFICIENT_BLOCKS")
+        self.assertIsNone(out["ci95"])
+        for n in range(5):
+            result = H.block_bootstrap({i: [0.1] for i in range(n)}, reps=50)
+            self.assertIsNone(result["ci95"])
+            self.assertEqual(result["blocks"], n)
+        result = H.block_bootstrap({i: [0.1] for i in range(5)}, reps=50, seed=19, block_unit="week")
+        self.assertEqual(result["state"], "EXPLORATORY_FEW_BLOCKS")
+        self.assertEqual(result["ci95"], [0.1, 0.1])
+        self.assertEqual((result["seed"], result["blocks"], result["block_unit"]), (19, 5, "week"))
         self.assertEqual(out, H.block_bootstrap({"a": [0.1], "b": [-0.2]}, reps=50))
 
     def test_invalid_parameters_rejected(self):
