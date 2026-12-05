@@ -161,9 +161,24 @@
   "sportsbooks": 2
  },
  "espn_core_odds_cfb": {
-  "rows": 624,
-  "rejected": {},
-  "seconds": 0.0,
-  "sportsbooks": 1
+  "rows": 1212,
+  "rejected": {
+   "live_provider_excluded": 51
+  },
+  "seconds": 0.5,
+  "sportsbooks": 2
+ },
+ "cfbfastr_cfb_line_odds": {
+  "rows": 821187,
+  "rejected": {
+   "no_game_id_or_desc": 155078,
+   "team_side_unresolved": 180463,
+   "impossible American price #": 420,
+   "duplicate_book_alias_row": 102355,
+   "non#positive total line (price in line field?)": 271,
+   "implausible spread line (price in line field?)": 108
+  },
+  "seconds": 22.1,
+  "sportsbooks": 33
  }
 }
