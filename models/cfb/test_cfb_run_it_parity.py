@@ -34,6 +34,7 @@ TRANSLATION_ARTIFACTS = (
     "intake.lines built from STANDARD_QUOTES (book bookA, home handicap = runner 'spread')",
     "intake.injuries = the paper assembler's model rows (team name, role, status)",
     "history games (default mode only): 10 completed games per team so games-played is known",
+    "teams[]: the fixture's rated schools as the CFBD /teams/fbs list (the runner withholds schools outside it, #662)",
 )
 
 
@@ -45,7 +46,8 @@ def runner_inputs(history=False):
                    "startDate": f"2026-09-{k + 1:02d}T18:00:00.000Z", "completed": True}
                   for i, t in enumerate(teams) for k in range(10)]
     cap = {"games": games, "advanced": P.advanced_doc(), "team_stats": [], "talent": P.talent_doc(),
-           "returning": P.returning_doc(), "ratings": P.sp_doc(), "teams": [],
+           "returning": P.returning_doc(), "ratings": P.sp_doc(),
+           "teams": [{"school": r["team"]} for r in P.advanced_doc()],
            "venues": [{"id": 900 + g["id"], "dome": False, "latitude": 40.0, "longitude": -90.0}
                       for g in P.games_doc()],
            "player_rushing": [], "player_passing": [], "player_receiving": []}
@@ -100,7 +102,8 @@ class Parity(unittest.TestCase):
         p, f = projs[0], self.g401["forecasts"][FID]
         for a, b in (("pts_home", "pts_home"), ("pts_away", "pts_away"), ("margin", "margin_home"), ("total", "total")):
             self.assertAlmostEqual(p[a], f[b], places=4)
-        self.assertEqual(p["notes"], f["model_notes"])
+        self.assertIn(R.LEGACY_INPUT_STAMP, p["notes"])      # #662: legacy runs are stamped; the model notes match
+        self.assertEqual([n for n in p["notes"] if n != R.LEGACY_INPUT_STAMP], f["model_notes"])
         self.assertEqual(p["hfa"], f["hfa"])
 
     def test_default_runner_inputs_differ_by_games_played_only(self):

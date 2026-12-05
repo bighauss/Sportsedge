@@ -26,8 +26,22 @@ import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
 
 CT = ZoneInfo("America/Chicago")
-# Frozen model file must match the reviewed research engine.
-MODEL_SHA256_PIN = "1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be"
+MODEL_SHA256_PIN = "1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be"  # exact file bytes (owner: keep)
+
+LEGACY_INPUT_STAMP = "LEGACY_INPUTS_POINT_IN_TIME_GUARDS_BYPASSED"
+
+def no_fitted_support(game, teams, fbs):
+    return any(str(game.get(side + "Classification", "")).lower() == "fcs"
+               for side in ("home", "away")) or any(t not in fbs and str(game.get(side + "Classification", "")).lower() != "fbs"
+                             for side, t in zip(("away", "home"), teams))
+
+def home_market_ml_band(line):
+    prices = [line.get(k) for k in ("homeMoneyline", "awayMoneyline")]
+    if not all(type(p) in (int, float) and abs(p) >= 100 for p in prices):
+        return None, False
+    p, _ = M.novig(*prices)
+    return p, 0.60 <= round(p, 12) <= 0.80
+
 CFBD = "https://api.collegefootballdata.com"
 ALIASES = {"miamifl": ["miami"], "ulm": ["ulmonroe", "louisianamonroe"],
            "fiu": ["floridainternational"], "uconn": ["connecticut"]}
@@ -323,7 +337,7 @@ def match_player(name, teams, ptable, truncated=False):
 
 # ---------------------------------------------------------------- run
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
-        injury_file=None):
+        injury_file=None, quarantine_unsupported=True):
     if sha256(open(M.__file__, "rb").read()) != MODEL_SHA256_PIN:
         raise Fail("FROZEN_MODEL_FILE_SHA_DRIFT")
     adv = cap["advanced"] if legacy_inputs else with_games(cap["advanced"], games_played(cap["games"], now_utc))
@@ -353,11 +367,14 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
     ptable, vol = player_table(cap), team_volume(cap["team_stats"])
     rows, projs, withheld, meta = [], [], [], {}
+    fbs = {t["school"] for t in cap["teams"] if t.get("school")}
+    if legacy_inputs:
+        print(LEGACY_INPUT_STAMP, file=sys.stderr)
     for L in intake["lines"]:
         label = f"{L['awayTeam']} @ {L['homeTeam']}"
         A, H = resolve(L["awayTeam"]), resolve(L["homeTeam"])
         if not A or not H:
-            withheld.append((label, "team not in CFBD FBS advanced stats (FCS or unmatched name)")); continue
+            withheld.append((label, "team not in CFBD FBS advanced stats (FCS or unmatched name); NO_FITTED_SUPPORT")); continue
         if not legacy_inputs:
             bad = [f"{t}: {', '.join(missing_adv(ctx['adv'][t]))}" for t in (A, H) if missing_adv(ctx["adv"][t])]
             bad += [f"{t}: games played unknown" for t in (A, H) if not ctx["adv"][t].get("games")]
@@ -367,6 +384,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         if not g:
             why = "home/away orientation mismatch with CFBD" if games_by_pair.get((H, A)) else "no CFBD game record"
             withheld.append((label, why)); continue
+        if quarantine_unsupported and no_fitted_support(g, (A, H), fbs):
+            withheld.append((label, "NO_FITTED_SUPPORT: school outside FBS rating population")); continue
         if L.get("cfbd_game_id") is not None and str(L["cfbd_game_id"]) != str(g["id"]):
             withheld.append((label, f"intake game id {L['cfbd_game_id']} != CFBD {g['id']}")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
@@ -410,8 +429,18 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                     pj["notes"].append(f"injury {r['team']} {r['player']} {r['status']} "
                                        f"{'applied ' + r['role'] if r['applied'] else 'listed only'} [{r['source']}]")
         pj["kickoff_ct"] = f"{ko.astimezone(CT):%-I:%M %p} CT"; pj["kickoff_utc"] = ko.isoformat()
+        if not quarantine_unsupported:
+            pj["notes"].append("NO_FITTED_SUPPORT_QUARANTINE_DISABLED")
+        if legacy_inputs:
+            pj["notes"].append(LEGACY_INPUT_STAMP)
+        pj["market_home_ml_p"], pj["mid_favourite_ml_band"] = home_market_ml_band(line)
         projs.append(pj)
+        start = len(rows)
         rows += M.price_game(pj, line)
+        for row in rows[start:]:
+            if row["market"] == "ML":
+                row["market_home_ml_p"] = pj["market_home_ml_p"]
+                row["mid_favourite_ml_band"] = pj["mid_favourite_ml_band"]
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # one-sided milestone props
@@ -438,6 +467,15 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             rows[-1]["player_id"] = pid
             rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} (market-blind mean) / mkt-implied {mkt_mean:.1f} diagnostic only (one-sided, vig in mkt p)"
     card = M.finalize(rows)
+    for row in card:
+        row.pop("stars", None)
+        row.pop("flames", None)
+        if not quarantine_unsupported:
+            row["support_quarantine"] = "DISABLED_RESEARCH_ONLY"
+        if legacy_inputs:
+            row["input_integrity"] = LEGACY_INPUT_STAMP
+    if legacy_inputs:
+        withheld = [(label, why + "; " + LEGACY_INPUT_STAMP) for label, why in withheld]
     return card, projs, withheld, ctx
 
 INJURY_MAX_AGE_H = 6
@@ -472,16 +510,17 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
     raw = [{"game": f"{p['away']} @ {p['home']}", "cfbd_game_id": p["game"]["id"], "kickoff_utc": p["kickoff_utc"],
             "kickoff_ct": p["kickoff_ct"], "pts_home": p["pts_home"], "pts_away": p["pts_away"],
             "margin": p["margin"], "total": p["total"], "plays": p["plays"], "ratings_pts": p["ratings_pts"],
-            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"], "notes": p["notes"]}
+            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"], "notes": p["notes"],
+            "market_home_ml_p": p.get("market_home_ml_p"), "mid_favourite_ml_band": p.get("mid_favourite_ml_band", False)}
            for p in projs]
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
     rows = []
     import cfb_push_challenger as CH
     for r in card:
-        r = {k: v for k, v in r.items() if k not in ("p_blend", "ev_blend")} | {
+        r = {k: v for k, v in r.items() if k not in ("p_blend", "ev_blend", "stars", "flames")} | {
             "p_blend": r["p_blend"], "ev_blend": r["ev_blend"], "kickoff_utc": ko.get(r["game"])}
         # Nov 29 2026: show the push-aware / market-anchored challenger beside the frozen row.
-        # Frozen p/EV/rank/stars are untouched.
+        # Frozen p/EV/rank are untouched; unvalidated tiers are not serialized.
         c = CH.reprice(r)
         r.update({k: c[k] for k in c if k.startswith("challenger_")})
         rows.append(r)
@@ -526,7 +565,7 @@ def render(doc):
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
-          "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
+          "_Confidence tiers (stars / FIRE) are suppressed because the EV-blend thresholds are untested._", "",
           "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
@@ -539,7 +578,7 @@ def render(doc):
     o += ["", "\\* one-sided milestone price: market probability includes vig.",
           "Challenger EV blend: whole-number spreads/totals count pushes as refunds; moneylines are "
           "MARKET_ANCHORED (start from the no-vig price, move by the model-vs-market margin gap). "
-          "Frozen rank and internal JSON tier fields are unchanged.", "", "## Withheld", ""]
+          "Frozen rank is unchanged; tier fields are excluded from new card JSON.", "", "## Withheld", ""]
     o += [f"- {g}: {w}" for g, w in c["withheld"]] or ["- none"]
     o += ["", "## Source receipts", ""] + [f"- {r['source']}: {r['bytes']} bytes, sha256 {r['sha256'][:16]}…" for r in c["receipts"]]
     return "\n".join(o) + "\n"
@@ -586,6 +625,7 @@ def main(argv=None):
     a.add_argument("intake", nargs="?"); a.add_argument("--season", type=int)
     a.add_argument("--out", default="cfb_run_it_out"); a.add_argument("--private-dir", default=None)
     a.add_argument("--allow-no-injury-feed", action="store_true")
+    a.add_argument("--no-quarantine-unsupported", action="store_true", help="research-only diagnostic override for unsupported ratings")
     a.add_argument("--injuries", help="manual injury file models/cfb/injuries/<date>.json (overrides intake rows)")
     a.add_argument("--recheck", action="store_true", help="re-gate an existing --out card against the clock and re-render")
     a.add_argument("--freeze-ledger", metavar="PATH", help="append the rechecked --out card to the PAPER hash-chained ledger")
@@ -655,7 +695,8 @@ def main(argv=None):
             receipts.append({**rec_i, "bytes": len(original_injuries),
                              "sha256": sha256(original_injuries)})
         card, projs, withheld, ctx = run(intake, cap, now, wf,
-                                         x.allow_no_injury_feed, injury_file=injf)
+                                         x.allow_no_injury_feed, injury_file=injf,
+                                         quarantine_unsupported=not x.no_quarantine_unsupported)
         if x.private_dir:
             os.makedirs(x.private_dir, mode=0o700, exist_ok=True)
             for name, b in raw.items():
