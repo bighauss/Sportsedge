@@ -48,9 +48,9 @@
  },
  "injury_census": {
   "2018_Out": 906,
-  "2018_Questionable": 1289,
+  "2018_Questionable": 1288,
   "2018_Doubtful": 169,
-  "TRAIN_ROW_NOT_TIMESTAMPED_BEFORE_GAMEDAY": 11,
+  "TRAIN_ROW_NOT_TIMESTAMPED_BEFORE_KICKOFF": 12,
   "2019_Out": 1021,
   "2019_Questionable": 1267,
   "2019_Doubtful": 168,

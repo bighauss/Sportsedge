@@ -1,0 +1,73 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "prereg": "PREREG_n1_injury.md",
+ "census": {
+  "NO_INJURY_INFO": 515,
+  "HAS_INJURY_INFO": 286,
+  "TEAM_NOT_IN_GAME_NO_INJURY_TERMS": 3
+ },
+ "injury_census_2026": {
+  "2026_Out": 856,
+  "2026_Questionable": 918,
+  "2026_Doubtful": 67
+ },
+ "n": 801,
+ "events": 32,
+ "alpha_each": 0.025,
+ "brier": {
+  "p_n1": 0.27376,
+  "p_b": 0.27431,
+  "p_market": 0.24978
+ },
+ "logloss": {
+  "p_n1": 0.76721,
+  "p_b": 0.76971,
+  "p_market": 0.69289
+ },
+ "N_A_n1_minus_p1rb": {
+  "ci": [
+   -0.00262,
+   0.00096
+  ],
+  "blocks": 32,
+  "passes": false,
+  "status": "CONFIRMATORY"
+ },
+ "N_B_n1_minus_dk": {
+  "ci": [
+   0.00964,
+   0.0386
+  ],
+  "blocks": 32,
+  "passes": false,
+  "status": "CONFIRMATORY"
+ },
+ "injury_rows": {
+  "n": 286,
+  "brier": {
+   "p_n1": 0.2775,
+   "p_b": 0.279,
+   "p_market": 0.2484
+  },
+  "mean_shift_n1_minus_p1rb": 0.0041,
+  "slope_dk_gap_on_n1_shift": 0.7504
+ },
+ "depth_descriptive": {
+  "1": {
+   "n": 434,
+   "mean_y_minus_p1rb": 0.0809,
+   "mean_dk_minus_p1rb": 0.0731
+  },
+  "2+": {
+   "n": 365,
+   "mean_y_minus_p1rb": 0.0516,
+   "mean_dk_minus_p1rb": 0.0637
+  },
+  "missing": {
+   "n": 2,
+   "mean_y_minus_p1rb": -0.835,
+   "mean_dk_minus_p1rb": -0.3361
+  }
+ },
+ "inactives": "NO_DATA: no timestamped inactive-list source; post-game participation would be hindsight"
+}

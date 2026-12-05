@@ -39,3 +39,10 @@ Descriptive (not tests):
 - depth-rank groups.
 
 Expected: few holdout rows carry injury information, so the power is low. A null N-A is "not shown", not "no effect".
+
+## Correction C1 (after result 904b257a; owner audit #57) — restated on an EXPOSED holdout, not new evidence
+1. Training injury rows now require `date_modified` strictly before kickoff (gameday + gametime, US-Eastern), not
+   "on or before the game day". 12 rows dropped (11 before); the coefficients are unchanged to 4 decimals.
+2. Depth rank uses offensive rows only (`pos_grp` "3WR 1TE", `pos_abb` QB/RB/WR/TE/FB). Before this, a special-teams
+   rank of 1 could mark a backup as a starter. 35 rows moved from rank 1 to 2+.
+N-A and N-B are unchanged. These 801 rows are exposed and are not validation.

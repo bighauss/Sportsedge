@@ -28,13 +28,53 @@ MIN_TRAIN_N = 30
 STATS4 = tuple(FAMILY)
 
 
-def load_injuries(inj_dir, games_csv, seasons):
-    """(season, week, team) -> {gsis: status}; timestamped seasons keep rows modified on/before game day."""
-    gday = {}
+def _utc(s):
+    import datetime as dt
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+
+
+def kickoffs(games_csv):
+    """(season, week, team) -> kickoff UTC (gameday + gametime, US-Eastern); None if gametime is missing."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    out = {}
     for r in csv.DictReader(open(games_csv)):
         if r["game_type"] == "REG":
+            k = None
+            if r["gametime"]:
+                k = dt.datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(
+                    tzinfo=ZoneInfo("America/New_York")).astimezone(dt.timezone.utc)
             for t in (r["home_team"], r["away_team"]):
-                gday[(int(r["season"]), int(r["week"]), t)] = r["gameday"]
+                out[(int(r["season"]), int(r["week"]), t)] = k
+    return out
+
+
+OFFENSE_GRP, OFFENSE_POS = "3WR 1TE", ("QB", "RB", "WR", "TE", "FB")
+
+
+def load_depth(depth_csv):
+    """Offensive depth rows only (fix of #57 audit: a special-teams rank-1 is not an offensive starter)."""
+    import pandas as pd
+    d = pd.read_csv(depth_csv, usecols=["dt", "gsis_id", "pos_grp", "pos_abb", "pos_rank"])
+    d = d[(d.pos_grp == OFFENSE_GRP) & d.pos_abb.isin(OFFENSE_POS)].copy()
+    d["t"] = pd.to_datetime(d.dt, utc=True)
+    return d
+
+
+def rank_at(d, snaps, gsis, t):
+    """best offensive pos_rank in the latest snapshot strictly before t, None if absent."""
+    import bisect
+    i = bisect.bisect_left(snaps, t)
+    if i == 0:
+        return None
+    z = d[(d.t == snaps[i - 1]) & (d.gsis_id == gsis)]
+    return int(z.pos_rank.min()) if len(z) else None
+
+
+def load_injuries(inj_dir, games_csv, seasons):
+    """(season, week, team) -> {gsis: status}; timestamped seasons keep rows modified strictly before kickoff
+    (fix of #57 audit: the first version accepted same-calendar-day updates made after kickoff)."""
+    gday = kickoffs(games_csv)
     out, census = collections.defaultdict(dict), collections.Counter()
     for y in seasons:
         for r in csv.DictReader(open(Path(inj_dir) / f"injuries_{y}.csv")):
@@ -44,8 +84,8 @@ def load_injuries(inj_dir, games_csv, seasons):
             k = (y, int(r["week"]), r["team"])
             dm = r.get("date_modified") or ""
             if y in TRAIN_INJ:
-                if not dm or k not in gday or dm[:10] > gday[k]:
-                    census["TRAIN_ROW_NOT_TIMESTAMPED_BEFORE_GAMEDAY"] += 1; continue
+                if not dm or k not in gday or gday[k] is None or _utc(dm) >= gday[k]:
+                    census["TRAIN_ROW_NOT_TIMESTAMPED_BEFORE_KICKOFF"] += 1; continue
             out[k][r["gsis_id"]] = st; census[f"{y}_{st}"] += 1
     return out, census
 
@@ -118,19 +158,10 @@ def fit(a):
 
 
 def depth_rank(depth_csv, rows):
-    """gsis -> best offensive pos_rank in the latest 2026 snapshot strictly before each row's closing_at."""
+    """gsis -> best OFFENSIVE pos_rank in the latest snapshot strictly before each row's closing_at."""
     import pandas as pd
-    d = pd.read_csv(depth_csv, usecols=["dt", "gsis_id", "pos_grp", "pos_rank"])
-    d["t"] = pd.to_datetime(d.dt, utc=True); snaps = sorted(d.t.unique())
-    out = {}
-    for x in rows:
-        t = pd.Timestamp(x["closing_at"])
-        prior = [s for s in snaps if s < t]
-        if not prior:
-            out[x["key"]] = None; continue
-        z = d[(d.t == prior[-1]) & (d.gsis_id == x["gsis_id"])]
-        out[x["key"]] = int(z.pos_rank.min()) if len(z) else None
-    return out
+    d = load_depth(depth_csv); snaps = sorted(d.t.unique())
+    return {x["key"]: rank_at(d, snaps, x["gsis_id"], pd.Timestamp(x["closing_at"])) for x in rows}
 
 
 def score(a):
