@@ -48,6 +48,14 @@ class Adapter(unittest.TestCase):
         rows, _, _ = C.parse(write(body))
         self.assertEqual(C.arbiter(rows), "PERSPECTIVE_OK")
 
+    def test_suspect_game_sided_rows_quarantined_totals_kept(self):
+        flipped = GOOD.replace("Spread,-12.5,-118,-103", "Spread,+12.5,-112,-108")
+        rows, _, _ = C.normalize(write(flipped))
+        use = {r["family"]: r["usable"] for r in rows if not r["team"]}
+        self.assertEqual(use, {"SPREAD": False, "ML": False, "TOTAL": True})
+        rows, _, _ = C.normalize(write(GOOD))
+        self.assertTrue(all(r["usable"] for r in rows))
+
     def test_market_implied_inversion(self):
         rows, _, _ = C.parse(write(GOOD))
         m = C.market_implied(rows)

@@ -166,6 +166,24 @@ def arbiter(game_rows, spread_tol=4.0, total_tol=4.0):
     return "PERSPECTIVE_OK"
 
 
+SIDED = ("SPREAD", "ML", "ALT_SPREAD", "1H_SPREAD", "1H_ML")   # rows whose over/under = home/away
+
+
+def normalize(path):
+    """Rows annotated with the game's perspective verdict. Home/away-sided game rows from a game that is not
+    PERSPECTIVE_OK are marked usable=False (QUARANTINED_PERSPECTIVE). Nothing is flipped or dropped."""
+    rows, bad, sha = parse(path)
+    games = defaultdict(list)
+    for r in rows:
+        games[r["game"]].append(r)
+    for gr in games.values():
+        verdict = arbiter(gr) if gr[0]["home"] else "NOT_A_TWO_TEAM_EVENT"
+        for r in gr:
+            r["perspective"] = verdict
+            r["usable"] = not (r["family"] in SIDED and not r["player"] and verdict == "PERSPECTIVE_SUSPECT")
+    return rows, bad, sha
+
+
 def market_implied(game_rows):
     """Market-implied values only (never mixed with model output)."""
     out = {}
