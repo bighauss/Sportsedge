@@ -28,6 +28,21 @@ def table_b(Q, pairs, base):
     return t
 
 
+def row_key(x):
+    return (x["game"], B.pname(x["player"]), x["market"], str(x["line"]))
+
+
+def join_by_key(sa, sb):
+    """Pair P1R and P1R-B rows by identity, never by position: unique keys and equal key sets or stop."""
+    ka, kb = [row_key(x) for x in sa], [row_key(x) for x in sb]
+    if len(set(ka)) != len(ka) or len(set(kb)) != len(kb):
+        raise SystemExit("DUPLICATE_ROW_KEY")
+    if set(ka) != set(kb):
+        raise SystemExit("ROW_SET_DIFFERS")      # the bin change must not change which rows are priced
+    pb = {row_key(y): y["p_p1r"] for y in sb}
+    return [dict(x, p_b=pb[row_key(x)]) for x in sa]
+
+
 def boot(rows, a, b, alpha=ALPHA, reps=B.REPS):
     by = defaultdict(list)
     for x in rows:
@@ -53,9 +68,7 @@ def main(argv=None):
     weeks = R.week_of(a.games, graded)
     _, census_a, sa = R.price_rows(P, Q, H, rows, base, graded, weeks)
     _, census_b, sb = R.price_rows(P, Q, H, rows, chal, graded, weeks)
-    if census_a != census_b:
-        raise SystemExit("ROW_SET_DIFFERS")      # the bin change must not change which rows are priced
-    rows2 = [dict(x, p_b=y["p_p1r"]) for x, y in zip(sa, sb)]
+    rows2 = join_by_key(sa, sb)
     res = dict(status="RESEARCH_ONLY_PAPER_0U_NON_COUNTED", prereg="PREREG_receptions_bins.md", n=len(rows2),
                games=len({x["game"] for x in rows2}), alpha_each=ALPHA,
                brier=dict(p1r_b=round(B._brier(rows2, "p_b"), 5), p1r=round(B._brier(rows2, "p_p1r"), 5),
