@@ -1,0 +1,165 @@
+{
+  "holdout_2026": {
+    "early_min_games_le_5": {
+      "bias_current": 0.723,
+      "bias_shrunk": 0.26,
+      "improves_on_current": true,
+      "mae_current": 18.203,
+      "mae_shrunk": 17.422,
+      "n": 1048,
+      "paired_abs_err_diff_shrunk_minus_current": {
+        "clusters": 55,
+        "hi": -0.1575,
+        "level": 0.975,
+        "lo": -1.3507,
+        "mean": -0.7817,
+        "n": 1048
+      },
+      "tested": true
+    },
+    "full_season": {
+      "bias_current": 0.565,
+      "bias_shrunk": 0.684,
+      "improves_on_current": true,
+      "mae_current": 14.92,
+      "mae_shrunk": 14.689,
+      "n": 5783,
+      "paired_abs_err_diff_shrunk_minus_current": {
+        "clusters": 145,
+        "hi": -0.1047,
+        "level": 0.975,
+        "lo": -0.3817,
+        "mean": -0.2315,
+        "n": 5783
+      },
+      "tested": true
+    },
+    "n_games_both_seen": 5783,
+    "n_games_team_unseen": 516
+  },
+  "holdout_2027": {
+    "early_min_games_le_5": {
+      "bias_current": 0.24,
+      "bias_shrunk": 0.376,
+      "improves_on_current": "NOT_TESTED_REPORTED_ONLY",
+      "mae_current": 17.413,
+      "mae_shrunk": 16.132,
+      "n": 960,
+      "paired_abs_err_diff_shrunk_minus_current": {
+        "clusters": 30,
+        "hi": -0.7038,
+        "level": 0.95,
+        "lo": -1.8493,
+        "mean": -1.2813,
+        "n": 960
+      },
+      "tested": false
+    },
+    "full_season": {
+      "bias_current": 0.271,
+      "bias_shrunk": 0.577,
+      "improves_on_current": "NOT_TESTED_REPORTED_ONLY",
+      "mae_current": 16.658,
+      "mae_shrunk": 15.797,
+      "n": 1401,
+      "paired_abs_err_diff_shrunk_minus_current": {
+        "clusters": 31,
+        "hi": -0.4115,
+        "level": 0.95,
+        "lo": -1.3517,
+        "mean": -0.8611,
+        "n": 1401
+      },
+      "tested": false
+    },
+    "n_games_both_seen": 1401,
+    "n_games_team_unseen": 429
+  },
+  "inputs_sha256": {
+    "board_2026-11-21_0914CT_CBB.csv": "130941e3ff55bb58e724914a03c098df785c2a2298a83216c7a599eacdfccead",
+    "board_2026-11-24_operator_transcript.csv": "dff86302c4ebf3c333dfa31f1f835cbb3df8cc57850b7ecd7d456d956298e223",
+    "board_2026-11-25_0900CT_operator_transcript.csv": "b6d9f42056bc6b1f32030a3c3f413ab261c10f7f7cf850d2eeea49e207d08938",
+    "cbb_lines_20261202_close_issue57_c7362503330.csv": "0633d5ff62c0e1b1a31ed25c8e4c4dfcb30c2efa7df0daad9afd5f0a3c92a393",
+    "mbb_sched_2024.parquet": "27889ecf392a9a6281e7898dc39d51a2f4a4576f689533dda0d67c4d57d52602",
+    "mbb_sched_2025.parquet": "e01bf54b51c8d71b00cd8144e9a022ed170af2c2e57787b1cef672340891c45b",
+    "mbb_sched_2026.parquet": "480896940f9502e537513386efa1ece6ed9cac0bcd8bd30f3493aa6254912aec",
+    "mbb_sched_2027.parquet": "1a679fe67736203fadbbe9384ba729ea2374e23506d7244a700fbdf65e02bfcd",
+    "mbb_tb_2024.parquet": "b9137f1cb2b8bc94836c63842de8c587df197bf7bd7746727593e1301a819b2d",
+    "mbb_tb_2025.parquet": "571f7ab5c4dd5c4332544f27a0e9d32d131f6f20c4527884a7e180084ae887c9",
+    "mbb_tb_2026.parquet": "db58650c1a9b2a1b6c8735507b8e922580ea514bb9f2ccbc1d91ae6588a27f42",
+    "mbb_tb_2027.parquet": "84a426c40b15300980b912be5fca7094a5be9a2a2c479d7d0d5e03aabc374280"
+  },
+  "k_frozen": 3,
+  "k_grid_train_mae": {
+    "0": 14.0146,
+    "1": 13.8673,
+    "2": 13.8459,
+    "3": 13.8441,
+    "4": 13.8502,
+    "6": 13.8728,
+    "8": 13.8972,
+    "12": 13.9507,
+    "16": 14.0034,
+    "24": 14.0953
+  },
+  "market_dk_sample_2027": {
+    "aliases_used": {
+      "a and m corpus christi": "texas a and m corpus christi",
+      "albany ny": "ualbany",
+      "alcorn": "alcorn state",
+      "appalachian state": "app state",
+      "etsu": "east tennessee state",
+      "fiu": "florida international",
+      "illinois chicago": "uic",
+      "liu": "long island university",
+      "miami fl": "miami",
+      "nicholls state": "nicholls",
+      "queens nc": "queens university",
+      "saint thomas mn": "saint thomas",
+      "se missouri state": "southeast missouri state",
+      "umkc": "kansas city",
+      "usc upstate": "south carolina upstate"
+    },
+    "beats_market": "NO: market Brier lower",
+    "brier_over": {
+      "current_k0": 0.2959,
+      "market_novig": 0.251,
+      "shrunk_k3": 0.2932
+    },
+    "dk_total_rows": 176,
+    "duplicate_identities_dropped": 0,
+    "excluded_from_roi_pricing_exclusions": 4,
+    "flat_1u_roi_positive_ev_side": {
+      "current_k0": {
+        "n": 151,
+        "roi": -0.0599
+      },
+      "shrunk_k3": {
+        "n": 147,
+        "roi": -0.1646
+      }
+    },
+    "home_away_swapped_matches": 14,
+    "mae_vs_actual_total": {
+      "current_k0": 15.0,
+      "market_line": 12.612,
+      "shrunk_k3": 14.736
+    },
+    "n_decided": 169,
+    "n_games": 169,
+    "unmatched": [
+      "2026-11-21 Maine @ UMass (no ESPN match)",
+      "2026-11-21 New Orleans @ Texas Southern (no ESPN match)",
+      "2026-11-24 Mount Saint Marys @ Morgan State (no ESPN match)",
+      "2026-11-24 Houston Christian @ ULM (no ESPN match)",
+      "2026-11-24 Stanford @ Colorado (no ESPN match)",
+      "2026-12-02 American @ Maryland (no ESPN match)",
+      "2026-12-02 ULM @ Lamar (no ESPN match)"
+    ]
+  },
+  "note_current_model": "'current' = same public pace x efficiency projection with k = 0 (no shrinkage). It is NOT the operative Torvik->v5 CBB pipeline; Torvik is not reachable here.",
+  "prereg": "research/go_20261205/PREREGISTRATION.md",
+  "sd_total": 17.0,
+  "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+  "train_season": 2025
+}
