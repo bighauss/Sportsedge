@@ -253,6 +253,29 @@ def games_played(games, now_utc):
         n.pop(t, None)
     return n
 
+def days_rest(teams, games, kickoff_utc):
+    """Whole days between each team's most recent COMPLETED game before kickoff and this kickoff.
+
+    Dec 4 2026 (needs Isaac approval, changes projections): run() previously passed an empty
+    rest map, so the model's short-week penalty (<6 days) never fired. A team with no prior
+    completed game in the snapshot is omitted (unknown), never estimated.
+    """
+    out = {}
+    for t in teams:
+        prior = []
+        for g in games:
+            if not g.get("completed") or t not in (g.get("homeTeam"), g.get("awayTeam")):
+                continue
+            try:
+                ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+            except (KeyError, ValueError, TypeError, AttributeError):
+                continue
+            if ko < kickoff_utc:
+                prior.append(ko)
+        if prior:
+            out[t] = {"days_rest": (kickoff_utc - max(prior)).days}
+    return out
+
 def with_games(adv, gp):
     """Copies of advanced rows with an explicit `games` count; rows lacking a count are left
     without one and flagged by the caller (no estimate is inserted)."""
@@ -398,6 +421,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 withheld.append((label, f"weather forecast unavailable ({e})")); continue
             ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open"}
         line = dict(L, homeTeam=H, awayTeam=A)
+        # Rest/short-week from the captured schedule (previously always empty -> penalty never applied).
+        ctx["rest"] = days_rest((H, A), cap["games"], ko)
         try:
             pj = M.run_game(g, ctx)
         except Exception as e:
