@@ -512,6 +512,16 @@ def _chal(r):
     v = r.get("challenger_ev_blend")
     return "-" if v is None else f"{v*100:+.1f}%"
 
+def _kick(r):
+    """Game start time (CT) for a card row; '-' if the row carries none."""
+    k = r.get("kickoff_utc")
+    if not k:
+        return "-"
+    try:
+        return f"{dt.datetime.fromisoformat(str(k)).astimezone(CT):%-I:%M %p} CT"
+    except (ValueError, TypeError):
+        return "-"
+
 def render(doc):
     c, raw = doc["card"], doc["model_projections"]
     run = dt.datetime.fromisoformat(c["run_utc"]).astimezone(CT)
@@ -527,12 +537,12 @@ def render(doc):
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
           "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
-          "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "| # | Kickoff | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
-        o.append(f"| {r['rank']} | unvalidated | {r['game']} | {r['market']} | {r['pick']} | "
+        o.append(f"| {r['rank']} | {_kick(r)} | unvalidated estimate | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
                  f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% | "
                  f"{_chal(r)} | {r.get('challenger_ev_basis', 'MODEL_INDEPENDENT')} |")
