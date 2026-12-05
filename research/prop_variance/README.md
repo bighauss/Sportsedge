@@ -66,3 +66,45 @@ gamma unless its variance is refit (for example by MLE or by matching train rati
 it is re-scored on this holdout. The fixed, power-normal and empirical numbers above reproduce
 byte-identically from the recorded inputs.
 The committed JSON predates the gamma keys. Re-run the script with `--out` to regenerate it (~1 s).
+
+## Frozen empirical-ratio pricer (added Dec 5, `empirical_ratio_pricer.py`)
+The train-only (2018–22) ratio quantiles (201 per stat × forecast bin) are rebuilt from the public
+inputs. Their SHA-256 is pinned in the holdout report (`4f253d8a…`). The table itself is not committed;
+regenerate it with `--table-out`. `price(table, stat, f, line)` returns P(over), P(push) and P(under).
+- Whole-number lines get push mass, using a continuity correction on the ratio scale (Y ≤ k ⇔ R ≤ (k+0.5)/f).
+- A forecast outside every fitted bin is priced from the nearest bin and flagged `EXTRAPOLATED_BIN`. The #571 scorer dropped these lines.
+- **NFL only. Never apply this table to CFB.**
+
+Holdout 2023–25 on the same proxy lines. All lines are priced; the #571 column covers only the lines it scored:
+| Stat | lines | extrapolated | ECE | log loss | #571 ratio ECE / log loss (n) | push pred / obs (whole lines) |
+|---|---|---|---|---|---|---|
+| pass_yds | 8,095 | 0 | 0.0062 | 0.6040 | 0.0064 / 0.6040 (8,095) | 0.0050 / 0.0037 |
+| rush_yds | 15,270 | 545 | 0.0166 | 0.6555 | 0.0135 / 0.6572 (14,725) | 0.0142 / 0.0143 |
+| rec_yds | 36,425 | 145 | 0.0119 | 0.6539 | 0.0133 / 0.6544 (36,280) | 0.0148 / 0.0145 |
+| receptions | 36,425 | 40 | 0.0150 | 0.6467 | 0.0148 / 0.6467 (36,385) | 0.2109 / 0.2049 |
+
+Reproduce: `python research/prop_variance/empirical_ratio_pricer.py ps_*.csv.gz --table-out … --report-out …`.
+The inputs match `INPUT_SHA256SUMS`.
+Known defect: the forecast-size bins were designed for yards, so every receptions forecast (<10) falls in a single bin, and receptions shape does not vary with volume. Re-bin receptions before any wiring.
+The pricer is not wired into any live pricing path. Wiring it into NFL props still needs review, and real DK prop lines with graded results to score against. DNP risk is still excluded.
+
+## v2: per-stat forecast bins (receptions re-binned)
+
+Defect fixed: v1 used yardage edges `(0,10,25,50,100,200,inf)` for every stat, so all receptions
+forecasts (train range 0.35–13) fell in the single bin `[0,10)` and the ratio distribution
+ignored forecast size. v2 adds `EDGES_BY_STAT["receptions"] = (0,2.5,3.5,4.5,6,inf)`, fixed by hand
+from TRAIN-season (2018–22) forecast octiles only. Yardage edges are unchanged. The table now
+serialises `edges_by_stat`; a v1 table with a shared `edges` list still prices.
+
+Holdout 2023–25, proxy lines (not DK), same 36,425 receptions lines:
+
+| receptions | Brier | log loss | ECE | whole-line push pred / obs |
+|---|---|---|---|---|
+| v1 (one bin) | 0.22742 | 0.64669 | 0.0150 | 0.2109 / 0.2049 |
+| v2 (5 bins)  | 0.21822 | 0.62630 | 0.0132 | 0.1978 / 0.2049 |
+
+pass/rush/rec yards: byte-identical scores to v1. Table SHA-256 (v2):
+`13fd04d8037b0520efe15921b55b1264c408d751bd00b6597e02f840c127c984`. Report reproduces
+byte-identically on two runs from inputs matching `INPUT_SHA256SUMS`.
+Remaining: push mass now slightly under-predicted on receptions (−0.7 pt); still no DNP data,
+no real DK lines, not wired into pricing; CFB needs its own fit.
