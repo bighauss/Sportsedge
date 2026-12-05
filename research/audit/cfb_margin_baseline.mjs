@@ -2,6 +2,8 @@
 // Node 18+: node research/audit/cfb_margin_baseline.mjs games.csv
 import fs from "node:fs";
 import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 function csv(s) {
   let a=[],v="",q=false;
   for(let i=0;i<s.length;i++){
@@ -59,11 +61,11 @@ grid.sort((a,b)=>a.mae-b.mae);
 const best=grid[0],p=run(best.k,best.shrink).filter(x=>x.season>=2022);
 if(!p.length)throw Error("empty test cohort");
 const groups=Object.values(p.reduce((a,x)=>{let w=Math.floor(Date.parse(x.date)/604800000);let z=a[w]??={n:0,d:0};z.n++;z.d+=x.base-x.model;return a},{}));
-let seed=98765;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const boot=[];
-for(let i=0;i<10000;i++){
-  let n=0,d=0;for(let j=0;j<groups.length;j++){let b=groups[Math.floor(rnd()*groups.length)];n+=b.n;d+=b.d}
-  boot.push(d/n);
-}
-boot.sort((a,b)=>a-b);
-console.log(JSON.stringify({status:"RETROSPECTIVE_PAPER_0U",input_sha256:createHash("sha256").update(data).digest("hex"),rows:g.length,unique:ids.size,best,grid,testN:p.length,blocks:groups.length,baselineMargin:mean(p.map(x=>x.base)),ratingMargin:mean(p.map(x=>x.model)),totalBaseline:mean(p.map(x=>x.total)),improvement95:[boot[250],boot[9749]],limitations:"third-party final scores, no historical odds or original availability receipts; simple baseline comparison only; no promotion"},null,2));
+// Python is the canonical resampling implementation; no independent JS RNG/CI algorithm.
+const program = `import json,sys
+sys.path.insert(0,sys.argv[1])
+from shared_bootstrap import block_bootstrap
+groups=json.load(sys.stdin)
+print(json.dumps(block_bootstrap(dict(enumerate(groups)),lambda sample:sum(c["d"] for c in sample)/sum(c["n"] for c in sample),reps=10000,seed=98765,block_unit="week")))`;
+const boot=JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c",program,fileURLToPath(new URL("../",import.meta.url))], {input:JSON.stringify(groups),encoding:"utf8"}));
+console.log(JSON.stringify({status:"RETROSPECTIVE_PAPER_0U",input_sha256:createHash("sha256").update(data).digest("hex"),rows:g.length,unique:ids.size,best,grid,testN:p.length,blocks:groups.length,baselineMargin:mean(p.map(x=>x.base)),ratingMargin:mean(p.map(x=>x.model)),totalBaseline:mean(p.map(x=>x.total)),improvement95:boot.ci95,bootstrap:boot,limitations:"third-party final scores, no historical odds or original availability receipts; simple baseline comparison only; no promotion"},null,2));
