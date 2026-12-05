@@ -17,29 +17,58 @@ def graded(p, market=None):
 
 
 class Regrade(unittest.TestCase):
-    def test_ungraded_prop_is_regraded_when_stats_arrive(self):
+    def test_prop_without_game_box_stays_pending_then_grades_when_box_arrives(self):
+        """Combined #633 + cfaa9cd: no box for the game -> nothing written (pending); box later -> graded."""
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
             first = G.grade(p, FINALS, [], [], now=NOW)          # no player payload this run
             self.assertEqual(first["graded"], 5)
-            self.assertEqual(first["ungraded:PROP_PLAYER_NO_GAME_STATS"], 1)
-            self.assertIsNone(graded(p, "Prop rush_yds")[0]["result"])
+            self.assertEqual(first["pending_no_player_box"], 1)
+            self.assertEqual(graded(p, "Prop rush_yds"), [])
             second = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=1))
             self.assertEqual(second["graded"], 1)
             self.assertEqual(second["already_graded"], 5)
-            self.assertEqual([e["result"] for e in graded(p, "Prop rush_yds")], [None, "W"])
-            rep = G.evaluate(p)                                   # latest entry per row only
+            self.assertEqual([e["result"] for e in graded(p, "Prop rush_yds")], ["W"])
+            rep = G.evaluate(p)
             self.assertEqual(rep["graded_rows"], 6)
-            self.assertEqual(rep["all_decided"]["n"], 6)
             self.assertEqual(rep["ungraded"], {})
 
-    def test_still_ungraded_row_is_not_appended_again(self):
+    def test_player_absent_from_present_box_is_ungraded_once_then_superseded(self):
+        other = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 78, "stat": "5"}]}]}]}]}]
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
-            G.grade(p, FINALS, [], [], now=NOW)
-            again = G.grade(p, FINALS, [], [], now=NOW + dt.timedelta(minutes=1))
+            first = G.grade(p, FINALS, other, [], now=NOW)
+            self.assertEqual(first["ungraded:PROP_PLAYER_NO_GAME_STATS"], 1)
+            again = G.grade(p, FINALS, other, [], now=NOW + dt.timedelta(minutes=1))
             self.assertEqual(again["still_ungraded:PROP_PLAYER_NO_GAME_STATS"], 1)
             self.assertEqual(len(graded(p, "Prop rush_yds")), 1)
+            fixed = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=2))  # corrected box
+            self.assertEqual(fixed["graded"], 1)
+            self.assertEqual([e["result"] for e in graded(p, "Prop rush_yds")], [None, "W"])  # original kept
+
+    def test_delayed_half_scores_regrade_instead_of_burning_the_row(self):
+        """#57 c7443642933 reproduction: missing 1H line scores must not permanently block the 1H grade."""
+        no_halves = [dict(FINALS[0], homeLineScores=[], awayLineScores=[]), FINALS[1]]
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            G.grade(p, no_halves, PLAYERS, [], now=NOW)
+            self.assertEqual([(e["result"], e["ungraded_reason"]) for e in graded(p, "1H Total")], [(None, "NO_HALF_SCORES")])
+            later = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=1))
+            self.assertEqual(later["graded"], 1)
+            self.assertEqual([e["result"] for e in graded(p, "1H Total")], [None, "W"])  # 1H 0+3 + 7+7 = 17 < 17.5
+
+    def test_nonfinite_values_never_grade(self):
+        nan_stat = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 77, "stat": "nan"}]}]}]}]}]
+        nan_final = [dict(FINALS[0], homePoints=float("nan")), FINALS[1]]
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            G.grade(p, FINALS, nan_stat, [], now=NOW)
+            self.assertEqual([(e["result"], e["ungraded_reason"]) for e in graded(p, "Prop rush_yds")], [(None, "PROP_STAT_MISSING")])
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            res = G.grade(p, nan_final, PLAYERS, [], now=NOW)
+            self.assertEqual(graded(p), [])                      # NaN final points: pending, nothing written
+            self.assertEqual(res["pending_no_final"], 7)            # 6 NaN-final rows + 1 unfinished game
 
     def test_malformed_row_does_not_block_other_rows(self):
         with tempfile.TemporaryDirectory() as d:

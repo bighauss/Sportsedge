@@ -59,10 +59,15 @@ def _ou(pick, value, line):
     if value == line: return "P", None
     return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
+def _halves_ok(hl, al):
+    return len(hl) >= 2 and len(al) >= 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in hl[:2] + al[:2])
+
 def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
+    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (hp, ap)):
+        return None, "NO_FINAL"              # nonfinite provider score: pending, never graded or written
     m, pick = row["market"], row["pick"]
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
@@ -71,7 +76,7 @@ def result(row, g, pstats):
     if m in ("Spread", "1H Spread"):
         if m == "1H Spread":
             hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
-            if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
+            if not _halves_ok(hl, al): return None, "NO_HALF_SCORES"
             hp, ap = sum(hl[:2]), sum(al[:2])
         team, line = pick.rsplit(" ", 1); line = float(line)
         if line != float(row["line"]): return None, "PICK_LINE_MISMATCH"
@@ -81,7 +86,7 @@ def result(row, g, pstats):
     if m == "Total": return _ou(pick, hp + ap, float(row["line"]))
     if m == "1H Total":
         hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
-        if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
+        if not _halves_ok(hl, al): return None, "NO_HALF_SCORES"
         return _ou(pick, sum(hl[:2]) + sum(al[:2]), float(row["line"]))
     if m.endswith(" TT"):
         team = m[:-3]
