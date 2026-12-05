@@ -136,7 +136,9 @@ def capture_cfbd(season, key, fetch=http_bytes):
     private archive; receipts (sha256, bytes, observed time) are public."""
     q = lambda p, **kw: f"{CFBD}{p}?" + urllib.parse.urlencode(kw)
     eps = {
-        "games": q("/games", year=season, seasonType="regular", classification="fbs"),
+        # Dec 4 2026: seasonType="both" so conference-title / bowl / CFP games are found
+        # (regular-only withheld every postseason game as "no CFBD game record").
+        "games": q("/games", year=season, seasonType="both", classification="fbs"),
         "advanced": q("/stats/season/advanced", year=season, excludeGarbageTime="true"),
         "team_stats": q("/stats/season", year=season),
         "talent": q("/talent", year=season),
@@ -512,6 +514,22 @@ def _chal(r):
     v = r.get("challenger_ev_blend")
     return "-" if v is None else f"{v*100:+.1f}%"
 
+def _kick(r):
+    """Game start time (CT) for a card row; '-' if the row carries none."""
+    k = r.get("kickoff_utc")
+    if not k:
+        return "-"
+    try:
+        return f"{dt.datetime.fromisoformat(str(k)).astimezone(CT):%-I:%M %p} CT"
+    except (ValueError, TypeError):
+        return "-"
+
+def _rating(r):
+    """Dec 2 2026 owner ruling: star rating out of 5 on every play, flame on the best plays."""
+    n = r.get("stars")
+    s = "\u2605" * int(n) if isinstance(n, int) and 1 <= n <= 5 else "-"
+    return s + (" \U0001F525" if r.get("flames") else "")
+
 def render(doc):
     c, raw = doc["card"], doc["model_projections"]
     run = dt.datetime.fromisoformat(c["run_utc"]).astimezone(CT)
@@ -526,13 +544,14 @@ def render(doc):
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
                  f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
-          "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
-          "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "_Rating = stars out of 5 (\U0001F525 on the best plays), ranked by blended EV per the Dec 2 owner ruling. "
+          "The rating thresholds are not empirically validated; every play is PAPER / 0u._", "",
+          "| # | Kickoff | Rating | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in c["rows"]:
         mk = r["market"].startswith("Prop")
         proj = "-" if r["proj"] is None else f"{r['proj']:.1f}"
-        o.append(f"| {r['rank']} | unvalidated | {r['game']} | {r['market']} | {r['pick']} | "
+        o.append(f"| {r['rank']} | {_kick(r)} | {_rating(r)} | {r['game']} | {r['market']} | {r['pick']} | "
                  f"{r['odds']:+d} | {proj} | {r['p_model']:.3f} | "
                  f"{r['p_market']:.3f}{'*' if mk else ''} | {r['p_blend']:.3f} | {r['ev_raw']*100:+.1f}% | {r['ev_blend']*100:+.1f}% | "
                  f"{_chal(r)} | {r.get('challenger_ev_basis', 'MODEL_INDEPENDENT')} |")
