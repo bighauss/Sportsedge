@@ -25,8 +25,25 @@ import math
 import sys
 from collections import defaultdict
 
-SCHEMA = "sportsedge-nfl-prop-empirical-ratio-v1"
+SCHEMA = "sportsedge-nfl-prop-empirical-ratio-v2"
 EDGES = (0, 10, 25, 50, 100, 200, 1e9)
+# Per-stat forecast bins. Yardage edges are unchanged from v1. Receptions forecasts are
+# counts (train 2018-22 range 0.35-13, median ~3.9): under the yardage edges they all fell
+# in one bin [0, 10), so the ratio distribution ignored forecast size. These edges were
+# fixed from TRAIN-season forecast quantiles only (octiles 2.6/3.05/3.45/3.85/4.31/4.91/5.88).
+EDGES_BY_STAT = {"receptions": (0, 2.5, 3.5, 4.5, 6, 1e9)}
+
+
+def edges_for(stat):
+    return EDGES_BY_STAT.get(stat, EDGES)
+
+
+def _ser(edges):
+    return [e if e < 1e9 else "inf" for e in edges]
+
+
+def _deser(edges):
+    return [e if e != "inf" else 1e9 for e in edges]
 MIN_BIN = 200
 N_Q = 201  # quantile grid size stored per bin
 
@@ -38,21 +55,23 @@ def _bin_index(f, edges=EDGES):
     return None
 
 
-def fit_table(train_by_stat, edges=EDGES, min_bin=MIN_BIN, n_q=N_Q, train_seasons=None):
+def fit_table(train_by_stat, edges=None, min_bin=MIN_BIN, n_q=N_Q, train_seasons=None):
     """train_by_stat: {stat: [(f, y), ...]} from TRAIN seasons only.
 
     Stores per bin: n and a quantile grid of R = Y/f. Push mass for whole-number lines
     is derived at pricing time by a continuity correction on that grid. Bins with fewer than ``min_bin`` rows are not stored.
     """
-    table = {"schema": SCHEMA, "edges": [e if e < 1e9 else "inf" for e in edges],
+    table = {"schema": SCHEMA, "edges_by_stat": {},
              "min_bin": min_bin, "n_quantiles": n_q, "train_seasons": list(train_seasons or []),
              "status": "PAPER_RESEARCH_ONLY", "sport": "NFL", "stats": {}}
     for stat, rows in sorted(train_by_stat.items()):
+        se = tuple(edges) if edges is not None else edges_for(stat)
+        table["edges_by_stat"][stat] = _ser(se)
         bins = defaultdict(list)
         for f, y in rows:
             if f is None or y is None or not (f > 0) or not math.isfinite(y):
                 continue
-            i = _bin_index(f, edges)
+            i = _bin_index(f, se)
             if i is not None:
                 bins[i].append((y / f, y))
         out = {}
@@ -61,7 +80,7 @@ def fit_table(train_by_stat, edges=EDGES, min_bin=MIN_BIN, n_q=N_Q, train_season
                 continue
             r = sorted(x for x, _ in v)
             q = [r[min(len(r) - 1, int(round(k * (len(r) - 1) / (n_q - 1))))] for k in range(n_q)]
-            out[str(i)] = {"lo": edges[i], "hi": edges[i + 1] if edges[i + 1] < 1e9 else "inf",
+            out[str(i)] = {"lo": se[i], "hi": se[i + 1] if se[i + 1] < 1e9 else "inf",
                            "n": len(r), "q": [round(x, 4) for x in q]}
         table["stats"][stat] = out
     return table
@@ -93,7 +112,10 @@ def price(table, stat, f, line):
         return {"p_over": None, "p_push": None, "p_under": None, "bin": None, "flag": "NO_TABLE"}
     if f is None or not (f > 0) or line is None or not math.isfinite(line):
         return {"p_over": None, "p_push": None, "p_under": None, "bin": None, "flag": "BAD_INPUT"}
-    edges = [e if e != "inf" else 1e9 for e in table["edges"]]
+    if "edges_by_stat" in table:
+        edges = _deser(table["edges_by_stat"][stat])
+    else:  # v1 table: one shared edge list
+        edges = _deser(table["edges"])
     bins = table["stats"][stat]
     i = _bin_index(f, edges)
     flag = "OK"
@@ -162,6 +184,7 @@ def main(argv=None):
         rep["stats"][st] = {
             "holdout_players_games": len(test), "proxy_lines": n_lines, "flags": dict(flags),
             "pricer": fv.score(pairs_new), "pr571_ratio_scored_subset": fv.score(pairs_old),
+            "edges": table["edges_by_stat"][st],
             "pr571_dropped_lines": n_lines - len(pairs_old),
             "whole_line_push": {"n": len(push_rows), "pred": round(pp, 4), "obs": round(po_, 4)},
         }

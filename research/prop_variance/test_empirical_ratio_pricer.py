@@ -70,3 +70,48 @@ def test_committed_holdout_report_is_nfl_train_only_with_pinned_table_hash():
     for st, v in rep["stats"].items():
         # full coverage: every proxy line priced, none dropped
         assert v["pricer"]["n"] == v["proxy_lines"] == sum(v["flags"].values())
+
+
+def _rec_train(seed=3, n=6000):
+    # Low-volume receivers are relatively MORE dispersed than high-volume ones (count data).
+    rng = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        f = rng.uniform(0.5, 9.0)
+        lam = f * rng.gammavariate(4.0 if f > 4.5 else 1.0, 0.25 if f > 4.5 else 1.0)
+        # Poisson draw by inversion
+        k, p, u = 0, math.exp(-lam), rng.random()
+        c = p
+        while u > c:
+            k += 1; p *= lam / k; c += p
+        rows.append((f, float(k)))
+    return {"receptions": rows}
+
+
+def test_receptions_get_count_scale_bins_not_one_yards_bin():
+    t = P.fit_table(_rec_train())
+    bins = t["stats"]["receptions"]
+    assert len(bins) >= 4, bins.keys()  # v1 put every receptions forecast in bin [0, 10)
+    lo_bin = P.price(t, "receptions", 2.0, 1.5)["bin"]
+    hi_bin = P.price(t, "receptions", 7.0, 6.5)["bin"]
+    assert lo_bin != hi_bin
+
+
+def test_yards_edges_unchanged_and_serialised_per_stat():
+    t = P.fit_table({**_train(), **_rec_train()})
+    assert t["edges_by_stat"]["rec_yds"] == [0, 10, 25, 50, 100, 200, "inf"]
+    assert t["edges_by_stat"]["receptions"] == [0, 2.5, 3.5, 4.5, 6, "inf"]
+    rt = json.loads(json.dumps(t))
+    assert P.price(rt, "receptions", 7.0, 6.5) == P.price(t, "receptions", 7.0, 6.5)
+
+
+def test_v1_table_shape_still_prices():
+    t = P.fit_table(_train(), edges=P.EDGES)
+    v1 = {k: v for k, v in t.items() if k != "edges_by_stat"}
+    v1["edges"] = [0, 10, 25, 50, 100, 200, "inf"]
+    assert P.price(v1, "rec_yds", 60.0, 55.5) == P.price(t, "rec_yds", 60.0, 55.5)
+
+
+def test_explicit_edges_override_per_stat_default():
+    t = P.fit_table(_rec_train(), edges=P.EDGES)
+    assert list(t["stats"]["receptions"]) == ["0"]
