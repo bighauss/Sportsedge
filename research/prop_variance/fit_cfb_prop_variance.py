@@ -21,6 +21,9 @@ from __future__ import annotations
 import argparse, bisect, csv, json, math, os, sys
 from collections import defaultdict
 from statistics import NormalDist
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from shared_bootstrap import block_bootstrap
 
 ALPHA, MIN_PRIOR = 0.35, 3
 ELIG = {"pass_yds": ("attempts", 15), "rush_yds": ("carries", 5),
@@ -154,7 +157,6 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130, power=Non
     player-games in the same week. Conditional on the fixed historical fit;
     this does not model training uncertainty or cross-week dependence.
     """
-    import random
     clusters = defaultdict(lambda: [0, 0.0, 0.0])
     for season, week, f, y in rows:
         for d in DELTAS:
@@ -172,25 +174,17 @@ def paired_week_bootstrap(rows, bins, frac, draws=2000, seed=20261130, power=Non
             cell[0] += 1
             cell[1] += (p - o)**2 - (q - o)**2
             cell[2] += -math.log(p if o else 1-p) + math.log(q if o else 1-q)
-    cells = [clusters[k] for k in sorted(clusters)]
-    n = sum(c[0] for c in cells)
-    result = {"clusters": len(cells), "n": n, "unit": "SEASON_WEEK",
-              "direction": "EMPIRICAL_MINUS_FIXED" if power is None else "EMPIRICAL_MINUS_POWER_NORMAL", "draws": draws, "seed": seed}
-    if len(cells) < 2 or draws < 2:
-        return {**result, "state": "INSUFFICIENT_CLUSTERS"}
-    rng = random.Random(seed)
-    br, ll = [], []
-    for _ in range(draws):
-        sample = rng.choices(cells, k=len(cells))
-        count = sum(c[0] for c in sample)
-        br.append(sum(c[1] for c in sample) / count)
-        ll.append(sum(c[2] for c in sample) / count)
-    def summary(values, col):
-        values.sort()
-        return {"delta": sum(c[col] for c in cells) / n,
-                "ci95": [values[int(.025*(draws-1))], values[int(.975*(draws-1))]]}
-    return {**result, "state": "RESEARCH_ONLY", "brier": summary(br, 1),
-            "logloss": summary(ll, 2)}
+    n = sum(c[0] for c in clusters.values())
+    result = {"clusters": len(clusters), "n": n, "unit": "SEASON_WEEK",
+              "direction": "EMPIRICAL_MINUS_FIXED" if power is None else "EMPIRICAL_MINUS_POWER_NORMAL",
+              "draws": draws, "seed": seed, "block_unit": "SEASON_WEEK", "blocks": len(clusters)}
+    def metric(col):
+        summary = block_bootstrap(clusters, lambda sample: sum(c[col] for c in sample) / sum(c[0] for c in sample),
+                                  reps=draws, seed=seed, block_unit="SEASON_WEEK")
+        return {"delta": summary["mean"], "ci95": summary["ci95"]}, summary["state"]
+    br, state = metric(1)
+    ll, _ = metric(2)
+    return {**result, "state": state, "brier": br, "logloss": ll}
 
 
 def score(pairs):
