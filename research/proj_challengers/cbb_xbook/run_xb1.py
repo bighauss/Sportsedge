@@ -108,7 +108,7 @@ def summarize(rows, mkt, per, seasons):
         by = collections.defaultdict(list)
         for r in R:
             by[r["day"]].append(r)
-        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(x["cons_err"] - x["dk_err"] for x in L) / len(L), reps=1000)
+        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(x["cons_err"] - x["dk_err"] for x in L) / len(L), reps=1000, report=out.setdefault("mae_bootstrap", {}))
         out["mae_consensus"] = round(sum(r["cons_err"] for r in R) / len(R), 4)
         out["mae_dk"] = round(sum(r["dk_err"] for r in R) / len(R), 4)
         out["mae_diff_cons_minus_dk"] = [round(pt, 4), round(lo, 4), round(hi, 4)]
@@ -116,7 +116,7 @@ def summarize(rows, mkt, per, seasons):
         by = collections.defaultdict(list)
         for r in bets:
             by[r["day"]].append(r)
-        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(x["profit"] for x in L) / len(L))
+        pt, lo, hi = ek.day_block_bootstrap(by, lambda L: sum(x["profit"] for x in L) / len(L), report=out.setdefault("roi_bootstrap", {}))
         w = sum(r["res"] == "W" for r in bets); l = sum(r["res"] == "L" for r in bets); p = sum(r["res"] == "P" for r in bets)
         nb = [r for r in bets if r["res"] != "P"]
         ys = [1 if r["res"] == "W" else 0 for r in nb]
