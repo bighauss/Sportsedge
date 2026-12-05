@@ -1,0 +1,76 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "prereg": "PREREGISTRATION_H2.md",
+ "alpha_each": 0.016666666666666666,
+ "census": {
+  "c_PRICED": 3625,
+  "c_NO_UNIQUE_OPPOSING_LISTED_STARTER": 377,
+  "o_PRICED": 3309,
+  "o_NO_UNIQUE_OPPOSING_LISTED_STARTER": 1909,
+  "o_TEAM_UNRESOLVED_POOLED_PA_NO_STARTER_NO_PARK": 6,
+  "c_TEAM_UNRESOLVED_POOLED_PA_NO_STARTER_NO_PARK": 6
+ },
+ "n": 3099,
+ "events": 173,
+ "brier": {
+  "p_h2": 0.24069,
+  "p_h1": 0.2411,
+  "p_market": 0.23932
+ },
+ "logloss": {
+  "p_h2": 0.67455,
+  "p_h1": 0.67557,
+  "p_market": 0.67156
+ },
+ "B1_h2_minus_dk": {
+  "ci": [
+   -0.00084,
+   0.00346
+  ],
+  "blocks": 173,
+  "status": "CONFIRMATORY"
+ },
+ "B2_h2_minus_h1": {
+  "ci": [
+   -0.00274,
+   0.00181
+  ],
+  "blocks": 173,
+  "status": "CONFIRMATORY"
+ },
+ "mean": {
+  "p_h2": 0.5594,
+  "over_rate": 0.557
+ },
+ "ablation_descriptive": {
+  "n": 3094,
+  "p_h2": 0.2406,
+  "p_no_slot": 0.24221,
+  "p_no_starter": 0.24115,
+  "p_no_park": 0.24055,
+  "p_market": 0.23925
+ },
+ "open_close": {
+  "n": 3315,
+  "b_h2": 0.1023,
+  "B3_b_h2": {
+   "ci": [
+    0.0761,
+    0.12841
+   ],
+   "blocks": 174,
+   "status": "CONFIRMATORY"
+  },
+  "H2_signed": {
+   "acted": 1113,
+   "mean_pp": 0.854
+  },
+  "disagreement": {
+   "n": 357,
+   "mean_move_toward_H2_pp": 0.362
+  }
+ },
+ "B1_pass": false,
+ "B2_pass": false,
+ "B3_pass": true
+}
