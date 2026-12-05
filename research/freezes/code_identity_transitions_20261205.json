@@ -1,0 +1,22 @@
+{
+ "schema": "sportsedge-code-identity-transitions-v1",
+ "original_baseline_commit": "29c85365e27665f16ba378cf2c7fc9c81f5754c1",
+ "original_manifest_git_blob_sha1": "fd90e7d493739584bf59bd9d81a69f4174f119e8",
+ "prior_transition": "code_identity_transitions_20261128.json",
+ "owner_decision": "VERSIONED_RESEARCH_CANDIDATES_ONLY",
+ "owner_decision_record": "Isaac approved the PGA no-cut make_cut fix as a versioned freeze transition on 2026-12-05 (issue #57 comment 7437746633): new pinned file, frozen file never edited in place.",
+ "frozen_engine_v5_unchanged": true,
+ "official_counted": 0,
+ "approved_stake_u": 0,
+ "candidates": [
+  {
+   "sport": "PGA",
+   "path": "models/pga/tournament_sim.py",
+   "original_git_blob_sha1": "0d9ff5535eb5e4c7eabf16de6b929293b3f96e79",
+   "successor_path": "models/pga/tournament_sim_v2.py",
+   "approved_candidate_git_blob_sha1": "daa91e406d5f87dac7930d42a7da966197a05915",
+   "first_introducing_commit": "81a4b6dba7ea9232b11e541f00f0e205f9e7276e",
+   "change_pr": null
+  }
+ ]
+}

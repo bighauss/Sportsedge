@@ -39,6 +39,14 @@ TRANSITIONS_2 = (
      '8537ae481a34fa6972a67389a6ac75172ee1f59c', 460),
 )
 TRANSITION_2 = Path(__file__).with_name('code_identity_transitions_20261128.json')
+# Round 3 (owner decision 2026-12-05, #57 c7437746633): the pin MOVES to a new successor file;
+# the frozen predecessor file keeps its bytes. (sport, old_path, old_blob, new_path, new_blob, commit)
+TRANSITIONS_3 = (
+    ('PGA', 'models/pga/tournament_sim.py', '0d9ff5535eb5e4c7eabf16de6b929293b3f96e79',
+     'models/pga/tournament_sim_v2.py', 'daa91e406d5f87dac7930d42a7da966197a05915',
+     '81a4b6dba7ea9232b11e541f00f0e205f9e7276e'),
+)
+TRANSITION_3 = Path(__file__).with_name('code_identity_transitions_20261205.json')
 
 def checked_manifest(legacy: dict, transition: dict, raw_legacy: bytes) -> dict:
     """Authorize exactly three reviewed research-code identities, in memory only."""
@@ -102,6 +110,56 @@ def checked_round2(candidate: dict, transition2: dict) -> dict:
     return out
 
 
+def checked_round3(candidate: dict, transition3: dict) -> dict:
+    """Move exactly the round-3 owner-approved pins to their successor files."""
+    expected = {
+        'schema': 'sportsedge-code-identity-transitions-v1',
+        'original_baseline_commit': BASELINE_COMMIT,
+        'original_manifest_git_blob_sha1': LEGACY_MANIFEST_BLOB,
+        'prior_transition': TRANSITION_2.name,
+        'owner_decision': 'VERSIONED_RESEARCH_CANDIDATES_ONLY',
+        'owner_decision_record': transition3.get('owner_decision_record'),
+        'frozen_engine_v5_unchanged': True,
+        'official_counted': 0,
+        'approved_stake_u': 0,
+        'candidates': [
+            {'sport': sport, 'path': old_path, 'original_git_blob_sha1': old,
+             'successor_path': new_path, 'approved_candidate_git_blob_sha1': new,
+             'first_introducing_commit': commit, 'change_pr': None}
+            for sport, old_path, old, new_path, new, commit in TRANSITIONS_3
+        ],
+    }
+    rec = transition3.get('owner_decision_record')
+    if not isinstance(rec, str) or not rec.strip() or transition3 != expected:
+        raise FreezeViolation('UNAUTHORIZED_OR_UNVERSIONED_CODE_TRANSITION_3')
+    out = copy.deepcopy(candidate)
+    for sport, old_path, old, new_path, new, commit in TRANSITIONS_3:
+        src = out.get('sports', {}).get(sport, {}).get('sources', {})
+        if src.get(old_path) != old or new_path in src:
+            raise FreezeViolation('ROUND2_PIN_INVALID_3:' + sport)
+        del src[old_path]
+        src[new_path] = new
+    return out
+
+
+def _check_round3(repo: Path) -> None:
+    for sport, old_path, old, new_path, new, commit in TRANSITIONS_3:
+        if git_blob_digest(_git(repo, 'show', BASELINE_COMMIT + ':' + old_path)) != old:
+            raise FreezeViolation('HISTORICAL_BASELINE_BYTES_MISMATCH_3:' + sport)
+        if git_blob_digest(_git(repo, 'show', commit + ':' + new_path)) != new:
+            raise FreezeViolation('INTRODUCING_COMMIT_BYTES_MISMATCH_3:' + sport)
+        _git(repo, 'merge-base', '--is-ancestor', commit, 'HEAD')
+        parents = _git(repo, 'rev-list', '--parents', '-n', '1', commit).decode('ascii').split()
+        if len(parents) < 2 or parents[0] != commit:
+            raise FreezeViolation('INTRODUCING_COMMIT_PARENTS_UNVERIFIABLE_3:' + sport)
+        for parent in parents[1:]:
+            listed = _git(repo, 'ls-tree', '--name-only', parent, '--', new_path).strip()
+            if listed:
+                raise FreezeViolation('NOT_FIRST_INTRODUCING_COMMIT_3:' + sport)
+            if git_blob_digest(_git(repo, 'show', parent + ':' + old_path)) != old:
+                raise FreezeViolation('PREDECESSOR_CHANGED_BEFORE_SUCCESSOR_3:' + sport)
+
+
 def apply_approved_transitions(manifest: dict) -> dict:
     """In-memory, report-only view: replace a pin only where it equals the exact approved
     predecessor blob. Used by the whole-repo report; CI provenance stays in run()."""
@@ -111,6 +169,11 @@ def apply_approved_transitions(manifest: dict) -> dict:
             src = out.get('sports', {}).get(sport, {}).get('sources', {})
             if src.get(path) == old:
                 src[path] = new
+    for sport, old_path, old, new_path, new, commit in TRANSITIONS_3:
+        src = out.get('sports', {}).get(sport, {}).get('sources', {})
+        if src.get(old_path) == old and new_path not in src:
+            del src[old_path]
+            src[new_path] = new
     return out
 
 
@@ -169,9 +232,11 @@ def run(repo: Path = ROOT, legacy_path: Path = LEGACY, transition_path: Path = T
     legacy = json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     transition = json.loads(transition_path.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     transition2 = json.loads(TRANSITION_2.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
-    candidate = checked_round2(checked_manifest(legacy, transition, raw), transition2)
+    transition3 = json.loads(TRANSITION_3.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+    candidate = checked_round3(checked_round2(checked_manifest(legacy, transition, raw), transition2), transition3)
     check_provenance(repo)
     _check_round2(repo)
+    _check_round3(repo)
     report = verify(candidate, repo)
     return {**report, 'status': 'VERSIONED_CODE_IDENTITY_ONLY_PAPER_0U',
             'legacy_manifest_unchanged': True,
@@ -179,6 +244,10 @@ def run(repo: Path = ROOT, legacy_path: Path = LEGACY, transition_path: Path = T
                 {'sport': sport, 'original_git_blob_sha1': old,
                  'candidate_git_blob_sha1': new, 'introducing_commit': commit}
                 for sport, path, old, new, commit, pr in (*TRANSITIONS, *TRANSITIONS_2)
+            ] + [
+                {'sport': sport, 'original_git_blob_sha1': old, 'candidate_git_blob_sha1': new,
+                 'introducing_commit': commit, 'successor_path': new_path}
+                for sport, old_path, old, new_path, new, commit in TRANSITIONS_3
             ],
             'source_authenticated': False, 'model_release_certified': False}
 
