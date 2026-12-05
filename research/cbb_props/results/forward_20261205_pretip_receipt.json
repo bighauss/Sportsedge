@@ -1,0 +1,32 @@
+{
+ "status": "FORWARD_SLATE_1_PRICED_PRE_TIP_PAPER_0U",
+ "slate_date_ct": "2026-12-05",
+ "priced_utc": "2026-12-05T16:11:33.358312+00:00",
+ "first_tip_utc": "2026-12-05T17:00Z",
+ "engine_commit": "9ce3e284",
+ "capture": "cbb_lines_20261205_morning.csv",
+ "capture_drive_id": "1Az4ox8H917YvDw5PCtGByB33jb6f1-oI",
+ "capture_sha256": "acee604ed5ee357730440fa98ee00556e4cfbbb139fe159f6233fb2359f6e39c",
+ "box_sha256": "e1e7d1b02ef72bd3ed0a1e437fce6cab8e9b57c1dd7e7918751129f917588cad",
+ "box_max_date_used": "2026-12-04",
+ "torvik_sha256": "34245f95945de38b93bb17d9f16a4571f56dfb17c85e984c513ec9f02658ca4c",
+ "arm_r": "AVAILABLE",
+ "espn_slate_sha256": "3dc9ae037491208d06633a218e98f4d5ae5d81b8a748ca6a3494cec50eb703af",
+ "priced_file_sha256": "c852d4a4ee75e4588fbcb536651e978bac8d9e123045cdd880f2e552e2e93d76",
+ "counts": {
+  "PRICED": 184,
+  "NO_PRICE": 0,
+  "NO_MODEL": 5
+ },
+ "no_model_reasons": {
+  "MARKET_NOT_MODELLED": 1,
+  "PLAYER_NOT_MATCHED": 4
+ },
+ "games": [
+  "Arizona @ St. Johns",
+  "Arizona State @ Oklahoma",
+  "Dayton @ Florida State",
+  "Louisville @ Michigan"
+ ],
+ "note": "Accent-folding name fix 9ce3e284 applied and re-priced at 16:11:33Z, before first tip; plumbing only. Row-level file kept off the public repo (capture prices); its sha256 is above."
+}
