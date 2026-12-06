@@ -177,6 +177,13 @@ def _game_result(sel, ev):
 
 def _player_result(sel, ev, players):
     m, side = sel["market"], sel.get("side")
+    # Selection shape is validated before box-score availability / participation.
+    if m in TD_MARKETS and side not in ("yes", "no"):
+        raise SettlementInputError("SIDE_MUST_BE_YES_OR_NO")
+    if m in PLAYER_OU and side not in ("over", "under"):
+        raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+    if m in PLAYER_OU and _num(sel.get("line")) is None:
+        raise SettlementInputError("LINE_REQUIRED")
     if sel.get("period", "FG") != "FG":
         return None, "PLAYER_PERIOD_PROPS_UNSUPPORTED", None
     pid = sel.get("player_id")
