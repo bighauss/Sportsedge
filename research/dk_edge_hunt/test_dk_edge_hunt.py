@@ -33,12 +33,19 @@ class Units(unittest.TestCase):
         self.assertEqual(c["MS_NO_PREKICK_CLOSE"], 1)
 
     def test_cross_picks_cheap_side_only(self):
-        rs = [row("1", "draftkings", "Over", 120, "49.5"), row("1", "draftkings", "Under", -150, "49.5", res="lost")]
+        rs = [row("1", "draftkings", "Over", 120, "49.5", actual="60"), row("1", "draftkings", "Under", -150, "49.5", res="lost", actual="60")]
         for b in ("fanduel", "pinnacle"):
             rs += [row("1", b, "Over", -110, "49.5"), row("1", b, "Under", -110, "49.5", res="lost")]
         c = defaultdict(int)
         bets = H.cross(H.pairs(rs, {"draftkings"}, "closing"), H.pairs(rs, H.CONSENSUS, "closing"), "multiplicative", c, "H3")
         self.assertEqual([(b["a"], b["y"]) for b in bets], [(120.0, 1)])
+
+    def test_main_settles_on_bet_point_not_propline_line(self):
+        r = row("1", "draftkings", "Over", -110, "49.5", res="lost", actual="52")
+        self.assertEqual(H.settle_main(r, 49.5), 1)
+        r["outcome_name"] = "Under"
+        self.assertEqual(H.settle_main(r, 49.5), 0)
+        self.assertIsNone(H.settle_main(r, 52.0))
 
     def test_kalshi_never_loaded(self):
         self.assertIn("kalshi", H.NEVER_READ)

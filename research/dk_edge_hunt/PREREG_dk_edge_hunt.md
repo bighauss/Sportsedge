@@ -57,3 +57,21 @@ Details:
 - **Fail:** the definition is retired. It is not re-cut with other thresholds.
 - Negative ROI on a side is evidence that DK prices that side well, or overprices it for the bettor, under these rules.
   It is not an edge.
+
+## Amendment A1 (2026-12-06, after the first run; settlement only)
+**Defect.** On Over/Under rows, PropLine's `resolution` is graded against its `line` field. That field is a later line
+and differs from `closing_point` in 841 of 942 DK pairs; graded against the bet's own point, the resolution disagrees
+on 367 rows.
+
+**Fix.** Main lines (H3, H4 and the open/close descriptive) now settle as `actual_value` vs the bet's own point. Over
+wins if the value is greater, under wins if it is less, and an equal value is a push. The P1R holdout found PropLine's
+`actual_value` agrees with nflverse on 801/801 rows. Milestone settlement is unchanged: 23,378/23,378 rows are
+internally consistent (`actual_value` ≥ N).
+
+**What was seen first.** Bet selection for H3, H4 and H5 uses prices only and does not change. Before this amendment
+I saw the following, and nothing else of their outcomes:
+- the bet counts: H3 0, H4 5, H5 0;
+- H4's 5-bet ROI;
+- the wrong 0.35 over rate.
+
+**Also added.** An outcome-free descriptive of price gaps: DK vs consensus, and milestone vs main.

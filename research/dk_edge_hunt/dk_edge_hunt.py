@@ -92,6 +92,18 @@ def settle(r):
     return None
 
 
+def settle_main(r, point):
+    """Amendment A1: PropLine `resolution` on Over/Under rows grades against its later `line` field, not the bet's
+    point (841/942 DK pairs differ). Main lines settle as actual_value vs the bet's own point; equal = push."""
+    try:
+        av = float(r["actual_value"])
+    except ValueError:
+        return None
+    if av == point:
+        return None
+    return int(av > point) if r["outcome_name"] == "Over" else int(av < point)
+
+
 def milestones(rows, census):
     out = []
     for r in rows:
@@ -133,7 +145,7 @@ def cross(dk, cons, method, census, tag):
         ao, au, ro, ru = d["draftkings"]
         for a, r, pc in ((ao, ro, po), (au, ru, 1 - po)):
             if implied(a) <= pc - 0.03:
-                y = settle(r)
+                y = settle_main(r, key[3])
                 if y is None:
                     census[f"{tag}_VOID"] += 1
                     continue
@@ -203,13 +215,28 @@ def run(rows):
     oc = {}
     for when in ("opening", "closing"):
         pr = pairs(rows, {"draftkings"}, when)
-        sc = [(devig(implied(d["draftkings"][0]), implied(d["draftkings"][1]), "power"), settle(d["draftkings"][2]))
-              for d in pr.values() if "draftkings" in d]
+        sc = [(devig(implied(d["draftkings"][0]), implied(d["draftkings"][1]), "power"), settle_main(d["draftkings"][2], k[3]))
+              for k, d in pr.items() if "draftkings" in d]
         sc = [(p, y) for p, y in sc if y is not None]
         oc[when] = dict(n=len(sc), brier=round(sum((p - y) ** 2 for p, y in sc) / len(sc), 5) if sc else None,
                         over_rate=round(sum(y for _, y in sc) / len(sc), 4) if sc else None,
                         mean_p_over=round(sum(p for p, _ in sc) / len(sc), 4) if sc else None)
     desc["main_open_vs_close"] = oc
+    gaps = defaultdict(list)
+    for when in ("closing", "opening"):
+        dk, cons = pairs(rows, {"draftkings"}, when), pairs(rows, CONSENSUS, when)
+        for key, d in dk.items():
+            c = cons.get(key, {})
+            if "draftkings" in d and len(c) >= 2:
+                po = statistics.median(devig(implied(x[0]), implied(x[1]), "multiplicative") for x in c.values())
+                ao, au = d["draftkings"][:2]
+                gaps[when].append(round(100 * max(po - implied(ao), (1 - po) - implied(au)), 2))
+    for b in ms:
+        d = main.get((b["event"], b["player"], b["market"], b["n"] - 0.5), {}).get("draftkings")
+        if d:
+            gaps["milestone_vs_main"].append(round(100 * (devig(implied(d[0]), implied(d[1]), "power") - b["p"]), 2))
+    desc["price_gap_pp_outcome_free"] = {k: dict(n=len(v), median=statistics.median(v), max=max(v),
+                                              p95=sorted(v)[int(.95 * (len(v) - 1))]) for k, v in gaps.items() if v}
     return dict(results=res, verdicts=verdicts, census=dict(census), descriptive=desc)
 
 
