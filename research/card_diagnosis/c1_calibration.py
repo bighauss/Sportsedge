@@ -20,6 +20,9 @@ rows file supplied twice counts once; identity = (sport, ESPN event id, bet_type
 are dropped, conflicting ones rejected; across card revisions the earliest receipted card wins; receipt must bind
 the card bytes to an unrevised Drive upload (A1.1: size + single revision + modified == created); params hash pinned; probabilities/outcomes validated; slates after the stop date
 refused; the grader's push/unmatched/non-priced census is reported.
+Amendment A2 (owner review #57 c7448391705): Drive metadata is not cryptographic proof. A row is SHA_VERIFIED only if
+its card's SHA-256 was pushed to GitHub (sha_receipt.py verify, --sha-verify) before the row's tip; the primary block
+uses verified rows only. Metadata-only rows are reported separately as METADATA_ONLY_UNVERIFIED.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, random
 from pathlib import Path
@@ -141,6 +144,18 @@ def receipt_time(rc, card_sha):
     return aware(rc["drive_createdTime"]), None
 
 
+def sha_pushed_before(verify_files, sha, t):
+    """Earliest GitHub push time (sha_receipt.py verify output, status VERIFIED) of sha strictly before t, else None."""
+    best = None
+    for f in verify_files:
+        v = json.loads(Path(f).read_text())
+        if v.get("status") == "VERIFIED" and sha in v.get("sha256", []):
+            p = aware(v["push_utc"])
+            if p < t and (best is None or p < best):
+                best = p
+    return best
+
+
 def valid(r):
     return (all(isinstance(r.get(k), (int, float)) and 0 < r[k] < 1 for k in ("model_p", "market_p"))
             and r.get("y") in (0.0, 1.0) and isinstance(r.get("price"), (int, float)) and r.get("event_id"))
@@ -195,7 +210,9 @@ def score(a):
         if k in first:
             cen["LATER_REVISION_SAME_IDENTITY_DROPPED"] += 1; continue
         first[k] = rec
-        rows.append(dict(r, game=f'{r["sport"]}|{r["event_id"]}', p_c1=c1(w, r["model_p"], r["market_p"]),
+        sv = sha_pushed_before(a.sha_verify, r["card_sha256"], aware(r["tip_utc"]))
+        cen["SHA_VERIFIED_BEFORE_TIP" if sv else "METADATA_ONLY_UNVERIFIED"] += 1
+        rows.append(dict(r, game=f'{r["sport"]}|{r["event_id"]}', p_c1=c1(w, r["model_p"], r["market_p"]), sha_verified=bool(sv),
                          first_half=r["bet"].startswith("1H_"), longshot=r["price"] >= LONGSHOT))
         cen["SCORED"] += 1
     n = len(rows)
@@ -207,7 +224,8 @@ def score(a):
                params_sha256=PARAMS_SHA256, slates=slates, census=dict(+cen), grader_census=dict(grader),
                stopping_rule=dict(rows=STOP_ROWS, games=STOP_GAMES, or_date=STOP_DATE, reached=stop,
                                   label="DECISION_SIZE" if stop else "EXPLORATORY"),
-               primary=block(rows, n or 1),
+               primary_sha_verified=block([r for r in rows if r["sha_verified"]], n or 1),
+               all_rows_including_metadata_only_unverified=block(rows, n or 1),
                diagnostics_fixed_universe={
                    "FIRST_HALF": block([r for r in rows if r["first_half"]], n or 1),
                    "FULL_GAME": block([r for r in rows if not r["first_half"]], n or 1),
@@ -225,6 +243,7 @@ def main(argv=None):
     f.add_argument("--out", required=True)
     s = sub.add_parser("score"); s.add_argument("--params", required=True); s.add_argument("--slate", action="append", required=True)
     s.add_argument("--out", required=True)
+    s.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py verify JSON(s) holding card hashes")
     a = ap.parse_args(argv)
     fit(a) if a.cmd == "fit" else score(a)
 

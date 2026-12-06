@@ -61,7 +61,8 @@ class C1(unittest.TestCase):
         o = self.score([self.slate([self.r("E1", "2026-12-06T19:00Z"), self.r("E1", "2026-12-06T19:00Z"),
                                     self.r("E2", "2026-12-06T19:00Z"), self.r("E2", "2026-12-06T19:00Z", mp=0.7)],
                                    rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))])
-        self.assertEqual(o["census"], {"IDENTICAL_REPEAT_IN_CARD_DROPPED": 1, "IDENTITY_CONFLICT_IN_CARD": 2, "SCORED": 1})
+        self.assertEqual(o["census"], {"IDENTICAL_REPEAT_IN_CARD_DROPPED": 1, "IDENTITY_CONFLICT_IN_CARD": 2, "SCORED": 1,
+                                       "METADATA_ONLY_UNVERIFIED": 1})
 
     def test_receipt_binding(self):
         r = [self.r("E1", "2026-12-06T19:00Z")]
@@ -79,9 +80,21 @@ class C1(unittest.TestCase):
                                     self.r("E3", "2026-12-06T19:00Z", y=0.5)], rc("2026-12-06", "c1", "2026-12-06T18:00:00Z")),
                         self.slate([self.r("E9", "2027-02-02T19:00Z", card="c9")], rc("2027-02-01", "c9", "2027-02-01T15:00:00Z"))])
         self.assertEqual(o["census"], {"SLATE_NOT_AFTER_FREEZE": 1, "TIP_NOT_AFTER_CARD_RECEIPT": 1,
-                                       "INVALID_PROBABILITY_OR_OUTCOME": 1, "SLATE_AFTER_STOP_DATE": 1, "SCORED": 1})
+                                       "INVALID_PROBABILITY_OR_OUTCOME": 1, "SLATE_AFTER_STOP_DATE": 1, "SCORED": 1,
+                                       "METADATA_ONLY_UNVERIFIED": 1})
         self.assertEqual(o["diagnostics_fixed_universe"]["FIRST_HALF"]["n"], 1)
         self.assertEqual(o["diagnostics_fixed_universe"]["LONGSHOT_PRICE_GE_+400"]["n"], 1)
+
+    def test_sha_verified_split(self):
+        (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:00:00Z", sha256=["c1"])))
+        s = self.slate([self.r("E1", "2026-12-06T19:00Z"), self.r("E2", "2026-12-06T15:30Z")],
+                       rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        C.main(["score", "--params", str(self.d / "p.json"), "--out", str(self.d / "o.json"), "--slate", s,
+                "--sha-verify", str(self.d / "v.json")])
+        o = json.loads((self.d / "o.json").read_text())
+        self.assertEqual(o["census"]["SHA_VERIFIED_BEFORE_TIP"], 1); self.assertEqual(o["census"]["METADATA_ONLY_UNVERIFIED"], 1)
+        self.assertEqual(o["primary_sha_verified"]["n"], 1)
+        self.assertEqual(o["all_rows_including_metadata_only_unverified"]["n"], 2)
 
     def test_params_pinned(self):
         (self.d / "p.json").write_text(json.dumps(dict(w=0.3, challenger="C1")))

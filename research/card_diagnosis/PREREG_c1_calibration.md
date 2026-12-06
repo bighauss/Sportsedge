@@ -85,3 +85,12 @@ drive_single_revision`:
 
 The receipt is then createdTime. Anything else (revised, overwritten, size mismatch, unreadable) is counted, not
 scored. The `drive_revision` basis is dropped because, without hashes, a revision cannot be matched to the bytes.
+
+### Amendment A2 (2026-12-06, before any forward slate was scored; owner review #57 c7448391705)
+Drive metadata (A1.1) is useful but is not cryptographic proof of the exact bytes before tip.
+- A scored row is **SHA_VERIFIED_BEFORE_TIP** only if its card's SHA-256 appears in a `sha_receipt.py verify` output
+  (branch claude/capture-integrity-check) whose GitHub server push time is before that row's tip.
+- The **primary** block uses SHA-verified rows only.
+- All rows, including METADATA_ONLY_UNVERIFIED, are reported separately and are never called verified.
+- Card hashes are recorded and pushed by a scheduled receipts task several times a day. Rows whose tip precedes the
+  push stay unverified.
