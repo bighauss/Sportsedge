@@ -1,0 +1,293 @@
+{
+ "schema": "nfl-trends-v1",
+ "line_label": "NFLVERSE_CLOSING_LINE_NOT_DRAFTKINGS",
+ "paper_only": true,
+ "games_sha256": "8735bb118125cf9465b74e36ddf9017353c1a1b70e2d9e55ee71c47a1256d3f4",
+ "k": 8,
+ "alpha_discovery": 0.00625,
+ "breakeven": 0.5238,
+ "cutoff": "2026-12-06",
+ "advanced": [],
+ "m": 0,
+ "trends": {
+  "T1": {
+   "discovery": {
+    "n": 711,
+    "clusters": 123,
+    "win_rate": 0.5077,
+    "se": 0.0185,
+    "ci95": [
+     0.4716,
+     0.5439
+    ],
+    "z": 0.419,
+    "p_two_sided": 0.6752073913235008,
+    "p_one_sided_above": 0.3376036956617504,
+    "roi_listed_odds": -0.0198
+   },
+   "confirm_descriptive": {
+    "n": 182,
+    "clusters": 30,
+    "win_rate": 0.4725,
+    "se": 0.039,
+    "ci95": [
+     0.3961,
+     0.5489
+    ],
+    "z": -0.705,
+    "p_two_sided": 0.48104213880930086,
+    "p_one_sided_above": 0.7594789305953495,
+    "roi_listed_odds": -0.0959
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 17,
+    "PUSH_CONFIRM": 3
+   }
+  },
+  "T2": {
+   "discovery": {
+    "n": 86,
+    "clusters": 47,
+    "win_rate": 0.5,
+    "se": 0.0539,
+    "ci95": [
+     0.3944,
+     0.6056
+    ],
+    "z": 0.0,
+    "p_two_sided": 1.0,
+    "p_one_sided_above": 0.5,
+    "roi_listed_odds": -0.0323
+   },
+   "confirm_descriptive": {
+    "n": 17,
+    "clusters": 12,
+    "win_rate": 0.4706,
+    "se": 0.133,
+    "ci95": [
+     0.2099,
+     0.7312
+    ],
+    "z": -0.221,
+    "p_two_sided": 0.8249643912640088,
+    "p_one_sided_above": 0.5875178043679956,
+    "roi_listed_odds": -0.0906
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "BOTH_QUALIFY_DISCOVERY": 20,
+    "BOTH_QUALIFY_CONFIRM": 3
+   }
+  },
+  "T3": {
+   "discovery": {
+    "n": 664,
+    "clusters": 120,
+    "win_rate": 0.506,
+    "se": 0.0205,
+    "ci95": [
+     0.4659,
+     0.5461
+    ],
+    "z": 0.294,
+    "p_two_sided": 0.7684040394325489,
+    "p_one_sided_above": 0.38420201971627443,
+    "roi_listed_odds": -0.0191
+   },
+   "confirm_descriptive": {
+    "n": 154,
+    "clusters": 30,
+    "win_rate": 0.5,
+    "se": 0.0402,
+    "ci95": [
+     0.4213,
+     0.5787
+    ],
+    "z": 0.0,
+    "p_two_sided": 1.0,
+    "p_one_sided_above": 0.5,
+    "roi_listed_odds": -0.0436
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 8
+   }
+  },
+  "T4": {
+   "discovery": {
+    "n": 107,
+    "clusters": 93,
+    "win_rate": 0.486,
+    "se": 0.0467,
+    "ci95": [
+     0.3945,
+     0.5775
+    ],
+    "z": -0.3,
+    "p_two_sided": 0.7639435244123922,
+    "p_one_sided_above": 0.6180282377938039,
+    "roi_listed_odds": -0.0612
+   },
+   "confirm_descriptive": {
+    "n": 31,
+    "clusters": 26,
+    "win_rate": 0.5161,
+    "se": 0.0999,
+    "ci95": [
+     0.3204,
+     0.7118
+    ],
+    "z": 0.162,
+    "p_two_sided": 0.8716783058723272,
+    "p_one_sided_above": 0.4358391529361636,
+    "roi_listed_odds": -0.0041
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 4,
+    "PUSH_CONFIRM": 1
+   }
+  },
+  "T5": {
+   "discovery": {
+    "n": 380,
+    "clusters": 112,
+    "win_rate": 0.5105,
+    "se": 0.0245,
+    "ci95": [
+     0.4625,
+     0.5586
+    ],
+    "z": 0.429,
+    "p_two_sided": 0.6675758228603662,
+    "p_one_sided_above": 0.3337879114301831,
+    "roi_listed_odds": -0.0131
+   },
+   "confirm_descriptive": {
+    "n": 101,
+    "clusters": 28,
+    "win_rate": 0.4752,
+    "se": 0.0484,
+    "ci95": [
+     0.3803,
+     0.5702
+    ],
+    "z": -0.511,
+    "p_two_sided": 0.6093651168951135,
+    "p_one_sided_above": 0.6953174415524432,
+    "roi_listed_odds": -0.0928
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "BOTH_QUALIFY_DISCOVERY": 28,
+    "PUSH_DISCOVERY": 7,
+    "PUSH_CONFIRM": 1,
+    "BOTH_QUALIFY_CONFIRM": 5
+   }
+  },
+  "T6": {
+   "discovery": {
+    "n": 234,
+    "clusters": 104,
+    "win_rate": 0.5214,
+    "se": 0.0309,
+    "ci95": [
+     0.4608,
+     0.582
+    ],
+    "z": 0.691,
+    "p_two_sided": 0.48951339532879456,
+    "p_one_sided_above": 0.24475669766439728,
+    "roi_listed_odds": -0.0066
+   },
+   "confirm_descriptive": {
+    "n": 50,
+    "clusters": 24,
+    "win_rate": 0.38,
+    "se": 0.0867,
+    "ci95": [
+     0.2102,
+     0.5498
+    ],
+    "z": -1.385,
+    "p_two_sided": 0.1660927644901758,
+    "p_one_sided_above": 0.916953617754912,
+    "roi_listed_odds": -0.2722
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 10
+   }
+  },
+  "T7": {
+   "discovery": {
+    "n": 1804,
+    "clusters": 123,
+    "win_rate": 0.5211,
+    "se": 0.011,
+    "ci95": [
+     0.4995,
+     0.5426
+    ],
+    "z": 1.918,
+    "p_two_sided": 0.05515793975070952,
+    "p_one_sided_above": 0.02757896987535476,
+    "roi_listed_odds": 0.0075
+   },
+   "confirm_descriptive": {
+    "n": 444,
+    "clusters": 31,
+    "win_rate": 0.5023,
+    "se": 0.0225,
+    "ci95": [
+     0.4582,
+     0.5463
+    ],
+    "z": 0.1,
+    "p_two_sided": 0.9202397857267133,
+    "p_one_sided_above": 0.46011989286335664,
+    "roi_listed_odds": -0.0382
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 51,
+    "PUSH_CONFIRM": 8
+   }
+  },
+  "T8": {
+   "discovery": {
+    "n": 1835,
+    "clusters": 123,
+    "win_rate": 0.5166,
+    "se": 0.0119,
+    "ci95": [
+     0.4934,
+     0.5399
+    ],
+    "z": 1.4,
+    "p_two_sided": 0.16146367026321565,
+    "p_one_sided_above": 0.08073183513160782,
+    "roi_listed_odds": 0.0015
+   },
+   "confirm_descriptive": {
+    "n": 452,
+    "clusters": 31,
+    "win_rate": 0.4757,
+    "se": 0.0211,
+    "ci95": [
+     0.4343,
+     0.517
+    ],
+    "z": -1.153,
+    "p_two_sided": 0.24909207836443048,
+    "p_one_sided_above": 0.8754539608177847,
+    "roi_listed_odds": -0.0907
+   },
+   "verdict": "NOT_ADVANCED_RETIRED",
+   "excluded": {
+    "PUSH_DISCOVERY": 20
+   }
+  }
+ }
+}
