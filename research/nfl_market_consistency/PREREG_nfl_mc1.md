@@ -83,3 +83,17 @@ This amendment answers the independent review on #57 (comment 7459502185) and th
 
 Unchanged: the families, k = 3, the thresholds (TT 1.5, ML 0.04, LADDER 0.04), the statistic, the stopping rule of 100 deduplicated flagged rows per family or week 18, and the retirement of a failed family.
 - **A2 item 6, addendum (same commit window, before any data):** no p-value is reported for a family with fewer than 20 distinct scored games (`NOT_TESTED_FEW_GAMES`). With so few games the centred bootstrap is degenerate.
+
+## Amendment A3 (2026-12-06, before 15:30Z; before any Dec 6 game-line capture exists)
+This amendment answers the independent probe on #57 (comment 7459667279). Receipt chronology now fails closed.
+- **Receipt time.** `file_receipt_utc` is required and must be a timezone-aware ISO-8601 value. Missing or naive → RECEIPT_TIME_MISSING_OR_NAIVE.
+- **Capture date.** `capture_date` must equal the receipt's calendar date in CT.
+- **Chronology, per game.** `max(row time) ≤ receipt < kickoff`.
+  - A row after the receipt → ROW_AFTER_RECEIPT. A receipt at or after kickoff → NOT_PRE_KICKOFF. Both quarantine the game.
+  - If a row UTC column exists (`capture_time_utc`/`captured_at_utc`), it must agree with the CT time to within 90 seconds. Otherwise → ROW_UTC_CT_MISMATCH.
+  - A row `book` column, if present, must say DraftKings.
+- **Game match.** The game must match exactly one nflverse game for that home/away pair, within capture_date to capture_date + 8 days. Otherwise → NO_UNIQUE_GAME_MATCH. Flags carry the nflverse `game_id`, and scoring joins on it.
+- **Counted runs.** These require Drive metadata for the file, fetched independently from the Drive API. Its `id` must equal the receipt's `drive_file_id`, its `createdTime` must equal `file_receipt_utc`, and its `fileSize` must equal the local size.
+  - The receipt must also come after **2026-12-06T15:30:00Z**, an upper bound on this amendment's commit time. Otherwise → CAPTURE_NOT_AFTER_PREREG.
+- **Exploratory runs.** These are labelled `PAPER_0U_MC1_EXPLORATORY_NOT_COUNTED`, and `score` refuses them.
+- **Unchanged:** everything else in A1 and A2. There are 19 tests.

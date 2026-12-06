@@ -30,7 +30,9 @@ from leans import abbr, devig_power, implied  # frozen L1 helpers (27868628), re
 TT_TOL, ML_TOL, LADDER_TOL = 1.5, 0.04, 0.04
 MONO_TOL_TWO_SIDED, MONO_TOL_RAW = 0.01, 0.02
 MAX_SKEW_MIN = 30
-MIN_GAMES_TEST = 20  # A2 item 6: no p-value below 20 distinct games
+MIN_GAMES_TEST = 20
+PREREG_FREEZE_UTC = datetime(2026, 12, 6, 15, 30, tzinfo=ZoneInfo("UTC"))  # A3: upper bound on the A3 commit time
+GAME_WINDOW_DAYS = 8  # A3: matched game must fall on capture_date .. capture_date + 8 days  # A2 item 6: no p-value below 20 distinct games
 SD_TOTAL, SD_TEAM = 13.855, 9.619  # frozen L1 GAME SDs (27868628)
 KEY_SPREADS = {3.0, 7.0}
 FAMILIES = ("TT_SUM", "ML_SPREAD", "LADDER")
@@ -100,12 +102,57 @@ def sha256(path):
 
 
 def kickoffs(games_path, season):
-    K = {}
+    """(home, away) -> list of (kickoff, week, game_id); teams can meet twice in a season."""
+    K = defaultdict(list)
     for r in csv.DictReader(open(games_path)):
         if r["season"] == str(season) and r["gametime"]:
             ko = datetime.strptime(r["gameday"] + " " + r["gametime"], "%Y-%m-%d %H:%M").replace(tzinfo=ET)
-            K[(abbr(r["home_team"]), abbr(r["away_team"]))] = (ko, r["week"])
+            K[(abbr(r["home_team"]), abbr(r["away_team"]))].append((ko, r["week"], r["game_id"]))
     return K
+
+
+def match_game(K, home, away, capture_date):
+    d0 = datetime.strptime(capture_date, "%Y-%m-%d").replace(tzinfo=CT)
+    hits = [k for k in K.get((home, away), []) if d0 <= k[0] < d0 + timedelta(days=GAME_WINDOW_DAYS)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def parse_utc(x):
+    """Timezone-aware ISO-8601 only; naive or unparseable -> None."""
+    try:
+        t = datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo is not None else None
+
+
+def check_receipt(path, receipt, drive_meta=None, exploratory=False):
+    """A3 receipt chronology. Returns the receipt time (aware UTC) or raises SystemExit(reason)."""
+    if not receipt:
+        raise SystemExit("RECEIPT_REQUIRED")
+    if receipt.get("capture_file_sha256") != sha256(path):
+        raise SystemExit("RECEIPT_SHA256_MISMATCH")
+    if receipt.get("book") != "DraftKings":
+        raise SystemExit("BOOK_NOT_DRAFTKINGS")
+    recv = parse_utc(receipt.get("file_receipt_utc"))
+    if recv is None:
+        raise SystemExit("RECEIPT_TIME_MISSING_OR_NAIVE")
+    try:
+        cd = datetime.strptime(receipt.get("capture_date", ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise SystemExit("CAPTURE_DATE_INVALID")
+    if recv.astimezone(CT).date() != cd:
+        raise SystemExit("CAPTURE_DATE_NOT_RECEIPT_DATE_CT")
+    if not exploratory:
+        if not drive_meta:
+            raise SystemExit("DRIVE_META_REQUIRED_FOR_COUNTED_RUN")
+        if drive_meta.get("id") != receipt.get("drive_file_id") or parse_utc(drive_meta.get("createdTime")) != recv:
+            raise SystemExit("RECEIPT_NOT_MATCHING_DRIVE_SERVER_TIME")
+        if str(drive_meta.get("fileSize")) != str(os.path.getsize(path)):
+            raise SystemExit("DRIVE_SIZE_MISMATCH")
+        if recv <= PREREG_FREEZE_UTC:
+            raise SystemExit("CAPTURE_NOT_AFTER_PREREG")
+    return recv
 
 
 def row_time(r, capture_date):
@@ -148,17 +195,10 @@ def implied_mean(line, p_over, sd):
 
 
 # ------------------------------------------------------------------ flag
-def flag_file(path, M, receipt, K, check_integrity=True):
+def flag_file(path, M, receipt, K, drive_meta=None, exploratory=False):
     census, flags, quarantine = Counter(), [], []
-    if check_integrity:
-        if not receipt:
-            raise SystemExit("RECEIPT_REQUIRED")
-        if receipt.get("capture_file_sha256") != sha256(path):
-            raise SystemExit("RECEIPT_SHA256_MISMATCH")
-        if receipt.get("book") != "DraftKings":
-            raise SystemExit("BOOK_NOT_DRAFTKINGS")
-    cap_date = (receipt or {}).get("capture_date", "")
-    recv = datetime.fromisoformat(receipt["file_receipt_utc"].replace("Z", "+00:00")) if receipt and receipt.get("file_receipt_utc") else None
+    recv = check_receipt(path, receipt, drive_meta, exploratory)
+    cap_date = receipt["capture_date"]
     games = defaultdict(list)
     with open(path, newline="") as fh:
         for r in csv.DictReader(fh):
@@ -169,24 +209,32 @@ def flag_file(path, M, receipt, K, check_integrity=True):
             census["UNPARSEABLE_GAME"] += 1; continue
         aw, hm = game.split(" @ ")
         home, away = abbr(hm), abbr(aw)
-        if check_integrity:
-            ko = K.get((home, away))
-            if ko is None:
-                census["NO_KICKOFF_MATCH"] += 1; quarantine.append((game, "NO_KICKOFF_MATCH")); continue
-            ts = [row_time(r, cap_date) for r in rows]
-            if any(t is None for t in ts):
-                census["ROW_TIME_MISSING"] += 1; quarantine.append((game, "ROW_TIME_MISSING")); continue
-            if max(ts) >= ko[0] or (recv and recv >= ko[0]):
-                census["NOT_PRE_KICKOFF"] += 1; quarantine.append((game, "NOT_PRE_KICKOFF")); continue
-            if (max(ts) - min(ts)) > timedelta(minutes=MAX_SKEW_MIN):
-                census["QUOTE_SKEW"] += 1; quarantine.append((game, "QUOTE_SKEW")); continue
+        ko = match_game(K, home, away, cap_date)
+        if ko is None:
+            census["NO_UNIQUE_GAME_MATCH"] += 1; quarantine.append((game, "NO_UNIQUE_GAME_MATCH")); continue
+        if any((r.get("book") or "DraftKings") != "DraftKings" for r in rows):
+            census["ROW_BOOK_NOT_DK"] += 1; quarantine.append((game, "ROW_BOOK_NOT_DK")); continue
+        ts = [row_time(r, cap_date) for r in rows]
+        if any(t is None for t in ts):
+            census["ROW_TIME_MISSING"] += 1; quarantine.append((game, "ROW_TIME_MISSING")); continue
+        utc_cols = [c for c in ("capture_time_utc", "captured_at_utc") if c in rows[0]]
+        if utc_cols:
+            tu = [parse_utc(r[utc_cols[0]]) for r in rows]
+            if any(u is None or abs((u - t).total_seconds()) > 90 for u, t in zip(tu, ts)):
+                census["ROW_UTC_CT_MISMATCH"] += 1; quarantine.append((game, "ROW_UTC_CT_MISMATCH")); continue
+        if max(ts) > recv:
+            census["ROW_AFTER_RECEIPT"] += 1; quarantine.append((game, "ROW_AFTER_RECEIPT")); continue
+        if recv >= ko[0]:
+            census["NOT_PRE_KICKOFF"] += 1; quarantine.append((game, "NOT_PRE_KICKOFF")); continue
+        if (max(ts) - min(ts)) > timedelta(minutes=MAX_SKEW_MIN):
+            census["QUOTE_SKEW"] += 1; quarantine.append((game, "QUOTE_SKEW")); continue
         mk = defaultdict(list)
         for r in rows:
             mk[r["market"]].append(r)
         main = dedupe([r for r in rows if r["market"] in ("Spread", "Total", "Moneyline")], lambda r: r["market"])
         tt_rows = dedupe([r for r in mk.get("Team Total", [])], lambda r: side_team(r["team"], home, away))
         tot, spr, ml = main.get("Total"), main.get("Spread"), main.get("Moneyline")
-        base = dict(game=game, home=home, away=away)
+        base = dict(game=game, home=home, away=away, game_id=ko[2])
 
         # TT_SUM (A2: juice-controlled implied means)
         if main.get("Total", 0) is None or any(tt_rows.get(t, 0) is None for t in (home, away)):
@@ -281,10 +329,12 @@ def cmd_flag(a):
     M = json.load(open(a.map))
     rec = json.load(open(a.receipt))
     K = kickoffs(a.games, a.season)
-    flags, census, quarantine = flag_file(a.capture, M, rec, K)
+    dm = json.load(open(a.drive_meta)) if a.drive_meta else None
+    flags, census, quarantine = flag_file(a.capture, M, rec, K, dm, a.exploratory)
     for x in flags:
         x["capture_file_sha256"] = rec["capture_file_sha256"]; x["file_receipt_utc"] = rec["file_receipt_utc"]
-    meta = dict(capture=os.path.basename(a.capture), receipt=rec, status="PAPER_0U_MC1")
+    meta = dict(capture=os.path.basename(a.capture), receipt=rec,
+                status="PAPER_0U_MC1_EXPLORATORY_NOT_COUNTED" if a.exploratory else "PAPER_0U_MC1")
     json.dump(dict(meta, flags=flags, census=census, quarantine=quarantine), open(a.out_local, "w"), indent=1)
     pub = [{k: v for k, v in x.items() if k not in ("price", "p_novig", "diff")} for x in flags]
     json.dump(dict(meta, flag_counts=Counter(x["family"] for x in flags), census=census, quarantine=quarantine,
@@ -315,15 +365,19 @@ def cmd_score(a):
     G = {}
     for r in csv.DictReader(open(a.games)):
         if r["season"] == str(a.season):
-            G[(abbr(r["home_team"]), abbr(r["away_team"]))] = r
+            G[r["game_id"]] = r
     seen, rows = set(), []
-    for p in sorted(a.flags, key=lambda p: json.load(open(p))["receipt"]["file_receipt_utc"]):
-        for fl in json.load(open(p))["flags"]:
+    docs = [json.load(open(p)) for p in a.flags]
+    bad = [d["capture"] for d in docs if d.get("status") != "PAPER_0U_MC1"]
+    if bad:
+        raise SystemExit("EXPLORATORY_OR_UNKNOWN_STATUS_NOT_COUNTED: " + ", ".join(bad))
+    for d in sorted(docs, key=lambda d: parse_utc(d["receipt"]["file_receipt_utc"])):
+        for fl in d["flags"]:
             key = (fl["game"], fl["family"], fl["kind"], fl["market"], fl["side"], fl.get("line"))
             if key in seen:
                 continue  # first qualifying capture only (A2)
             seen.add(key)
-            g = G.get((fl["home"], fl["away"]))
+            g = G.get(fl.get("game_id"))
             rows.append(dict(fl, y=outcome(fl, g) if g else None))
     out = dict(status="MC1_SCORE_PAPER_0U", season=a.season, alpha=round(0.05 / 3, 5), families={})
     for fam in FAMILIES:
@@ -365,6 +419,8 @@ def main(argv=None):
     fl.add_argument("--games", required=True); fl.add_argument("--season", type=int, default=2026)
     fl.add_argument("--map", required=True); fl.add_argument("--out-local", required=True)
     fl.add_argument("--out-public", required=True)
+    fl.add_argument("--drive-meta", help="Drive search/metadata JSON for this file: id, createdTime, fileSize")
+    fl.add_argument("--exploratory", action="store_true", help="skip Drive/prereg chronology; output NOT_COUNTED")
     sc = s.add_parser("score"); sc.add_argument("--flags", nargs="+", required=True)
     sc.add_argument("--games", required=True); sc.add_argument("--season", type=int, required=True)
     sc.add_argument("--out", required=True)
