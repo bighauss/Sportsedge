@@ -1,0 +1,78 @@
+"""capture_check tests. Synthetic files only."""
+import json, tempfile, unittest
+from pathlib import Path
+
+import capture_check as C
+
+HDR = "player,team,game,market,line,over_price,under_price,capture_time_ct\n"
+GAMES = ("game_id,season,game_type,week,gameday,weekday,gametime,away_team,home_team\n"
+         "g1,2026,REG,13,2026-12-06,Sunday,13:00,ATL,DET\n"      # 18:00Z
+         "g2,2026,REG,13,2026-12-06,Sunday,16:05,LAC,TB\n"       # 21:05Z
+         "g3,2026,REG,13,2026-12-06,Sunday,20:20,HOU,PIT\n")     # 01:20Z Dec 7
+ROW = "A B,ATL,ATL Falcons @ DET Lions,Receptions,4.5,-110,-110,10:38 AM\n"
+ROW2 = "C D,LAC,LA Chargers @ TB Buccaneers,Receptions,3.5,-120,+100,10:39 AM\n"
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        (self.d / "games.csv").write_text(GAMES)
+
+    def run_(self, body, created="2026-12-06T16:41:00Z", modified=None, extra=(), expect=("2026-12-06T18:00:00Z",
+             "2026-12-06T21:05:00Z"), size=None, revisions=1):
+        f = self.d / "cap.csv"; f.write_bytes((HDR + body).encode())
+        b = f.read_bytes()
+        meta = [dict(id="x", name="nfl_props_20261206_a.csv", createdTime=created, modifiedTime=modified or created,
+                     fileSize=size or str(len(b)), revisions=revisions)] + list(extra)
+        (self.d / "m.json").write_text(json.dumps(meta))
+        args = ["--meta", str(self.d / "m.json"), "--file", str(f), "--drive-id", "x", "--window-start", "2026-12-06T16:30:00Z",
+                "--window-end", "2026-12-06T17:00:00Z", "--capture-date", "2026-12-06", "--games",
+                str(self.d / "games.csv"), "--out", str(self.d / "o.json")] + sum([["--expect-kickoff", k] for k in expect], [])
+        code = C.main(args)
+        return code, json.loads((self.d / "o.json").read_text())
+
+    def test_ok(self):
+        code, o = self.run_(ROW + ROW2)
+        self.assertEqual((code, o["verdict"]), (0, "OK"), o)
+        self.assertEqual(o["info"]["games"], {"ATL@DET": 1, "LAC@TB": 1})
+
+    def test_overwritten_size_revisions(self):
+        self.assertEqual(self.run_(ROW + ROW2, modified="2026-12-06T18:30:00Z")[1]["fail"], {"OVERWRITTEN_AFTER_CREATION": 1})
+        self.assertEqual(self.run_(ROW + ROW2, size="5")[1]["fail"], {"SIZE_MISMATCH": 1})
+        self.assertEqual(self.run_(ROW + ROW2, revisions=2)[1]["fail"], {"NOT_SINGLE_REVISION": 1})
+        self.assertEqual(self.run_(ROW + ROW2, revisions=-1)[1]["fail"], {"NOT_SINGLE_REVISION": 1})
+
+    def test_missing_wave_and_outside_window(self):
+        code, o = self.run_(ROW)                                   # afternoon game absent
+        self.assertEqual((code, o["fail"]), (2, {"EXPECTED_GAME_MISSING": 1}))
+        self.assertEqual(o["info"]["expected_games_missing"], ["LAC@TB"])
+        o = self.run_(ROW + ROW2, created="2026-12-06T18:10:00Z")[1]
+        self.assertEqual(o["fail"], {"NO_FILE_CREATED_IN_WINDOW": 1, "FILE_CREATED_OUTSIDE_WINDOW": 1})
+
+    def test_row_after_receipt_and_degradations(self):
+        late = "E F,ATL,ATL Falcons @ DET Lions,Receptions,2.5,-110,-110,10:45 AM\n"
+        self.assertEqual(self.run_(ROW + ROW2 + late)[1]["fail"], {"ROW_CAPTURED_AFTER_DRIVE_RECEIPT": 1})
+        bad = ("- summary: x,,junk,,,,,\n"
+               "G H,ATL,ATL Falcons @ DET Lions,Receptions,1.5,-110,abc,10:38 AM\n"
+               "M N,ATL,ATL Falcons @ DET Lions,Anytime TD,,+550,,10:38 AM\n"
+               "A B,ATL,ATL Falcons @ DET Lions,Receptions,4.5,-115,-105,10:38 AM\n"
+               "I J,HOU,HOU Texans @ PIT Steelers,Receptions,1.5,-110,-110,10:38 AM\n"
+               "K L,ATL,ATL Falcons @ DET Lions,Receptions,1.5,-110,-110,noon\n")
+        code, o = self.run_(ROW + ROW2 + bad)
+        self.assertEqual(code, 1)
+        self.assertEqual(o["degraded"], {"MALFORMED_ROW": 1, "INVALID_PRICE": 1, "CONFLICTING_DUPLICATE_ROWS": 1,
+                                         "UNPARSEABLE_CAPTURE_TIME": 1, "GAME_OUTSIDE_EXPECTED_WAVES": 1})
+
+    def test_second_file_in_window(self):
+        other = dict(id="y", name="nfl_props_20261206_b.csv", createdTime="2026-12-06T16:50:00Z",
+                     modifiedTime="2026-12-06T16:50:00Z", fileSize="9", revisions=1)
+        self.assertEqual(self.run_(ROW + ROW2, extra=[other])[1]["degraded"], {"MULTIPLE_FILES_IN_WINDOW": 1})
+
+    def test_ct_suffix_format(self):
+        import datetime as dt
+        self.assertEqual(C.ct_time("09:08 CT", dt.date(2026, 12, 6)).isoformat(), "2026-12-06T15:08:00+00:00")
+        self.assertIsNone(C.ct_time("13:08 PM", dt.date(2026, 12, 6)))
+
+
+if __name__ == "__main__":
+    unittest.main()

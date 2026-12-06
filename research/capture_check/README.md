@@ -1,0 +1,53 @@
+# Capture integrity checker
+
+Owner priority (#57, 2026-12-06). PAPER / 0u. It checks a DraftKings rendered-page capture CSV in Drive right after its
+window, before enrollment or scoring uses it. Output is counts only, never prices. It never edits, renames, deletes or
+backfills a capture.
+
+## Run
+
+```
+python3 -I capture_check.py --meta DRIVE_META.json --window-start ISO --window-end ISO --capture-date YYYY-MM-DD \
+    --file CAPTURE.csv --drive-id ID [--games nflverse_games.csv --expect-kickoff ISO ...] --out RESULT.json
+```
+
+`DRIVE_META.json` is a list of `{id, name, createdTime, modifiedTime, fileSize, revisions}` for every Drive file with
+the window's name prefix. `revisions` is the length of the Drive revisions list, or -1 if it could not be read.
+Exit status: 0 OK, 1 DEGRADED, 2 FAIL.
+
+## Verdicts
+
+FAIL means the file cannot serve as evidence:
+- no file was created in the window, or the file was created outside it;
+- the downloaded id is not in the listing;
+- size mismatch, more than one revision, or overwritten (modifiedTime ≠ createdTime);
+- empty file or missing columns;
+- a row has a capture time after the Drive receipt;
+- an expected game is missing from the capture.
+
+DEGRADED means usable but flagged:
+- several files in the window;
+- malformed rows or an unparseable capture time;
+- invalid prices or conflicting duplicate rows;
+- rows captured at or after kickoff;
+- a game not on the schedule, or outside the expected waves;
+- a capture span over 30 minutes.
+
+One-sided DK props (for example Anytime TD with no "No" price) are counted in `info.one_sided_rows`, not flagged.
+
+The Drive connector exposes no md5. "These bytes are the original upload" is shown by all of: download by id, size
+match, exactly one revision, and modifiedTime == createdTime.
+
+## Real-data smoke (local, aggregates only)
+
+| File | Verdict | Flags |
+|---|---|---|
+| `nfl_props_20261203_primetime_close.csv` (KC@LA expected) | DEGRADED | 1 conflicting duplicate; 18 one-sided Anytime TD rows; capture 00:45–00:49Z, before the 00:51Z receipt |
+| `cbb_lines_20261205_morning.csv` | DEGRADED | 4 conflicting duplicates; capture span 15:04–15:34Z |
+
+## Not built yet
+
+- Daily paired CBB captures.
+- MLB opening-line capture.
+
+Both use the same checker once their file names and windows are set.
