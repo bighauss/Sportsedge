@@ -22,7 +22,8 @@ selection and threshold, different prices) are all withheld.
 Push: whole-number thresholds use a continuity-corrected push probability and push-aware EV
 (win * (decimal - 1) - loss). Half-point thresholds have push probability 0.
 
-Limits: normal distribution, weights are the pinned model's untested starting values.
+Distribution: CFB-only train-fitted skewed families (cfb_prop_skew: zi-gamma yards, negbin
+receptions), not the symmetric PROP_SD_FRAC normal. Limits: unvalidated fit (see cfb_prop_skew), weights are the pinned model's untested starting values.
 Nothing here is validated. PAPER / 0u / NON_COUNTED.
 """
 from __future__ import annotations
@@ -34,8 +35,9 @@ from statistics import NormalDist
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import sportsedge_cfb_model as M  # noqa: E402
+import cfb_prop_skew as SK  # noqa: E402
 
-VERSION = "cfb-prop-independent-v2"
+VERSION = "cfb-prop-independent-v3-skewed"
 LABEL = "INDEPENDENT_MARKET_BLIND_UNVALIDATED"
 ANCHORED_LABEL = "MARKET_ANCHORED_RESEARCH"
 SUPPORTED = tuple(sorted(M.PROP_SD_FRAC))
@@ -69,10 +71,9 @@ def independent_distribution(u, proj, ctx):
         return {"state": "WITHHELD", "reason": "PROJECTION_INPUT_MISSING"}
     if not (isinstance(mean, float) and math.isfinite(mean) and mean > 0):
         return {"state": "WITHHELD", "reason": "NONPOSITIVE_FORECAST"}
-    sd = max(1.0, M.PROP_SD_FRAC[u["market"]] * mean)
     body = {"version": VERSION, "game_id": proj["game"]["id"], "player": u.get("player"),
-            "team": u.get("team"), "market": u["market"], "family": "normal",
-            "mean": mean, "sd": sd, "inputs": why, "label": LABEL}
+            "team": u.get("team"), "market": u["market"], "mean": mean, "inputs": why, "label": LABEL}
+    body.update(SK.describe(u["market"], mean))
     return dict(body, state="PROJECTED", sha256=_digest(body))
 
 
@@ -121,6 +122,13 @@ def _resolve(frozen, team, player, market):
     if len(hits) > 1:
         return None, "AMBIGUOUS_PLAYER_IDENTITY"
     return hits[0], None
+
+
+def dist_threshold_probs(d, threshold):
+    """(p_over, p_push, p_under) from a frozen distribution; skewed families via cfb_prop_skew."""
+    if d.get("family", "normal") == "normal":
+        return threshold_probs(d["mean"], d["sd"], threshold)
+    return SK.threshold_probs(d, threshold)
 
 
 def threshold_probs(mean, sd, threshold):
@@ -287,11 +295,12 @@ def price_props_independent(proj, ctx, prop_rows, decision_cutoff_utc=None, requ
             continue
         oo, uo = quotes[0]
         d = frozen[key]
-        p_over, p_push, p_under = threshold_probs(d["mean"], d["sd"], threshold)
+        p_over, p_push, p_under = dist_threshold_probs(d, threshold)
         rows.append({"gameId": proj["game"]["id"], "team": key[0], "player": key[1], "market": key[2],
                      "line": threshold, "over_odds": oo, "under_odds": uo,
                      "book": meta[(key, threshold)][0], "captured_utc": meta[(key, threshold)][1].isoformat(),
                      "dist_sha256": d["sha256"], "mean": d["mean"], "sd": d["sd"],
+                     "family": d["family"], "dist_flags": d["flags"],
                      "p_over": p_over, "p_push": p_push, "p_under": p_under,
                      "ev_over": push_aware_ev(p_over, p_under, oo),
                      "ev_under": push_aware_ev(p_under, p_over, uo),
