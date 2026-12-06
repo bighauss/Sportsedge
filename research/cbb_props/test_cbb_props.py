@@ -90,3 +90,30 @@ def test_prefix_name_fallback_is_narrow():
 
 def test_accents_fold_not_drop():
     assert E.pname("Amaël L'Etang") == E.pname("Amael L'Etang") == "amael letang"
+
+
+def _grade_case(tmp_path, box_rows):
+    import json
+    from datetime import date
+    import pandas as pd
+    import props
+    priced = dict(slate_date_ct="2026-12-05", rows=[dict(status="PRICED", athlete_id=1, espn_team_id=10, market="Points",
+                                                         milestone=18)])
+    (tmp_path / "p.json").write_text(json.dumps(priced))
+    base = dict(athlete_id=1, team_id=10, did_not_play=False, minutes=30.0, points=0)
+    pd.DataFrame([dict(base, **r) for r in box_rows]).to_parquet(tmp_path / "b.parquet")
+    return props.grade(tmp_path / "p.json", tmp_path / "b.parquet")["rows"][0]
+
+
+def test_grade_never_uses_next_day_game(tmp_path):
+    from datetime import date, datetime
+    import pandas as pd
+    ts = lambda s: pd.Timestamp(s).tz_convert("America/New_York")
+    nxt = dict(game_id=2, game_date=date(2026, 12, 6), game_date_time=ts("2026-12-06T18:00Z"), points=30)
+    late = dict(game_id=1, game_date=date(2026, 12, 6), game_date_time=ts("2026-12-06T05:30Z"), points=10)  # 23:30 CT Dec 5
+    r = _grade_case(tmp_path, [nxt, late])
+    assert r["grade"] == "GRADED" and r["actual"] == 10 and r["outcome"] == 0.0
+    r = _grade_case(tmp_path, [nxt])            # slate game not in the box yet: the next-day game must not grade it
+    assert r["grade"] == "NO_FINAL_BOX_YET" and r["outcome"] is None
+    twin = dict(late, game_id=3)
+    assert _grade_case(tmp_path, [late, twin])["grade"] == "AMBIGUOUS_GAME_NOT_GRADED"

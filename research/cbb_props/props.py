@@ -107,6 +107,12 @@ def grade(priced, box_path):
         g = day[(day.athlete_id == x["athlete_id"]) & (day.team_id == x["espn_team_id"])]
         if g.empty:
             x["outcome"], x["grade"] = None, "NO_FINAL_BOX_YET"; continue
+        # G1: grade only the game that tipped on the slate's Central date; a next-day game is never graded instead
+        g = g[pd.to_datetime(g.game_date_time, utc=True).dt.tz_convert("America/Chicago").dt.date == slate]
+        if g.empty:
+            x["outcome"], x["grade"] = None, "NO_FINAL_BOX_YET"; continue
+        if g.game_id.nunique() != 1:
+            x["outcome"], x["grade"] = None, "AMBIGUOUS_GAME_NOT_GRADED"; continue
         g = g.sort_values("game_date_time").iloc[0]
         if bool(g.did_not_play) or not (g.minutes > 0):
             x["outcome"], x["grade"] = None, "VOID_DID_NOT_PLAY"; continue

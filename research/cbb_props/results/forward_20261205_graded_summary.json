@@ -1,0 +1,42 @@
+{
+ "status": "FORWARD_SLATE_1_GRADED_DESCRIPTIVE_PAPER_0U",
+ "slate_date_ct": "2026-12-05",
+ "priced_file_sha256": "c852d4a4ee75e4588fbcb536651e978bac8d9e123045cdd880f2e552e2e93d76",
+ "graded_file_sha256": "f0f776f84e34c4219769f05bf9933c3238430596217c8acd4134926b4e84d51b",
+ "grading_box_sha256": "4339d5cf715468d17ca981ce04e0303d5b2e65421b31483ef1f5612f3bc06d54",
+ "grading_box_source": "sportsdataverse-data release espn_mens_college_basketball_player_boxscores/player_box_2027.parquet (max game_date 2026-12-05)",
+ "graded_utc": "2026-12-06T16:09:47.484410+00:00",
+ "grader_fix": "G1: only the game tipping on the slate's Central date is graded (props.py)",
+ "summary": {
+  "n": 184,
+  "players": 36,
+  "games": 4,
+  "hit_rate": 0.4457,
+  "mean_p_model": 0.4097,
+  "mean_p_market_vig": 0.5112,
+  "brier": {
+   "model_U": 0.23965,
+   "market_vig": 0.25058
+  },
+  "logloss": {
+   "model_U": 0.67278,
+   "market_vig": 0.69433
+  },
+  "market_basis": [
+   "ONE_SIDED_VIG_INCLUDED_NO_DEVIG"
+  ],
+  "arm_R": {
+   "n": 184,
+   "brier": 0.2418
+  },
+  "model_ev_positive": {
+   "n": 19,
+   "units": 8.601
+  }
+ },
+ "caveats": [
+  "1 slate, 4 games, 36 players: rows are heavily correlated; no inference before the prereg checkpoint (300 rows, 10 slates, 30 games).",
+  "Market baseline is ONE-SIDED with vig included (DK ladders), so it is biased toward 'over'; model-vs-market Brier is NOT a fair edge comparison.",
+  "model_ev_positive units are descriptive only; PAPER / 0u."
+ ]
+}
