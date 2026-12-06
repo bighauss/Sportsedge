@@ -30,6 +30,7 @@ from leans import abbr, devig_power, implied  # frozen L1 helpers (27868628), re
 TT_TOL, ML_TOL, LADDER_TOL = 1.5, 0.04, 0.04
 MONO_TOL_TWO_SIDED, MONO_TOL_RAW = 0.01, 0.02
 MAX_SKEW_MIN = 30
+MIN_GAMES_TEST = 20  # A2 item 6: no p-value below 20 distinct games
 SD_TOTAL, SD_TEAM = 13.855, 9.619  # frozen L1 GAME SDs (27868628)
 KEY_SPREADS = {3.0, 7.0}
 FAMILIES = ("TT_SUM", "ML_SPREAD", "LADDER")
@@ -347,7 +348,7 @@ def cmd_score(a):
                     xs = [x - mean for k in s for x in vals[k]]
                     ge += (sum(xs) / len(xs)) >= mean
                 res[f"mean_y_minus_p_{meth}"] = round(mean, 4)
-                res[f"p_one_sided_{meth}"] = round((ge + 1) / 2001, 4)
+                res[f"p_one_sided_{meth}"] = round((ge + 1) / 2001, 4) if len(keys) >= MIN_GAMES_TEST else "NOT_TESTED_FEW_GAMES"
             signs = {res[f"mean_y_minus_p_{m}"] > 0 for m in ("power", "mult", "shin")}
             res["devig_sensitive"] = len(signs) > 1
             res["underpowered"] = len(ok) < 100

@@ -82,3 +82,4 @@ This amendment answers the independent review on #57 (comment 7459502185) and th
 8. **CLV removed** (owner, 2026-12-06: CLV is no longer a SportsEdge requirement). The secondary CLV measure above is dropped, including its use of the noon-close file. MC1 adds no closing-line captures.
 
 Unchanged: the families, k = 3, the thresholds (TT 1.5, ML 0.04, LADDER 0.04), the statistic, the stopping rule of 100 deduplicated flagged rows per family or week 18, and the retirement of a failed family.
+- **A2 item 6, addendum (same commit window, before any data):** no p-value is reported for a family with fewer than 20 distinct scored games (`NOT_TESTED_FEW_GAMES`). With so few games the centred bootstrap is degenerate.
