@@ -8,8 +8,8 @@ every time (nothing cached is trusted):
   - it was never edited: updated_at == created_at (rule 3; any later update fails closed);
   - one line of its body contains the file's lowercase SHA-256, its exact byte count and its Drive file ID;
   - GitHub's created_at is strictly before t (rule 4).
-Limit: every #57 post is made from the owner's account through the Claude GitHub connector, so the author check proves
-"posted from that account via that app", not which agent posted it.
+Author/app: every #57 post shows the owner's login; the GitHub App differs per poster (capture owner: meta-muse-ai;
+this lane: claude-github-mcp-connector). Require --app meta-muse-ai so only capture-job posts count.
 
   check --comment REPO#ISSUE:COMMENT_ID ... --file PATH --drive-id ID --before ISO --author LOGIN [--app SLUG]
 """

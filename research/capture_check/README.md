@@ -81,5 +81,8 @@ re-fetches the comment from the GitHub API and accepts it only if:
 - GitHub's `created_at` is strictly before the first expected kickoff.
 
 The earliest valid source wins: a git push receipt or an issue comment. `info.sha_receipt.source` names it.
-**Limit:** all #57 posts come from the owner's account through the Claude GitHub connector. The author check proves
-that account and app, not which agent posted.
+**Author/app:** #57 posts all show the owner's login, but each poster's GitHub App differs. The capture owner posts via
+`meta-muse-ai`; this lane posts via `claude-github-mcp-connector`. Pass `--comment-app meta-muse-ai` so that only the
+capture jobs' posts count. First live check (Dec 5 late 7:30 CT CBB wave, comment 7449031048): passed. Posted
+01:16:01Z, 19 min before the 01:35Z tips; hash, 26016 bytes and Drive ID matched; never edited. The wrong app is
+rejected (APP_NOT_ALLOWED).
