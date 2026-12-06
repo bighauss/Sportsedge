@@ -1,0 +1,46 @@
+{
+ "model": "W2",
+ "status": "FORWARD_MULTIPLIERS_NO_PRICES_PAPER_0U",
+ "rows": [
+  {
+   "home": "DEN",
+   "away": "MIA",
+   "kickoff_utc": "2026-12-06T21:05:00Z",
+   "wind_x": 0,
+   "cold_x": 5,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.988,
+    "completions": 0.9925,
+    "attempts": 1.0035,
+    "passing_tds": 0.9825,
+    "receiving_yards": 0.9875,
+    "receptions": 0.992,
+    "rushing_yards": 0.9985
+   },
+   "forecast_fetched_utc": "2026-12-06T20:21:59Z",
+   "forecast_sha256": "a26d8abadd71f0275e94eb8c89deae9b00370b5fc03e04360e6b1e64f21b42ee"
+  },
+  {
+   "home": "NE",
+   "away": "BUF",
+   "kickoff_utc": "2026-12-06T21:25:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": "2026-12-06T20:22:01Z",
+   "forecast_sha256": "fc4fcef757cf27e68ccf153f3e580ad9becb71b6fca82bbf1858005d883abc1e"
+  }
+ ]
+}

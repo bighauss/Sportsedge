@@ -1,0 +1,39 @@
+{
+ "source": "api.weather.gov hourly forecast (NWS, public)",
+ "rows": [
+  {
+   "home": "DEN",
+   "away": "MIA",
+   "kickoff_utc": "2026-12-06T21:05:00Z",
+   "venue": "Empower Field",
+   "roof": "outdoors",
+   "status": "OK",
+   "fetched_utc": "2026-12-06T20:21:59Z",
+   "raw_sha256": "a26d8abadd71f0275e94eb8c89deae9b00370b5fc03e04360e6b1e64f21b42ee",
+   "forecast_generated": "2026-12-06T20:10:52+00:00",
+   "period_start": "2026-12-06T14:00:00-07:00",
+   "temp_f": 35,
+   "wind": "3 mph",
+   "wind_dir": "NNE",
+   "precip_pct": 4,
+   "short": "Mostly Cloudy"
+  },
+  {
+   "home": "NE",
+   "away": "BUF",
+   "kickoff_utc": "2026-12-06T21:25:00Z",
+   "venue": "Gillette Stadium",
+   "roof": "outdoors",
+   "status": "OK",
+   "fetched_utc": "2026-12-06T20:22:01Z",
+   "raw_sha256": "fc4fcef757cf27e68ccf153f3e580ad9becb71b6fca82bbf1858005d883abc1e",
+   "forecast_generated": "2026-12-06T20:15:52+00:00",
+   "period_start": "2026-12-06T16:00:00-05:00",
+   "temp_f": 45,
+   "wind": "5 mph",
+   "wind_dir": "SE",
+   "precip_pct": 0,
+   "short": "Cloudy"
+  }
+ ]
+}
