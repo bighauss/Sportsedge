@@ -66,7 +66,9 @@ Sources are labelled by origin:
 - Overreaction to recent player performance: **NO_DATA** at prop level. The ATS version (T5) was retired.
 - NFL derivative markets (1H/quarters) vs full game: **NO_DATA** in the NFL captures.
 
-## 6. Data defects found tonight (must be fixed before any edge claim)
+## 6. Data defects (must be fixed before any edge claim)
+
+Correction (#57 7455829516): defect 1 was already known. `dk_capture.arbiter` quarantines it, and the edge dashboard takes roles from the TT ladder because of it. It was rediscovered tonight, not found.
 1. **`cbb_lines_20261202_close.csv`** (sha256 `032268fe…`) records the Spread line and Moneyline price columns **from the away side**.
    - Every other capture records them from the home side; the spread sign flipped vs the same-day morning capture in 38/38 games.
    - Totals and team-total labels are correct.
