@@ -69,3 +69,17 @@ match, exactly one revision, and modifiedTime == createdTime.
 - MLB opening-line capture.
 
 Both use the same checker once their file names and windows are set.
+
+## Capture-time hash posts (`comment_receipt.py`)
+From Dec 6, each capture job posts its file's hash in its #57 post (capture owner's four rules: one line per file with
+name, Drive ID, byte count and lowercase SHA-256; hash the final bytes; never edit; post before the first start). Pass
+`--comment-receipt OWNER/REPO#ISSUE:COMMENT_ID --comment-author LOGIN [--comment-app SLUG]` to the checker. Each run
+re-fetches the comment from the GitHub API and accepts it only if:
+- it is on that issue and posted by an allowed author (and app, if given);
+- it was never edited (`updated_at == created_at`; any later update fails closed);
+- one line holds the file's SHA-256, its exact byte count and its Drive ID;
+- GitHub's `created_at` is strictly before the first expected kickoff.
+
+The earliest valid source wins: a git push receipt or an issue comment. `info.sha_receipt.source` names it.
+**Limit:** all #57 posts come from the owner's account through the Claude GitHub connector. The author check proves
+that account and app, not which agent posted.

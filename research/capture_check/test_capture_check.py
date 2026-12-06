@@ -130,6 +130,34 @@ class Check(unittest.TestCase):
         finally:
             R.activity = orig
 
+    def test_comment_receipt_source(self):
+        import hashlib
+        import comment_receipt as CR
+        self.run_(ROW + ROW2)
+        b = (self.d / "cap.csv").read_bytes(); sha = hashlib.sha256(b).hexdigest()
+        body = f"- nfl_props_20261206_a.csv | x | {len(b)} bytes | sha256 {sha}"
+        base = dict(id=5, issue_url="https://api.github.com/repos/o/n/issues/57", user=dict(login="owner"), body=body)
+        orig = CR.fetch
+        try:
+            for created, updated, author, want in (
+                    ("2026-12-06T16:45:00Z", "2026-12-06T16:45:00Z", "owner", "SHA_VERIFIED_BEFORE_START"),
+                    ("2026-12-06T16:45:00Z", "2026-12-06T16:50:00Z", "owner", "METADATA_ONLY_UNVERIFIED"),   # edited
+                    ("2026-12-06T18:00:00Z", "2026-12-06T18:00:00Z", "owner", "METADATA_ONLY_UNVERIFIED"),   # at kickoff
+                    ("2026-12-06T16:45:00Z", "2026-12-06T16:45:00Z", "other", "METADATA_ONLY_UNVERIFIED")):
+                CR.fetch = lambda repo, cid, c=dict(base, created_at=created, updated_at=updated, user=dict(login=author)): c
+                C.main(["--meta", str(self.d / "m.json"), "--file", str(self.d / "cap.csv"), "--drive-id", "x",
+                        "--window-start", "2026-12-06T16:30:00Z", "--window-end", "2026-12-06T17:00:00Z",
+                        "--capture-date", "2026-12-06", "--games", str(self.d / "games.csv"),
+                        "--expect-kickoff", "2026-12-06T18:00:00Z", "--expect-kickoff", "2026-12-06T21:05:00Z",
+                        "--comment-receipt", "o/n#57:5", "--comment-author", "owner", "--out", str(self.d / "o.json")])
+                o = json.loads((self.d / "o.json").read_text())
+                self.assertEqual(o["info"]["sha_receipt"]["status"], want, (created, updated, author))
+                self.assertEqual(o["evidence_status"] == "EVIDENCE_GRADE", want == "SHA_VERIFIED_BEFORE_START")
+                if want == "SHA_VERIFIED_BEFORE_START":
+                    self.assertEqual(o["info"]["sha_receipt"]["source"], "ISSUE_COMMENT")
+        finally:
+            CR.fetch = orig
+
     def test_ct_suffix_format(self):
         import datetime as dt
         self.assertEqual(C.ct_time("09:08 CT", dt.date(2026, 12, 6)).isoformat(), "2026-12-06T15:08:00+00:00")

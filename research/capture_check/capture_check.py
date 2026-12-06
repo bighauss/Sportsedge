@@ -196,18 +196,27 @@ def check(a):
                 extra = sorted(f"{x}@{y}" for x, y in set(games) - exp)
                 if extra:
                     deg["GAME_OUTSIDE_EXPECTED_WAVES"] += len(extra); info["games_outside_expected_waves"] = extra
-    if a.file and a.sha_verify:
-        import sha_receipt
+    if a.file and (a.sha_verify or a.comment_receipt):
+        import comment_receipt, sha_receipt
         want = [aware(x) for x in a.expect_kickoff] or [we]
         anchor = min(want)
-        p, reasons = sha_receipt.verified_before(a.sha_verify, info["file_sha256"], anchor, a.receipt_repo)
+        p, reasons, src = None, [], None
+        if a.sha_verify:
+            p, r = sha_receipt.verified_before(a.sha_verify, info["file_sha256"], anchor, a.receipt_repo)
+            reasons += r; src = "GIT_PUSH" if p else None
+        if a.comment_receipt:
+            q, r = comment_receipt.verified_before(a.comment_receipt, info["file_sha256"], Path(a.file).stat().st_size,
+                                                   a.drive_id, anchor, a.comment_author, a.comment_app)
+            reasons += r
+            if q and (p is None or q < p):
+                p, src = q, "ISSUE_COMMENT"
         info["sha_receipt"] = dict(anchor_before=anchor.isoformat(), push_utc=p.isoformat() if p else None,
-                                   status="SHA_VERIFIED_BEFORE_START" if p else "METADATA_ONLY_UNVERIFIED",
+                                   source=src, status="SHA_VERIFIED_BEFORE_START" if p else "METADATA_ONLY_UNVERIFIED",
                                    reasons=sorted(set(reasons)))
         if p is None:
             deg["NO_SHA_RECEIPT_BEFORE_START"] += 1
     elif a.file:
-        info["sha_receipt"] = dict(status="METADATA_ONLY_UNVERIFIED", note="no --sha-verify given")
+        info["sha_receipt"] = dict(status="METADATA_ONLY_UNVERIFIED", note="no --sha-verify or --comment-receipt given")
     fail, deg = +fail, +deg
     verdict = "FAIL" if fail else "DEGRADED" if deg else "OK"
     # source integrity (verdict) and hash-before-start are separate; only both together are evidence-grade
@@ -227,6 +236,10 @@ def main(argv=None):
     ap.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py POINTER file(s); re-verified")
     ap.add_argument("--receipt-repo", default=str(_P(__file__).resolve().parents[2]),
                     help="git checkout holding the receipts commits (default: this repository)")
+    ap.add_argument("--comment-receipt", action="append", default=[],
+                    help="OWNER/REPO#ISSUE:COMMENT_ID of a capture job's hash post; re-checked via the GitHub API")
+    ap.add_argument("--comment-author", action="append", default=[], help="allowed comment author login(s); required")
+    ap.add_argument("--comment-app", help="required GitHub App slug of the comment, if given")
     a = ap.parse_args(argv)
     if a.file and not a.drive_id:
         ap.error("--file needs --drive-id")
