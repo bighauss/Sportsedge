@@ -1,0 +1,83 @@
+{
+ "status": "DEV_DESCRIPTIVE_NO_MARKET_NOT_A_TEST",
+ "seasons": [
+  2023,
+  2024,
+  2025
+ ],
+ "table_sha256": "eebb3e0cd32e6168fc6793c08f17639139279fdaad600927625762fb235f6bd3",
+ "result": {
+  "receiving_yards|HIGH": {
+   "n": 2383,
+   "over_rate": 0.443,
+   "mean_p_u": 0.453,
+   "mean_p_b": 0.424,
+   "brier_u": 0.2465,
+   "brier_b": 0.2475
+  },
+  "receiving_yards|LOW": {
+   "n": 33094,
+   "over_rate": 0.098,
+   "mean_p_u": 0.074,
+   "mean_p_b": 0.078,
+   "brier_u": 0.0732,
+   "brier_b": 0.0734
+  },
+  "receiving_yards|MID": {
+   "n": 3293,
+   "over_rate": 0.429,
+   "mean_p_u": 0.419,
+   "mean_p_b": 0.401,
+   "brier_u": 0.2461,
+   "brier_b": 0.2475
+  },
+  "receptions|HIGH": {
+   "n": 2383,
+   "over_rate": 0.468,
+   "mean_p_u": 0.48,
+   "mean_p_b": 0.452,
+   "brier_u": 0.2459,
+   "brier_b": 0.246
+  },
+  "receptions|LOW": {
+   "n": 33119,
+   "over_rate": 0.113,
+   "mean_p_u": 0.11,
+   "mean_p_b": 0.113,
+   "brier_u": 0.071,
+   "brier_b": 0.0712
+  },
+  "receptions|MID": {
+   "n": 3293,
+   "over_rate": 0.445,
+   "mean_p_u": 0.459,
+   "mean_p_b": 0.441,
+   "brier_u": 0.2452,
+   "brier_b": 0.2462
+  },
+  "rushing_yards|HIGH": {
+   "n": 1076,
+   "over_rate": 0.476,
+   "mean_p_u": 0.452,
+   "mean_p_b": 0.425,
+   "brier_u": 0.2486,
+   "brier_b": 0.2523
+  },
+  "rushing_yards|LOW": {
+   "n": 29965,
+   "over_rate": 0.047,
+   "mean_p_u": 0.03,
+   "mean_p_b": 0.032,
+   "brier_u": 0.0399,
+   "brier_b": 0.0402
+  },
+  "rushing_yards|MID": {
+   "n": 1171,
+   "over_rate": 0.425,
+   "mean_p_u": 0.418,
+   "mean_p_b": 0.412,
+   "brier_u": 0.2451,
+   "brier_b": 0.245
+  }
+ }
+}
