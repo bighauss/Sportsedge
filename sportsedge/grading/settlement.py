@@ -215,6 +215,27 @@ def _player_result(sel, ev, players):
     return _ou(side, v, line), None, v
 
 
+def _team_key(v):
+    return " ".join(v.split()).casefold() if isinstance(v, str) and v.strip() else None
+
+
+def _check_orientation(sel, ev):
+    """If the selection names home/away teams, the event must name the same teams in the
+    same orientation; a reversed card would otherwise grade side=home on the wrong team."""
+    sh, sa = _team_key(sel.get("home_team")), _team_key(sel.get("away_team"))
+    if sh is None and sa is None:
+        return
+    if sh is None or sa is None:
+        raise SettlementInputError("SELECTION_TEAMS_INCOMPLETE")
+    eh, ea = _team_key(ev.get("home_team")), _team_key(ev.get("away_team"))
+    if eh is None or ea is None:
+        raise SettlementInputError("EVENT_TEAMS_REQUIRED")
+    if (sh, sa) == (ea, eh):
+        raise SettlementInputError("HOME_AWAY_ORIENTATION_REVERSED")
+    if (sh, sa) != (eh, ea):
+        raise SettlementInputError("TEAM_IDENTITY_MISMATCH")
+
+
 def settle(selection, event, players=None):
     """Grade one selection. Returns a frozen GradeRecord; never mutates inputs."""
     if not isinstance(selection, dict) or not isinstance(event, dict):
@@ -231,6 +252,7 @@ def settle(selection, event, players=None):
             raise SettlementInputError(who + "_EVENT_ID_REQUIRED")
     if selection["event_id"] != event["event_id"]:
         raise SettlementInputError("EVENT_ID_MISMATCH")
+    _check_orientation(selection, event)
     price = _american(selection.get("price"))
     status = str(event.get("status") or "").lower()
     if status in VOID_STATUSES:
