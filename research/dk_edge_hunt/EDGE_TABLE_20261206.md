@@ -27,7 +27,7 @@ Sources are labelled by origin:
 | 1 | MLB pitcher strikeouts: K1 lean vs DK **opening** price | 134 acted / 111 events (PROPLINE-DK) | DK's close moved toward K1's side by a mean +1.7pp; 66% of rows moved toward it | 97.5% CI [+0.75, +2.59]pp; prereg pass. Beyond-reversion coefficient 0.096, CI [0.045, 0.149] | K1 per row | DK open, no-vig | A naive lean back toward 50% shows **more** CLV, +3.0pp, so most of the CLV is reversion. K1 **loses** to DK's close on Brier (0.268 vs 0.247). Profit at the opening price is **untested**. Off-season, so the forward DK capture waits for 2027. |
 | 2 | MLB batter hits: H1 lean vs DK open | 3,315 open/close rows / 174 events (PROPLINE-DK) | Moves beyond reversion toward H1: coefficient 0.089 | CI [0.067, 0.113]; prereg A2 pass | H1 mean 0.569 | DK 0.573 | **Fails vs DK close**: Brier A1 CI [−0.0005, +0.0041]. Same missing open-price ROI test. Off-season. |
 | 3 | NFL receiving-yards Overs at DK close | 127 rows / 11 games (DK-CAPTURE) + 320 / 32 games (PROPLINE-DK) | Over rate 0.575 in our captures, but **0.509** in the independent PropLine set; pooled 0.528 (n=447) | Pooled 95% CI [0.482, 0.574], before game clustering (wider with it) | P1R-B mean 0.42-0.44 | DK ≈ 0.47-0.50 | **Did not replicate** independently. It stays only as an N2 forward-test cell (Weeks 13-18). |
-| 4 | CBB team totals following game-total moves ("derivative lag") | Dec 4/5 and earlier pairs: game total moved in 29 games | TT sum moved with the total in 24, **unchanged in 5**, opposite in 0 | Too few cases; no outcome test | — | DK early and close | NO_OUTCOME_TEST. It would need timestamped early-vs-late captures with the lag window recorded, and a preregistered bet-the-stale-TT test. |
+| 4 | CBB team totals following game-total moves ("derivative lag") | Dec 4-5 morning vs close: game total moved in 21 games | TT sum moved with the total in 17, **unchanged in 4**, opposite in 0 | Too few cases; no outcome test | — | DK early and close | NO_OUTCOME_TEST. It would need timestamped early-vs-late captures with the lag window recorded, and a preregistered bet-the-stale-TT test. |
 
 ## 3. Rejected (tested; no edge)
 
@@ -51,7 +51,7 @@ Sources are labelled by origin:
 | family | finding |
 |---|---|
 | Main player props (yds/rec) | **Near-efficient.** DK close Brier ≈ 0.25 (coin-flip level, as expected at a balanced line). It beats every SportsEdge model. De-vig method changes P(over) by ≤ 0.5pp. |
-| Milestone / alt ladders | **A DK strength, not a weakness.** Hold is roughly 4% for favourites and 25-30% for longshots. Every implied bucket hits below its price. |
+| Milestone / alt ladders | **A DK strength, not a weakness.** Bettor ROI is −5% on favourites (implied ≥ 70%) and −24% on longshots (≤ 30%). Every implied-probability bucket hits below its price. |
 | Anytime TD | 421 one-sided rows. De-vig method gap 2.2-3.5pp, which exceeds most claimed edges, so any ATD "edge" under 3.5pp is inside de-vig uncertainty. NO_MODEL for TD vs usage. |
 | Game lines (spread/total/TT) | Internally consistent. Our model's CBB/CFB picks show no edge. |
 | Cross-book staleness | DK rarely lags consensus on NFL props: 1/817 at close. |
