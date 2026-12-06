@@ -39,6 +39,10 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
 TD_MARKETS = {"anytime_td": 1, "td_2plus": 2, "td_3plus": 3}
+# Player markets are sport-scoped: a mis-keyed market must fail closed, not grade.
+BASKETBALL_PLAYER = frozenset({"pts", "reb", "ast", "tpm", "pra"})
+PLAYER_MARKET_SPORTS = {m: (("CBB",) if m in BASKETBALL_PLAYER else ("NFL", "CFB"))
+                        for m in list(PLAYER_OU) + list(TD_MARKETS)}
 # TDs that count for scorer markets: rushing, receiving and return TDs; never passing TDs.
 TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds")
 VOID_STATUSES = {"cancelled", "canceled"}
@@ -179,6 +183,8 @@ def _player_result(sel, ev, players):
     m, side = sel["market"], sel.get("side")
     if sel.get("period", "FG") != "FG":
         return None, "PLAYER_PERIOD_PROPS_UNSUPPORTED", None
+    if ev["sport"] not in PLAYER_MARKET_SPORTS[m]:
+        raise SettlementInputError("MARKET_NOT_VALID_FOR_SPORT")
     pid = sel.get("player_id")
     if not isinstance(pid, str) or not pid.strip():
         raise SettlementInputError("PLAYER_ID_REQUIRED")
