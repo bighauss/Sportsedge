@@ -107,3 +107,30 @@ row SHA_VERIFIED_BEFORE_TIP. The A2 test `test_sha_verified_split` did exactly t
   the row's tip.
 - Without a pointer or tool the row is METADATA_ONLY_UNVERIFIED. `receipt_unverified_reasons` gives the reasons.
 - No scoring rule, threshold, stop rule or parameter changed. C1 stays RETIRED_AS_EDGE_CHALLENGER. PAPER / 0u.
+
+## Amendment A3 (2026-12-06): EV-doubt diagnostic (owner go #57, build + test spec only; NOT adopted)
+**Why.** The Dec 6 late card ranked rows claiming +25-32% EV against DK markets with ~4-7% margin. Exploratory,
+IN-SAMPLE look at the graded pool already used for the C1 fit (524 rows, 84 games, Nov 30 - Dec 3; game-clustered
+bootstrap, 4000 draws):
+
+| Rows | n | Model said | Won | Won minus model (95% CI) | Model minus market log loss (95% CI) | ROI |
+|---|---|---|---|---|---|---|
+| claimed EV >= 10% | 248 | 62.5% | 47.2% | -15.3 pts (-24.6, -5.8) | +0.060 (-0.002, +0.121) | -9.2% |
+| claimed EV < 10% | 276 | 56.4% | 51.4% | -5.0 pts (-14.7, +4.4) | +0.007 (-0.016, +0.031) | -5.4% |
+
+This is hypothesis-generating only; the 10% threshold was proposed on #57 before this look.
+
+**Fixed definitions** (`ev_doubt.py`): EV_DOUBT iff `model_p * decimal(price) - 1 >= 0.10`, recomputed (the card's
+`ev` is not trusted), all markets. DIRECTIONAL_STACK (reported only): >= 2 rows in one game with the same Under/Over
+direction.
+
+**Forward test** (rows already deduped, receipt-bound and split by the A1-A2.1 rules; primary = SHA-verified rows;
+slates after 2026-12-05). k = 2, alpha = 0.025 each, game-clustered bootstrap (seed 20261209, 2000 draws):
+- H-A: on EV_DOUBT rows, model log loss minus market log loss > 0 (CI lower bound > 0).
+- H-B: on EV_DOUBT rows, mean(won - model_p) < 0 (CI upper bound < 0).
+Stop: 300 SHA-verified EV_DOUBT rows over 40 games, or 2027-01-31, whichever first. Report until then as EXPLORATORY.
+
+**What passing would mean.** Only that the card model's high-EV rows are overconfident. Adoption, i.e. moving EV_DOUBT
+rows out of the ranked card into MODEL_DOUBTED, needs Isaac's explicit sign-off after the result. sportsedge_v5.py
+and every frozen artifact stay untouched. Failing leaves the card as is. Neither outcome is evidence of an edge.
+PAPER / 0u.

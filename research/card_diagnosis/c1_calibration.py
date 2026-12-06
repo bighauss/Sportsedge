@@ -33,6 +33,8 @@ FREEZE_DATE = "2026-12-05"           # forward slates must be dated strictly aft
 STOP_ROWS, STOP_GAMES, STOP_DATE = 600, 60, "2027-01-31"
 ALPHA = 0.05 / 2                     # k = 2 as preregistered (A1: frozen model - market log loss and Brier)
 LONGSHOT = 400                       # American price >= +400
+ALPHA_A3 = 0.05 / 2                  # A3: k = 2 (EV_DOUBT model-minus-market log loss; EV_DOUBT won-minus-model)
+A3_STOP_ROWS, A3_STOP_GAMES = 300, 40
 PARAMS_SHA256 = "cdd9803a2797506715d05443d51d98a0c6fa920e5bf65ab7b393d90d15b01cd0"   # c1_params.json @ 72c30f33
 
 
@@ -120,6 +122,38 @@ def block(rows, total):
                 brier=dict(market=round(mean(rows, "br_mk"), 5), model=round(mean(rows, "br_md"), 5)),
                 model_minus_market_ll=boot(rows, lambda z: mean(z, "ll_md") - mean(z, "ll_mk")),
                 model_minus_market_brier=boot(rows, lambda z: mean(z, "br_md") - mean(z, "br_mk")))
+
+
+def ev_doubt_test(rows):
+    """Amendment A3 (owner go #57 2026-12-06; PREREG A3): fixed EV-doubt diagnostic. Primary = SHA-verified rows."""
+    import ev_doubt as D
+    st = D.stacks(rows)
+    for i, r in enumerate(rows):
+        r["ev_doubt"], r["dir_stack"] = D.ev_doubt(r), i in st
+    out = dict(status="DIAGNOSTIC_NOT_ADOPTED", threshold=D.EV_DOUBT, alpha_each=ALPHA_A3)
+    for name, rs in (("primary_sha_verified", [r for r in rows if r["sha_verified"]]), ("all_rows_including_unverified", rows)):
+        fl = [r for r in rs if r["ev_doubt"]]
+        out[name] = dict(
+            EV_DOUBT=block(fl, len(rs) or 1), NOT_EV_DOUBT=block([r for r in rs if not r["ev_doubt"]], len(rs) or 1),
+            EV_DOUBT_won_minus_model=dict(value=round(mean(fl, "y") - mean(fl, "model_p"), 5),
+                                          **boot_a3(fl, lambda z: mean(z, "y") - mean(z, "model_p"))) if fl else None,
+            DIRECTIONAL_STACK=block([r for r in rs if r["dir_stack"]], len(rs) or 1))
+    fl = [r for r in rows if r["sha_verified"] and r["ev_doubt"]]
+    out["stop"] = dict(rows=A3_STOP_ROWS, games=A3_STOP_GAMES, or_date=STOP_DATE,
+                       reached=len(fl) >= A3_STOP_ROWS and len({r["game"] for r in fl}) >= A3_STOP_GAMES)
+    return out
+
+
+def boot_a3(rows, f):
+    rng, by = random.Random(SEED + 3), collections.defaultdict(list)
+    for r in rows:
+        by[r["game"]].append(r)
+    keys, st = sorted(by), []
+    for _ in range(REPS):
+        st.append(f([x for k in (rng.choice(keys) for _ in keys) for x in by[k]]))
+    st.sort()
+    return dict(ci=[round(st[int(REPS * ALPHA_A3 / 2)], 5), round(st[int(REPS * (1 - ALPHA_A3 / 2)) - 1], 5)],
+                games=len(keys), level=1 - ALPHA_A3)
 
 
 def aware(s):
@@ -248,7 +282,8 @@ def score(a):
                    "FULL_GAME": block([r for r in rows if not r["first_half"]], n or 1),
                    "LONGSHOT_PRICE_GE_+400": block([r for r in rows if r["longshot"]], n or 1),
                    "NOT_LONGSHOT": block([r for r in rows if not r["longshot"]], n or 1),
-                   "BY_SPORT": {s: block([r for r in rows if r["sport"] == s], n or 1) for s in sorted({r["sport"] for r in rows})}})
+                   "BY_SPORT": {s: block([r for r in rows if r["sport"] == s], n or 1) for s in sorted({r["sport"] for r in rows})}},
+               ev_doubt_test=ev_doubt_test(rows))
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps(dict(census=out["census"], n=n, games=games), indent=1))
 
