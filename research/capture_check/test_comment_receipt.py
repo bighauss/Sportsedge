@@ -24,6 +24,14 @@ class CommentReceipt(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(chk(), (C.aware("2026-12-06T16:07:00Z"), None))
 
+    def test_comma_separated_receipt_line(self):
+        csv_line = comment(body=f"nfl_inactives_x.csv, {DID}, {N}, {SHA}\n")      # name, id, bytes, sha
+        self.assertEqual(chk(csv_line), (C.aware("2026-12-06T16:07:00Z"), None))
+        for body in (f"{DID} 1,{N} {SHA}\n", f"{DID} {N},5 {SHA}\n", f"{DID} 9{N}, {SHA}\n"):
+            self.assertEqual(chk(comment(body=body)), (None, "HASH_SIZE_ID_NOT_IN_ONE_LINE"), body)
+        thousands = comment(body=f"{DID} 22,194 {SHA}\n")                     # '194' inside '22,194' is not 194 bytes
+        self.assertEqual(chk(thousands, n=194), (None, "HASH_SIZE_ID_NOT_IN_ONE_LINE"))
+
     def test_edited_comment_rejected(self):
         self.assertEqual(chk(comment(updated_at="2026-12-06T16:09:00Z")), (None, "COMMENT_EDITED"))
 

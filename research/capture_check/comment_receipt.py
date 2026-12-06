@@ -40,7 +40,7 @@ def line_matches(body, sha, nbytes, drive_id):
     for line in body.splitlines():
         if (re.search(rf"(?<![0-9a-fA-F]){sha}(?![0-9a-fA-F])", line)
                 and re.search(rf"(?<![\w-]){re.escape(drive_id)}(?![\w-])", line)
-                and re.search(rf"(?<![\d,.]){nbytes}(?![\d,.])", line)):
+                and re.search(rf"(?<![\d.])(?<!\d,){nbytes}(?![\d.])(?![,.]\d)", line)):
             return True
     return False
 
