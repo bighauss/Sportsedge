@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 import pandas as pd
-from dvp_r1 import baseline, dvp_table, apply_dvp
+from dvp_r1 import baseline, dvp_table, apply_dvp, split_predict, evaluate
 
 
 def sim(effect, seed, seasons=3, teams=16, per=4):
@@ -19,6 +19,10 @@ def sim(effect, seed, seasons=3, teams=16, per=4):
                     mu = skill[t, p] * max(0.2, 1 + de[o])
                     rows.append((s, w, t * 10 + p, "WR", o, max(0.0, r.normal(mu, 0.5 * mu))))
     return pd.DataFrame(rows, columns=["season", "week", "player_id", "pos", "defteam", "yds"])
+
+
+def one(weeks, vals, col="yds"):
+    return pd.DataFrame({"player_id": 1, "season": 1, "week": weeks, col: vals, "pos": "WR", "defteam": 0})
 
 
 class T(unittest.TestCase):
@@ -43,6 +47,41 @@ class T(unittest.TestCase):
         self.assertLess(p, b)
         b0, p0 = rm(0.0)
         self.assertLess(p0 - b0, 0.25)
+
+    def test_duplicate_keys_rejected(self):
+        with self.assertRaises(ValueError):
+            baseline(one([1, 2, 3, 4, 4], [10, 10, 10, 1000, 20]), "yds")
+
+    def test_same_week_never_used(self):
+        d = baseline(one([1, 2, 3, 4], [10, 10, 10, 1000]), "yds")
+        self.assertAlmostEqual(d.base_yds.iloc[3], 10.0)
+
+    def test_sort_order_independent(self):
+        a = one([1, 2, 3, 4, 5], [10, 12, 9, 40, 11])
+        b = a.sample(frac=1, random_state=0)
+        x = baseline(a, "yds").set_index("week").base_yds
+        y = baseline(b, "yds").set_index("week").base_yds
+        pd.testing.assert_series_equal(x.sort_index(), y.sort_index())
+
+    def test_zero_opportunity_does_not_poison(self):
+        d = one([1, 2, 3, 4, 5, 6, 7], [3, 0, 4, 5, 4, 6, 5], col="tgt")
+        d["yds"] = d.tgt * 10.0
+        o = split_predict(d, "tgt", "yds").sort_values("week")
+        self.assertTrue(np.isfinite(o.pred_split.iloc[4:]).all())
+        self.assertTrue(np.isfinite(o.base_tgt.iloc[3:]).all())
+
+    def test_nan_history_skipped(self):
+        d = baseline(one([1, 2, 3, 4, 5], [10, np.nan, 10, 10, 10]), "yds")
+        self.assertTrue(np.isfinite(d.base_yds.iloc[4]))
+
+    def test_common_support_identical_rows(self):
+        r = np.random.default_rng(0)
+        df = sim(0.1, 4)
+        df["tgt"] = r.poisson(6, len(df))
+        df["yds"] = df.tgt * r.normal(9, 3, len(df)).clip(0)
+        o = evaluate(split_predict(df, "tgt", "yds"), "yds", reps=200)
+        self.assertGreater(o["n_rows"], 100)
+        self.assertEqual(set(["pred_plain", "pred_usage_only", "pred_dvp_single", "pred_split"]) <= set(o), True)
 
 
 if __name__ == "__main__":
