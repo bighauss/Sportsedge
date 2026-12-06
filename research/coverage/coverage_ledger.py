@@ -16,8 +16,15 @@ Measurements per cell:
   overround = sum of no-vig-free implied probabilities - 1, ONLY for two-way markets where one row carries both
     exhaustive sides (spread, total, moneyline, team total and their 1H/alt variants, player over/under props,
     Anytime TD yes/no); never for outrights, top-N or matchups (field completeness / dead heats unknown);
-  side markets (spread / moneyline and variants) with a blank `team` are ORIENTATION_UNKNOWN: which side over_price
-    prices is not recorded and was seen to flip between captures, so they are never paired (counted per cell);
+  side markets (spread / moneyline and variants): a row with an explicit `team` is EXPLICIT_TEAM. A blank `team` follows
+    the capture owner's documented convention (#57, Muse): over_price = HOME, under_price = AWAY, line from the home
+    side. The convention is CHECKED per file by an arbiter, not assumed: for each game with both team totals differing
+    by >= ARBITER_MIN_GAP points, the team with the higher team total must be the favourite implied by the moneyline
+    (shorter price) and by the spread line sign. A game whose ML/spread disagree with each other or with the arbiter
+    has its side rows quarantined; a file where most arbitrated games disagree, or one listed in KNOWN_BAD_SIDE_FILES
+    (CBB 2026-12-02 close, a known flipped file), has ALL its blank-team side rows quarantined; a file with no
+    arbitrable game is CONVENTION_UNCHECKED and its side rows are not paired. Orientation is never inferred from
+    price ordering. Counts per cell: side_orientation = {basis: rows};
   pregame-to-pregame movement: the same identity (date, game, market, player, team) in two captures of the same
     sport and date; same line -> |delta no-vig p| (median, IQR, n); different line -> changed-line census;
     labelled PREGAME_TO_PREGAME. Verified closing-line value is NOT computed: no capture is verified as the close,
@@ -46,6 +53,8 @@ INVENTORY = {
 }
 ALIAS = {"Alternate Spread": "Alt Spread", "Alternate Total": "Alt Total", "Pts + Reb + Ast": "Pts+Reb+Ast",
          "Pts + Reb": "Pts+Reb", "Pts + Ast": "Pts+Ast", "3-Pointers Made": "Threes"}
+ARBITER_MIN_GAP = 1.5
+KNOWN_BAD_SIDE_FILES = {("CBB", "2026-12-02", "close")}     # capture owner: one-off flipped orientation, quarantined
 SIDE = {"Spread", "Moneyline", "1H Spread", "1H Moneyline", "Alt Spread", "Run Line", "F5 Moneyline", "F5 Run Line"}
 TWO_WAY_EXCLUDED = {"Outright", "Top 5", "Top 10", "Top 20", "Make Cut", "Matchup", "3-Ball", "First Round Leader"}
 CARD = "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)"
@@ -117,19 +126,70 @@ def qtiles(xs):
     return dict(n=len(xs), median=round(statistics.median(xs), 4), p25=round(q(0.25), 4), p75=round(q(0.75), 4))
 
 
+def num(v):
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def arbiter(rows, sport, date, label):
+    """Per-file check of the home-first convention. Returns (file_basis, {game: basis}) for blank-team side rows."""
+    tt = collections.defaultdict(dict); fav = collections.defaultdict(set)
+    for r in rows:
+        g, m, team = r.get("game", ""), r["_m"], (r.get("team") or "").strip()
+        if " @ " not in g:
+            continue
+        aw, hm = g.split(" @ ", 1)
+        if m == "Team Total" and team in (aw, hm) and num(r.get("line")) is not None:
+            tt[g]["home" if team == hm else "away"] = num(r.get("line"))
+        elif m == "Moneyline" and not team:
+            o, u = price(r.get("over_price")), price(r.get("under_price"))
+            if o is not None and u is not None and o != u:
+                fav[g].add("home" if dec(o) < dec(u) else "away")       # convention: over = home
+        elif m == "Spread" and not team and num(r.get("line")):
+            fav[g].add("home" if num(r.get("line")) < 0 else "away")    # convention: line from the home side
+    games, agree, disagree = {}, 0, 0
+    for g, f in fav.items():
+        if len(f) > 1:
+            games[g] = "QUARANTINED_ML_SPREAD_INCONSISTENT"; continue
+        t = tt.get(g, {})
+        if "home" in t and "away" in t and abs(t["home"] - t["away"]) >= ARBITER_MIN_GAP:
+            want = "home" if t["home"] > t["away"] else "away"
+            if want in f:
+                agree += 1; games[g] = "CONVENTION_HOME_FIRST_ARBITER_AGREES"
+            else:
+                disagree += 1; games[g] = "QUARANTINED_ARBITER_DISAGREES"
+    if (sport, date, label) in KNOWN_BAD_SIDE_FILES:
+        fb = "QUARANTINED_KNOWN_BAD_FILE"
+    elif disagree > agree:
+        fb = "QUARANTINED_FILE_ARBITER_MAJORITY_DISAGREES"
+    elif agree == 0:
+        fb = "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME"
+    else:
+        fb = "CONVENTION_HOME_FIRST_FILE_CHECKED"
+    return fb, games, dict(agree=agree, disagree=disagree)
+
+
 def build(captures, nfl_games=None, as_of=None):
     cell = collections.defaultdict(lambda: dict(captures=set(), last=None, rows=0, priced=0, two_sided=0, games=set(),
                                                 overround=[], unmapped=0, tts=[]))
     snaps = collections.defaultdict(list)            # (sport, date) -> [(time, label, {identity: (line, p)})]
-    unmapped, orient = collections.Counter(), collections.Counter()
+    unmapped, orient, files = collections.Counter(), collections.Counter(), []
     ko = nfl_kickoffs(nfl_games) if nfl_games else {}
     for spec in captures:
         path, meta = spec.split("=", 1)
         sport, date, label = meta.split(":", 2)
         day = dt.date.fromisoformat(date)
         ident, tmax = {}, None
-        for r in csv.DictReader(open(path, newline="", encoding="utf-8")):
-            m = ALIAS.get((r.get("market") or "").strip(), (r.get("market") or "").strip())
+        with open(path, newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        for r in rows:
+            r["_m"] = ALIAS.get((r.get("market") or "").strip(), (r.get("market") or "").strip())
+        fbasis, gbasis, tally = arbiter(rows, sport, date, label)
+        files.append(dict(sport=sport, date=date, label=label, side_orientation=fbasis, arbiter_games=tally))
+        for r in rows:
+            m = r["_m"]
             if m not in INVENTORY[sport]:
                 unmapped[(sport, m)] += 1; continue
             c = cell[(sport, m)]
@@ -154,9 +214,16 @@ def build(captures, nfl_games=None, as_of=None):
                 if k:
                     c["tts"].append((k - t).total_seconds() / 3600)
             key = (m, r.get("game", ""), r.get("player", "").strip(), r.get("team", "").strip())
-            if m in SIDE and not key[3]:
-                # which side over_price belongs to is not recorded and flips between captures (seen in CBB ML)
-                orient[(sport, m)] += 1; continue
+            if m in SIDE:
+                if key[3]:
+                    orient[(sport, m, "EXPLICIT_TEAM")] += 1
+                else:
+                    b = fbasis if fbasis.startswith(("QUARANTINED", "CONVENTION_UNCHECKED")) else \
+                        gbasis.get(r.get("game", ""), fbasis)
+                    orient[(sport, m, b)] += 1
+                    if not b.startswith("CONVENTION_HOME_FIRST"):
+                        continue                      # quarantined or unchecked: never paired
+                    key = key[:3] + ("HOME",)
             if key in ident and ident[key] != (r.get("line", ""), io / (io + iu)):
                 ident[key] = None                     # conflicting duplicate inside one capture: not paired
             elif key not in ident:
@@ -198,10 +265,10 @@ def build(captures, nfl_games=None, as_of=None):
                 ("NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE" if c else None),
                 movement_pregame_to_pregame=dict(pairs=mv["pairs"], same_line=qtiles(mv["same"]), changed_line=mv["changed"],
                                                  conflicting_duplicates=mv.get("conflict", 0)) if mv else None,
-                orientation_unknown_rows=orient.get((sport, m), 0),
+                side_orientation={b: n for (s_, m_, b), n in sorted(orient.items()) if (s_, m_) == (sport, m)} or None,
                 verified_clv="NO_VERIFIED_CLOSE",
                 hours_to_start=qtiles(c["tts"]) if c and c["tts"] else ("NO_SCHEDULE_JOIN" if sport != "NFL" else None)))
-    return dict(kind="COVERAGE_LEDGER_MEASUREMENT_ONLY_PAPER_0U", as_of=as_of, cells=out,
+    return dict(kind="COVERAGE_LEDGER_MEASUREMENT_ONLY_PAPER_0U", as_of=as_of, cells=out, capture_files=files,
                 unmapped_markets=[dict(sport=s, market=m, rows=n) for (s, m), n in sorted(unmapped.items())],
                 status_counts={s: dict(collections.Counter(x["status"] for x in out if x["sport"] == s)) for s in SPORTS})
 
@@ -214,14 +281,19 @@ def md(L):
     for s in SPORTS:
         lines += [f"## {s}  " + ", ".join(f"{k} {v}" for k, v in L["status_counts"][s].items()), "",
                   "| Market | Status | Captures | Last capture (UTC) | Two-sided rows | Games | Overround median | "
-                  "Same-line |Δp| median | Changed-line | Side orientation unknown |", "|---|---|---|---|---|---|---|---|---|---|"]
+                  "Same-line |Δp| median | Changed-line | Side rows not paired (quarantined/unchecked) |", "|---|---|---|---|---|---|---|---|---|---|"]
         for x in (c for c in L["cells"] if c["sport"] == s):
             mv = x["movement_pregame_to_pregame"] or {}
             orr = x["overround"] if isinstance(x["overround"], dict) else None
             lines.append(f'| {x["market"]} | {x["status"]} | {x["captures"]} | {(x["last_capture_utc"] or "—")[:16]} | '
                          f'{x["two_sided_rows"]} | {x["games"]} | {f(orr) if orr else ("n/a" if x["overround"] else "—")} | '
-                         f'{f(mv.get("same_line"))} | {mv.get("changed_line", "—") if mv else "—"} | {x["orientation_unknown_rows"] or "—"} |')
+                         f'{f(mv.get("same_line"))} | {mv.get("changed_line", "—") if mv else "—"} | {sum(v for k, v in (x["side_orientation"] or {}).items() if not k.startswith(("EXPLICIT", "CONVENTION_HOME"))) or "—"} |')
         lines.append("")
+    lines += ["## Side-market orientation by capture file", "",
+              "Blank-team spread/ML rows follow the home-first convention only where the team-total arbiter checks it.", "",
+              "| Sport | Date | Label | Orientation basis | Arbiter agree | Arbiter disagree |", "|---|---|---|---|---|---|"]
+    lines += [f'| {f["sport"]} | {f["date"]} | {f["label"]} | {f["side_orientation"]} | {f["arbiter_games"]["agree"]} | '
+              f'{f["arbiter_games"]["disagree"]} |' for f in L["capture_files"]] + [""]
     if L["unmapped_markets"]:
         lines += ["## Unmapped market labels (counted, not dropped silently)", ""] + \
                  [f'- {u["sport"]} `{u["market"]}`: {u["rows"]} rows' for u in L["unmapped_markets"]]

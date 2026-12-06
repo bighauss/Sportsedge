@@ -11,9 +11,10 @@ measured at an early capture, predicts the side market's own later move (pregame
 against a verified close, could it predict closing-line value.
 
 ## First relations: orientation-safe only
-The coverage ledger's first run found that spread and moneyline rows mostly have a blank `team`. Which side
-`over_price` prices is not recorded, and it flipped between captures. Relations involving spreads or moneylines are
-therefore **blocked** until captures record the side. The first candidates use totals only:
+Blank-team spread and moneyline rows follow the capture owner's home-first convention (over_price = home). The
+coverage ledger checks it per file against team totals: 172/172 CBB games agree outside the Dec 2 close file, which
+is a known flipped file (0/42) and is quarantined. Spread/ML relations are therefore possible on checked files, but
+the first candidates still use totals only, because they need no orientation at all:
 1. **Team totals vs game total** (CBB, CFB, NFL): TT_home + TT_away vs the full-game total line, compared on no-vig
    over probabilities at matched lines.
 2. **1H total vs full-game total** (CBB, CFB): ratio of the 1H line to the full-game line, by sport.
@@ -40,4 +41,6 @@ therefore **blocked** until captures record the side. The first candidates use t
 ## Data needed
 - Two or more captures per day of the same games, with team totals and totals in each (owner's paired CBB capture
   plan).
-- A `team` / side field on spread and moneyline rows, before any spread or moneyline relation can be studied.
+- For any spread or moneyline relation: only files whose orientation the ledger's arbiter checked; explicit
+  team/selection IDs (planned versioned format change after Sunday enrollment) would remove the dependence on the
+  convention.
