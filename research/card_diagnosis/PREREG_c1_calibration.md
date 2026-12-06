@@ -50,3 +50,26 @@ model − market. One slate cannot establish persistent failure; no market is re
   candidate.
 - With w = 0, the honest expected outcome is: the frozen card model shows no edge over the no-vig market. Card
   value then has to come from elsewhere: line shopping, CLV timing, or a different model.
+
+## Amendment A1 (2026-12-06, before any forward slate was scored; owner exact-code review #57 c7447929433)
+- **C1 is RETIRED_AS_EDGE_CHALLENGER.** With frozen w = 0, C1 equals the market on every row, so its superiority
+  gate cannot be met at any sample size. It remains only as a MARKET_ONLY_CONTROL. It is not refitted on forward data.
+- **What is still scored daily:** the frozen card model vs the card's no-vig DK market (log loss and Brier,
+  game-clustered CIs), plus the fixed diagnostics FIRST_HALF / FULL_GAME / LONGSHOT ≥ +400 / NOT_LONGSHOT / BY_SPORT.
+  These are monitoring only. No market is dropped on one slate.
+- **Defect repaired (owner repro: one synthetic slate supplied twice gave SCORED=2):**
+  - A rows file supplied twice counts once.
+  - Identity = (sport, ESPN event id, bet_type market|side|player, pick text incl. line).
+  - Identical repeats inside a card are dropped; conflicting ones are rejected.
+- **Snapshot policy:** across card revisions, the earliest receipted card wins for each identity. Later revisions
+  are counted, not scored.
+- **Receipt** (`--slate ROWS.json:RECEIPT.json`) must bind the exact card bytes to Drive. Accepted bases:
+  - `drive_original`: md5Checksum equals the card's md5, and modifiedTime equals createdTime;
+  - `drive_revision`: a revision whose md5Checksum equals the card's md5; its modifiedTime is the receipt.
+  - An overwritten file with no matching revision is not scored.
+- **Other checks:**
+  - The params hash is pinned (cdd9803a…).
+  - Probabilities must be in (0, 1) and outcomes in {0, 1}.
+  - Slates after 2027-01-31 are refused.
+  - The grader's own census (pushes, unmatched games, non-projection rows) is reported beside the scored census.
+- **Grader output check:** `grade_cards.py` aggregates are byte-identical to e204009d/72c30f33 on the Dec 5 CBB card.

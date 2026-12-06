@@ -10,8 +10,16 @@ card's independent receipt time (Drive createdTime). All priced rows are kept (f
 long-shot subsets are predefined DIAGNOSTICS, never live suppression.
 
   fit   --pool graded_pool.csv --through 2026-12-03 --out c1_params.json
-  score --params c1_params.json --slate ROWS.json:YYYY-MM-DD:RECEIPT_UTC [...] --out c1_forward.json
-        (ROWS.json from grade_cards.py --rows-out; RECEIPT_UTC = card file Drive createdTime, ISO-8601 Z)
+  score --params c1_params.json --slate ROWS.json:RECEIPT.json [...] --out c1_forward.json
+        (ROWS.json from grade_cards.py --rows-out; RECEIPT.json binds the card bytes to a Drive time, see receipt_time)
+
+Amendment A1 (owner exact-code review #57 c7447929433): with frozen w = 0, C1 equals the market on every row, so its
+superiority gate is impossible. C1 is RETIRED_AS_EDGE_CHALLENGER and kept only as a MARKET_ONLY_CONTROL; the daily
+scoring is the frozen card model vs the card's no-vig market plus the fixed 1H / long-shot diagnostics. Repairs: a
+rows file supplied twice counts once; identity = (sport, ESPN event id, bet_type, pick); identical repeats in a card
+are dropped, conflicting ones rejected; across card revisions the earliest receipted card wins; receipt must bind
+the card bytes (md5) to Drive; params hash pinned; probabilities/outcomes validated; slates after the stop date
+refused; the grader's push/unmatched/non-priced census is reported.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, random
 from pathlib import Path
@@ -19,8 +27,9 @@ from pathlib import Path
 SEED, REPS = 20261206, 2000
 FREEZE_DATE = "2026-12-05"           # forward slates must be dated strictly after this
 STOP_ROWS, STOP_GAMES, STOP_DATE = 600, 60, "2027-01-31"
-ALPHA = 0.05 / 2                     # k = 2 primary comparisons (C1 vs market, C1 vs frozen model)
+ALPHA = 0.05 / 2                     # k = 2 as preregistered (A1: frozen model - market log loss and Brier)
 LONGSHOT = 400                       # American price >= +400
+PARAMS_SHA256 = "cdd9803a2797506715d05443d51d98a0c6fa920e5bf65ab7b393d90d15b01cd0"   # c1_params.json @ 72c30f33
 
 
 def sha256(p):
@@ -103,11 +112,10 @@ def block(rows, total):
         r["ll_c1"], r["ll_mk"], r["ll_md"] = ll(r["p_c1"], r["y"]), ll(r["market_p"], r["y"]), ll(r["model_p"], r["y"])
         r["br_c1"], r["br_mk"], r["br_md"] = ((r[k] - r["y"]) ** 2 for k in ("p_c1", "market_p", "model_p"))
     return dict(n=len(rows), games=len({r["game"] for r in rows}), coverage=round(len(rows) / total, 4),
-                logloss=dict(c1=round(mean(rows, "ll_c1"), 5), market=round(mean(rows, "ll_mk"), 5), model=round(mean(rows, "ll_md"), 5)),
-                brier=dict(c1=round(mean(rows, "br_c1"), 5), market=round(mean(rows, "br_mk"), 5), model=round(mean(rows, "br_md"), 5)),
-                c1_minus_market_ll=boot(rows, lambda z: mean(z, "ll_c1") - mean(z, "ll_mk")),
-                c1_minus_model_ll=boot(rows, lambda z: mean(z, "ll_c1") - mean(z, "ll_md")),
-                model_minus_market_ll=boot(rows, lambda z: mean(z, "ll_md") - mean(z, "ll_mk")))
+                logloss=dict(market=round(mean(rows, "ll_mk"), 5), model=round(mean(rows, "ll_md"), 5)),
+                brier=dict(market=round(mean(rows, "br_mk"), 5), model=round(mean(rows, "br_md"), 5)),
+                model_minus_market_ll=boot(rows, lambda z: mean(z, "ll_md") - mean(z, "ll_mk")),
+                model_minus_market_brier=boot(rows, lambda z: mean(z, "br_md") - mean(z, "br_mk")))
 
 
 def aware(s):
@@ -117,29 +125,93 @@ def aware(s):
     return t
 
 
+def receipt_time(rc, card_sha):
+    """Independent pre-tip receipt bound to the exact card bytes, or (None, reason). Drive createdTime alone is not
+    enough: an overwritten file keeps its createdTime. Accepted bases:
+      drive_original  : drive md5Checksum == card md5 and modifiedTime == createdTime -> receipt = createdTime
+      drive_revision  : a Drive revision whose md5Checksum == card md5 -> receipt = that revision's modifiedTime"""
+    if rc.get("card_sha256") != card_sha:
+        return None, "RECEIPT_CARD_SHA_MISMATCH"
+    md5 = rc.get("card_md5")
+    if rc.get("basis") == "drive_original":
+        if rc.get("drive_md5Checksum") != md5:
+            return None, "RECEIPT_MD5_MISMATCH"
+        if aware(rc["drive_modifiedTime"]) != aware(rc["drive_createdTime"]):
+            return None, "CARD_FILE_OVERWRITTEN_NO_REVISION_PROOF"
+        return aware(rc["drive_createdTime"]), None
+    if rc.get("basis") == "drive_revision":
+        if rc.get("revision_md5Checksum") != md5:
+            return None, "RECEIPT_MD5_MISMATCH"
+        return aware(rc["revision_modifiedTime"]), None
+    return None, "RECEIPT_BASIS_UNKNOWN"
+
+
+def valid(r):
+    return (all(isinstance(r.get(k), (int, float)) and 0 < r[k] < 1 for k in ("model_p", "market_p"))
+            and r.get("y") in (0.0, 1.0) and isinstance(r.get("price"), (int, float)) and r.get("event_id"))
+
+
 def score(a):
+    if sha256(a.params) != PARAMS_SHA256:
+        raise ValueError("params file is not the frozen c1_params.json")
     P = json.loads(Path(a.params).read_text()); w = P["w"]
-    rows, cen, slates = [], collections.Counter(), []
+    cen, slates, grader, seen_files = collections.Counter(), [], collections.Counter(), set()
+    cand = []                                               # (receipt, identity, row)
     for spec in a.slate:
-        path, date, receipt = spec.split(":", 2)
-        rec = aware(receipt)
-        slates.append(dict(rows_sha256=sha256(path), date=date, receipt_utc=rec.isoformat()))
+        path, rpath = spec.split(":", 1)
+        h = sha256(path)
+        if h in seen_files:
+            cen["SLATE_FILE_DUPLICATE_DROPPED"] += 1; continue
+        seen_files.add(h)
+        R = json.loads(Path(path).read_text()); rc = json.loads(Path(rpath).read_text())
+        date = rc["slate_date"]
+        slates.append(dict(rows_sha256=h, receipt_sha256=sha256(rpath), date=date, basis=rc.get("basis")))
         if date <= FREEZE_DATE:
             cen["SLATE_NOT_AFTER_FREEZE"] += 1; continue
-        for r in json.loads(Path(path).read_text()):
+        if date > STOP_DATE:
+            cen["SLATE_AFTER_STOP_DATE"] += 1; continue
+        for c in R["grader_census"].values():
+            grader.update(c)
+        by_card = collections.defaultdict(list)
+        for r in R["rows"]:
+            by_card[r["card_sha256"]].append(r)
+        if set(by_card) - {rc.get("card_sha256")}:
+            cen["ROWS_FROM_CARD_WITHOUT_RECEIPT"] += sum(len(v) for k, v in by_card.items() if k != rc.get("card_sha256"))
+        rec, why = receipt_time(rc, rc.get("card_sha256"))
+        if why:
+            cen[why] += len(by_card.get(rc.get("card_sha256"), [])); continue
+        ids = collections.defaultdict(list)
+        for r in by_card.get(rc["card_sha256"], []):
+            ids[(r["sport"], r["event_id"], r["bet_type"], r["pick"])].append(r)
+        for k, rs in ids.items():
+            if len({(x["price"], x["model_p"], x["market_p"]) for x in rs}) > 1:
+                cen["IDENTITY_CONFLICT_IN_CARD"] += len(rs); continue
+            cen["IDENTICAL_REPEAT_IN_CARD_DROPPED"] += len(rs) - 1
+            r = rs[0]
+            if not valid(r):
+                cen["INVALID_PROBABILITY_OR_OUTCOME"] += 1; continue
             if not r.get("tip_utc"):
                 cen["NO_TIP_TIME"] += 1; continue
             if aware(r["tip_utc"]) <= rec:
                 cen["TIP_NOT_AFTER_CARD_RECEIPT"] += 1; continue
-            rows.append(dict(r, game=f'{date}|{r["game"]}', p_c1=c1(w, r["model_p"], r["market_p"]),
-                             first_half=r["bet"].startswith("1H_"), longshot=r["price"] >= LONGSHOT))
-            cen["SCORED"] += 1
+            cand.append((rec, k, date, r))
+    rows, first = [], {}
+    for rec, k, date, r in sorted(cand, key=lambda x: (x[0], x[1])):   # snapshot policy: earliest receipted card wins
+        if k in first:
+            cen["LATER_REVISION_SAME_IDENTITY_DROPPED"] += 1; continue
+        first[k] = rec
+        rows.append(dict(r, game=f'{r["sport"]}|{r["event_id"]}', p_c1=c1(w, r["model_p"], r["market_p"]),
+                         first_half=r["bet"].startswith("1H_"), longshot=r["price"] >= LONGSHOT))
+        cen["SCORED"] += 1
     n = len(rows)
     games = len({r["game"] for r in rows})
-    out = dict(status="RESEARCH_ONLY_PAPER_0U", challenger=P["challenger"], w=w, params_sha256=sha256(a.params),
-               slates=slates, census=dict(cen),
-               stopping_rule=dict(rows=STOP_ROWS, games=STOP_GAMES, or_date=STOP_DATE,
-                                  reached=n >= STOP_ROWS and games >= STOP_GAMES),
+    stop = n >= STOP_ROWS and games >= STOP_GAMES
+    out = dict(status="RESEARCH_ONLY_PAPER_0U", amendment="A1",
+               c1="RETIRED_AS_EDGE_CHALLENGER / MARKET_ONLY_CONTROL (frozen w = 0: C1 == market on every row)",
+               primary_question="frozen card model vs the card's no-vig DK market (paired, same rows)",
+               params_sha256=PARAMS_SHA256, slates=slates, census=dict(+cen), grader_census=dict(grader),
+               stopping_rule=dict(rows=STOP_ROWS, games=STOP_GAMES, or_date=STOP_DATE, reached=stop,
+                                  label="DECISION_SIZE" if stop else "EXPLORATORY"),
                primary=block(rows, n or 1),
                diagnostics_fixed_universe={
                    "FIRST_HALF": block([r for r in rows if r["first_half"]], n or 1),
@@ -148,7 +220,7 @@ def score(a):
                    "NOT_LONGSHOT": block([r for r in rows if not r["longshot"]], n or 1),
                    "BY_SPORT": {s: block([r for r in rows if r["sport"] == s], n or 1) for s in sorted({r["sport"] for r in rows})}})
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n")
-    print(json.dumps(dict(census=out["census"], n=n, games=games, w=w), indent=1))
+    print(json.dumps(dict(census=out["census"], n=n, games=games), indent=1))
 
 
 def main(argv=None):

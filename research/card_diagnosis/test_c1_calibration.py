@@ -1,8 +1,10 @@
-"""C1 fit/score tests. Synthetic rows only."""
-import json, random, tempfile, unittest
+"""C1 fit / card forward scorer tests (amendment A1). Synthetic rows only."""
+import json, random, shutil, tempfile, unittest
 from pathlib import Path
 
 import c1_calibration as C
+
+HERE = Path(__file__).resolve().parent
 
 
 def rows(n, informative, seed=1):
@@ -14,35 +16,80 @@ def rows(n, informative, seed=1):
     return out
 
 
+def rc(date, card, created, modified=None, md5="m1", drive_md5="m1", basis="drive_original"):
+    return dict(slate_date=date, card_sha256=card, card_md5=md5, basis=basis, drive_md5Checksum=drive_md5,
+                drive_createdTime=created, drive_modifiedTime=modified or created)
+
+
 class C1(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp()); self.n = 0
+        shutil.copy(HERE / "c1_params.json", self.d / "p.json")
+
     def test_fit_recovers_signal_and_noise(self):
         self.assertGreater(C.fit_w(rows(4000, True))[0], 0.5)
         self.assertLess(C.fit_w(rows(4000, False))[0], 0.2)
 
-    def score(self, slates, w=0.0):
-        d = Path(tempfile.mkdtemp()); p = d / "p.json"; p.write_text(json.dumps(dict(w=w, challenger="C1")))
-        specs = []
-        for i, (date, receipt, rs) in enumerate(slates):
-            f = d / f"r{i}.json"; f.write_text(json.dumps(rs)); specs.append(f"{f}:{date}:{receipt}")
-        C.main(["score", "--params", str(p), "--out", str(d / "o.json")] + sum([["--slate", s] for s in specs], []))
-        return json.loads((d / "o.json").read_text())
+    def slate(self, rs, receipt, card="c1"):
+        self.n += 1
+        f, g = self.d / f"r{self.n}.json", self.d / f"rc{self.n}.json"
+        f.write_text(json.dumps(dict(grader_census={card: {"PUSH": 1}}, rows=rs))); g.write_text(json.dumps(receipt))
+        return f"{f}:{g}"
 
-    def r(self, game, tip, bet="ML", price=-110, y=1.0):
-        return dict(sport="CBB", game=game, tip_utc=tip, bet=bet, price=price, model_p=0.6, market_p=0.5, y=y)
+    def score(self, specs):
+        C.main(["score", "--params", str(self.d / "p.json"), "--out", str(self.d / "o.json")] + sum([["--slate", s] for s in specs], []))
+        return json.loads((self.d / "o.json").read_text())
 
-    def test_pre_freeze_slate_and_pregame_receipt(self):
-        o = self.score([("2026-12-05", "2026-12-05T15:00:00Z", [self.r("A", "2026-12-05T20:00Z")]),
-                        ("2026-12-06", "2026-12-06T18:00:00Z", [self.r("B", "2026-12-06T18:00Z"),      # tip == receipt
-                                                                self.r("C", "2026-12-06T19:00Z"),
-                                                                self.r("D", "2026-12-06T19:00Z", "1H_ML", 450)])])
-        self.assertEqual(o["census"], {"SLATE_NOT_AFTER_FREEZE": 1, "TIP_NOT_AFTER_CARD_RECEIPT": 1, "SCORED": 2})
+    def r(self, ev, tip, bet="ML|0|", price=-110, y=1.0, card="c1", mp=0.6):
+        return dict(sport="CBB", game=ev, event_id=ev, tip_utc=tip, bet=bet.split("|")[0], bet_type=bet, pick=f"{ev} ML",
+                    price=price, model_p=mp, market_p=0.5, y=y, card_sha256=card)
+
+    def test_owner_repro_same_slate_twice_counts_once(self):
+        s = self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        o = self.score([s, s])                     # old scorer: SCORED=2, n=2, games=1
+        self.assertEqual(o["census"]["SCORED"], 1); self.assertEqual(o["census"]["SLATE_FILE_DUPLICATE_DROPPED"], 1)
+        self.assertTrue(o["c1"].startswith("RETIRED_AS_EDGE_CHALLENGER"))
+        self.assertEqual(o["grader_census"], {"PUSH": 1})
+
+    def test_same_identity_in_two_card_revisions_earliest_wins(self):
+        a = self.slate([self.r("E1", "2026-12-06T19:00Z", card="c1")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        b = self.slate([self.r("E1", "2026-12-06T19:00Z", card="c2")], rc("2026-12-06", "c2", "2026-12-06T16:00:00Z", md5="m2", drive_md5="m2"))
+        o = self.score([b, a])
+        self.assertEqual(o["census"]["SCORED"], 1); self.assertEqual(o["census"]["LATER_REVISION_SAME_IDENTITY_DROPPED"], 1)
+
+    def test_in_card_repeat_and_conflict(self):
+        o = self.score([self.slate([self.r("E1", "2026-12-06T19:00Z"), self.r("E1", "2026-12-06T19:00Z"),
+                                    self.r("E2", "2026-12-06T19:00Z"), self.r("E2", "2026-12-06T19:00Z", mp=0.7)],
+                                   rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))])
+        self.assertEqual(o["census"], {"IDENTICAL_REPEAT_IN_CARD_DROPPED": 1, "IDENTITY_CONFLICT_IN_CARD": 2, "SCORED": 1})
+
+    def test_receipt_binding(self):
+        r = [self.r("E1", "2026-12-06T19:00Z")]
+        o = self.score([self.slate(r, rc("2026-12-06", "c1", "2026-12-06T15:00:00Z", modified="2026-12-06T18:00:00Z"))])
+        self.assertEqual(o["census"], {"CARD_FILE_OVERWRITTEN_NO_REVISION_PROOF": 1})
+        o = self.score([self.slate(r, rc("2026-12-06", "c1", "2026-12-06T15:00:00Z", drive_md5="zz"))])
+        self.assertEqual(o["census"], {"RECEIPT_MD5_MISMATCH": 1})
+        o = self.score([self.slate(r, rc("2026-12-06", "cX", "2026-12-06T15:00:00Z"))])
+        self.assertEqual(o["census"]["ROWS_FROM_CARD_WITHOUT_RECEIPT"], 1)
+
+    def test_freeze_tip_order_stop_and_validation(self):
+        o = self.score([self.slate([self.r("E0", "2026-12-05T20:00Z")], rc("2026-12-05", "c0", "2026-12-05T15:00:00Z")),
+                        self.slate([self.r("E1", "2026-12-06T18:00Z"), self.r("E2", "2026-12-06T19:00Z", bet="1H_ML|0|", price=450),
+                                    self.r("E3", "2026-12-06T19:00Z", y=0.5)], rc("2026-12-06", "c1", "2026-12-06T18:00:00Z")),
+                        self.slate([self.r("E9", "2027-02-02T19:00Z", card="c9")], rc("2027-02-01", "c9", "2027-02-01T15:00:00Z"))])
+        self.assertEqual(o["census"], {"SLATE_NOT_AFTER_FREEZE": 1, "TIP_NOT_AFTER_CARD_RECEIPT": 1,
+                                       "INVALID_PROBABILITY_OR_OUTCOME": 1, "SLATE_AFTER_STOP_DATE": 1, "SCORED": 1})
         self.assertEqual(o["diagnostics_fixed_universe"]["FIRST_HALF"]["n"], 1)
         self.assertEqual(o["diagnostics_fixed_universe"]["LONGSHOT_PRICE_GE_+400"]["n"], 1)
-        self.assertEqual(o["primary"]["logloss"]["c1"], o["primary"]["logloss"]["market"])   # w = 0
+
+    def test_params_pinned(self):
+        (self.d / "p.json").write_text(json.dumps(dict(w=0.3, challenger="C1")))
+        with self.assertRaises(ValueError):
+            self.score([self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))])
 
     def test_naive_receipt_rejected(self):
         with self.assertRaises(ValueError):
-            self.score([("2026-12-06", "2026-12-06T18:00:00", [self.r("C", "2026-12-06T19:00Z")])])
+            self.score([self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00"))])
 
 
 if __name__ == "__main__":

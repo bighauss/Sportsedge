@@ -2,8 +2,10 @@
 
 usage: python3 -I grade_cards.py [--rows-out=ROWS.json] OUT.json CARD.csv:ESPN1.json[,ESPN2.json] ...
   --rows-out writes the graded rows (with prices and ESPN tip times) for c1_calibration.py: LOCAL ONLY, never commit.
+    Format {"grader_census": {card_sha256: census}, "rows": [...]}; each row carries the card's SHA-256, the ESPN event
+    id, the full bet_type (market|side|player) and the pick text (line), so identical picks can be deduplicated.
 """
-import collections, csv, json, math, random, re, sys
+import collections, csv, hashlib, json, math, random, re, sys
 
 SEED, REPS = 20261205, 2000
 
@@ -28,7 +30,7 @@ def espn_games(paths):
                 side[t["homeAway"]] = dict(names={norm(t["team"].get(k, "")) for k in ("location", "shortDisplayName", "displayName", "name")},
                                            full=norm(t["team"].get("displayName", "")),
                                            score=float(t["score"]), h1=ls[0] if ls else None, ls=ls)
-            side["tip_utc"] = e.get("date")
+            side["tip_utc"] = e.get("date"); side["event_id"] = e["id"]
             out[e["id"]] = side
     return out
 
@@ -138,11 +140,12 @@ def main():
     rows_out = None
     if args and args[0].startswith("--rows-out="):
         rows_out = args.pop(0).split("=", 1)[1]
-    out, allrows = {}, []
+    out, allrows, gcen = {}, [], {}
     for spec in args[1:]:
         card, js = spec.split(":")
         games = espn_games(js.split(","))
         rows = list(csv.DictReader(open(card)))
+        card_sha = hashlib.sha256(open(card, "rb").read()).hexdigest()
         cen = collections.Counter(); graded = []
         for r in rows:
             if r["mode"] != "PROJECTION":
@@ -157,8 +160,10 @@ def main():
                 continue
             graded.append(dict(card=card, sport=r["sport"], tip_utc=g.get("tip_utc"), game=r["game"], section=r.get("card_section") or r.get("section") or "UNKNOWN", bet=r["bet_type"].split("|")[0],
                                price=float(r["price"]), model_p=float(r["model_p"]), market_p=float(r["market_p"]),
-                               ev=float(r["ev"]), y=y))
+                               ev=float(r["ev"]), y=y, card_sha256=card_sha, event_id=g["event_id"],
+                               bet_type=r["bet_type"], pick=r["pick"]))
         allrows += graded
+        gcen[card_sha] = dict(cen, PROJECTION_ROWS_GRADED=len(graded), CARD_ROWS=len(rows))
         out[card] = dict(census=dict(cen), by_section={s: summary([x for x in graded if x["section"] == s])
                                                        for s in sorted({x["section"] for x in graded})},
                          all_priced=summary(graded))
@@ -178,7 +183,7 @@ def main():
     out["positive_ev_rows"] = summary([r for r in R if r["ev"] > 0])
     out["positive_ev_model_minus_market_brier"] = boot([r for r in R if r["ev"] > 0], lambda rs: brier(rs, "model_p") - brier(rs, "market_p"))
     if rows_out:
-        json.dump(R, open(rows_out, "w"), indent=0)
+        json.dump(dict(grader_census=gcen, rows=R), open(rows_out, "w"), indent=0)
     json.dump(out, open(args[0], "w"), indent=1)
     print(json.dumps(out, indent=1))
 
