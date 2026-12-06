@@ -4,7 +4,11 @@ Runs right after a capture window, before enrollment/scoring uses the file. It r
 Drive metadata of every file matching the window's name prefix, and reports a verdict with counts only (no prices):
   FAIL      the file cannot serve as evidence: missing; created outside the window; overwritten (modifiedTime !=
             createdTime); bytes differ from Drive (md5/size); empty or missing columns; a row captured after the
-            file's Drive receipt; an expected game absent (needs --games and --expect-kickoff).
+            file's Drive receipt; a row whose capture time is outside the declared window, or whose capture_utc
+            contradicts capture_time_ct; an expected game with no ELIGIBLE row (needs --games, --expect-kickoff).
+  Every row that is malformed, out of window, after the receipt, invalid-priced, off-schedule, at/after kickoff
+  or part of a conflicting duplicate is QUARANTINED (info.rows_quarantined_by_reason); coverage counts only the
+  remaining eligible rows (info.games_eligible), never the raw rows (info.games).
             The Drive connector exposes no md5, so "these bytes are the original upload" is shown by: the file was
             downloaded by --drive-id, its fileSize equals the local byte count, it has exactly one revision, and
             modifiedTime == createdTime, all read at download time.
@@ -18,9 +22,14 @@ It never edits, renames or deletes a capture and never fills a gap.
       [--file CAPTURE.csv --drive-id ID] [--games nflverse_games.csv --expect-kickoff ISO ...] --out RESULT.json
   DRIVE_META.json: list of {id, name, createdTime, modifiedTime, fileSize, revisions} for the window's name prefix
   (revisions = number of entries from the Drive revisions list; -1 if it could not be read).
+  --sha-verify VERIFY.json (sha_receipt.py): the file's SHA-256 must have been pushed before the first expected
+  kickoff (else the window end); otherwise DEGRADED NO_SHA_RECEIPT_BEFORE_START and info.sha_receipt
+  METADATA_ONLY_UNVERIFIED. Drive metadata alone is never reported as cryptographic proof.
   Exit status: 0 OK, 1 DEGRADED, 2 FAIL.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, re, sys
+from pathlib import Path as _P
+sys.path.insert(0, str(_P(__file__).resolve().parent))
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -122,17 +131,29 @@ def check(a):
             receipt = aware(meta["createdTime"]) if meta else None
             ko = kickoffs(a.games, day) if a.games else {}
             caps, seen, games, one_sided = [], collections.defaultdict(set), collections.Counter(), 0
+            quar, cand = collections.Counter(), []
             for r in rows:
                 if " @ " not in (r["game"] or "") or not (r["market"] or "").strip():
-                    deg["MALFORMED_ROW"] += 1; continue
+                    deg["MALFORMED_ROW"] += 1; quar["MALFORMED_ROW"] += 1; continue
                 t = ct_time(r["capture_time_ct"], day)
                 if t is None:
-                    deg["UNPARSEABLE_CAPTURE_TIME"] += 1; continue
+                    deg["UNPARSEABLE_CAPTURE_TIME"] += 1; quar["UNPARSEABLE_CAPTURE_TIME"] += 1; continue
+                why = []
+                if (r.get("capture_utc") or "").strip():
+                    try:
+                        if abs((aware(r["capture_utc"]) - t).total_seconds()) >= 60:
+                            why.append("CONTRADICTORY_CAPTURE_TIMES")
+                    except ValueError:
+                        why.append("CONTRADICTORY_CAPTURE_TIMES")
                 caps.append(t)
+                if not ws <= t <= we:
+                    why.append("ROW_OUTSIDE_CAPTURE_WINDOW")
                 if receipt and t > receipt:
-                    fail["ROW_CAPTURED_AFTER_DRIVE_RECEIPT"] += 1
+                    why.append("ROW_CAPTURED_AFTER_DRIVE_RECEIPT")
+                for w in why:
+                    fail[w] += 1
                 if not price_ok(r["over_price"]) or ((r["under_price"] or "").strip() and not price_ok(r["under_price"])):
-                    deg["INVALID_PRICE"] += 1
+                    deg["INVALID_PRICE"] += 1; why.append("INVALID_PRICE")
                 elif not (r["under_price"] or "").strip():
                     one_sided += 1                     # DK shows some props one-sided: counted, not a defect
                 seen[(r["game"], r["player"], r["market"], r["line"])].add((r["over_price"], r["under_price"]))
@@ -140,9 +161,21 @@ def check(a):
                 games[(aw, hm)] += 1
                 k = ko.get((aw, hm))
                 if ko and k is None:
-                    deg["ROW_GAME_NOT_ON_SCHEDULE"] += 1
+                    deg["ROW_GAME_NOT_ON_SCHEDULE"] += 1; why.append("ROW_GAME_NOT_ON_SCHEDULE")
                 elif k is not None and t >= k:
-                    deg["ROW_CAPTURED_AT_OR_AFTER_KICKOFF"] += 1
+                    deg["ROW_CAPTURED_AT_OR_AFTER_KICKOFF"] += 1; why.append("ROW_CAPTURED_AT_OR_AFTER_KICKOFF")
+                cand.append(((r["game"], r["player"], r["market"], r["line"]), (aw, hm), why))
+            eligible = collections.Counter()
+            for key, g, why in cand:                 # conflicting duplicates are quarantined as a whole identity
+                if len(seen[key]) > 1:
+                    why = why + ["CONFLICTING_DUPLICATE_ROWS"]
+                for w in why:
+                    quar[w] += 1
+                if not why:
+                    eligible[g] += 1
+            info["rows_eligible"] = sum(eligible.values())
+            info["rows_quarantined_by_reason"] = dict(quar)
+            info["games_eligible"] = {f"{x}@{y}": n for (x, y), n in sorted(eligible.items())}
             deg["CONFLICTING_DUPLICATE_ROWS"] += sum(len(v) > 1 for v in seen.values())
             if caps:
                 info.update(capture_first_utc=min(caps).isoformat(), capture_last_utc=max(caps).isoformat())
@@ -154,12 +187,23 @@ def check(a):
                 want = {aware(x) for x in a.expect_kickoff}
                 exp = {g for g, k in ko.items() if k in want}
                 info["expected_games"] = sorted(f"{x}@{y}" for x, y in exp)
-                missing = sorted(f"{x}@{y}" for x, y in exp - set(games))
+                missing = sorted(f"{x}@{y}" for x, y in exp - set(eligible))   # coverage = ELIGIBLE rows only
                 if missing:
                     fail["EXPECTED_GAME_MISSING"] += len(missing); info["expected_games_missing"] = missing
                 extra = sorted(f"{x}@{y}" for x, y in set(games) - exp)
                 if extra:
                     deg["GAME_OUTSIDE_EXPECTED_WAVES"] += len(extra); info["games_outside_expected_waves"] = extra
+    if a.file and a.sha_verify:
+        import sha_receipt
+        want = [aware(x) for x in a.expect_kickoff] or [we]
+        anchor = min(want)
+        p = sha_receipt.verified_before(a.sha_verify, info["file_sha256"], anchor)
+        info["sha_receipt"] = dict(anchor_before=anchor.isoformat(), push_utc=p.isoformat() if p else None,
+                                   status="SHA_VERIFIED_BEFORE_START" if p else "METADATA_ONLY_UNVERIFIED")
+        if p is None:
+            deg["NO_SHA_RECEIPT_BEFORE_START"] += 1
+    elif a.file:
+        info["sha_receipt"] = dict(status="METADATA_ONLY_UNVERIFIED", note="no --sha-verify given")
     fail, deg = +fail, +deg
     verdict = "FAIL" if fail else "DEGRADED" if deg else "OK"
     return dict(status="RESEARCH_ONLY_PAPER_0U", verdict=verdict, fail=dict(fail), degraded=dict(deg),
@@ -172,6 +216,7 @@ def main(argv=None):
     ap.add_argument("--window-start", required=True); ap.add_argument("--window-end", required=True)
     ap.add_argument("--capture-date", required=True); ap.add_argument("--games")
     ap.add_argument("--expect-kickoff", action="append", default=[]); ap.add_argument("--out", required=True)
+    ap.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py verify output(s)")
     a = ap.parse_args(argv)
     if a.file and not a.drive_id:
         ap.error("--file needs --drive-id")

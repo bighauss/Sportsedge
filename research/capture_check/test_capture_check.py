@@ -68,6 +68,52 @@ class Check(unittest.TestCase):
                      modifiedTime="2026-12-06T16:50:00Z", fileSize="9", revisions=1)
         self.assertEqual(self.run_(ROW + ROW2, extra=[other])[1]["degraded"], {"MULTIPLE_FILES_IN_WINDOW": 1})
 
+    def test_owner_repro_row_nine_hours_outside_window(self):
+        # owner #57 c7448391705: window 16:30-17:00Z, Drive 16:41Z, row at 1:00 AM CT (07:00Z) -> old verdict OK, exit 0
+        early = "A B,ATL,ATL Falcons @ DET Lions,Receptions,4.5,-110,-110,1:00 AM\n"
+        code, o = self.run_(early + ROW2)
+        self.assertEqual((code, o["fail"]), (2, {"ROW_OUTSIDE_CAPTURE_WINDOW": 1, "EXPECTED_GAME_MISSING": 1}))
+        self.assertEqual(o["info"]["expected_games_missing"], ["ATL@DET"])     # quarantined row gives no coverage
+
+    def test_capture_utc_must_agree(self):
+        hdr = HDR.strip() + ",capture_utc\n"
+        body = (hdr + ROW.strip() + ",2026-12-06T16:38:00Z\n" + ROW2.strip() + ",2026-12-06T12:00:00Z\n")
+        o = self.run_raw(body)
+        self.assertEqual(o["fail"], {"CONTRADICTORY_CAPTURE_TIMES": 1, "EXPECTED_GAME_MISSING": 1})
+
+    def run_raw(self, text):
+        f = self.d / "cap.csv"; f.write_bytes(text.encode()); b = f.read_bytes()
+        (self.d / "m.json").write_text(json.dumps([dict(id="x", name="n.csv", createdTime="2026-12-06T16:41:00Z",
+                                                       modifiedTime="2026-12-06T16:41:00Z", fileSize=str(len(b)), revisions=1)]))
+        C.main(["--meta", str(self.d / "m.json"), "--file", str(f), "--drive-id", "x", "--window-start", "2026-12-06T16:30:00Z",
+                "--window-end", "2026-12-06T17:00:00Z", "--capture-date", "2026-12-06", "--games", str(self.d / "games.csv"),
+                "--expect-kickoff", "2026-12-06T18:00:00Z", "--expect-kickoff", "2026-12-06T21:05:00Z", "--out", str(self.d / "o.json")])
+        return json.loads((self.d / "o.json").read_text())
+
+    def test_coverage_counts_eligible_rows_only(self):
+        bad = "C D,LAC,LA Chargers @ TB Buccaneers,Receptions,3.5,abc,-110,10:39 AM\n"     # only afternoon row is invalid
+        code, o = self.run_(ROW + bad)
+        self.assertEqual(o["fail"], {"EXPECTED_GAME_MISSING": 1})
+        self.assertEqual(o["info"]["games"], {"ATL@DET": 1, "LAC@TB": 1})
+        self.assertEqual(o["info"]["games_eligible"], {"ATL@DET": 1})
+        self.assertEqual(o["info"]["rows_quarantined_by_reason"], {"INVALID_PRICE": 1})
+
+    def test_sha_receipt_anchor(self):
+        code, o = self.run_(ROW + ROW2)
+        self.assertEqual(o["info"]["sha_receipt"]["status"], "METADATA_ONLY_UNVERIFIED")
+        import hashlib
+        sha = hashlib.sha256((self.d / "cap.csv").read_bytes()).hexdigest()
+        for push, want in (("2026-12-06T16:50:00Z", "SHA_VERIFIED_BEFORE_START"), ("2026-12-06T18:30:00Z", "METADATA_ONLY_UNVERIFIED")):
+            (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc=push, sha256=[sha])))
+            f = self.d / "cap.csv"
+            C.main(["--meta", str(self.d / "m.json"), "--file", str(f), "--drive-id", "x", "--window-start", "2026-12-06T16:30:00Z",
+                    "--window-end", "2026-12-06T17:00:00Z", "--capture-date", "2026-12-06", "--games", str(self.d / "games.csv"),
+                    "--expect-kickoff", "2026-12-06T18:00:00Z", "--expect-kickoff", "2026-12-06T21:05:00Z",
+                    "--sha-verify", str(self.d / "v.json"), "--out", str(self.d / "o.json")])
+            o = json.loads((self.d / "o.json").read_text())
+            self.assertEqual(o["info"]["sha_receipt"]["status"], want)
+            self.assertEqual("NO_SHA_RECEIPT_BEFORE_START" in o["degraded"], want != "SHA_VERIFIED_BEFORE_START")
+
     def test_ct_suffix_format(self):
         import datetime as dt
         self.assertEqual(C.ct_time("09:08 CT", dt.date(2026, 12, 6)).isoformat(), "2026-12-06T15:08:00+00:00")

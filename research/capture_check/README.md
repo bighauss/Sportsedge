@@ -22,8 +22,18 @@ FAIL means the file cannot serve as evidence:
 - the downloaded id is not in the listing;
 - size mismatch, more than one revision, or overwritten (modifiedTime ≠ createdTime);
 - empty file or missing columns;
-- a row has a capture time after the Drive receipt;
-- an expected game is missing from the capture.
+- a row has a capture time after the Drive receipt, or outside the declared capture window (owner repro
+  c7448391705: a 1:00 AM row in a 16:30–17:00Z window used to pass as OK);
+- a row's `capture_utc` contradicts its `capture_time_ct`;
+- an expected game has no ELIGIBLE row.
+
+Quarantine: any malformed, out-of-window, post-receipt, invalid-priced, off-schedule or post-kickoff row, or any row
+in a conflicting duplicate, is excluded from coverage. Coverage (`info.games_eligible`) counts eligible rows only.
+
+SHA-256 receipts (`sha_receipt.py`): Drive metadata is not cryptographic proof. `record` writes hashes only (no
+content); commit and push it; `verify` takes the GitHub server push time. With `--sha-verify`, a capture is
+`SHA_VERIFIED_BEFORE_START` only if its hash was pushed before the first expected kickoff; otherwise it is
+`METADATA_ONLY_UNVERIFIED` and DEGRADED.
 
 DEGRADED means usable but flagged:
 - several files in the window;
