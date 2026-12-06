@@ -6,13 +6,15 @@ on:
       - 'tools/test_whole_repo_release_audit.py'
       - 'docs/certification/WHOLE_REPO_ASSESSMENT_2026-11-16.md'
       - '.github/workflows/whole-repo-release-audit.yml'
+      # pinned code and freeze records (research/freezes/frozen_baselines_20261115.json)
+      - 'engine/**'
+      - 'models/**'
+      - 'research/freezes/**'
+      - 'research/risk/**'
+      - 'sportsedge/validation/**'
+  # Every push to main: a path filter let #630 change a pinned model file without this audit running (#57).
   push:
     branches: [main]
-    paths:
-      - 'tools/whole_repo_release_audit.py'
-      - 'tools/test_whole_repo_release_audit.py'
-      - 'docs/certification/WHOLE_REPO_ASSESSMENT_2026-11-16.md'
-      - '.github/workflows/whole-repo-release-audit.yml'
   workflow_dispatch:
 permissions:
   contents: read
