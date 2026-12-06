@@ -180,6 +180,8 @@ def backfill(games, venues, raw_dir, get=None, pause=1.0, cap=CALL_CAP):
     """One Previous Runs call per (venue, season). Returns (rows, manifest)."""
     groups = {}
     for g in games:
+        if not venue_reliable(g):
+            continue
         groups.setdefault((g["stadium_id"], g["season"]), []).append(g)
     rows, manifest, calls = [], [], 0
     for (sid, season), gs in sorted(groups.items()):
@@ -303,9 +305,16 @@ def ols_cluster(y, x, cl):
 
 
 # ---------------------------------------------------------------- analysis
+def venue_reliable(g):
+    """Amendment A1: neutral-site games are excluded everywhere. The source file keys 2025's
+    international games to the home team's own stadium (e.g. Dublin and Madrid games carry
+    PIT00 and MIA00), so their venue, coordinates and roof cannot be trusted."""
+    return g.get("location") != "Neutral"
+
+
 def sample(games, weather, roofs, season):
     w = {r["game_id"]: r for r in weather}
-    eligible = [g for g in games if g["season"] == season and g["roof"] in roofs]
+    eligible = [g for g in games if g["season"] == season and g["roof"] in roofs and venue_reliable(g)]
     used, missing = [], 0
     for g in eligible:
         r = w.get(g["game_id"])
@@ -387,7 +396,7 @@ def main(argv=None):
         _write_csv(x.out, candidates(games), VENUE_FIELDS)
     elif x.cmd == "backfill":
         os.makedirs(x.raw_dir, mode=0o700, exist_ok=True)
-        cols = ("game_id", "season", "week", "gameday", "gametime", "stadium_id", "roof")
+        cols = ("game_id", "season", "week", "gameday", "gametime", "stadium_id", "roof", "location")
         games = [{k: g[k] for k in cols} for g in games]          # no scores or totals here
         rows, man = backfill(games, confirmed_venues(x.venues), x.raw_dir)
         _write_csv(x.out, rows)

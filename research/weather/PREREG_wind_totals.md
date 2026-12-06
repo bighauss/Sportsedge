@@ -81,3 +81,16 @@ the 2024 intercept-only (mean bias) prediction. Reported, never used to decide.
 3. `backfill --games games.csv --venues venues.csv --raw-dir <local> --out weather.csv --manifest manifest.json`
 4. Commit the manifest hashes and per-game weather table (no outcomes).
 5. `analyze --games games.csv --weather weather.csv --out result.json`; post the result and verdict on #57.
+
+## Amendment A1 (2026-12-06, before any weather pull and before any outcome join)
+- **Venues confirmed** by the operator on #57, comment 7451963369 (posted by bighauss via meta-muse-ai,
+  not edited), for the file at commit 6bb506f0 (git blob 8e756a0f…; sha256 3ecc54d3…). All 34 rows CONFIRMED.
+  Copied unchanged except `status` to `venues_nfl_confirmed.csv`; the candidate file is not edited.
+- **Neutral-site games are excluded from every sample** (`location == "Neutral"` in nflverse). Reason, found
+  while checking the operator's Berlin/Dublin/Madrid flags: the local file keys 2025's international games to
+  the home team's own stadium (Dublin → PIT00, Madrid → MIA00, Berlin → IND00 closed, São Paulo → LAX01 dome,
+  London → CLE00 / NYC01 / JAX00). Their coordinates and roof would be wrong, and the São Paulo and Berlin
+  games would land in the placebo. One rule for both seasons: 7 games in 2024, 8 in 2025 (international games
+  plus the neutral-site playoff/Super Bowl games). Excluded games are not counted as missing.
+- Decided from venue fields only; no score, total or weather value was read. Variables, split, α, placebo,
+  coverage gate and verdicts are unchanged.

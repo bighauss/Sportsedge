@@ -115,6 +115,21 @@ class Backfill(unittest.TestCase):
         self.assertEqual(rows[1]["status"], "NO_DATA")
 
 
+class NeutralSite(unittest.TestCase):
+    def test_neutral_games_excluded_from_backfill_and_samples(self):
+        T = ["2024-12-01T%02d:00" % h for h in range(24)]
+        g1, g2 = game("g1"), game("g2")
+        g2["location"] = "Neutral"
+        with tempfile.TemporaryDirectory() as d:
+            rows, _ = W.backfill([g1, g2], {"BOS00": (42.0, -71.0)}, d,
+                                 get=lambda u: prev_response(T, [5.0] * 24), pause=0)
+        self.assertEqual([r["game_id"] for r in rows], ["g1"])
+        weather = [dict(game_id="g1", status="OK", wind_mean_mph="5"),
+                   dict(game_id="g2", status="OK", wind_mean_mph="5")]
+        used, elig, miss = W.sample([g1, g2], weather, {"outdoors"}, "2024")
+        self.assertEqual((len(used), elig, miss), (1, 1, 0))
+
+
 class Stats(unittest.TestCase):
     def test_t_p_value_known(self):
         self.assertAlmostEqual(W.t_two_sided_p(2.0, 10), 0.07339, places=4)
