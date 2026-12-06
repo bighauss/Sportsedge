@@ -1,0 +1,441 @@
+{
+ "schema": "dk-census-v1",
+ "status": "DESCRIPTIVE_TRAINING_WINDOW_NOT_A_TEST",
+ "paper_only": true,
+ "devig_sensitivity": {
+  "1H Moneyline": {
+   "overround": {
+    "n": 176,
+    "median": 0.0608,
+    "p90": 0.0678,
+    "max": 0.0698
+   },
+   "method_spread_pp": {
+    "n": 176,
+    "median": 1.33,
+    "p90": 2.78,
+    "max": 3.43
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "1H Spread": {
+   "overround": {
+    "n": 176,
+    "median": 0.0693,
+    "p90": 0.0698,
+    "max": 0.0698
+   },
+   "method_spread_pp": {
+    "n": 176,
+    "median": 0.11,
+    "p90": 0.21,
+    "max": 0.21
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "1H Team Total": {
+   "overround": {
+    "n": 110,
+    "median": 0.0693,
+    "p90": 0.0698,
+    "max": 0.0698
+   },
+   "method_spread_pp": {
+    "n": 110,
+    "median": 0.11,
+    "p90": 0.21,
+    "max": 0.31
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "1H Total": {
+   "overround": {
+    "n": 176,
+    "median": 0.0693,
+    "p90": 0.0698,
+    "max": 0.0698
+   },
+   "method_spread_pp": {
+    "n": 176,
+    "median": 0.11,
+    "p90": 0.21,
+    "max": 0.39
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alt Spread": {
+   "overround": {
+    "n": 288,
+    "median": 0.0759,
+    "p90": 0.0768,
+    "max": 0.0781
+   },
+   "method_spread_pp": {
+    "n": 288,
+    "median": 2.55,
+    "p90": 4.18,
+    "max": 4.71
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alt Team Total": {
+   "overround": {
+    "n": 480,
+    "median": 0.07,
+    "p90": 0.0711,
+    "max": 0.0723
+   },
+   "method_spread_pp": {
+    "n": 480,
+    "median": 2.17,
+    "p90": 3.59,
+    "max": 4.02
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alt Total": {
+   "overround": {
+    "n": 288,
+    "median": 0.061,
+    "p90": 0.0631,
+    "max": 0.0698
+   },
+   "method_spread_pp": {
+    "n": 288,
+    "median": 1.33,
+    "p90": 2.3,
+    "max": 2.59
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alternate Spread": {
+   "overround": {
+    "n": 282,
+    "median": 0.0756,
+    "p90": 0.0765,
+    "max": 0.0833
+   },
+   "method_spread_pp": {
+    "n": 282,
+    "median": 2.62,
+    "p90": 4.19,
+    "max": 4.65
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alternate Team Total": {
+   "overround": {
+    "n": 440,
+    "median": 0.07,
+    "p90": 0.0709,
+    "max": 0.0726
+   },
+   "method_spread_pp": {
+    "n": 440,
+    "median": 2.12,
+    "p90": 3.48,
+    "max": 3.97
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Alternate Total": {
+   "overround": {
+    "n": 282,
+    "median": 0.0611,
+    "p90": 0.0677,
+    "max": 0.089
+   },
+   "method_spread_pp": {
+    "n": 282,
+    "median": 1.47,
+    "p90": 2.43,
+    "max": 4.02
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Moneyline": {
+   "overround": {
+    "n": 191,
+    "median": 0.0425,
+    "p90": 0.0462,
+    "max": 0.0545
+   },
+   "method_spread_pp": {
+    "n": 191,
+    "median": 1.35,
+    "p90": 2.58,
+    "max": 3.48
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "PROP": {
+   "overround": {
+    "n": 96,
+    "median": 0.1237,
+    "p90": 0.125,
+    "max": 0.1258
+   },
+   "method_spread_pp": {
+    "n": 96,
+    "median": 3.54,
+    "p90": 7.07,
+    "max": 7.98
+   },
+   "unpriced_or_no_margin": 1358
+  },
+  "Spread": {
+   "overround": {
+    "n": 194,
+    "median": 0.0474,
+    "p90": 0.0487,
+    "max": 0.0544
+   },
+   "method_spread_pp": {
+    "n": 194,
+    "median": 0.05,
+    "p90": 0.11,
+    "max": 0.29
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Team Total": {
+   "overround": {
+    "n": 388,
+    "median": 0.0693,
+    "p90": 0.0698,
+    "max": 0.0745
+   },
+   "method_spread_pp": {
+    "n": 388,
+    "median": 0.11,
+    "p90": 0.21,
+    "max": 0.49
+   },
+   "unpriced_or_no_margin": 0
+  },
+  "Total": {
+   "overround": {
+    "n": 194,
+    "median": 0.0475,
+    "p90": 0.0492,
+    "max": 0.0543
+   },
+   "method_spread_pp": {
+    "n": 194,
+    "median": 0.03,
+    "p90": 0.08,
+    "max": 0.09
+   },
+   "unpriced_or_no_margin": 0
+  }
+ },
+ "alt_total_ladders": {
+  "ladders": 69,
+  "monotonicity_violations": 0,
+  "main_minus_ladder_interp_pp": {
+   "n": 69,
+   "median": 0.35,
+   "p90": 0.67,
+   "max": 1.31
+  },
+  "main_minus_ladder_interp_signed_median_pp": -0.06,
+  "overround_by_points_from_main": {
+   "1": {
+    "n": 138,
+    "median": 0.0701,
+    "p90": 0.0718,
+    "max": 0.089
+   },
+   "2": {
+    "n": 138,
+    "median": 0.07,
+    "p90": 0.0714,
+    "max": 0.0833
+   },
+   "3": {
+    "n": 138,
+    "median": 0.0698,
+    "p90": 0.0712,
+    "max": 0.073
+   },
+   "4": {
+    "n": 138,
+    "median": 0.0696,
+    "p90": 0.0706,
+    "max": 0.0711
+   },
+   "5": {
+    "n": 138,
+    "median": 0.0697,
+    "p90": 0.0705,
+    "max": 0.0711
+   },
+   "6": {
+    "n": 138,
+    "median": 0.0697,
+    "p90": 0.0704,
+    "max": 0.0707
+   },
+   "7": {
+    "n": 138,
+    "median": 0.0696,
+    "p90": 0.0701,
+    "max": 0.0704
+   },
+   "8": {
+    "n": 138,
+    "median": 0.0696,
+    "p90": 0.07,
+    "max": 0.0702
+   },
+   "9": {
+    "n": 138,
+    "median": 0.0696,
+    "p90": 0.0705,
+    "max": 0.0711
+   },
+   "10": {
+    "n": 248,
+    "median": 0.0621,
+    "p90": 0.0703,
+    "max": 0.0711
+   }
+  }
+ },
+ "early_vs_close": {
+  "CBB_2026-12-04": {
+   "1H Team Total": {
+    "matched": 0,
+    "line_moved": 0,
+    "abs_line_move": {
+     "n": 0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 0
+    }
+   },
+   "1H Total": {
+    "matched": 11,
+    "line_moved": 3,
+    "abs_line_move": {
+     "n": 3,
+     "median": 1.0,
+     "p90": 1.0,
+     "max": 1.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 8,
+     "median": 1.02,
+     "p90": 2.03,
+     "max": 2.03
+    }
+   },
+   "Team Total": {
+    "matched": 22,
+    "line_moved": 13,
+    "abs_line_move": {
+     "n": 13,
+     "median": 1.0,
+     "p90": 2.0,
+     "max": 2.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 9,
+     "median": 1.02,
+     "p90": 3.04,
+     "max": 3.04
+    }
+   },
+   "Total": {
+    "matched": 11,
+    "line_moved": 8,
+    "abs_line_move": {
+     "n": 8,
+     "median": 2.0,
+     "p90": 4.0,
+     "max": 4.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 3,
+     "median": 0.0,
+     "p90": 1.41,
+     "max": 1.41
+    }
+   },
+   "team_totals_vs_game_total": {
+    "game_total_moved": 8,
+    "tt_sum_moved_same_sign": 7,
+    "tt_sum_unchanged": 1,
+    "tt_sum_opposite": 0,
+    "no_tt_pair": 0
+   }
+  },
+  "CBB_2026-12-05": {
+   "1H Team Total": {
+    "matched": 0,
+    "line_moved": 0,
+    "abs_line_move": {
+     "n": 0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 0
+    }
+   },
+   "1H Total": {
+    "matched": 21,
+    "line_moved": 8,
+    "abs_line_move": {
+     "n": 8,
+     "median": 1.0,
+     "p90": 2.0,
+     "max": 2.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 13,
+     "median": 0.0,
+     "p90": 1.02,
+     "max": 3.04
+    }
+   },
+   "Team Total": {
+    "matched": 58,
+    "line_moved": 24,
+    "abs_line_move": {
+     "n": 24,
+     "median": 1.0,
+     "p90": 1.0,
+     "max": 1.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 34,
+     "median": 1.01,
+     "p90": 2.03,
+     "max": 3.04
+    }
+   },
+   "Total": {
+    "matched": 29,
+    "line_moved": 13,
+    "abs_line_move": {
+     "n": 13,
+     "median": 1.0,
+     "p90": 2.0,
+     "max": 3.0
+    },
+    "same_line_abs_nv_prob_move_pp": {
+     "n": 16,
+     "median": 0.27,
+     "p90": 1.3,
+     "max": 1.73
+    }
+   },
+   "team_totals_vs_game_total": {
+    "game_total_moved": 13,
+    "tt_sum_moved_same_sign": 10,
+    "tt_sum_unchanged": 3,
+    "tt_sum_opposite": 0,
+    "no_tt_pair": 0
+   }
+  }
+ }
+}

@@ -1,6 +1,11 @@
 # DESIGN (not a preregistration): point-in-time weather for NFL / CFB / PGA
 
-Status: design for owner review. Sources approved #57 (Open-Meteo, NWS). PAPER / 0u. No model logic, card, ranking or
+Status: **owner decisions 2026-12-06 (#57):** NFL wind-on-total adjustment RETIRED (failed its one-shot 2025
+holdout, `research/weather/data_nfl/result_nfl.json`); live weather capture RETAINED as a lightweight research
+input for future testing only (no model input, no card use). QB/kicking weather sensitivity and CFB weather
+validation: not started, no go given. Locked NFL model: unchanged.
+
+Original status: design for owner review. Sources approved #57 (Open-Meteo, NWS). PAPER / 0u. No model logic, card, ranking or
 frozen artifact changes. Terms and statuses: `research/sources/SOURCE_REGISTRY.md`.
 
 ## The point-in-time rule
