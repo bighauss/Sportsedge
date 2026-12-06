@@ -116,6 +116,10 @@ def period_points(event, team_key, period):
     """Points for one team in a period, or None if the period scores are unavailable."""
     sport = event["sport"]
     regs = SPORT_PERIODS[sport]
+    if period not in PERIODS or (period != "FG" and period not in regs
+                                 and period not in ("H1", "H2")):
+        # Validity is a property of the selection, checked before score availability.
+        raise SettlementInputError("PERIOD_NOT_PLAYED_IN_SPORT")
     scores = event.get(team_key + "_periods")
     final = _score(event.get(team_key + "_score"), team_key + "_score")
     if final is None:
@@ -130,8 +134,6 @@ def period_points(event, team_key, period):
     reg, ot = vals[:len(regs)], vals[len(regs):]
     if sum(vals) != final:
         raise SettlementInputError("PERIOD_SCORES_DO_NOT_SUM_TO_FINAL")
-    if period not in regs and period not in ("H1", "H2"):
-        raise SettlementInputError("PERIOD_NOT_PLAYED_IN_SPORT")
     if period in regs and period.startswith("Q"):
         return reg[int(period[1]) - 1]
     if sport == "CBB":
