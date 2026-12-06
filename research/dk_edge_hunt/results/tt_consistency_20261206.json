@@ -6,7 +6,7 @@
  "totals": {
   "CONSISTENT": 447,
   "GAMES_WITH_SWAP": 47,
-  "SWAPPED_TEAM_LABEL": 90,
+  "TT_FITS_OTHER_SIDE": 90,
   "INCONSISTENT": 6
  },
  "files": {
@@ -22,7 +22,7 @@
   },
   "cbb_lines_20261202_close.csv": {
    "sha256": "032268feb28d4cde773c7bfabc5b8c5cc5d6899767b5ef9dfc7115e57aafbbf3",
-   "SWAPPED_TEAM_LABEL": 90,
+   "TT_FITS_OTHER_SIDE": 90,
    "CONSISTENT": 8,
    "GAMES_WITH_SWAP": 47
   },
@@ -89,5 +89,18 @@
    "sha256": "9300349305de430179a6279f24b4a459b02e54cfafec492cd45cd12fe63c382b",
    "GAMES_WITH_SWAP": 0
   }
- }
+ },
+ "spread_sign_morning_vs_close": {
+  "cbb_lines_20261202_close.csv": {
+   "FLIPPED": 38
+  },
+  "cbb_lines_20261203_close.csv": {
+   "SAME_SIGN": 13
+  },
+  "cbb_lines_20261204_close.csv": {
+   "SAME_SIGN": 7
+  },
+  "cbb_lines_20261205_close.csv": {}
+ },
+ "note": "TT_FITS_OTHER_SIDE in cbb_lines_20261202_close.csv: TT labels match the morning capture; the Spread line and Moneyline price columns in that file are recorded from the AWAY side (sign flipped vs morning). Capture-convention defect, not a DK pricing inconsistency."
 }
