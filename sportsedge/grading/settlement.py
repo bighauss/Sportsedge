@@ -45,10 +45,16 @@ VOID_STATUSES = {"cancelled", "canceled"}
 # Book rules for these differ by time-to-resume / decided markets; never settle irreversibly.
 REVIEW_STATUSES = {"postponed", "suspended", "abandoned", "forfeit", "no_contest", "delayed"}
 RESULTS = ("W", "L", "P", "VOID", "UNGRADED")
+# Missing-value tokens written by nflverse / R / pandas CSV exports: unknown, never zero.
+MISSING_TOKENS = frozenset({"", "na", "nan", "null", "none"})
 
 
 class SettlementInputError(ValueError):
     pass
+
+
+def _missing(v):
+    return v is None or (isinstance(v, str) and v.strip().lower() in MISSING_TOKENS)
 
 
 @dataclass(frozen=True)
@@ -195,7 +201,7 @@ def _player_result(sel, ev, players):
     if team is not None and rec.get("team") is not None and team != rec.get("team"):
         raise SettlementInputError("PLAYER_TEAM_MISMATCH")
     if m in TD_MARKETS:
-        if any(rec.get(k) in (None, "") for k in TD_FIELDS):
+        if any(_missing(rec.get(k)) for k in TD_FIELDS):
             return None, "TD_FIELDS_INCOMPLETE", None
         tds = sum(_score(rec[k], k) for k in TD_FIELDS)
         hit = tds >= TD_MARKETS[m]
@@ -257,23 +263,33 @@ def settle(selection, event, players=None):
 
 def nflverse_players(rows, season, week, team=None):
     """nflverse weekly rows -> {player_id: box record}. Players present in the weekly file
-    recorded a stat; absence means UNKNOWN (not DNP), so they are simply not included."""
+    recorded a stat; absence means UNKNOWN (not DNP), so they are simply not included.
+
+    team: None, one team code (exact match) or a collection of codes. A bare string is
+    never substring-matched ("LA" must not pass a "LAC" filter)."""
+    if team is None:
+        teams = None
+    elif isinstance(team, str):
+        teams = {team}
+    else:
+        teams = set(team)
     out = {}
     for r in rows:
         if str(r.get("season")) != str(season) or str(r.get("week")) != str(week):
             continue
-        if team is not None and r.get("recent_team", r.get("team")) not in team:
+        rteam = r.get("recent_team", r.get("team"))
+        if teams is not None and rteam not in teams:
             continue
         pid = r.get("player_id")
-        if not pid:
+        if _missing(pid):
             continue
         if pid in out:
             raise SettlementInputError("DUPLICATE_PLAYER_ROW")
-        rec = {"participated": True, "team": r.get("recent_team", r.get("team"))}
+        rec = {"participated": True, "team": rteam}
         for k in ("passing_yards", "passing_tds", "attempts", "completions", "rushing_yards",
                   "carries", "receiving_yards", "receptions", "rushing_tds", "receiving_tds",
                   "special_teams_tds"):
-            if r.get(k) not in (None, ""):   # NA in the CSV stays absent (unknown, not zero)
+            if not _missing(r.get(k)):   # NA in the CSV stays absent (unknown, not zero)
                 rec[k] = r[k]
         out[pid] = rec
     return out
