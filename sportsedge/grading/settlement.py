@@ -14,7 +14,8 @@ GradeRecord. It never guesses:
   * TD scorer markets require ALL TD categories (rushing, receiving, return) present --
     a missing category is UNGRADED, never a silent zero;
   * player did not participate (DNP / inactive) -> VOID, never a loss;
-  * a player missing from the box score -> UNGRADED (unknown is not zero).
+  * a player missing from the box score -> UNGRADED (unknown is not zero);
+  * player O/U stats must be whole numbers, non-negative except yardage; else raise.
 
 Period conventions (DraftKings US football/basketball):
   FG includes overtime; H2 includes overtime; Q4 and H1/Q1-Q3 exclude it.
@@ -38,6 +39,7 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "rush_rec_yds": ("rushing_yards", "receiving_yards"),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
+YARD_FIELDS = ("passing_yards", "rushing_yards", "receiving_yards")
 TD_MARKETS = {"anytime_td": 1, "td_2plus": 2, "td_3plus": 3}
 # TDs that count for scorer markets: rushing, receiving and return TDs; never passing TDs.
 TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds")
@@ -205,9 +207,16 @@ def _player_result(sel, ev, players):
     cols = PLAYER_OU.get(m)
     if cols is None:
         raise SettlementInputError("UNSUPPORTED_MARKET")
-    vals = [_num(rec.get(c)) for c in cols]
+    raw = [rec.get(c) for c in cols]
+    if any(isinstance(r, bool) for r in raw):
+        raise SettlementInputError("BAD_PLAYER_STAT")
+    vals = [_num(r) for r in raw]
     if any(v is None for v in vals):
         return None, "PLAYER_STAT_MISSING", None
+    for c, x in zip(cols, vals):
+        # Box-score stats are whole numbers; only yardage may be negative.
+        if not x.is_integer() or (x < 0 and c not in YARD_FIELDS):
+            raise SettlementInputError("BAD_PLAYER_STAT:" + c)
     line = _num(sel.get("line"))
     if line is None:
         raise SettlementInputError("LINE_REQUIRED")
