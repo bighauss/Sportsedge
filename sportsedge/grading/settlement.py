@@ -187,13 +187,17 @@ def _player_result(sel, ev, players):
     rec = players.get(pid)
     if rec is None:
         return None, "PLAYER_NOT_IN_BOX_SCORE", None
+    team = sel.get("team")
+    if team is not None:
+        # Verify identity before any VOID/grade; a box with no team cannot confirm it.
+        if rec.get("team") is None:
+            return None, "PLAYER_TEAM_UNVERIFIED", None
+        if team != rec.get("team"):
+            raise SettlementInputError("PLAYER_TEAM_MISMATCH")
     if rec.get("participated") is False:
         return "VOID", "PLAYER_DID_NOT_PARTICIPATE", None
     if rec.get("participated") is not True:
         return None, "PARTICIPATION_UNKNOWN", None
-    team = sel.get("team")
-    if team is not None and rec.get("team") is not None and team != rec.get("team"):
-        raise SettlementInputError("PLAYER_TEAM_MISMATCH")
     if m in TD_MARKETS:
         if any(rec.get(k) in (None, "") for k in TD_FIELDS):
             return None, "TD_FIELDS_INCOMPLETE", None
