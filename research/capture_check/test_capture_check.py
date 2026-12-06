@@ -118,6 +118,7 @@ class Check(unittest.TestCase):
         import datetime as dt
         self.assertEqual(C.ct_time("09:08 CT", dt.date(2026, 12, 6)).isoformat(), "2026-12-06T15:08:00+00:00")
         self.assertIsNone(C.ct_time("13:08 PM", dt.date(2026, 12, 6)))
+        self.assertEqual(C.ct_time("2026-11-30 09:14 CT", dt.date(2026, 12, 6)).isoformat(), "2026-11-30T15:14:00+00:00")
 
 
 if __name__ == "__main__":

@@ -54,18 +54,19 @@ def team(label):
 
 
 def ct_time(v, day):
-    """'08:28 AM' / '8:28 PM' / '09:08 CT' (24 h) -> UTC, else None."""
-    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*(AM|PM|CT)?\s*", v or "", re.I)
+    """'08:28 AM' / '8:28 PM' / '09:08 CT' (24 h) / '2026-11-30 09:14 CT' -> UTC, else None."""
+    m = re.fullmatch(r"\s*(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}):(\d{2})\s*(AM|PM|CT)?\s*", v or "", re.I)
     if not m:
         return None
-    h, mi, suf = int(m[1]), int(m[2]), (m[3] or "").upper()
+    d = dt.date.fromisoformat(m[1]) if m[1] else day
+    h, mi, suf = int(m[2]), int(m[3]), (m[4] or "").upper()
     if suf in ("AM", "PM"):
         if not 1 <= h <= 12:
             return None
         h = h % 12 + 12 * (suf == "PM")
     if h > 23 or mi > 59:
         return None
-    return dt.datetime(day.year, day.month, day.day, h, mi, tzinfo=CT).astimezone(dt.timezone.utc)
+    return dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=CT).astimezone(dt.timezone.utc)
 
 
 def price_ok(v):
