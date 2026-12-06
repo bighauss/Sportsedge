@@ -120,6 +120,13 @@ def price(cfg, n, seed=7, lines=None):
                 lines["source"], lines["captured_at_utc"]))
     return out
 
+def format_book_row(r):
+    """Console line for a book_ev row. Stars are unvalidated (star_rule.calibrated is
+    False), so the console shows UNRATED; the JSON keeps r["stars"] for research."""
+    return " ".join(str(x) for x in (
+        r["rank"], "UNRATED", r["market"], r["subject"], r["side"], r["line"],
+        r["price"], "EV raw", r["ev_raw"], "blend", r["ev_blended"]))
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "games", "PIT_CIN_2026-11-15.json")
@@ -137,8 +144,7 @@ def main():
         print(x)
     if "book" in out:
         for r in out["book"]["rows"]:
-            print(r["rank"], r["stars"], r["market"], r["subject"], r["side"], r["line"],
-                  r["price"], "EV raw", r["ev_raw"], "blend", r["ev_blended"])
+            print(format_book_row(r))
         for u in out["book"]["unpriced"]:
             print("UNPRICED", u["reason"], u["entry"])
 
