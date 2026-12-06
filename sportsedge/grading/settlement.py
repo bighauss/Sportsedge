@@ -143,6 +143,19 @@ def _game_result(sel, ev):
     m, period, side = sel["market"], sel.get("period", "FG"), sel.get("side")
     if period not in PERIODS:
         raise SettlementInputError("UNKNOWN_PERIOD")
+    # Selection shape before score availability (missing scores must not mask bad input).
+    if m not in ("moneyline", "spread", "total", "team_total"):
+        raise SettlementInputError("UNSUPPORTED_MARKET")
+    if m in ("moneyline", "spread") and side not in ("home", "away"):
+        raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+    if m in ("total", "team_total") and side not in ("over", "under"):
+        raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+    if m == "team_total" and sel.get("team") not in ("home", "away"):
+        raise SettlementInputError("TEAM_MUST_BE_HOME_OR_AWAY")
+    if m != "moneyline" and _num(sel.get("line")) is None:
+        raise SettlementInputError("LINE_REQUIRED")
+    if m == "moneyline" and sel.get("ways", 2) != 2:
+        raise SettlementInputError("ONLY_TWO_WAY_MONEYLINE_SUPPORTED")
     hp, ap = period_points(ev, "home", period), period_points(ev, "away", period)
     if hp is None or ap is None:
         return None, "PERIOD_SCORES_UNAVAILABLE", None
@@ -182,6 +195,16 @@ def _player_result(sel, ev, players):
     pid = sel.get("player_id")
     if not isinstance(pid, str) or not pid.strip():
         raise SettlementInputError("PLAYER_ID_REQUIRED")
+    # Selection shape is validated before any outcome lookup: a malformed selection must
+    # fail closed, never become VOID (DNP) or a retryable UNGRADED.
+    if m in TD_MARKETS:
+        if side not in ("yes", "no"):
+            raise SettlementInputError("SIDE_MUST_BE_YES_OR_NO")
+    elif m in PLAYER_OU:
+        if side not in ("over", "under"):
+            raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+        if _num(sel.get("line")) is None:
+            raise SettlementInputError("LINE_REQUIRED")
     if not isinstance(players, dict):
         return None, "NO_PLAYER_BOX_SCORE", None
     rec = players.get(pid)
