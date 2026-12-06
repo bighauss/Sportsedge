@@ -32,6 +32,40 @@ HFA_ZERO_REASON = "VENUE_HFA_ZERO_UNSUPPORTED_BY_PINNED_MODEL"
 HFA_INVALID_REASON = "VENUE_HFA_INVALID"
 
 
+PROPS_VERSION = "cfb-strict-props-market-blind-v1"
+
+
+def price_props_market_blind(proj, ctx, prop_rows):
+    """P0 independent projections (#57). Same rows as the pinned M.price_props, except the
+    forecast mean is the model projection only. The pinned function blends 30% of a mean
+    backed out of the DK price into the forecast (PROP_MODEL_W = 0.70), so p_model moved
+    with the sportsbook. Here the DK no-vig probability is kept only as p_market for
+    comparison; the market-implied mean is reported in 'why' as a diagnostic, never used.
+    Pinned SD rule (sd_frac x mean) is unchanged; skewed variance is a separate item."""
+    rows = []
+    usage = {(u["player"], u["market"]): u for u in ctx["usage"]}
+    for p in prop_rows:
+        if p.get("gameId") != proj["game"]["id"]:
+            continue
+        u = usage.get((p["player"], p["market"]))
+        if not u:
+            continue
+        mm, why = M.project_prop(u, proj, ctx)
+        sd_f = M.PROP_SD_FRAC.get(p["market"], 0.45)
+        no, nu = M.novig(p["overOdds"], p["underOdds"])
+        sd_line = max(1.0, sd_f * float(p["line"]))
+        mkt_mean = float(p["line"]) + sd_line * M.N.inv_cdf(min(max(no, 1e-4), 1 - 1e-4))
+        mean = mm
+        po = M.pgt(mean, float(p["line"]), max(1.0, sd_f * mean))
+        M.bet(rows, proj, f"Prop {p['market']}", f"{p['player']} Over {p['line']}", p["line"], p["overOdds"],
+              po, no, "over", f"{proj['game']['id']}|PTS|UP", mean)
+        M.bet(rows, proj, f"Prop {p['market']}", f"{p['player']} Under {p['line']}", p["line"], p["underOdds"],
+              1 - po, nu, "under", f"{proj['game']['id']}|PTS|DOWN", mean)
+        rows[-1]["why"] = rows[-2]["why"] = (f"{u['team']}: {why}; model {mm:.1f} (market-blind mean) / "
+                                             f"mkt-implied {mkt_mean:.1f} diagnostic only")
+    return rows
+
+
 class NeutralSiteError(ValueError):
     pass
 
@@ -100,7 +134,7 @@ def run_card_strict(inputs, out_dir="."):
         L = lines.get((pj["home"], pj["away"]))
         if L:
             rows += M.price_game(pj, L)
-        rows += M.price_props(pj, ctx, props)
+        rows += price_props_market_blind(pj, ctx, props)
     card = M.finalize(rows)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "cfb_card.csv"), "w", newline="") as f:
