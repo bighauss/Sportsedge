@@ -27,3 +27,23 @@ close on outcomes. This is the measurable route to a validated bet.
 ## What it can and cannot show
 - b_model > 0 means DK moved toward N2. That supports a timing/CLV strategy to be tested next, with its own preregistration.
 - It is not a profitability claim, and it does not change N2's primary forward-outcome test.
+
+## Amendment R1 (2026-12-06, before any pair was scored; owner exact-code review #57 c7447929433)
+The owner reproduced a defect on 28dab6aa: `pairs()` paired two synthetic rows that were still
+PASSED_GATE_PENDING_RECEIPT and whose prediction (22:00Z) came after kickoff (21:05Z). **Results under the
+original rules are not counted.** Binding rules from now on (`n2_clv.py` R1, `test_n2_clv.py` reproduces the case):
+- Each window is LOCAL:PUBLIC:VERIFY. sha256(LOCAL) must equal PUBLIC.local_record_sha256, and git-blob(PUBLIC)
+  must equal VERIFY.blob. A row counts only if VERIFY lists it as ENROLLED (server push before kickoff), with an exact
+  gsis_id and 0 < p < 1. A missing or pending receipt means the row is not counted.
+- Key = (game_id, gsis_id, market, line). A LOCAL file supplied twice counts once. A key repeated in one window
+  with different values is CONFLICT (rejected).
+- One pair per key per adjacent pair of windows in which the key was enrolled:
+  early prediction < early push receipt < later capture < later kickoff, and the later row is ENROLLED.
+  The same prop at different lines in both windows is LINE_CHANGED (counted).
+- Bootstrap draws with a rank-deficient design are skipped and counted. More than 5% skipped withholds the interval.
+- Zero verified pairs are reported as ZERO_VERIFIED_PAIRS / BLOCKED, never backfilled.
+- **Capture gap (owner-confirmed):** the four existing capture windows (10:40, 14:20, 18:25 CT Sun; 18:20 CT Mon)
+  each target only their own kickoff wave, so they cannot form pairs. Pairs need an additional, overlapping DK
+  rendered-page snapshot of the SAME later games, taken after the earlier window's push receipt. The existing outcome
+  windows stay as they are. Without overlapping snapshots, this test reports BLOCKED_NO_OVERLAPPING_CAPTURE.
+- A positive b_model is not profitability, and not closing-line value unless the later snapshot is verified as the close.
