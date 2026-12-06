@@ -43,8 +43,9 @@ SPORTS = ("CBB", "CFB", "NFL", "MLB", "PGA")
 GAME = ["Spread", "Total", "Moneyline", "Team Total", "1H Spread", "1H Total", "1H Moneyline", "1H Team Total",
         "Alt Spread", "Alt Total", "Alt Team Total"]
 INVENTORY = {
-    "CBB": GAME + ["Points", "Rebounds", "Assists", "Threes", "Pts+Reb+Ast", "Pts+Reb", "Pts+Ast"],
-    "CFB": GAME + ["Passing Yards", "Rushing Yards", "Receiving Yards", "Receptions", "Anytime TD"],
+    "CBB": GAME + ["Alt 1H Team Total", "Points", "Rebounds", "Assists", "Threes", "Pts+Reb+Ast", "Pts+Reb", "Pts+Ast"],
+    "CFB": GAME + ["Passing Yards", "Passing TDs", "Pass Attempts", "Completions", "Pass + Rush Yards", "Rushing Yards",
+                   "Rush Attempts", "Receiving Yards", "Receptions", "Anytime TD", "First TD", "2+ TD"],
     "NFL": GAME + ["Passing Yards", "Passing TDs", "Pass Attempts", "Completions", "Rushing Yards", "Receiving Yards",
                    "Receptions", "Rush + Rec Yards", "Anytime TD"],
     "MLB": ["Moneyline", "Run Line", "Total", "Team Total", "F5 Moneyline", "F5 Run Line", "F5 Total",
@@ -52,23 +53,35 @@ INVENTORY = {
     "PGA": ["Outright", "Top 5", "Top 10", "Top 20", "Make Cut", "Matchup", "3-Ball", "First Round Leader"],
 }
 ALIAS = {"Alternate Spread": "Alt Spread", "Alternate Total": "Alt Total", "Pts + Reb + Ast": "Pts+Reb+Ast",
-         "Pts + Reb": "Pts+Reb", "Pts + Ast": "Pts+Ast", "3-Pointers Made": "Threes"}
+         "Pts + Reb": "Pts+Reb", "Pts + Ast": "Pts+Ast", "3-Pointers Made": "Threes",
+         "Alternate Team Total": "Alt Team Total", "Alternate 1H Team Total": "Alt 1H Team Total",
+         "Pass Yards": "Passing Yards", "Rush Yards": "Rushing Yards", "Pass TDs": "Passing TDs",
+         "Pass Touchdowns": "Passing TDs", "Pass Completions": "Completions"}
 ARBITER_MIN_GAP = 1.5
 KNOWN_BAD_SIDE_FILES = {("CBB", "2026-12-02", "close")}     # capture owner: one-off flipped orientation, quarantined
 SIDE = {"Spread", "Moneyline", "1H Spread", "1H Moneyline", "Alt Spread", "Run Line", "F5 Moneyline", "F5 Run Line"}
 TWO_WAY_EXCLUDED = {"Outright", "Top 5", "Top 10", "Top 20", "Make Cut", "Matchup", "3-Ball", "First Round Leader"}
 CARD = "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)"
 N2 = "N2 frozen d9bb4127, forward enrollment from 2026-12-06 (PREREG_n2_forward, N2-CLV R1)"
+L1 = "L1 paper leans frozen 27868628, recorded every NFL window from 2026-12-06 (PREREG_nfl_leans)"
+CBBP = "CBB props engine 9ce3e284 (+G1 grader 4804c9ca), forward slates from 2026-12-05 (cbb_props PREREGISTRATION)"
+BOARD_ALT = "board prices alt ladders with consumer r1 -> v5 (capture_board), but nothing forward-scores them"
 # Declared registry: (sport, market) -> (status, model note). Only what is actually running or recorded.
 REGISTRY = {**{("CBB", m): ("MONITORING", CARD) for m in ("Spread", "Total", "Moneyline", "Team Total", "1H Spread",
                                                           "1H Total", "1H Moneyline")},
             **{("CFB", m): ("MONITORING", CARD) for m in ("Spread", "Total", "Moneyline", "Team Total", "1H Spread",
                                                           "1H Total", "1H Moneyline")},
             **{("NFL", m): ("MONITORING", N2) for m in ("Receptions", "Receiving Yards", "Rushing Yards", "Passing Yards")},
+            **{("NFL", m): ("MONITORING", L1) for m in ("Spread", "Total", "Moneyline", "Team Total", "Passing TDs",
+                                                        "Pass Attempts", "Completions", "Rush + Rec Yards", "Anytime TD")},
+            **{("CBB", m): ("MONITORING", CBBP) for m in ("Points", "Rebounds", "Assists", "Threes", "Pts+Reb+Ast",
+                                                          "Pts+Reb", "Pts+Ast")},
+            **{("CBB", m): ("NO_MODEL", BOARD_ALT) for m in ("Alt Spread", "Alt Total", "Alt Team Total")},
             ("MLB", "Pitcher Strikeouts"): ("NO_MODEL", "K1 lost to DK close (PropLine holdout); not forward-scored"),
             ("MLB", "Batter Hits"): ("NO_MODEL", "H1 lost to DK close; R1 Retrosheet RETIRED; not forward-scored"),
             ("PGA", "Make Cut"): ("NO_MODEL", "make_cut model frozen; not forward-scored (data-rights hold)")}
-STOP = {CARD: "600 rows and 60 games, or 2027-01-31", N2: "300 rows / 20 games or week 18; CLV 300 pairs / 30 games"}
+STOP = {CARD: "600 rows and 60 games, or 2027-01-31", N2: "300 rows / 20 games or week 18; CLV 300 pairs / 30 games",
+        L1: "per family: 300 scored rows from 20 games, or after week 18", CBBP: "checkpoint 300 graded rows, 10 slates, 30 games"}
 
 
 def dec(a):

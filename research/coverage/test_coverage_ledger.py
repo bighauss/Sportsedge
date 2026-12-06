@@ -31,7 +31,7 @@ class Ledger(unittest.TestCase):
         ml = self.cell(o, "CBB", "Moneyline")
         self.assertIsNone(ml["movement_pregame_to_pregame"]); self.assertEqual(ml["side_orientation"], {"CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 2})
         pts = self.cell(o, "CBB", "Points")
-        self.assertEqual((pts["status"], pts["two_sided_rows"], pts["priced_rows"]), ("NO_MODEL", 0, 1))
+        self.assertEqual((pts["status"], pts["two_sided_rows"], pts["priced_rows"]), ("MONITORING", 0, 1))  # CBB props engine
         self.assertEqual(self.cell(o, "MLB", "Pitcher Strikeouts")["status"], "NO_DATA")
         self.assertEqual(o["unmapped_markets"], [dict(sport="CBB", market="Weird Market", rows=1)])
         self.assertEqual(self.cell(o, "CBB", "Total")["verified_clv"], "NO_VERIFIED_CLOSE")
@@ -81,6 +81,18 @@ class Ledger(unittest.TestCase):
         self.assertEqual(self.cell(o, "PGA", "Matchup")["overround"], "NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE")
         self.assertEqual(self.cell(o, "PGA", "Outright")["status"], "NO_MODEL")
 
+
+
+    def test_previously_unmapped_capture_labels_now_stay_visible(self):
+        labels = ["Alternate Team Total", "Pass Yards", "Rush Yards", "Pass TDs", "Pass Touchdowns", "Pass Completions",
+                  "Completions", "Pass Attempts", "Rush Attempts", "Pass + Rush Yards", "First TD", "2+ TD"]
+        body = "".join(f"P Q,A,A @ B,{m},1.5,-110,-110,09:00 CT\n" for m in labels)
+        o = L.build([f"{self.cap('c.csv', body)}=CFB:2026-12-05:morning"], as_of="t")
+        self.assertEqual(o["unmapped_markets"], [])
+        cb = self.cap("d.csv", ",,A @ B,Alternate 1H Team Total,30.5,-110,-110,09:00 CT\n")
+        o = L.build([f"{cb}=CBB:2026-12-05:morning"], as_of="t")
+        self.assertEqual(o["unmapped_markets"], [])
+        self.assertEqual(self.cell(o, "CBB", "Alt 1H Team Total")["status"], "NO_MODEL")
 
 if __name__ == "__main__":
     unittest.main()
