@@ -16,9 +16,9 @@ def rows(n, informative, seed=1):
     return out
 
 
-def rc(date, card, created, modified=None, md5="m1", drive_md5="m1", basis="drive_original"):
-    return dict(slate_date=date, card_sha256=card, card_md5=md5, basis=basis, drive_md5Checksum=drive_md5,
-                drive_createdTime=created, drive_modifiedTime=modified or created)
+def rc(date, card, created, modified=None, size=100, revisions=1, basis="drive_single_revision"):
+    return dict(slate_date=date, card_sha256=card, card_bytes=100, basis=basis, drive_fileSize=size,
+                drive_revisions=revisions, drive_createdTime=created, drive_modifiedTime=modified or created)
 
 
 class C1(unittest.TestCase):
@@ -53,7 +53,7 @@ class C1(unittest.TestCase):
 
     def test_same_identity_in_two_card_revisions_earliest_wins(self):
         a = self.slate([self.r("E1", "2026-12-06T19:00Z", card="c1")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
-        b = self.slate([self.r("E1", "2026-12-06T19:00Z", card="c2")], rc("2026-12-06", "c2", "2026-12-06T16:00:00Z", md5="m2", drive_md5="m2"))
+        b = self.slate([self.r("E1", "2026-12-06T19:00Z", card="c2")], rc("2026-12-06", "c2", "2026-12-06T16:00:00Z"))
         o = self.score([b, a])
         self.assertEqual(o["census"]["SCORED"], 1); self.assertEqual(o["census"]["LATER_REVISION_SAME_IDENTITY_DROPPED"], 1)
 
@@ -65,10 +65,11 @@ class C1(unittest.TestCase):
 
     def test_receipt_binding(self):
         r = [self.r("E1", "2026-12-06T19:00Z")]
-        o = self.score([self.slate(r, rc("2026-12-06", "c1", "2026-12-06T15:00:00Z", modified="2026-12-06T18:00:00Z"))])
-        self.assertEqual(o["census"], {"CARD_FILE_OVERWRITTEN_NO_REVISION_PROOF": 1})
-        o = self.score([self.slate(r, rc("2026-12-06", "c1", "2026-12-06T15:00:00Z", drive_md5="zz"))])
-        self.assertEqual(o["census"], {"RECEIPT_MD5_MISMATCH": 1})
+        for kw, why in ((dict(modified="2026-12-06T18:00:00Z"), "CARD_FILE_OVERWRITTEN_OR_REVISED"),
+                        (dict(revisions=2), "CARD_FILE_OVERWRITTEN_OR_REVISED"),
+                        (dict(size=99), "RECEIPT_SIZE_MISMATCH"), (dict(basis="UNBOUND"), "RECEIPT_BASIS_UNBOUND")):
+            o = self.score([self.slate(r, rc("2026-12-06", "c1", "2026-12-06T15:00:00Z", **kw))])
+            self.assertEqual(o["census"], {why: 1})
         o = self.score([self.slate(r, rc("2026-12-06", "cX", "2026-12-06T15:00:00Z"))])
         self.assertEqual(o["census"]["ROWS_FROM_CARD_WITHOUT_RECEIPT"], 1)
 

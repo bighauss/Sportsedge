@@ -18,7 +18,7 @@ superiority gate is impossible. C1 is RETIRED_AS_EDGE_CHALLENGER and kept only a
 scoring is the frozen card model vs the card's no-vig market plus the fixed 1H / long-shot diagnostics. Repairs: a
 rows file supplied twice counts once; identity = (sport, ESPN event id, bet_type, pick); identical repeats in a card
 are dropped, conflicting ones rejected; across card revisions the earliest receipted card wins; receipt must bind
-the card bytes (md5) to Drive; params hash pinned; probabilities/outcomes validated; slates after the stop date
+the card bytes to an unrevised Drive upload (A1.1: size + single revision + modified == created); params hash pinned; probabilities/outcomes validated; slates after the stop date
 refused; the grader's push/unmatched/non-priced census is reported.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, random
@@ -127,23 +127,18 @@ def aware(s):
 
 def receipt_time(rc, card_sha):
     """Independent pre-tip receipt bound to the exact card bytes, or (None, reason). Drive createdTime alone is not
-    enough: an overwritten file keeps its createdTime. Accepted bases:
-      drive_original  : drive md5Checksum == card md5 and modifiedTime == createdTime -> receipt = createdTime
-      drive_revision  : a Drive revision whose md5Checksum == card md5 -> receipt = that revision's modifiedTime"""
+    enough: an overwritten file keeps its createdTime. The Drive connector exposes no md5, so the binding (A1.1) is:
+    the card was downloaded by drive_file_id, drive_fileSize == card_bytes, the revisions list has exactly one entry,
+    and drive_modifiedTime == drive_createdTime, all read at download time -> receipt = createdTime."""
     if rc.get("card_sha256") != card_sha:
         return None, "RECEIPT_CARD_SHA_MISMATCH"
-    md5 = rc.get("card_md5")
-    if rc.get("basis") == "drive_original":
-        if rc.get("drive_md5Checksum") != md5:
-            return None, "RECEIPT_MD5_MISMATCH"
-        if aware(rc["drive_modifiedTime"]) != aware(rc["drive_createdTime"]):
-            return None, "CARD_FILE_OVERWRITTEN_NO_REVISION_PROOF"
-        return aware(rc["drive_createdTime"]), None
-    if rc.get("basis") == "drive_revision":
-        if rc.get("revision_md5Checksum") != md5:
-            return None, "RECEIPT_MD5_MISMATCH"
-        return aware(rc["revision_modifiedTime"]), None
-    return None, "RECEIPT_BASIS_UNKNOWN"
+    if rc.get("basis") != "drive_single_revision":
+        return None, "RECEIPT_BASIS_UNBOUND"
+    if str(rc.get("drive_fileSize")) != str(rc.get("card_bytes")):
+        return None, "RECEIPT_SIZE_MISMATCH"
+    if rc.get("drive_revisions") != 1 or aware(rc["drive_modifiedTime"]) != aware(rc["drive_createdTime"]):
+        return None, "CARD_FILE_OVERWRITTEN_OR_REVISED"
+    return aware(rc["drive_createdTime"]), None
 
 
 def valid(r):

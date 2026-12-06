@@ -73,3 +73,15 @@ model − market. One slate cannot establish persistent failure; no market is re
   - Slates after 2027-01-31 are refused.
   - The grader's own census (pushes, unmatched games, non-projection rows) is reported beside the scored census.
 - **Grader output check:** `grade_cards.py` aggregates are byte-identical to e204009d/72c30f33 on the Dec 5 CBB card.
+
+### Amendment A1.1 (2026-12-06, before any forward slate was scored)
+The Drive connector exposes no md5Checksum, in either file metadata or revisions (checked on two real capture files), so
+A1's md5 receipt could never bind, and every card would have been unscored. Replacement binding, `basis =
+drive_single_revision`:
+- the card is downloaded by its Drive file id;
+- drive fileSize equals the local byte count;
+- the revisions list has exactly one entry;
+- modifiedTime equals createdTime, all read at download time.
+
+The receipt is then createdTime. Anything else (revised, overwritten, size mismatch, unreadable) is counted, not
+scored. The `drive_revision` basis is dropped because, without hashes, a revision cannot be matched to the bytes.
