@@ -1,0 +1,80 @@
+{
+ "schema": "nfl-leans-params-v1",
+ "train": [
+  2018,
+  2022
+ ],
+ "props": {
+  "ATD": {
+   "k": 8,
+   "prior_mean": {
+    "RB": 0.32706,
+    "WR": 0.22972,
+    "TE": 0.19169,
+    "QB": 0.15838
+   },
+   "sd_a": 0.0,
+   "sd_b": 0.0,
+   "n_train": 24823,
+   "fit_loss": 0.5478
+  },
+  "PASS_TD": {
+   "k": 3,
+   "prior_mean": {
+    "QB": 1.36942
+   },
+   "sd_a": 0.0,
+   "sd_b": 0.0,
+   "n_train": 2734,
+   "fit_loss": 0.86692
+  },
+  "ATT": {
+   "k": 2,
+   "prior_mean": {
+    "QB": 29.97403
+   },
+   "sd_a": 10.5739,
+   "sd_b": 0.0,
+   "n_train": 2734,
+   "fit_loss": 118.7154
+  },
+  "CMP": {
+   "k": 2,
+   "prior_mean": {
+    "QB": 19.39503
+   },
+   "sd_a": 7.2526,
+   "sd_b": 0.0,
+   "n_train": 2734,
+   "fit_loss": 53.82423
+  },
+  "RR": {
+   "k": 2,
+   "prior_mean": {
+    "RB": 48.17294,
+    "WR": 37.92179,
+    "TE": 24.52594,
+    "QB": 14.71836
+   },
+   "sd_a": 12.4004,
+   "sd_b": 0.42255,
+   "n_train": 24823,
+   "fit_loss": 891.20423
+  }
+ },
+ "game": {
+  "lam": 8,
+  "sd_margin": 13.352,
+  "sd_total": 13.855,
+  "sd_team": 9.619,
+  "n_train": 1151
+ },
+ "inputs_sha256": {
+  "stats_player_week_2018.csv": "8793f1e497a475e13df15a615cad8225c3c87eb0b568b49318c7bd12f6895cb8",
+  "stats_player_week_2019.csv": "8270011443ba945e6eb3f5cd19e06cb73228f8b089c7318e36b352752578117f",
+  "stats_player_week_2020.csv": "25e5d262e2d8bbbcbc8fae9a3a5d875b01ad473d4e95802eeb38dca19c043141",
+  "stats_player_week_2021.csv": "cdd5cb7f9f46b7fab689f366024d425d7e4379f13f35f154b88f67657961142e",
+  "stats_player_week_2022.csv": "4068dff8d58e2ec31e051165c8c97d5a434029eac9dc96944f17817a4d8c1b8f",
+  "games.csv": "8735bb118125cf9465b74e36ddf9017353c1a1b70e2d9e55ee71c47a1256d3f4"
+ }
+}
