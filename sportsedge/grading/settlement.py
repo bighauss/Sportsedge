@@ -273,7 +273,9 @@ def nflverse_players(rows, season, week, team=None):
         for k in ("passing_yards", "passing_tds", "attempts", "completions", "rushing_yards",
                   "carries", "receiving_yards", "receptions", "rushing_tds", "receiving_tds",
                   "special_teams_tds"):
-            if r.get(k) not in (None, ""):   # NA in the CSV stays absent (unknown, not zero)
-                rec[k] = r[k]
+            v = r.get(k)
+            # NA in the CSV stays absent (unknown, not zero)
+            if v is not None and str(v).strip().upper() not in ("", "NA", "N/A"):
+                rec[k] = v
         out[pid] = rec
     return out
