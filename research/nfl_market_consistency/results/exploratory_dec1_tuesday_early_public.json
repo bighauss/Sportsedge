@@ -1,10 +1,15 @@
 {
  "capture": "nfl_lines_20261201_tuesday_early.csv",
- "receipt": {},
- "status": "PAPER_0U_MC1",
- "flag_counts": {
-  "TT_SUM": 2
+ "receipt": {
+  "capture_file_sha256": "8e0fb014c5dc045e854ad058ac2857c52a0fb932bba072910926e8f6bfadf517",
+  "book": "DraftKings",
+  "source": "dk_rendered_page",
+  "capture_date": "2026-12-01",
+  "file_receipt_utc": "2026-12-01T15:52:19.312Z",
+  "drive_file_id": "1PuiP3yeCJ2przSCEb5DYUcd5K8blpaeY"
  },
+ "status": "PAPER_0U_MC1",
+ "flag_counts": {},
  "census": {
   "TT_SUM_EVALUATED": 14,
   "ML_SPREAD_EVALUATED": 14,
@@ -12,26 +17,6 @@
   "LADDER_NO_DATA": 14,
   "ML_SPREAD_MAP_LOGISTIC": 3
  },
- "flags": [
-  {
-   "family": "TT_SUM",
-   "game": "GB Packers @ NO Saints",
-   "home": "NO",
-   "away": "GB",
-   "market": "Total",
-   "line": 44.5,
-   "side": "UNDER",
-   "gap": -1.5
-  },
-  {
-   "family": "TT_SUM",
-   "game": "CAR Panthers @ MIN Vikings",
-   "home": "MIN",
-   "away": "CAR",
-   "market": "Total",
-   "line": 43.5,
-   "side": "UNDER",
-   "gap": -1.5
-  }
- ]
+ "quarantine": [],
+ "flags": []
 }

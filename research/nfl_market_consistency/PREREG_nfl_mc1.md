@@ -50,3 +50,35 @@ Exploratory precedent: CBB TT consistency (`research/dk_edge_hunt/tt_consistency
 - **Scorer.** `mc1.py` (flag / score), with tests in `test_mc1.py`.
   - Exploratory dry run on the Dec 1 Tuesday-early capture: TT_SUM evaluated 14 and flagged 2 (both UNDER, gap −1.5); ML_SPREAD evaluated 14 and flagged 0; LADDER had no data (no alternate lines captured).
   - The dry run is not evidence.
+
+## Amendment A2 (2026-12-06, ~15:08Z; still before any Dec 6 game-line capture exists in Drive)
+This amendment answers the independent review on #57 (comment 7459502185) and the owner's decision of the same day.
+
+1. **Integrity (fail closed).** `flag` now requires a receipt.
+   - The receipt's SHA-256 must equal the file's, and its book must be DraftKings. Either failure stops the run.
+   - For each game, every row needs a parseable `capture_time_ct`, read on the receipt's `capture_date` (CT). The latest row time and the receipt time must both be before kickoff, which comes from the nflverse schedule.
+   - Quote skew within a game must be 30 minutes or less.
+   - A game that fails any of these is QUARANTINED, with the reason recorded. It is never scored.
+2. **Duplicates.**
+   - Identical duplicate quotes collapse into one.
+   - Conflicting duplicates (same market and side, different line or price) quarantine that game's family.
+   - In `score`, each (game, family, kind, market, side, line) counts once, from the **first** qualifying capture. The power count uses distinct games, which are reported.
+3. **De-vig sensitivity.** Every flag carries power, multiplicative and Shin no-vig probabilities.
+   - The verdict uses power. Multiplicative and Shin are reported beside it, and a family whose sign flips across methods is reported as DEVIG_SENSITIVE.
+4. **LADDER direction and noise.**
+   - A monotonicity violation now produces **both** cheap legs. For totals: OVER at the lower rung and UNDER at the higher one. For spreads: HOME at the higher home line and AWAY at the lower one.
+   - The violation must exceed 0.01 in no-vig probability, or 0.02 for raw prices.
+   - Ladders with one-sided rungs use raw implied prices, both for the flag and for p. That is conservative, because the vig is left in.
+   - MAIN_OFF_LADDER is tested only when the bracketing rungs are at most 1 point apart. It is never tested across ±3 or ±7 on spreads; those cases are recorded as LADDER_MAIN_NOT_TESTED_WIDE_OR_KEY.
+5. **TT-SUM juice control.**
+   - Each line becomes an implied mean: line + SD·Φ⁻¹(p_over, no-vig power). The SDs are the frozen L1 values: 13.855 for the total and 9.619 for a team total.
+   - The gap is (μ_TT_home + μ_TT_away) − μ_total. Discrete score distributions are not modeled.
+   - TT-SUM is **a hypothesis only**. Its flags measure model-implied gaps, not proven mispricing.
+   - Under the juice-controlled rule, both exploratory Dec 1 flags disappear: 0 of 14 games. The A1 dry run's 2 flags were juice artifacts.
+6. **Inference.**
+   - The p-value comes from a **centred** game-cluster bootstrap under H0 (mean y − p = 0): p = (#{bootstrap mean of centred values ≥ observed} + 1)/2001, one-sided, with α = 0.05/3.
+   - The scorer also reports win rate and flat-1u **ROI at the captured DK price**.
+7. **Wording correction.** A1's mapping is a **historical nflverse market benchmark (NFLVERSE_NOT_DRAFTKINGS)**, not "DK's own pricing relationship". The benchmark itself is unchanged.
+8. **CLV removed** (owner, 2026-12-06: CLV is no longer a SportsEdge requirement). The secondary CLV measure above is dropped, including its use of the noon-close file. MC1 adds no closing-line captures.
+
+Unchanged: the families, k = 3, the thresholds (TT 1.5, ML 0.04, LADDER 0.04), the statistic, the stopping rule of 100 deduplicated flagged rows per family or week 18, and the retirement of a failed family.

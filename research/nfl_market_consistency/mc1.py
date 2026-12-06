@@ -1,24 +1,40 @@
-"""MC1: DK cross-market consistency (PREREG_nfl_mc1.md + amendment A1). PAPER / 0u.
+"""MC1: DK cross-market consistency (PREREG_nfl_mc1.md + amendments A1, A2). PAPER / 0u.
 
-fitmap : spread -> no-vig home-ML mapping from nflverse 2018-22 closing lines (A1; NFLVERSE_NOT_DRAFTKINGS).
-flag   : one DK capture file -> flags (LOCAL, with prices) + public counts (no prices).
-score  : LOCAL flags + nflverse games.csv results -> per-family mean(y - p_novig), game-clustered bootstrap.
+fitmap : spread -> no-vig home-ML mapping from nflverse 2018-22 closing lines (A1; NFLVERSE_NOT_DRAFTKINGS: a
+         historical market benchmark, NOT DraftKings' own relationship).
+flag   : one DK capture + REQUIRED receipt -> flags (LOCAL, with prices) + public counts (no prices).
+         Fails closed (A2): receipt SHA-256 must match the file, book must be DraftKings, every row used must carry a
+         capture time before kickoff, quote skew within a game <= 30 min, conflicting duplicate quotes quarantine
+         the game-family.
+score  : LOCAL flags (one or more snapshots) + nflverse results -> per family: deduplicated flags (first capture of
+         each game/family/market/side), distinct games, win rate, flat-1u ROI at the captured DK price, mean(y - p)
+         under power / multiplicative / Shin de-vig, centred game-cluster bootstrap p-value.
 Capture convention: Spread/Moneyline over_price = HOME, under_price = AWAY; Spread line = HOME spread.
 """
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
 import random
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+from statistics import NormalDist
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nfl_leans"))
 from leans import abbr, devig_power, implied  # frozen L1 helpers (27868628), read-only use
 
 TT_TOL, ML_TOL, LADDER_TOL = 1.5, 0.04, 0.04
+MONO_TOL_TWO_SIDED, MONO_TOL_RAW = 0.01, 0.02
+MAX_SKEW_MIN = 30
+SD_TOTAL, SD_TEAM = 13.855, 9.619  # frozen L1 GAME SDs (27868628)
+KEY_SPREADS = {3.0, 7.0}
 FAMILIES = ("TT_SUM", "ML_SPREAD", "LADDER")
+CT, ET = ZoneInfo("America/Chicago"), ZoneInfo("America/New_York")
+N = NormalDist()
 
 
 def f(x):
@@ -28,26 +44,41 @@ def f(x):
         return None
 
 
+# ------------------------------------------------------------------ de-vig (sensitivity set)
+def devig_mult(p1, p2):
+    return p1 / (p1 + p2)
+
+
+def devig_shin(p1, p2):
+    s = p1 + p2
+    lo, hi = 0.0, 0.5
+    for _ in range(100):  # z s.t. Shin probabilities sum to 1
+        z = (lo + hi) / 2
+        q = [(math.sqrt(z * z + 4 * (1 - z) * p * p / s) - z) / (2 * (1 - z)) for p in (p1, p2)]
+        lo, hi = (z, hi) if sum(q) > 1 else (lo, z)
+    return q[0] / sum(q)
+
+
+def novig_all(o, u):
+    p1, p2 = implied(o), implied(u)
+    return dict(power=devig_power(p1, p2), mult=devig_mult(p1, p2), shin=devig_shin(p1, p2))
+
+
 # ------------------------------------------------------------------ A1 mapping
 def cmd_fitmap(a):
+    import numpy as np
     rows = [r for r in csv.DictReader(open(a.games)) if r["game_type"] == "REG" and 2018 <= int(r["season"]) <= 2022
             and r["home_moneyline"] and r["away_moneyline"] and r["spread_line"]]
-    by = defaultdict(list)
-    xs, ys = [], []
+    by = defaultdict(list); xs, ys = [], []
     for r in rows:
-        s = -float(r["spread_line"])  # DK home spread
+        s = -float(r["spread_line"])
         p = devig_power(implied(r["home_moneyline"]), implied(r["away_moneyline"]))
         by[s].append(p); xs.append(s); ys.append(p)
-    # logistic fallback: logit p = b0 + b1 s + b2 s^3 (least squares on logits)
-    import numpy as np
-    X = np.array(xs); Y = np.array(ys)
-    A = np.c_[np.ones_like(X), X, X ** 3]
-    c, *_ = np.linalg.lstsq(A, np.log(Y / (1 - Y)), rcond=None)
+    X, Y = np.array(xs), np.array(ys)
+    c, *_ = np.linalg.lstsq(np.c_[np.ones_like(X), X, X ** 3], np.log(Y / (1 - Y)), rcond=None)
     table = {str(k): round(sum(v) / len(v), 4) for k, v in sorted(by.items()) if len(v) >= a.min_n}
-    out = dict(source="nflverse games.csv closing lines 2018-2022 REG (NFLVERSE_NOT_DRAFTKINGS)", n=len(rows),
-               min_n=a.min_n, table=table, logistic=[float(x) for x in c])
-    json.dump(out, open(a.out, "w"), indent=1)
-    print(json.dumps(dict(n=len(rows), table_points=len(table), logistic=out["logistic"])))
+    json.dump(dict(source="nflverse games.csv closing lines 2018-2022 REG (NFLVERSE_NOT_DRAFTKINGS)", n=len(rows),
+                   min_n=a.min_n, table=table, logistic=[float(x) for x in c]), open(a.out, "w"), indent=1)
 
 
 def map_p(M, s):
@@ -58,12 +89,30 @@ def map_p(M, s):
     return 1 / (1 + math.exp(-(b0 + b1 * s + b2 * s ** 3))), "LOGISTIC"
 
 
-# ------------------------------------------------------------------ flag
-def two_sided(r):
-    o, u = r.get("over_price"), r.get("under_price")
-    if not o or not u:
+# ------------------------------------------------------------------ integrity (A2)
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def kickoffs(games_path, season):
+    K = {}
+    for r in csv.DictReader(open(games_path)):
+        if r["season"] == str(season) and r["gametime"]:
+            ko = datetime.strptime(r["gameday"] + " " + r["gametime"], "%Y-%m-%d %H:%M").replace(tzinfo=ET)
+            K[(abbr(r["home_team"]), abbr(r["away_team"]))] = (ko, r["week"])
+    return K
+
+
+def row_time(r, capture_date):
+    t = (r.get("capture_time_ct") or "").strip()
+    try:
+        return datetime.strptime(capture_date + " " + t, "%Y-%m-%d %I:%M %p").replace(tzinfo=CT)
+    except ValueError:
         return None
-    return devig_power(implied(o), implied(u))
 
 
 def side_team(token, home, away):
@@ -74,104 +123,172 @@ def side_team(token, home, away):
     return hits[0] if len(hits) == 1 else None
 
 
-def flag_file(path, M):
+def dedupe(rows, keyf):
+    """Identical duplicates collapse; conflicting ones -> None (caller quarantines)."""
+    by = defaultdict(set)
+    for r in rows:
+        by[keyf(r)].add((r["line"], r["over_price"], r["under_price"]))
+    out = {}
+    for k, v in by.items():
+        out[k] = None if len(v) > 1 else dict(zip(("line", "over_price", "under_price"), next(iter(v))))
+    return out
+
+
+def two(q):
+    if not q or not q.get("over_price") or not q.get("under_price"):
+        return None
+    return novig_all(q["over_price"], q["under_price"])
+
+
+def implied_mean(line, p_over, sd):
+    """Mean implied by a median-style line and its no-vig over probability under a normal (A2 TT juice control)."""
+    p = min(max(p_over, 1e-4), 1 - 1e-4)
+    return line + sd * N.inv_cdf(p)
+
+
+# ------------------------------------------------------------------ flag
+def flag_file(path, M, receipt, K, check_integrity=True):
+    census, flags, quarantine = Counter(), [], []
+    if check_integrity:
+        if not receipt:
+            raise SystemExit("RECEIPT_REQUIRED")
+        if receipt.get("capture_file_sha256") != sha256(path):
+            raise SystemExit("RECEIPT_SHA256_MISMATCH")
+        if receipt.get("book") != "DraftKings":
+            raise SystemExit("BOOK_NOT_DRAFTKINGS")
+    cap_date = (receipt or {}).get("capture_date", "")
+    recv = datetime.fromisoformat(receipt["file_receipt_utc"].replace("Z", "+00:00")) if receipt and receipt.get("file_receipt_utc") else None
     games = defaultdict(list)
     with open(path, newline="") as fh:
         for r in csv.DictReader(fh):
             if not r.get("player"):
                 games[r["game"]].append(r)
-    flags, census = [], Counter()
     for game, rows in games.items():
         if " @ " not in game:
-            census["UNPARSEABLE_GAME"] += 1
-            continue
+            census["UNPARSEABLE_GAME"] += 1; continue
         aw, hm = game.split(" @ ")
         home, away = abbr(hm), abbr(aw)
+        if check_integrity:
+            ko = K.get((home, away))
+            if ko is None:
+                census["NO_KICKOFF_MATCH"] += 1; quarantine.append((game, "NO_KICKOFF_MATCH")); continue
+            ts = [row_time(r, cap_date) for r in rows]
+            if any(t is None for t in ts):
+                census["ROW_TIME_MISSING"] += 1; quarantine.append((game, "ROW_TIME_MISSING")); continue
+            if max(ts) >= ko[0] or (recv and recv >= ko[0]):
+                census["NOT_PRE_KICKOFF"] += 1; quarantine.append((game, "NOT_PRE_KICKOFF")); continue
+            if (max(ts) - min(ts)) > timedelta(minutes=MAX_SKEW_MIN):
+                census["QUOTE_SKEW"] += 1; quarantine.append((game, "QUOTE_SKEW")); continue
         mk = defaultdict(list)
         for r in rows:
             mk[r["market"]].append(r)
-        tot = mk.get("Total", [None])[0]
-        spr = mk.get("Spread", [None])[0]
-        ml = mk.get("Moneyline", [None])[0]
-        # TT_SUM
-        tts = {}
-        for r in mk.get("Team Total", []):
-            t = side_team(r["team"], home, away)
-            if t and f(r["line"]) is not None:
-                tts[t] = f(r["line"])
-        if tot and f(tot["line"]) is not None and len(tts) == 2:
-            gap = tts[home] + tts[away] - f(tot["line"])
+        main = dedupe([r for r in rows if r["market"] in ("Spread", "Total", "Moneyline")], lambda r: r["market"])
+        tt_rows = dedupe([r for r in mk.get("Team Total", [])], lambda r: side_team(r["team"], home, away))
+        tot, spr, ml = main.get("Total"), main.get("Spread"), main.get("Moneyline")
+        base = dict(game=game, home=home, away=away)
+
+        # TT_SUM (A2: juice-controlled implied means)
+        if main.get("Total", 0) is None or any(tt_rows.get(t, 0) is None for t in (home, away)):
+            census["TT_SUM_DUPLICATE_CONFLICT"] += 1; quarantine.append((game, "TT_SUM_DUPLICATE_CONFLICT"))
+        elif tot and f(tot["line"]) is not None and home in tt_rows and away in tt_rows and two(tot) \
+                and all(two(tt_rows[t]) for t in (home, away)):
             census["TT_SUM_EVALUATED"] += 1
-            p_over = two_sided(tot)
-            if abs(gap) >= TT_TOL and p_over is not None:
+            mu_t = implied_mean(f(tot["line"]), two(tot)["power"], SD_TOTAL)
+            mu_tt = sum(implied_mean(f(tt_rows[t]["line"]), two(tt_rows[t])["power"], SD_TEAM) for t in (home, away))
+            gap = mu_tt - mu_t
+            if abs(gap) >= TT_TOL:
                 side = "OVER" if gap > 0 else "UNDER"
-                flags.append(dict(family="TT_SUM", game=game, home=home, away=away, market="Total",
-                                  line=f(tot["line"]), side=side, gap=round(gap, 2),
-                                  p_novig=round(p_over if side == "OVER" else 1 - p_over, 4),
+                p = two(tot)
+                flags.append(dict(base, family="TT_SUM", kind="TT_SUM", market="Total", line=f(tot["line"]), side=side,
+                                  gap=round(gap, 2), p_novig={k: round(v if side == "OVER" else 1 - v, 4) for k, v in p.items()},
                                   price=tot["over_price"] if side == "OVER" else tot["under_price"]))
         else:
             census["TT_SUM_NO_DATA"] += 1
+
         # ML_SPREAD
-        if ml and spr and f(spr["line"]) is not None and two_sided(ml) is not None:
-            p_ml = two_sided(ml)
+        if main.get("Spread", 0) is None or main.get("Moneyline", 0) is None:
+            census["ML_SPREAD_DUPLICATE_CONFLICT"] += 1; quarantine.append((game, "ML_SPREAD_DUPLICATE_CONFLICT"))
+        elif spr and ml and f(spr["line"]) is not None and two(ml):
+            p = two(ml)
             p_map, how = map_p(M, f(spr["line"]))
-            census["ML_SPREAD_EVALUATED"] += 1
-            census["ML_SPREAD_MAP_" + how] += 1
-            d = p_ml - p_map
+            census["ML_SPREAD_EVALUATED"] += 1; census["ML_SPREAD_MAP_" + how] += 1
+            d = p["power"] - p_map
             if abs(d) >= ML_TOL:
-                side = "AWAY" if d > 0 else "HOME"  # the ML side priced cheap relative to the spread
-                flags.append(dict(family="ML_SPREAD", game=game, home=home, away=away, market="Moneyline",
+                side = "AWAY" if d > 0 else "HOME"
+                flags.append(dict(base, family="ML_SPREAD", kind="ML_SPREAD", market="Moneyline",
                                   home_spread=f(spr["line"]), side=side, diff=round(d, 4), map=how,
-                                  p_novig=round(p_ml if side == "HOME" else 1 - p_ml, 4),
+                                  p_novig={k: round(v if side == "HOME" else 1 - v, 4) for k, v in p.items()},
                                   price=ml["over_price"] if side == "HOME" else ml["under_price"]))
         else:
             census["ML_SPREAD_NO_DATA"] += 1
-        # LADDER (alternate spreads / totals)
-        alts = [m for m in mk if m.lower().startswith("alt") and ("spread" in m.lower() or m.lower().endswith("total"))
-                and "team" not in m.lower()]
+
+        # LADDER (A2: direction fixed, tolerances, one-sided raw rungs, key-number guard)
+        alts = [m for m in mk if m.lower().startswith("alt") and "team" not in m.lower()
+                and ("spread" in m.lower() or m.lower().endswith("total"))]
         if not alts:
             census["LADDER_NO_DATA"] += 1
         for m in alts:
-            rungs = sorted(((f(r["line"]), r) for r in mk[m] if f(r["line"]) is not None), key=lambda x: x[0])
+            is_spread = "spread" in m.lower()
+            q = dedupe(mk[m], lambda r: r["line"])
+            if any(v is None for v in q.values()):
+                census["LADDER_DUPLICATE_CONFLICT"] += 1; quarantine.append((game, m + "_DUPLICATE_CONFLICT")); continue
+            rungs = sorted(((f(k), v) for k, v in q.items() if f(k) is not None), key=lambda x: x[0])
             census["LADDER_EVALUATED_MARKETS"] += 1
-            ps = [(ln, two_sided(r), r) for ln, r in rungs]
-            ps = [x for x in ps if x[1] is not None]
-            # over/home side should get less likely as the line rises (totals) or as home spread falls (spreads):
-            # P(home covers line L) increases with L; P(over L) decreases with L.
-            sign = 1 if "spread" in m.lower() else -1
-            for (l1, p1, r1), (l2, p2, r2) in zip(ps, ps[1:]):
-                if sign * (p2 - p1) < 0:
-                    flags.append(dict(family="LADDER", kind="MONOTONICITY", game=game, home=home, away=away,
-                                      market=m, line=l2, side="OVER/HOME", p_novig=round(p2, 4),
-                                      price=r2["over_price"]))
-            main = spr if "spread" in m.lower() else tot
-            if main and f(main["line"]) is not None and two_sided(main) is not None:
-                L0 = f(main["line"])
-                lo = [x for x in ps if x[0] < L0]
-                hi = [x for x in ps if x[0] > L0]
+            all_two = all(two(v) for _, v in rungs)
+            # P(over L) falls as L rises; P(home covers with home line L) rises as L rises
+            pr = [(ln, (two(v)["power"] if all_two else implied(v["over_price"])), v) for ln, v in rungs if v.get("over_price")]
+            tol = MONO_TOL_TWO_SIDED if all_two else MONO_TOL_RAW
+            for (l1, p1, v1), (l2, p2, v2) in zip(pr, pr[1:]):
+                bad = (p2 < p1 - tol) if is_spread else (p2 > p1 + tol)
+                if not bad:
+                    continue
+                # cheap legs: totals -> OVER at l1 and UNDER at l2; spreads -> HOME at l2 and AWAY at l1
+                legs = ((l1, "OVER", v1, "over"), (l2, "UNDER", v2, "under")) if not is_spread else \
+                       ((l2, "HOME", v2, "over"), (l1, "AWAY", v1, "under"))
+                for ln, side, v, which in legs:
+                    if not v.get(which + "_price"):
+                        continue
+                    pn = two(v)
+                    pv = {k: round(x if which == "over" else 1 - x, 4) for k, x in pn.items()} if pn else \
+                         {k: round(implied(v[which + "_price"]), 4) for k in ("power", "mult", "shin")}
+                    flags.append(dict(base, family="LADDER", kind="MONOTONICITY", market=m, line=ln, side=side,
+                                      p_basis="NOVIG" if pn else "RAW_ONE_SIDED", p_novig=pv,
+                                      price=v[which + "_price"]))
+            main_q = spr if is_spread else tot
+            if main_q and f(main_q["line"]) is not None and two(main_q) and all_two:
+                L0 = f(main_q["line"])
+                lo = [x for x in pr if x[0] < L0]; hi = [x for x in pr if x[0] > L0]
                 if lo and hi:
                     (la, pa, _), (lb, pb, _) = lo[-1], hi[0]
+                    crosses_key = is_spread and any(la <= s <= lb for k in KEY_SPREADS for s in (k, -k))
+                    if lb - la > 1.0 or crosses_key:
+                        census["LADDER_MAIN_NOT_TESTED_WIDE_OR_KEY"] += 1
+                        continue
                     interp = pa + (pb - pa) * (L0 - la) / (lb - la)
-                    pm = two_sided(main)
-                    if abs(pm - interp) >= LADDER_TOL:
-                        side = "UNDER/AWAY" if pm > interp else "OVER/HOME"
-                        flags.append(dict(family="LADDER", kind="MAIN_OFF_LADDER", game=game, home=home,
-                                          away=away, market=main["market"], line=L0, side=side,
-                                          p_novig=round(pm if side == "OVER/HOME" else 1 - pm, 4),
-                                          price=main["over_price"] if side == "OVER/HOME" else main["under_price"]))
-    return flags, census
+                    pm = two(main_q)
+                    if abs(pm["power"] - interp) >= LADDER_TOL:
+                        over_cheap = pm["power"] < interp
+                        side = ("HOME" if is_spread else "OVER") if over_cheap else ("AWAY" if is_spread else "UNDER")
+                        flags.append(dict(base, family="LADDER", kind="MAIN_OFF_LADDER", market="Spread" if is_spread else "Total",
+                                          line=L0, side=side, p_basis="NOVIG",
+                                          p_novig={k: round(v if over_cheap else 1 - v, 4) for k, v in pm.items()},
+                                          price=main_q["over_price"] if over_cheap else main_q["under_price"]))
+    return flags, census, quarantine
 
 
 def cmd_flag(a):
     M = json.load(open(a.map))
-    flags, census = flag_file(a.capture, M)
-    rec = json.load(open(a.receipt)) if a.receipt else {}
+    rec = json.load(open(a.receipt))
+    K = kickoffs(a.games, a.season)
+    flags, census, quarantine = flag_file(a.capture, M, rec, K)
+    for x in flags:
+        x["capture_file_sha256"] = rec["capture_file_sha256"]; x["file_receipt_utc"] = rec["file_receipt_utc"]
     meta = dict(capture=os.path.basename(a.capture), receipt=rec, status="PAPER_0U_MC1")
-    json.dump(dict(meta, flags=flags, census=census), open(a.out_local, "w"), indent=1)
+    json.dump(dict(meta, flags=flags, census=census, quarantine=quarantine), open(a.out_local, "w"), indent=1)
     pub = [{k: v for k, v in x.items() if k not in ("price", "p_novig", "diff")} for x in flags]
-    json.dump(dict(meta, flag_counts=Counter(x["family"] for x in flags), census=census, flags=pub),
-              open(a.out_public, "w"), indent=1)
-    print(json.dumps(dict(flag_counts=Counter(x["family"] for x in flags), census=census)))
+    json.dump(dict(meta, flag_counts=Counter(x["family"] for x in flags), census=census, quarantine=quarantine,
+                   flags=pub), open(a.out_public, "w"), indent=1)
+    print(json.dumps(dict(flag_counts=Counter(x["family"] for x in flags), census=census, quarantine=quarantine)))
 
 
 # ------------------------------------------------------------------ score
@@ -179,51 +296,59 @@ def outcome(fl, g):
     hs, as_ = f(g["home_score"]), f(g["away_score"])
     if hs is None or as_ is None:
         return None
-    if fl["market"] == "Total" or "total" in fl["market"].lower():
-        t = hs + as_
-        if t == fl["line"]:
-            return "PUSH"
-        return int((t > fl["line"]) == fl["side"].startswith("OVER"))
     if fl["market"] == "Moneyline":
-        if hs == as_:
-            return "PUSH"
-        return int((hs > as_) == (fl["side"] == "HOME"))
-    m = hs - as_ + fl["line"]  # home covers if margin + home spread > 0
-    if m == 0:
-        return "PUSH"
-    return int((m > 0) == fl["side"].endswith("HOME"))
+        return "PUSH" if hs == as_ else int((hs > as_) == (fl["side"] == "HOME"))
+    if "total" in fl["market"].lower():
+        t = hs + as_
+        return "PUSH" if t == fl["line"] else int((t > fl["line"]) == (fl["side"] == "OVER"))
+    m = hs - as_ + fl["line"] if fl["side"] == "HOME" else -(hs - as_) - fl["line"]
+    return "PUSH" if m == 0 else int(m > 0)
+
+
+def payout(price):
+    a = float(price)
+    return a / 100 if a > 0 else 100 / -a
 
 
 def cmd_score(a):
     G = {}
     for r in csv.DictReader(open(a.games)):
         if r["season"] == str(a.season):
-            G[(abbr(r["home_team"]), abbr(r["away_team"]), r["week"])] = r
-    rows = []
-    for p in a.flags:
+            G[(abbr(r["home_team"]), abbr(r["away_team"]))] = r
+    seen, rows = set(), []
+    for p in sorted(a.flags, key=lambda p: json.load(open(p))["receipt"]["file_receipt_utc"]):
         for fl in json.load(open(p))["flags"]:
-            g = G.get((fl["home"], fl["away"], str(a.week)))
-            y = outcome(fl, g) if g else None
-            rows.append(dict(fl, y=y))
-    out = dict(status="MC1_SCORE_PAPER_0U", season=a.season, week=a.week, alpha=round(0.05 / 3, 5), families={})
+            key = (fl["game"], fl["family"], fl["kind"], fl["market"], fl["side"], fl.get("line"))
+            if key in seen:
+                continue  # first qualifying capture only (A2)
+            seen.add(key)
+            g = G.get((fl["home"], fl["away"]))
+            rows.append(dict(fl, y=outcome(fl, g) if g else None))
+    out = dict(status="MC1_SCORE_PAPER_0U", season=a.season, alpha=round(0.05 / 3, 5), families={})
     for fam in FAMILIES:
         fr = [r for r in rows if r["family"] == fam]
         ok = [r for r in fr if r["y"] in (0, 1)]
-        res = dict(n_flagged=len(fr), n_scored=len(ok), n_push=sum(r["y"] == "PUSH" for r in fr),
-                   n_unsettled=sum(r["y"] is None for r in fr))
+        res = dict(n_flagged=len(fr), n_scored=len(ok), distinct_games=len({r["game"] for r in ok}),
+                   n_push=sum(r["y"] == "PUSH" for r in fr), n_unsettled=sum(r["y"] is None for r in fr))
         if ok:
+            res["win_rate"] = round(sum(r["y"] for r in ok) / len(ok), 4)
+            res["roi_flat_1u_at_captured_price"] = round(sum((payout(r["price"]) if r["y"] else -1) for r in ok) / len(ok), 4)
             byg = defaultdict(list)
             for r in ok:
-                byg[r["game"]].append(r["y"] - r["p_novig"])
+                byg[r["game"]].append(r)
             keys = list(byg)
-            mean = sum(sum(v) for v in byg.values()) / len(ok)
-            rnd = random.Random(20261206); boots = []
-            for _ in range(2000):
-                s = [rnd.choice(keys) for _ in keys]
-                vals = [x for k in s for x in byg[k]]
-                boots.append(sum(vals) / len(vals))
-            res.update(mean_y_minus_p=round(mean, 4), p_one_sided=round(sum(b <= 0 for b in boots) / 2000, 4),
-                       underpowered=len(ok) < 100)
+            for meth in ("power", "mult", "shin"):
+                vals = {k: [r["y"] - r["p_novig"][meth] for r in v] for k, v in byg.items()}
+                n = sum(len(v) for v in vals.values())
+                mean = sum(sum(v) for v in vals.values()) / n
+                rnd = random.Random(20261206); ge = 0
+                for _ in range(2000):  # centred game-cluster bootstrap under H0: mean = 0
+                    s = [rnd.choice(keys) for _ in keys]
+                    xs = [x - mean for k in s for x in vals[k]]
+                    ge += (sum(xs) / len(xs)) >= mean
+                res[f"mean_y_minus_p_{meth}"] = round(mean, 4)
+                res[f"p_one_sided_{meth}"] = round((ge + 1) / 2001, 4)
+            res["underpowered"] = len(ok) < 100
         out["families"][fam] = res
     json.dump(out, open(a.out, "w"), indent=1)
     print(json.dumps(out, indent=1))
@@ -233,12 +358,13 @@ def main(argv=None):
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="cmd", required=True)
     m = s.add_parser("fitmap"); m.add_argument("--games", required=True); m.add_argument("--min-n", type=int, default=20)
     m.add_argument("--out", required=True)
-    fl = s.add_parser("flag"); fl.add_argument("--capture", required=True); fl.add_argument("--receipt")
+    fl = s.add_parser("flag"); fl.add_argument("--capture", required=True); fl.add_argument("--receipt", required=True)
+    fl.add_argument("--games", required=True); fl.add_argument("--season", type=int, default=2026)
     fl.add_argument("--map", required=True); fl.add_argument("--out-local", required=True)
     fl.add_argument("--out-public", required=True)
     sc = s.add_parser("score"); sc.add_argument("--flags", nargs="+", required=True)
     sc.add_argument("--games", required=True); sc.add_argument("--season", type=int, required=True)
-    sc.add_argument("--week", type=int, required=True); sc.add_argument("--out", required=True)
+    sc.add_argument("--out", required=True)
     a = p.parse_args(argv)
     {"fitmap": cmd_fitmap, "flag": cmd_flag, "score": cmd_score}[a.cmd](a)
 
