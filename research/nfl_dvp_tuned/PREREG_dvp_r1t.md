@@ -19,3 +19,19 @@ Status: **PAPER / 0u**. Accuracy research only: no prices, no ROI, no CLV.
 - **Holm across the 3 primary families** for single-stat DVP vs plain, using the bootstrap CI test at the matching level. With 3 families, the per-family levels are 0.05/3, 0.05/2 and 0.05 in order.
 - **Pass** requires single-stat DVP to beat plain, with the CI entirely below 0 at the Holm level.
 - A family that fails is **retired** for this construction. 2025 stays unopened unless a family passes. If one does, the next step is a holdout freeze and forward 2026, not adoption.
+
+## Result (2026-12-06, run after the prereg commit 96173038)
+- **TRAIN:** for all 3 families and all 15 grid points, `pred_dvp_single` has **higher** MSE than plain. The excess shrinks steadily as DVP is shrunk toward 1:
+  - receiving yards: from +58.5 to +2.4;
+  - receptions: from +0.084 to +0.0006;
+  - passing yards: from +927 to +87.
+
+  Each family's pick is the shrink edge (k = 480, lam = 0.25), so **DVP_SIGNAL_AT_SHRINK_EDGE** applies to all 3.
+- **DEV 2023–24 REG, single-stat DVP − plain (paired MSE, 95% CI, 33 game-weeks):**
+  - receiving yards: +0.55 [−0.17, +1.36];
+  - receptions: −0.0006 [−0.0018, +0.0007];
+  - passing yards: +3.59 [−3.74, +10.70].
+
+  None beats plain.
+- **Verdict:** all 3 primary families are **RETIRED** for this construction. 2025 stays unopened. Split DVP is also worse than plain on DEV in every family.
+- **Interpretation (descriptive):** the player's own recency baseline already carries what the defense-by-position residual offers. Adding the residual adds noise. A different construction, such as a joint player + defense fit, would be a new model with its own prereg.
