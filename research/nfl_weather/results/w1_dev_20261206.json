@@ -1,0 +1,34 @@
+{
+ "status": "W1_DEV_DESCRIPTIVE_NFLVERSE_LINES_NOT_DRAFTKINGS",
+ "params": {
+  "model": "W1_weather_totals_on_E1",
+  "a0": 0.912,
+  "b_wind": -0.4651,
+  "b_cold": -0.2048,
+  "b_precip": -6.1393,
+  "n_train": 1151,
+  "train_status": {
+   "OK": 731,
+   "INDOOR": 327,
+   "WEATHER_MISSING": 93
+  }
+ },
+ "n_dev": 720,
+ "dev_status": {
+  "OK": 459,
+  "INDOOR": 236,
+  "WEATHER_MISSING": 25
+ },
+ "e1w_total_rmse": 13.339,
+ "e1_total_rmse": 13.431,
+ "line_total_rmse": 13.013,
+ "outdoor_bad_weather_n": 177,
+ "market_residual_train_coefs": [
+  0.7455,
+  -0.2911,
+  0.0078,
+  -4.6022
+ ],
+ "market_residual_dev_oos_r2_vs_zero": 0.0088,
+ "leakage_note": "historical weather = kickoff observations; forward = pre-kickoff NWS forecasts"
+}

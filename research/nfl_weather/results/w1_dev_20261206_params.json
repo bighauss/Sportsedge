@@ -1,0 +1,13 @@
+{
+ "model": "W1_weather_totals_on_E1",
+ "a0": 0.912,
+ "b_wind": -0.4651,
+ "b_cold": -0.2048,
+ "b_precip": -6.1393,
+ "n_train": 1151,
+ "train_status": {
+  "OK": 731,
+  "INDOOR": 327,
+  "WEATHER_MISSING": 93
+ }
+}
