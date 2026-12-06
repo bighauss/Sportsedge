@@ -1,0 +1,69 @@
+{
+ "status": "W1_ABLATION_DEV_DESCRIPTIVE_NFLVERSE_NOT_DRAFTKINGS",
+ "n_dev": 720,
+ "intercept_only_a": 0.0,
+ "dev_mean_total_minus_e1": -1.1342,
+ "rmse": {
+  "e1": 13.431,
+  "intercept_only": 13.431,
+  "e1w": 13.339,
+  "line": 13.013
+ },
+ "paired": {
+  "E1W_minus_E1": {
+   "mean_sq_err_diff": -2.454,
+   "ci95_game_clustered": [
+    -6.578,
+    1.7207
+   ],
+   "ci95_venue_clustered": [
+    -6.9163,
+    1.8223
+   ]
+  },
+  "E1W_minus_intercept_only": {
+   "mean_sq_err_diff": -2.454,
+   "ci95_game_clustered": [
+    -6.5781,
+    1.7207
+   ],
+   "ci95_venue_clustered": [
+    -6.9163,
+    1.8222
+   ]
+  },
+  "intercept_only_minus_E1": {
+   "mean_sq_err_diff": 0.0,
+   "ci95_game_clustered": [
+    0.0,
+    0.0001
+   ],
+   "ci95_venue_clustered": [
+    -0.0,
+    0.0001
+   ]
+  },
+  "E1W_minus_line": {
+   "mean_sq_err_diff": 8.601,
+   "ci95_game_clustered": [
+    0.327,
+    16.973
+   ],
+   "ci95_venue_clustered": [
+    -0.8378,
+    17.1635
+   ]
+  },
+  "bad_weather_only_E1W_minus_intercept_only": {
+   "n_games": 177,
+   "n_venues": 21,
+   "n_precip_games": 32,
+   "mean_sq_err_diff": -12.204,
+   "ci95_venue_clustered": [
+    -26.7993,
+    3.083
+   ]
+  }
+ },
+ "note": "mean_sq_err_diff < 0 favours the first model; CI excluding 0 = clear at 95% (no multiplicity correction)"
+}

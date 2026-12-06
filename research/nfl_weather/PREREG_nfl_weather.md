@@ -48,3 +48,26 @@ Authority: owner direction on 2026-12-06 ("Models need to use weather"), on top 
 
 ## Week 13
 - `forward/e1w_2026_wk13_predictions.json` and `forward/w2_2026_wk13_multipliers.json` come from the 15:00Z NWS snapshot. Both are committed before the 18:00Z first kickoff.
+
+## Amendment WA1 (2026-12-06, ~15:40Z; before any week-13 game has started or been scored)
+This amendment answers the independent Perplexity audit on #57 (7459938169) and the owner's request for a reproducibility bundle (7459984328).
+- **Reproducibility bundle.** `repro/w1_per_game_train_dev.csv` holds every TRAIN and DEV game: ids, venue, roof, weather status and features, actual total, nflverse closing total (**NFLVERSE_NOT_DRAFTKINGS**), E1, intercept-only and E1W.
+  - `repro/w1_ablation_dev.json` holds paired squared-error differences with game-clustered and venue-clustered bootstrap CIs. It is made by `w1_bundle.py`.
+  - All of this is public nflverse-derived data, with no DK prices. Input hashes are in `../nfl_epa/results/inputs_sha256.txt`.
+- **Ablation result (DEV, n = 720).**
+  - The intercept-only comparator, fitted on TRAIN, adds **0.0**: E1's own OLS intercept already absorbs the mean. So the intercept is **not** where E1W's gain comes from.
+  - E1W's gain over E1 is **not statistically clear**. The mean paired squared-error difference is −2.45; the 95% CI is [−6.58, +1.72] game-clustered and [−6.92, +1.82] venue-clustered.
+  - In bad-weather games only (177 games, 21 venues, **32 precipitation games**): −12.2, venue-clustered CI [−26.8, +3.1]. Not clear either.
+  - E1W is worse than the nflverse close: +8.60, game-clustered CI [+0.33, +16.97].
+- **Stopping rule (replaces "150 outdoor rows").** Each family runs to **20 distinct weather games** (games with any non-zero weather feature, i.e. m ≠ 1), or to week 18 if that comes first.
+  - Only rows with m ≠ 1 are tested. Indoor and dry rows are reported separately and descriptively.
+  - The game is the inference unit.
+- **Multiplicity.** W2's seven prop families (passing yards, completions, attempts, passing TDs, receiving yards, receptions, rushing yards) are each tested at α = 0.05/(1 + 7) = 0.00625, with W1 as the eighth test. Holm step-down is applied across the 8.
+- **Forecast horizon.** The 15:00Z snapshot stays frozen and is reported.
+  - For games kicking off at 21:05Z or later, the windows take a **second NWS snapshot** at or before 3 h before kickoff and produce `*_snap2` W1/W2 files, committed before kickoff.
+  - The **latest pre-kickoff snapshot is primary**. That rule is fixed here, before any result is known.
+- **Known limits, recorded and not changed for week 13** (changing them now would be post-hoc for this week):
+  - Forecast vs observed: TRAIN uses observed kickoff weather, so the coefficients are likely too strong for forecast inputs (errors-in-variables). The fix is a retrain on archived forecasts (Perplexity's Open-Meteo plan). That is a new model with its own prereg, not an edit to W1/W2.
+  - The DEN snow flag: the frozen "chance" exclusion gives MIA@DEN precip = 0. The third-party snow reports and the Circa total are unverified and are not DK.
+  - Retractable roofs (ATL, ARI) are treated as INDOOR, because roof status is set only about 90 minutes before kickoff.
+  - Venue identification: only 32 DEV precipitation games, so the precip coefficients are weakly identified.
