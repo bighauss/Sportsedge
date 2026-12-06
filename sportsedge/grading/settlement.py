@@ -215,6 +215,27 @@ def _player_result(sel, ev, players):
     return _ou(side, v, line), None, v
 
 
+def _check_game_shape(sel):
+    """Refuse a malformed game selection before score availability or event status."""
+    m, side = sel.get("market"), sel.get("side")
+    if m not in ("moneyline", "spread", "total", "team_total"):
+        raise SettlementInputError("UNSUPPORTED_MARKET")
+    if m == "moneyline":
+        if sel.get("ways", 2) != 2:
+            raise SettlementInputError("ONLY_TWO_WAY_MONEYLINE_SUPPORTED")
+        if side not in ("home", "away"):
+            raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+        return
+    if _num(sel.get("line")) is None:
+        raise SettlementInputError("LINE_REQUIRED")
+    if m == "spread" and side not in ("home", "away"):
+        raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+    if m in ("total", "team_total") and side not in ("over", "under"):
+        raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+    if m == "team_total" and sel.get("team") not in ("home", "away"):
+        raise SettlementInputError("TEAM_MUST_BE_HOME_OR_AWAY")
+
+
 def settle(selection, event, players=None):
     """Grade one selection. Returns a frozen GradeRecord; never mutates inputs."""
     if not isinstance(selection, dict) or not isinstance(event, dict):
@@ -232,6 +253,8 @@ def settle(selection, event, players=None):
     if selection["event_id"] != event["event_id"]:
         raise SettlementInputError("EVENT_ID_MISMATCH")
     price = _american(selection.get("price"))
+    if selection.get("market") not in PLAYER_OU and selection.get("market") not in TD_MARKETS:
+        _check_game_shape(selection)
     status = str(event.get("status") or "").lower()
     if status in VOID_STATUSES:
         res, why, val = "VOID", "EVENT_" + status.upper(), None
