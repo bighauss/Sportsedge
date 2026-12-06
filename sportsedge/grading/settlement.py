@@ -143,6 +143,8 @@ def _game_result(sel, ev):
     m, period, side = sel["market"], sel.get("period", "FG"), sel.get("side")
     if period not in PERIODS:
         raise SettlementInputError("UNKNOWN_PERIOD")
+    if period not in ("FG", "H1", "H2") and period not in SPORT_PERIODS[ev["sport"]]:
+        raise SettlementInputError("PERIOD_NOT_PLAYED_IN_SPORT")   # before data availability
     hp, ap = period_points(ev, "home", period), period_points(ev, "away", period)
     if hp is None or ap is None:
         return None, "PERIOD_SCORES_UNAVAILABLE", None
