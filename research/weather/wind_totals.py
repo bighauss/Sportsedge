@@ -50,7 +50,7 @@ NFL_TOWNS = {
     "MIN01": ("Minneapolis", "Minnesota", "US"), "NOR00": ("New Orleans", "Louisiana", "US"),
     "PHO00": ("Glendale", "Arizona", "US"), "VEG00": ("Paradise", "Nevada", "US"),
 }
-VENUE_FIELDS = ("venue_id", "name", "admin1", "country", "latitude", "longitude",
+VENUE_FIELDS = ("venue_id", "name", "admin1", "country", "latitude", "longitude", "geonames_id",
                 "coordinate_source", "status")
 
 
@@ -115,13 +115,16 @@ def candidates(games, get=None, pause=1.0):
         name, admin1, cc = town
         res = json.loads(http_get(GEO, {"name": name, "count": 10, "language": "en",
                                         "format": "json", "countryCode": cc}, get))
-        hits = [h for h in res.get("results") or [] if h.get("admin1") == admin1]
+        # populated places in the named state/region; the most populous one (GeoNames population)
+        hits = [h for h in res.get("results") or [] if h.get("admin1") == admin1
+                and str(h.get("feature_code", "")).startswith("PPL")]
         row.update(name=name, admin1=admin1, country=cc)
-        if len(hits) != 1:
-            row.update(coordinate_source=f"GEOCODE_{len(hits)}_MATCHES", status="NO_DATA")
+        if not hits:
+            row.update(coordinate_source="GEOCODE_NO_POPULATED_PLACE", status="NO_DATA")
         else:
-            row.update(latitude=hits[0]["latitude"], longitude=hits[0]["longitude"],
-                       coordinate_source="OPEN_METEO_GEOCODING_MUNICIPALITY_CENTROID")
+            h = max(hits, key=lambda h: h.get("population") or 0)
+            row.update(latitude=h["latitude"], longitude=h["longitude"], geonames_id=h.get("id", ""),
+                       coordinate_source=f"OPEN_METEO_GEOCODING_PPL_CENTROID_OF_{len(hits)}")
         out.append(row)
         time.sleep(pause)
     return out

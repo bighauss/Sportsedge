@@ -103,8 +103,12 @@ class Backfill(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "OK")
 
     def test_candidates_require_unique_admin1_match(self):
-        res = {"results": [{"name": "Foxborough", "admin1": "Massachusetts", "latitude": 42.06, "longitude": -71.24},
-                           {"name": "Foxborough", "admin1": "Ohio", "latitude": 41.5, "longitude": -83.6}]}
+        res = {"results": [{"name": "Foxborough", "admin1": "Massachusetts", "latitude": 42.06, "longitude": -71.24,
+                            "feature_code": "PPL", "population": 5000, "id": 1},
+                           {"name": "Foxborough", "admin1": "Massachusetts", "latitude": 42.0, "longitude": -71.0,
+                            "feature_code": "ADM3", "population": 9000, "id": 2},
+                           {"name": "Foxborough", "admin1": "Ohio", "latitude": 41.5, "longitude": -83.6,
+                            "feature_code": "PPL", "population": 99999, "id": 3}]}
         rows = W.candidates([game("g1"), game("g2", sid="ZZZ00")], get=lambda u: json.dumps(res).encode(), pause=0)
         self.assertEqual(rows[0]["status"], "CANDIDATE")
         self.assertEqual(rows[0]["latitude"], 42.06)
