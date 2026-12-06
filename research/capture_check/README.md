@@ -31,9 +31,17 @@ Quarantine: any malformed, out-of-window, post-receipt, invalid-priced, off-sche
 in a conflicting duplicate, is excluded from coverage. Coverage (`info.games_eligible`) counts eligible rows only.
 
 SHA-256 receipts (`sha_receipt.py`): Drive metadata is not cryptographic proof. `record` writes hashes only (no
-content); commit and push it; `verify` takes the GitHub server push time. With `--sha-verify`, a capture is
-`SHA_VERIFIED_BEFORE_START` only if its hash was pushed before the first expected kickoff; otherwise it is
-`METADATA_ONLY_UNVERIFIED` and DEGRADED.
+content); commit and push it; `verify` writes a POINTER (repo, branch, full commit SHA, receipts path).
+
+RECEIPT-TRUST-01 (owner #57 c7448530490): a pointer or verify JSON is never trusted as written. Before this fix a
+hand-written `{status: VERIFIED, push_utc, sha256}` file passed `verified_before`. Now, with `--sha-verify POINTER`
+and `--receipt-repo`, the checker re-reads the committed receipts bytes from the git object store and asks the GitHub
+server for the push of that exact commit on that exact branch. A capture is `SHA_VERIFIED_BEFORE_START` only if that
+push is **strictly** before the first expected kickoff. Otherwise it is `METADATA_ONLY_UNVERIFIED` and DEGRADED,
+with `info.sha_receipt.reasons`.
+
+`verdict` is source integrity only. `evidence_status` is `EVIDENCE_GRADE` only with a non-FAIL verdict **and** a
+verified hash before start. Do not treat `verdict: OK` alone as verified evidence.
 
 DEGRADED means usable but flagged:
 - several files in the window;

@@ -22,9 +22,11 @@ It never edits, renames or deletes a capture and never fills a gap.
       [--file CAPTURE.csv --drive-id ID] [--games nflverse_games.csv --expect-kickoff ISO ...] --out RESULT.json
   DRIVE_META.json: list of {id, name, createdTime, modifiedTime, fileSize, revisions} for the window's name prefix
   (revisions = number of entries from the Drive revisions list; -1 if it could not be read).
-  --sha-verify VERIFY.json (sha_receipt.py): the file's SHA-256 must have been pushed before the first expected
-  kickoff (else the window end); otherwise DEGRADED NO_SHA_RECEIPT_BEFORE_START and info.sha_receipt
-  METADATA_ONLY_UNVERIFIED. Drive metadata alone is never reported as cryptographic proof.
+  --sha-verify POINTER.json (sha_receipt.py): re-verified from the committed receipt bytes and the GitHub server's
+  push activity (never trusted as written); the file's SHA-256 must have been pushed strictly before the first
+  expected kickoff (else the window end); otherwise DEGRADED NO_SHA_RECEIPT_BEFORE_START, METADATA_ONLY_UNVERIFIED.
+  `verdict` is source integrity only; `evidence_status` is EVIDENCE_GRADE only with a non-FAIL verdict AND a
+  hash verified before start. Consumers must not promote verdict OK alone.
   Exit status: 0 OK, 1 DEGRADED, 2 FAIL.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, re, sys
@@ -198,16 +200,21 @@ def check(a):
         import sha_receipt
         want = [aware(x) for x in a.expect_kickoff] or [we]
         anchor = min(want)
-        p = sha_receipt.verified_before(a.sha_verify, info["file_sha256"], anchor)
+        p, reasons = sha_receipt.verified_before(a.sha_verify, info["file_sha256"], anchor, a.receipt_repo)
         info["sha_receipt"] = dict(anchor_before=anchor.isoformat(), push_utc=p.isoformat() if p else None,
-                                   status="SHA_VERIFIED_BEFORE_START" if p else "METADATA_ONLY_UNVERIFIED")
+                                   status="SHA_VERIFIED_BEFORE_START" if p else "METADATA_ONLY_UNVERIFIED",
+                                   reasons=sorted(set(reasons)))
         if p is None:
             deg["NO_SHA_RECEIPT_BEFORE_START"] += 1
     elif a.file:
         info["sha_receipt"] = dict(status="METADATA_ONLY_UNVERIFIED", note="no --sha-verify given")
     fail, deg = +fail, +deg
     verdict = "FAIL" if fail else "DEGRADED" if deg else "OK"
-    return dict(status="RESEARCH_ONLY_PAPER_0U", verdict=verdict, fail=dict(fail), degraded=dict(deg),
+    # source integrity (verdict) and hash-before-start are separate; only both together are evidence-grade
+    hashed = info.get("sha_receipt", {}).get("status") == "SHA_VERIFIED_BEFORE_START"
+    evidence = "EVIDENCE_GRADE" if verdict != "FAIL" and hashed else "NOT_EVIDENCE_GRADE"
+    return dict(status="RESEARCH_ONLY_PAPER_0U", verdict=verdict, evidence_status=evidence,
+                fail=dict(fail), degraded=dict(deg),
                 window=[ws.isoformat(), we.isoformat()], info=info)
 
 
@@ -217,7 +224,9 @@ def main(argv=None):
     ap.add_argument("--window-start", required=True); ap.add_argument("--window-end", required=True)
     ap.add_argument("--capture-date", required=True); ap.add_argument("--games")
     ap.add_argument("--expect-kickoff", action="append", default=[]); ap.add_argument("--out", required=True)
-    ap.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py verify output(s)")
+    ap.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py POINTER file(s); re-verified")
+    ap.add_argument("--receipt-repo", default=str(_P(__file__).resolve().parents[2]),
+                    help="git checkout holding the receipts commits (default: this repository)")
     a = ap.parse_args(argv)
     if a.file and not a.drive_id:
         ap.error("--file needs --drive-id")
@@ -225,7 +234,7 @@ def main(argv=None):
         ap.error("--expect-kickoff needs --games")
     res = check(a)
     Path(a.out).write_text(json.dumps(res, indent=1) + "\n")
-    print(json.dumps({k: res[k] for k in ("verdict", "fail", "degraded")}, indent=1))
+    print(json.dumps({k: res[k] for k in ("verdict", "evidence_status", "fail", "degraded")}, indent=1))
     return {"OK": 0, "DEGRADED": 1, "FAIL": 2}[res["verdict"]]
 
 

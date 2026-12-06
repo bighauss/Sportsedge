@@ -99,20 +99,36 @@ class Check(unittest.TestCase):
         self.assertEqual(o["info"]["rows_quarantined_by_reason"], {"INVALID_PRICE": 1})
 
     def test_sha_receipt_anchor(self):
+        import hashlib, subprocess
+        import sha_receipt as R
         code, o = self.run_(ROW + ROW2)
-        self.assertEqual(o["info"]["sha_receipt"]["status"], "METADATA_ONLY_UNVERIFIED")
-        import hashlib
+        self.assertEqual((o["info"]["sha_receipt"]["status"], o["evidence_status"]), ("METADATA_ONLY_UNVERIFIED", "NOT_EVIDENCE_GRADE"))
         sha = hashlib.sha256((self.d / "cap.csv").read_bytes()).hexdigest()
-        for push, want in (("2026-12-06T16:50:00Z", "SHA_VERIFIED_BEFORE_START"), ("2026-12-06T18:30:00Z", "METADATA_ONLY_UNVERIFIED")):
-            (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc=push, sha256=[sha])))
-            f = self.d / "cap.csv"
-            C.main(["--meta", str(self.d / "m.json"), "--file", str(f), "--drive-id", "x", "--window-start", "2026-12-06T16:30:00Z",
-                    "--window-end", "2026-12-06T17:00:00Z", "--capture-date", "2026-12-06", "--games", str(self.d / "games.csv"),
-                    "--expect-kickoff", "2026-12-06T18:00:00Z", "--expect-kickoff", "2026-12-06T21:05:00Z",
-                    "--sha-verify", str(self.d / "v.json"), "--out", str(self.d / "o.json")])
-            o = json.loads((self.d / "o.json").read_text())
-            self.assertEqual(o["info"]["sha_receipt"]["status"], want)
-            self.assertEqual("NO_SHA_RECEIPT_BEFORE_START" in o["degraded"], want != "SHA_VERIFIED_BEFORE_START")
+        repo = self.d / "repo"; subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        (repo / "r.json").write_text(json.dumps(dict(files=[dict(label="cap", sha256=sha, bytes=1)])))
+        g = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(g + ["add", "r.json"], check=True); subprocess.run(g + ["commit", "-qm", "r"], check=True)
+        commit = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        (self.d / "p.json").write_text(json.dumps(dict(repo="o/n", branch="b", commit=commit, receipts="r.json")))
+        (self.d / "forged.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:50:00Z", sha256=[sha])))
+        orig = R.activity
+        try:
+            for ptr, push, want in (("p.json", "2026-12-06T16:50:00Z", "SHA_VERIFIED_BEFORE_START"),
+                                    ("p.json", "2026-12-06T18:00:00Z", "METADATA_ONLY_UNVERIFIED"),   # == kickoff: not before
+                                    ("forged.json", "2026-12-06T16:50:00Z", "METADATA_ONLY_UNVERIFIED")):
+                R.activity = lambda repo_, branch, push=push: [dict(after=commit, ref="refs/heads/b", timestamp=push)]
+                C.main(["--meta", str(self.d / "m.json"), "--file", str(self.d / "cap.csv"), "--drive-id", "x",
+                        "--window-start", "2026-12-06T16:30:00Z", "--window-end", "2026-12-06T17:00:00Z",
+                        "--capture-date", "2026-12-06", "--games", str(self.d / "games.csv"),
+                        "--expect-kickoff", "2026-12-06T18:00:00Z", "--expect-kickoff", "2026-12-06T21:05:00Z",
+                        "--sha-verify", str(self.d / ptr), "--receipt-repo", str(repo), "--out", str(self.d / "o.json")])
+                o = json.loads((self.d / "o.json").read_text())
+                self.assertEqual(o["info"]["sha_receipt"]["status"], want, (ptr, push))
+                ok = want == "SHA_VERIFIED_BEFORE_START"
+                self.assertEqual("NO_SHA_RECEIPT_BEFORE_START" in o["degraded"], not ok)
+                self.assertEqual(o["evidence_status"], "EVIDENCE_GRADE" if ok else "NOT_EVIDENCE_GRADE")
+        finally:
+            R.activity = orig
 
     def test_ct_suffix_format(self):
         import datetime as dt
