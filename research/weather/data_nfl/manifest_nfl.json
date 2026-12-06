@@ -1,0 +1,1202 @@
+[
+ {
+  "venue_id": "ATL97",
+  "season": "2024",
+  "params": {
+   "latitude": 33.749,
+   "longitude": -84.38798,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:31Z",
+  "sha256": "a68e60696f9808c28623868a84f3f5ff2f0db70345ff1a1d7b0d4ef149874c56",
+  "bytes": 114546,
+  "file": "prevruns_ATL97_2024_a68e60696f98.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "ATL97",
+  "season": "2025",
+  "params": {
+   "latitude": 33.749,
+   "longitude": -84.38798,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:33Z",
+  "sha256": "62f31888e7781f15338076ca143110c8b2688de07c5b23627c3b4893b7aa576b",
+  "bytes": 114426,
+  "file": "prevruns_ATL97_2025_62f31888e778.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BAL00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.29038,
+   "longitude": -76.61219,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-13",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:42Z",
+  "sha256": "fb1f9780889e8a684172853942b021aafb0fc996b1cef7c8dd552bfbfdf01083",
+  "bytes": 114172,
+  "file": "prevruns_BAL00_2024_fb1f9780889e.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BAL00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.29038,
+   "longitude": -76.61219,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-23",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:46Z",
+  "sha256": "9b5b538ef336edf6823247909adbb9c46751bc2a7afe5e184c663808b92c4bbb",
+  "bytes": 95483,
+  "file": "prevruns_BAL00_2025_9b5b538ef336.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BOS00",
+  "season": "2024",
+  "params": {
+   "latitude": 42.06538,
+   "longitude": -71.24783,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:48Z",
+  "sha256": "ff7d3cccc170be0187b3553abf51beac7d74d922351383538c808da077a6d61d",
+  "bytes": 108241,
+  "file": "prevruns_BOS00_2024_ff7d3cccc170.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BOS00",
+  "season": "2025",
+  "params": {
+   "latitude": 42.06538,
+   "longitude": -71.24783,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-19",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:50Z",
+  "sha256": "5b030b39b4701d5b69e721e8b2004ba85cdfc1cd68f248e796a51ab963533adb",
+  "bytes": 128060,
+  "file": "prevruns_BOS00_2025_5b030b39b470.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BUF00",
+  "season": "2024",
+  "params": {
+   "latitude": 42.76756,
+   "longitude": -78.74392,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-20",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:53Z",
+  "sha256": "fb2942c92e0c25b68de9249d50e31dc24e957785fa8e05041cb3e0ab13fcb34e",
+  "bytes": 128215,
+  "file": "prevruns_BUF00_2024_fb2942c92e0c.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "BUF00",
+  "season": "2025",
+  "params": {
+   "latitude": 42.76756,
+   "longitude": -78.74392,
+   "start_date": "2025-09-07",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:55Z",
+  "sha256": "c8f1820ed1f7e23e8c28607980931d77cbb1bdaf82c390f0eb1fa29759605f1a",
+  "bytes": 114247,
+  "file": "prevruns_BUF00_2025_c8f1820ed1f7.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CAR00",
+  "season": "2024",
+  "params": {
+   "latitude": 35.22709,
+   "longitude": -80.84313,
+   "start_date": "2024-09-14",
+   "end_date": "2024-12-23",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:56Z",
+  "sha256": "78ac3db6ede6f430bc4724440aabf177938b931c5635c95db1417e593d926b74",
+  "bytes": 94474,
+  "file": "prevruns_CAR00_2024_78ac3db6ede6.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CAR00",
+  "season": "2025",
+  "params": {
+   "latitude": 35.22709,
+   "longitude": -80.84313,
+   "start_date": "2025-09-20",
+   "end_date": "2026-01-11",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:04:58Z",
+  "sha256": "98861d716837b60b95f5ff4c9fe921d7d06eda36db029cbf18d1a3b600c1213f",
+  "bytes": 106994,
+  "file": "prevruns_CAR00_2025_98861d716837.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CHI98",
+  "season": "2024",
+  "params": {
+   "latitude": 41.85003,
+   "longitude": -87.65005,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-28",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:00Z",
+  "sha256": "62022f9f1de128b289b72531f77d784e66190b7633860a9e887b0254ffbff21a",
+  "bytes": 106856,
+  "file": "prevruns_CHI98_2024_62022f9f1de1.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CHI98",
+  "season": "2025",
+  "params": {
+   "latitude": 41.85003,
+   "longitude": -87.65005,
+   "start_date": "2025-09-08",
+   "end_date": "2026-01-19",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:02Z",
+  "sha256": "7b4b4fe0769138e80fc196f7bb23e7f6391e48fe0374ad0028c369d1567c4ca5",
+  "bytes": 126463,
+  "file": "prevruns_CHI98_2025_7b4b4fe07691.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CIN00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.12711,
+   "longitude": -84.51439,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:04Z",
+  "sha256": "4aacb72db7596cad0335af0b735ff4d23ff51036b5d2d7184dd29438079944fc",
+  "bytes": 106572,
+  "file": "prevruns_CIN00_2024_4aacb72db759.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CIN00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.12711,
+   "longitude": -84.51439,
+   "start_date": "2025-09-13",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:06Z",
+  "sha256": "774bcf1dfa168865b210eca42ec7ce66dae0606019ee16d19e4861fb699c18bf",
+  "bytes": 107363,
+  "file": "prevruns_CIN00_2025_774bcf1dfa16.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CLE00",
+  "season": "2024",
+  "params": {
+   "latitude": 41.4995,
+   "longitude": -81.69541,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-30",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:08Z",
+  "sha256": "47b1e720c373e772b3e4025b6ea7b7e72b131844d62a5dae3b0f93663b6f42bc",
+  "bytes": 109028,
+  "file": "prevruns_CLE00_2024_47b1e720c373.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "CLE00",
+  "season": "2025",
+  "params": {
+   "latitude": 41.4995,
+   "longitude": -81.69541,
+   "start_date": "2025-09-06",
+   "end_date": "2025-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:10Z",
+  "sha256": "72298a79f3f0bc0d5c799fe7f950cde6c0be7cb6ed8528090e27a73f7c7caec8",
+  "bytes": 108820,
+  "file": "prevruns_CLE00_2025_72298a79f3f0.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DAL00",
+  "season": "2024",
+  "params": {
+   "latitude": 32.73569,
+   "longitude": -97.10807,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:12Z",
+  "sha256": "4fed38124621c6c751c3dec1bd6e41eb05817c85be88939ecf7c03ffa038462e",
+  "bytes": 108012,
+  "file": "prevruns_DAL00_2024_4fed38124621.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DAL00",
+  "season": "2025",
+  "params": {
+   "latitude": 32.73569,
+   "longitude": -97.10807,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-22",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:14Z",
+  "sha256": "e65abbc3409df3ba205f761f7c515af08c42218889d91d57c65f58262fe7e021",
+  "bytes": 94874,
+  "file": "prevruns_DAL00_2025_e65abbc3409d.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DEN00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.73915,
+   "longitude": -104.9847,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:16Z",
+  "sha256": "39e35b16f42b15d7a1a1dbcf7bd050b42acb3cced4b9913493eb855d2c6e1731",
+  "bytes": 106654,
+  "file": "prevruns_DEN00_2024_39e35b16f42b.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DEN00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.73915,
+   "longitude": -104.9847,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-26",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:17Z",
+  "sha256": "fc2fa9b70342d98cac7cf6ab076e4d2ebbe23563fd6f6222cc2dfb0dba4721e5",
+  "bytes": 132586,
+  "file": "prevruns_DEN00_2025_fc2fa9b70342.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DET00",
+  "season": "2024",
+  "params": {
+   "latitude": 42.33143,
+   "longitude": -83.04575,
+   "start_date": "2024-09-08",
+   "end_date": "2025-01-20",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:19Z",
+  "sha256": "7f0730832bb49a5e0a3a7b473da47cebe89aa5f685647652a61c5315dda651f3",
+  "bytes": 127186,
+  "file": "prevruns_DET00_2024_7f0730832bb4.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "DET00",
+  "season": "2025",
+  "params": {
+   "latitude": 42.33143,
+   "longitude": -83.04575,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-22",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:21Z",
+  "sha256": "177fa6eceb4dffc367a79eaf418829a059773532bbc0f261fb4c5d451c2bc084",
+  "bytes": 95100,
+  "file": "prevruns_DET00_2025_177fa6eceb4d.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "GNB00",
+  "season": "2024",
+  "params": {
+   "latitude": 44.51916,
+   "longitude": -88.01983,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:23Z",
+  "sha256": "4e6a7d1e6e90906fdadbca456746778895018a7b0c52a4e7ba686d5eedc17354",
+  "bytes": 108425,
+  "file": "prevruns_GNB00_2024_4e6a7d1e6e90.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "GNB00",
+  "season": "2025",
+  "params": {
+   "latitude": 44.51916,
+   "longitude": -88.01983,
+   "start_date": "2025-09-06",
+   "end_date": "2025-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:25Z",
+  "sha256": "6c00cf868ea23255fe7793cea98f5a8a9020830f94a06b9b86dbffc23be5cce7",
+  "bytes": 108251,
+  "file": "prevruns_GNB00_2025_6c00cf868ea2.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "HOU00",
+  "season": "2024",
+  "params": {
+   "latitude": 29.76328,
+   "longitude": -95.36327,
+   "start_date": "2024-09-15",
+   "end_date": "2025-01-12",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:28Z",
+  "sha256": "3901fb2d015377102122544f0f164ab6d49ef3576043421388b1da6d5966e1b2",
+  "bytes": 112154,
+  "file": "prevruns_HOU00_2024_3901fb2d0153.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "HOU00",
+  "season": "2025",
+  "params": {
+   "latitude": 29.76328,
+   "longitude": -95.36327,
+   "start_date": "2025-09-14",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:30Z",
+  "sha256": "0ce0214cdfa72d032726c8f3a73dd5ebb948d071ed1ffbb659ceca46f4712cb3",
+  "bytes": 106379,
+  "file": "prevruns_HOU00_2025_0ce0214cdfa7.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "IND00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.76838,
+   "longitude": -86.15804,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:34Z",
+  "sha256": "9faf24e3e358baececbaaeed9d041e5d2b77b1b80ca238661ddc12e976de2e9a",
+  "bytes": 114626,
+  "file": "prevruns_IND00_2024_9faf24e3e358.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "IND00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.76838,
+   "longitude": -86.15804,
+   "start_date": "2025-09-06",
+   "end_date": "2025-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:36Z",
+  "sha256": "c241314a29b5a32d1722eba865855017a1514b7af1131857c9ce9286b42c5996",
+  "bytes": 107791,
+  "file": "prevruns_IND00_2025_c241314a29b5.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "JAX00",
+  "season": "2024",
+  "params": {
+   "latitude": 30.33218,
+   "longitude": -81.65565,
+   "start_date": "2024-09-14",
+   "end_date": "2024-12-30",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:38Z",
+  "sha256": "cdb0da0de70551d961bb0e6a90c18e07f6bf192f1ecebcfa2eddd50acb294840",
+  "bytes": 101222,
+  "file": "prevruns_JAX00_2024_cdb0da0de705.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "JAX00",
+  "season": "2025",
+  "params": {
+   "latitude": 30.33218,
+   "longitude": -81.65565,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-12",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:39Z",
+  "sha256": "9915b6034ddedb7cf3c97d5271c7a506e77b9705e04208baa94019e19fb6c496",
+  "bytes": 120640,
+  "file": "prevruns_JAX00_2025_9915b6034dde.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "KAN00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.09973,
+   "longitude": -94.57857,
+   "start_date": "2024-09-05",
+   "end_date": "2025-01-27",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:57Z",
+  "sha256": "8c5dd53749a07cd460f72fc00b8a96c0fbbca20bddc88e3c87f3511eee35f2b6",
+  "bytes": 135970,
+  "file": "prevruns_KAN00_2024_8c5dd53749a0.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "KAN00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.09973,
+   "longitude": -94.57857,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-27",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:05:58Z",
+  "sha256": "8518b88c3b7755376a38056a512ee811621932b3e2cdd9572b50a9583ff95c5e",
+  "bytes": 99284,
+  "file": "prevruns_KAN00_2025_8518b88c3b77.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "LAX01",
+  "season": "2024",
+  "params": {
+   "latitude": 33.96168,
+   "longitude": -118.35313,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:06:00Z",
+  "sha256": "06a3853315211635df7e7cb94512b325ae1fb52a5dc00d66ae4e62fd2ecece76",
+  "bytes": 112431,
+  "file": "prevruns_LAX01_2024_06a385331521.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "LAX01",
+  "season": "2025",
+  "params": {
+   "latitude": 33.96168,
+   "longitude": -118.35313,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:06:02Z",
+  "sha256": "71f022e62d5c998326c58ebbcf57499f8f2525b65280fac454a837c4e00374e2",
+  "bytes": 112647,
+  "file": "prevruns_LAX01_2025_71f022e62d5c.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "MIA00",
+  "season": "2024",
+  "params": {
+   "latitude": 25.94204,
+   "longitude": -80.2456,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-23",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:06:04Z",
+  "sha256": "bca592a0d8feb01cd78c1d41f77ee2d4360f33734ea398dee18229958219b8d5",
+  "bytes": 101364,
+  "file": "prevruns_MIA00_2024_bca592a0d8fe.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "MIA00",
+  "season": "2025",
+  "params": {
+   "latitude": 25.94204,
+   "longitude": -80.2456,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:06:06Z",
+  "sha256": "6e70be9f13896b4743df1384ef08a9f26d9f695d97ffb977560368b23be81e00",
+  "bytes": 100982,
+  "file": "prevruns_MIA00_2025_6e70be9f1389.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "MIN01",
+  "season": "2024",
+  "params": {
+   "latitude": 44.97997,
+   "longitude": -93.26384,
+   "start_date": "2024-09-14",
+   "end_date": "2024-12-30",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:02Z",
+  "sha256": "7d9de31230be2947b99cb8e55f98d05f1c22a877471e8aed68a84e7b98c669b6",
+  "bytes": 101536,
+  "file": "prevruns_MIN01_2024_7d9de31230be.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "MIN01",
+  "season": "2025",
+  "params": {
+   "latitude": 44.97997,
+   "longitude": -93.26384,
+   "start_date": "2025-09-14",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:03Z",
+  "sha256": "1912c61e1a0e9e4d82da4dffc5e0d59995a755fd958acf4b7830e01bcf007eb4",
+  "bytes": 107080,
+  "file": "prevruns_MIN01_2025_1912c61e1a0e.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NAS00",
+  "season": "2024",
+  "params": {
+   "latitude": 36.16589,
+   "longitude": -86.78444,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:05Z",
+  "sha256": "d5ce4529c9ccbef37489877407e9ff4f86fecffc1af82f323922f3c166d8c52e",
+  "bytes": 107434,
+  "file": "prevruns_NAS00_2024_d5ce4529c9cc.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NAS00",
+  "season": "2025",
+  "params": {
+   "latitude": 36.16589,
+   "longitude": -86.78444,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-29",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:07Z",
+  "sha256": "7d6e5cea3543890750074b8d1e7643e61ee1eee1ffaf3405282d039efc3393e2",
+  "bytes": 100793,
+  "file": "prevruns_NAS00_2025_7d6e5cea3543.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NOR00",
+  "season": "2024",
+  "params": {
+   "latitude": 29.95465,
+   "longitude": -90.07507,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-30",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:09Z",
+  "sha256": "dd5a9100d4a73cbab7c4dfa0db32b93a557a8bd7c3a85896e5ab2f65a8395b7e",
+  "bytes": 107692,
+  "file": "prevruns_NOR00_2024_dd5a9100d4a7.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NOR00",
+  "season": "2025",
+  "params": {
+   "latitude": 29.95465,
+   "longitude": -90.07507,
+   "start_date": "2025-09-06",
+   "end_date": "2025-12-22",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:12Z",
+  "sha256": "2605e33af498943e672b6a4d0d42164ae8ead139452fe9e6f856ab6c07de1b23",
+  "bytes": 100762,
+  "file": "prevruns_NOR00_2025_2605e33af498.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NYC01",
+  "season": "2024",
+  "params": {
+   "latitude": 40.83399,
+   "longitude": -74.09709,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:16Z",
+  "sha256": "865312d643d6c4abac0a9bd321f3ffcde225f781c49d873aba99567b131ec086",
+  "bytes": 114200,
+  "file": "prevruns_NYC01_2024_865312d643d6.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "NYC01",
+  "season": "2025",
+  "params": {
+   "latitude": 40.83399,
+   "longitude": -74.09709,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:18Z",
+  "sha256": "a8584dbcecb5f4d5c3fc29ddea0cf9fafb3909f2215e03d67b96477950ddcbc2",
+  "bytes": 114477,
+  "file": "prevruns_NYC01_2025_a8584dbcecb5.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PHI00",
+  "season": "2024",
+  "params": {
+   "latitude": 39.95238,
+   "longitude": -75.16362,
+   "start_date": "2024-09-16",
+   "end_date": "2025-01-27",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:20Z",
+  "sha256": "20493d26c91a22d1ada90bf15829f6299597b731525fb5ccd18d125cdb69f08e",
+  "bytes": 125701,
+  "file": "prevruns_PHI00_2024_20493d26c91a.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PHI00",
+  "season": "2025",
+  "params": {
+   "latitude": 39.95238,
+   "longitude": -75.16362,
+   "start_date": "2025-09-04",
+   "end_date": "2026-01-12",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:22Z",
+  "sha256": "fd80fed363d6ec9cc31f6e1a8eaaa2737bf3f830f63e93897c49300435508cc4",
+  "bytes": 122959,
+  "file": "prevruns_PHI00_2025_fd80fed363d6.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PHO00",
+  "season": "2024",
+  "params": {
+   "latitude": 33.53865,
+   "longitude": -112.18599,
+   "start_date": "2024-09-14",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:24Z",
+  "sha256": "ff89fab3e3bfdef7a62fe5c9415a7afd48526732d9f3385c90aa8a35155039d3",
+  "bytes": 106334,
+  "file": "prevruns_PHO00_2024_ff89fab3e3bf.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PHO00",
+  "season": "2025",
+  "params": {
+   "latitude": 33.53865,
+   "longitude": -112.18599,
+   "start_date": "2025-09-13",
+   "end_date": "2025-12-22",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:26Z",
+  "sha256": "f4c9d29b6ec23734b3156f7a8309d6bfe3206c0dfe6c8a0b8c5886334df4778e",
+  "bytes": 93306,
+  "file": "prevruns_PHO00_2025_f4c9d29b6ec2.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PIT00",
+  "season": "2024",
+  "params": {
+   "latitude": 40.44062,
+   "longitude": -79.99589,
+   "start_date": "2024-09-21",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:28Z",
+  "sha256": "8e264b24987a47603d83dee963b4eefb60cd6a3b1939c47b6e3fcb664d6d95b6",
+  "bytes": 101161,
+  "file": "prevruns_PIT00_2024_8e264b24987a.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "PIT00",
+  "season": "2025",
+  "params": {
+   "latitude": 40.44062,
+   "longitude": -79.99589,
+   "start_date": "2025-09-13",
+   "end_date": "2026-01-14",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:07:30Z",
+  "sha256": "35c6ff3973be0ab34bb9705b9a6f68951b3b0c10e3d5eb55bd17127d941e86ad",
+  "bytes": 115964,
+  "file": "prevruns_PIT00_2025_35c6ff3973be.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "SEA00",
+  "season": "2024",
+  "params": {
+   "latitude": 47.60621,
+   "longitude": -122.33207,
+   "start_date": "2024-09-07",
+   "end_date": "2024-12-23",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:04Z",
+  "sha256": "fdb6d82c0bd6966c4a6ed33e35a6dd1f912a1f3a240bf98e56cc89efe79a6955",
+  "bytes": 100739,
+  "file": "prevruns_SEA00_2024_fdb6d82c0bd6.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "SEA00",
+  "season": "2025",
+  "params": {
+   "latitude": 47.60621,
+   "longitude": -122.33207,
+   "start_date": "2025-09-06",
+   "end_date": "2026-01-26",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:06Z",
+  "sha256": "aa86a5ecee0fdd6bc2dc16b07a9759e8c3207cbfbf77708bbbe2ad5dc9b0ef93",
+  "bytes": 133357,
+  "file": "prevruns_SEA00_2025_aa86a5ecee0f.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "SFO01",
+  "season": "2024",
+  "params": {
+   "latitude": 37.35411,
+   "longitude": -121.95524,
+   "start_date": "2024-09-09",
+   "end_date": "2025-01-01",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:08Z",
+  "sha256": "bbd6f3165e49da8ce3b9ac8d3ba728e53c2e59531e3f8ef70e3343a171bd84b9",
+  "bytes": 106617,
+  "file": "prevruns_SFO01_2024_bbd6f3165e49.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "SFO01",
+  "season": "2025",
+  "params": {
+   "latitude": 37.35411,
+   "longitude": -121.95524,
+   "start_date": "2025-09-20",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:10Z",
+  "sha256": "5901bc11446e5ef79042ba4a765b632775cda6566f8dd892f42035d9a44834fc",
+  "bytes": 100094,
+  "file": "prevruns_SFO01_2025_5901bc11446e.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "TAM00",
+  "season": "2024",
+  "params": {
+   "latitude": 27.94752,
+   "longitude": -82.45843,
+   "start_date": "2024-09-07",
+   "end_date": "2025-01-14",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:12Z",
+  "sha256": "8883c077aea8db641a62ae16671295fde0c64fa3d8ec409140b5bd044b3b51b4",
+  "bytes": 121682,
+  "file": "prevruns_TAM00_2024_8883c077aea8.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "TAM00",
+  "season": "2025",
+  "params": {
+   "latitude": 27.94752,
+   "longitude": -82.45843,
+   "start_date": "2025-09-20",
+   "end_date": "2026-01-04",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:29Z",
+  "sha256": "7a3e12add1e74cec28c407ad3166f1bf7fb5f63ae91ba4d184406c466def0384",
+  "bytes": 100023,
+  "file": "prevruns_TAM00_2025_7a3e12add1e7.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "VEG00",
+  "season": "2024",
+  "params": {
+   "latitude": 36.09719,
+   "longitude": -115.14666,
+   "start_date": "2024-09-21",
+   "end_date": "2025-01-06",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:31Z",
+  "sha256": "3c078540bcebd7dbe389d4f7e70f0a6af502316dd6c366f70a6191bf06034fc3",
+  "bytes": 100185,
+  "file": "prevruns_VEG00_2024_3c078540bceb.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "VEG00",
+  "season": "2025",
+  "params": {
+   "latitude": 36.09719,
+   "longitude": -115.14666,
+   "start_date": "2025-09-15",
+   "end_date": "2026-01-05",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:35Z",
+  "sha256": "9ccd6d41318bf8aa1b3778e7d59bb3b199be5d0da9f2dd64a747572798042e9b",
+  "bytes": 104589,
+  "file": "prevruns_VEG00_2025_9ccd6d41318b.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "WAS00",
+  "season": "2024",
+  "params": {
+   "latitude": 38.934,
+   "longitude": -76.89664,
+   "start_date": "2024-09-14",
+   "end_date": "2024-12-31",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:37Z",
+  "sha256": "5a1a1f62caebb52e698ee7f238d351c3d7907d0cd624a730cf4e6a4626892d92",
+  "bytes": 102004,
+  "file": "prevruns_WAS00_2024_5a1a1f62caeb.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ },
+ {
+  "venue_id": "WAS00",
+  "season": "2025",
+  "params": {
+   "latitude": 38.934,
+   "longitude": -76.89664,
+   "start_date": "2025-09-06",
+   "end_date": "2025-12-26",
+   "hourly": "wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1,temperature_2m_previous_day1",
+   "timezone": "GMT",
+   "wind_speed_unit": "mph",
+   "temperature_unit": "fahrenheit",
+   "precipitation_unit": "inch"
+  },
+  "captured_utc": "2026-12-06T05:08:39Z",
+  "sha256": "3e343c02bd1d334b51ed034df5a8d49934852736e090eb97f2e6b3aaace124dd",
+  "bytes": 104887,
+  "file": "prevruns_WAS00_2025_3e343c02bd1d.json",
+  "label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED"
+ }
+]

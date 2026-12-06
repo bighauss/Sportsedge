@@ -1,0 +1,1 @@
+Weather data by Open-Meteo.com (CC BY 4.0), Previous Runs API, previous_day1. Values PROVIDER_ARCHIVED_RUN_UNVERIFIED. Non-commercial research. No scores or totals in this folder; raw JSON kept local (hashes in manifest_nfl.json).
