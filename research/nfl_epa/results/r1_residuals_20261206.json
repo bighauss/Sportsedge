@@ -1,0 +1,54 @@
+{
+ "status": "R1_DESCRIPTIVE_NFLVERSE_LINES_NOT_DRAFTKINGS",
+ "n_train": 1151,
+ "n_dev": 720,
+ "alpha": 0.0125,
+ "results": {
+  "y~x_all": {
+   "train_slope": -1.8891,
+   "dev_oos_r2_vs_zero": -0.0066,
+   "dev_oos_r2_vs_mean": -0.0118,
+   "dev_slope_ci_98_75": [
+    -9.8176,
+    22.7396
+   ]
+  },
+  "y~x_pass": {
+   "train_slope": -4.6749,
+   "dev_oos_r2_vs_zero": -0.0078,
+   "dev_oos_r2_vs_mean": -0.013,
+   "dev_slope_ci_98_75": [
+    -11.4749,
+    18.8547
+   ]
+  },
+  "y~x_rush": {
+   "train_slope": 18.9365,
+   "dev_oos_r2_vs_zero": -0.0022,
+   "dev_oos_r2_vs_mean": -0.0074,
+   "dev_slope_ci_98_75": [
+    -11.1402,
+    52.5264
+   ]
+  },
+  "y~x_dev": {
+   "train_slope": 0.0981,
+   "dev_oos_r2_vs_zero": -0.0104,
+   "dev_oos_r2_vs_mean": -0.0156,
+   "dev_slope_ci_98_75": [
+    -0.7017,
+    0.0344
+   ]
+  },
+  "yt~x_tdev": {
+   "train_slope": -0.1503,
+   "dev_oos_r2_vs_zero": -0.0004,
+   "dev_oos_r2_vs_mean": -0.0089,
+   "dev_slope_ci_98_75": [
+    -0.5079,
+    0.3054
+   ]
+  }
+ },
+ "note": "Games are one row each, so the plain bootstrap is game-clustered."
+}
