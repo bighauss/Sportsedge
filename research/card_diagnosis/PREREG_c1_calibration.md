@@ -94,3 +94,16 @@ Drive metadata (A1.1) is useful but is not cryptographic proof of the exact byte
 - All rows, including METADATA_ONLY_UNVERIFIED, are reported separately and are never called verified.
 - Card hashes are recorded and pushed by a scheduled receipts task several times a day. Rows whose tip precedes the
   push stay unverified.
+
+## Amendment A2.1 (2026-12-06): receipts are re-verified, never trusted (RECEIPT-TRUST-01)
+Owner review #57 c7448530490 found that a hand-written verify JSON (`{status: VERIFIED, push_utc, sha256}`) made a
+row SHA_VERIFIED_BEFORE_TIP. The A2 test `test_sha_verified_split` did exactly that. From A2.1:
+- `--sha-verify` takes sha_receipt.py POINTER files (repo, branch, full commit SHA, receipts path). Nothing else in
+  them is trusted.
+- The scorer loads the verifier from `--receipt-tool`, pinned by SHA-256 (`RECEIPT_TOOL_SHA256`). An unpinned or
+  edited verifier aborts the run.
+- A row is SHA_VERIFIED_BEFORE_TIP only if the verifier re-reads the committed receipts bytes from `--receipt-repo`'s
+  git object store and the GitHub server's push activity for that repo/branch/commit shows a push **strictly** before
+  the row's tip.
+- Without a pointer or tool the row is METADATA_ONLY_UNVERIFIED. `receipt_unverified_reasons` gives the reasons.
+- No scoring rule, threshold, stop rule or parameter changed. C1 stays RETIRED_AS_EDGE_CHALLENGER. PAPER / 0u.

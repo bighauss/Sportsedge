@@ -1,5 +1,5 @@
-"""C1 fit / card forward scorer tests (amendment A1). Synthetic rows only."""
-import json, random, shutil, tempfile, unittest
+"""C1 fit / card forward scorer tests (amendments A1-A2.1). Synthetic rows only."""
+import json, os, random, shutil, tempfile, unittest
 from pathlib import Path
 
 import c1_calibration as C
@@ -85,16 +85,53 @@ class C1(unittest.TestCase):
         self.assertEqual(o["diagnostics_fixed_universe"]["FIRST_HALF"]["n"], 1)
         self.assertEqual(o["diagnostics_fixed_universe"]["LONGSHOT_PRICE_GE_+400"]["n"], 1)
 
-    def test_sha_verified_split(self):
+    def score_sv(self, slate, ptrs, extra=()):
+        C.main(["score", "--params", str(self.d / "p.json"), "--out", str(self.d / "o.json"), "--slate", slate]
+               + sum([["--sha-verify", str(p)] for p in ptrs], []) + list(extra))
+        return json.loads((self.d / "o.json").read_text())
+
+    def test_forged_verify_json_not_trusted(self):
+        # RECEIPT-TRUST-01: the A2 scorer counted this hand-written JSON as SHA_VERIFIED_BEFORE_TIP
         (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:00:00Z", sha256=["c1"])))
-        s = self.slate([self.r("E1", "2026-12-06T19:00Z"), self.r("E2", "2026-12-06T15:30Z")],
-                       rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
-        C.main(["score", "--params", str(self.d / "p.json"), "--out", str(self.d / "o.json"), "--slate", s,
-                "--sha-verify", str(self.d / "v.json")])
-        o = json.loads((self.d / "o.json").read_text())
+        s = self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        o = self.score_sv(s, [self.d / "v.json"])
+        self.assertEqual(o["census"]["METADATA_ONLY_UNVERIFIED"], 1); self.assertNotIn("SHA_VERIFIED_BEFORE_TIP", o["census"])
+        self.assertEqual(o["receipt_unverified_reasons"], {"NO_RECEIPT_TOOL": 1})
+        self.assertEqual(o["primary_sha_verified"]["n"], 0)
+
+    def test_receipt_tool_pinned(self):
+        (self.d / "t.py").write_text("def verified_before(*a): return 1, []\n")       # a permissive impostor
+        s = self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        with self.assertRaises(ValueError):
+            self.score_sv(s, [self.d / "v.json"], ["--receipt-tool", str(self.d / "t.py")])
+
+    def test_sha_verified_split(self):
+        calls = []
+        class Tool:                                   # stands in for the pinned tool; authority is tested in capture_check
+            @staticmethod
+            def verified_before(files, sha, t, repo):
+                calls.append((sha, repo))
+                ok = sha == "c1" and C.aware("2026-12-06T16:00:00Z") < t
+                return (C.aware("2026-12-06T16:00:00Z"), []) if ok else (None, ["PUSH_NOT_BEFORE_CUTOFF"])
+        orig = C.load_receipt_tool; C.load_receipt_tool = lambda path: Tool
+        try:
+            s = self.slate([self.r("E1", "2026-12-06T19:00Z"), self.r("E2", "2026-12-06T15:30Z")],
+                           rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+            o = self.score_sv(s, [self.d / "ptr.json"], ["--receipt-tool", "x", "--receipt-repo", "/repo"])
+        finally:
+            C.load_receipt_tool = orig
         self.assertEqual(o["census"]["SHA_VERIFIED_BEFORE_TIP"], 1); self.assertEqual(o["census"]["METADATA_ONLY_UNVERIFIED"], 1)
+        self.assertEqual(o["receipt_unverified_reasons"], {"PUSH_NOT_BEFORE_CUTOFF": 1})
         self.assertEqual(o["primary_sha_verified"]["n"], 1)
         self.assertEqual(o["all_rows_including_metadata_only_unverified"]["n"], 2)
+        self.assertEqual({c[1] for c in calls}, {"/repo"})
+
+    @unittest.skipUnless(os.environ.get("SHA_RECEIPT_TOOL"), "set SHA_RECEIPT_TOOL to research/capture_check/sha_receipt.py")
+    def test_real_tool_rejects_forged_json(self):
+        (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:00:00Z", sha256=["c1"])))
+        s = self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        o = self.score_sv(s, [self.d / "v.json"], ["--receipt-tool", os.environ["SHA_RECEIPT_TOOL"], "--receipt-repo", str(self.d)])
+        self.assertEqual(o["receipt_unverified_reasons"], {"POINTER_MISSING_REPO": 1})
 
     def test_params_pinned(self):
         (self.d / "p.json").write_text(json.dumps(dict(w=0.3, challenger="C1")))

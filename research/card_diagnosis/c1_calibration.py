@@ -21,7 +21,8 @@ are dropped, conflicting ones rejected; across card revisions the earliest recei
 the card bytes to an unrevised Drive upload (A1.1: size + single revision + modified == created); params hash pinned; probabilities/outcomes validated; slates after the stop date
 refused; the grader's push/unmatched/non-priced census is reported.
 Amendment A2 (owner review #57 c7448391705): Drive metadata is not cryptographic proof. A row is SHA_VERIFIED only if
-its card's SHA-256 was pushed to GitHub (sha_receipt.py verify, --sha-verify) before the row's tip; the primary block
+its card's SHA-256 was pushed to GitHub before the row's tip, re-verified from authority (A2.1: --sha-verify
+POINTER + --receipt-tool + --receipt-repo; a verify JSON is never trusted as written); the primary block
 uses verified rows only. Metadata-only rows are reported separately as METADATA_ONLY_UNVERIFIED.
 """
 import argparse, collections, csv, datetime as dt, hashlib, json, math, random
@@ -144,16 +145,28 @@ def receipt_time(rc, card_sha):
     return aware(rc["drive_createdTime"]), None
 
 
-def sha_pushed_before(verify_files, sha, t):
-    """Earliest GitHub push time (sha_receipt.py verify output, status VERIFIED) of sha strictly before t, else None."""
-    best = None
-    for f in verify_files:
-        v = json.loads(Path(f).read_text())
-        if v.get("status") == "VERIFIED" and sha in v.get("sha256", []):
-            p = aware(v["push_utc"])
-            if p < t and (best is None or p < best):
-                best = p
-    return best
+# Amendment A2.1 (RECEIPT-TRUST-01, owner #57 c7448530490): a verify JSON is never trusted. Card hashes count as pushed
+# before tip only after AUTHORITATIVE re-verification by sha_receipt.py (committed receipts bytes in the git object store
+# + the GitHub server's push activity, strict cutoff). The verifier is loaded from --receipt-tool and pinned by SHA-256.
+RECEIPT_TOOL_SHA256 = "ab2ce9c33ef7d37eeaec90c0a9d57682dfbbff25cb5fd22329d2d83d34a5cf43"
+
+
+def load_receipt_tool(path):
+    import importlib.util
+    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != RECEIPT_TOOL_SHA256:
+        raise ValueError(f"receipt tool {path} does not match pinned SHA-256 {RECEIPT_TOOL_SHA256}")
+    spec = importlib.util.spec_from_file_location("sha_receipt_pinned", path)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
+def sha_pushed_before(tool, pointer_files, sha, t, repo_dir):
+    """Earliest authoritatively re-verified push of sha strictly before t: (time or None, reasons)."""
+    if not pointer_files:
+        return None, ["NO_RECEIPT_POINTER"]
+    if tool is None:
+        return None, ["NO_RECEIPT_TOOL"]
+    return tool.verified_before(pointer_files, sha, t, repo_dir)
 
 
 def valid(r):
@@ -205,23 +218,27 @@ def score(a):
             if aware(r["tip_utc"]) <= rec:
                 cen["TIP_NOT_AFTER_CARD_RECEIPT"] += 1; continue
             cand.append((rec, k, date, r))
-    rows, first = [], {}
+    rows, first, receipt_reasons = [], {}, collections.Counter()
+    tool = load_receipt_tool(a.receipt_tool) if a.receipt_tool else None
     for rec, k, date, r in sorted(cand, key=lambda x: (x[0], x[1])):   # snapshot policy: earliest receipted card wins
         if k in first:
             cen["LATER_REVISION_SAME_IDENTITY_DROPPED"] += 1; continue
         first[k] = rec
-        sv = sha_pushed_before(a.sha_verify, r["card_sha256"], aware(r["tip_utc"]))
+        sv, why = sha_pushed_before(tool, a.sha_verify, r["card_sha256"], aware(r["tip_utc"]), a.receipt_repo)
         cen["SHA_VERIFIED_BEFORE_TIP" if sv else "METADATA_ONLY_UNVERIFIED"] += 1
+        if not sv:
+            receipt_reasons.update(set(why))
         rows.append(dict(r, game=f'{r["sport"]}|{r["event_id"]}', p_c1=c1(w, r["model_p"], r["market_p"]), sha_verified=bool(sv),
                          first_half=r["bet"].startswith("1H_"), longshot=r["price"] >= LONGSHOT))
         cen["SCORED"] += 1
     n = len(rows)
     games = len({r["game"] for r in rows})
     stop = n >= STOP_ROWS and games >= STOP_GAMES
-    out = dict(status="RESEARCH_ONLY_PAPER_0U", amendment="A1",
+    out = dict(status="RESEARCH_ONLY_PAPER_0U", amendment="A2.1",
                c1="RETIRED_AS_EDGE_CHALLENGER / MARKET_ONLY_CONTROL (frozen w = 0: C1 == market on every row)",
                primary_question="frozen card model vs the card's no-vig DK market (paired, same rows)",
                params_sha256=PARAMS_SHA256, slates=slates, census=dict(+cen), grader_census=dict(grader),
+               receipt_unverified_reasons=dict(receipt_reasons),
                stopping_rule=dict(rows=STOP_ROWS, games=STOP_GAMES, or_date=STOP_DATE, reached=stop,
                                   label="DECISION_SIZE" if stop else "EXPLORATORY"),
                primary_sha_verified=block([r for r in rows if r["sha_verified"]], n or 1),
@@ -243,7 +260,10 @@ def main(argv=None):
     f.add_argument("--out", required=True)
     s = sub.add_parser("score"); s.add_argument("--params", required=True); s.add_argument("--slate", action="append", required=True)
     s.add_argument("--out", required=True)
-    s.add_argument("--sha-verify", action="append", default=[], help="sha_receipt.py verify JSON(s) holding card hashes")
+    s.add_argument("--sha-verify", action="append", default=[],
+                   help="sha_receipt.py POINTER file(s); re-verified authoritatively, never trusted as written")
+    s.add_argument("--receipt-tool", help="path to sha_receipt.py (must match RECEIPT_TOOL_SHA256)")
+    s.add_argument("--receipt-repo", default=".", help="git checkout holding the receipts commits")
     a = ap.parse_args(argv)
     fit(a) if a.cmd == "fit" else score(a)
 
