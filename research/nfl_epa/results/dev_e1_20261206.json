@@ -1,0 +1,17 @@
+{
+ "status": "DEV_DESCRIPTIVE_NFLVERSE_LINES_NOT_DRAFTKINGS",
+ "n_games": 720,
+ "e1_margin_rmse": 13.432,
+ "line_margin_rmse": 12.744,
+ "e1_total_rmse": 13.431,
+ "line_total_rmse": 13.013,
+ "l1_margin_rmse": 13.525,
+ "l1_total_rmse": 13.423,
+ "e1_ats_hit": 0.4673,
+ "e1_ats_n": 704,
+ "e1_ats_hit_disagree_ge3": 0.4306,
+ "e1_ats_n_disagree_ge3": 216,
+ "e1_ou_hit": 0.5119,
+ "e1_ou_n": 715,
+ "note": "Lean-side hit rates vs closing line are descriptive; ~52.4% is the -110 break-even."
+}
