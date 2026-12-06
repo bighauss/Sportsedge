@@ -1,0 +1,149 @@
+{
+ "schema": "nfl-ratio-by-usage-v1",
+ "status": "DESCRIPTIVE_DIAGNOSTIC_NOT_A_MODEL",
+ "stat": "receiving_yards",
+ "forecast": "trailing-4 team targets x share x YPT (PIT; not P1)",
+ "result": {
+  "2024": {
+   "share<8%": {
+    "n": 1779,
+    "median_ratio": 0.16,
+    "p_over_forecast": 0.363,
+    "p_zero": 0.479,
+    "iqr": [
+     0.0,
+     1.84
+    ]
+   },
+   "8-15%": {
+    "n": 1023,
+    "median_ratio": 0.769,
+    "p_over_forecast": 0.414,
+    "p_zero": 0.158,
+    "iqr": [
+     0.28,
+     1.65
+    ]
+   },
+   "15-22%": {
+    "n": 557,
+    "median_ratio": 0.872,
+    "p_over_forecast": 0.431,
+    "p_zero": 0.066,
+    "iqr": [
+     0.38,
+     1.46
+    ]
+   },
+   ">=22%": {
+    "n": 481,
+    "median_ratio": 0.881,
+    "p_over_forecast": 0.401,
+    "p_zero": 0.021,
+    "iqr": [
+     0.56,
+     1.32
+    ]
+   },
+   "ALL_POOLED": {
+    "n": 3840,
+    "median_ratio": 0.681,
+    "p_over_forecast": 0.391
+   }
+  },
+  "2025": {
+   "share<8%": {
+    "n": 1772,
+    "median_ratio": 0.328,
+    "p_over_forecast": 0.388,
+    "p_zero": 0.448,
+    "iqr": [
+     0.0,
+     2.23
+    ]
+   },
+   "8-15%": {
+    "n": 927,
+    "median_ratio": 0.738,
+    "p_over_forecast": 0.392,
+    "p_zero": 0.186,
+    "iqr": [
+     0.2,
+     1.57
+    ]
+   },
+   "15-22%": {
+    "n": 661,
+    "median_ratio": 0.83,
+    "p_over_forecast": 0.413,
+    "p_zero": 0.059,
+    "iqr": [
+     0.44,
+     1.43
+    ]
+   },
+   ">=22%": {
+    "n": 435,
+    "median_ratio": 0.797,
+    "p_over_forecast": 0.368,
+    "p_zero": 0.023,
+    "iqr": [
+     0.49,
+     1.25
+    ]
+   },
+   "ALL_POOLED": {
+    "n": 3795,
+    "median_ratio": 0.707,
+    "p_over_forecast": 0.391
+   }
+  },
+  "2026": {
+   "share<8%": {
+    "n": 978,
+    "median_ratio": 0.087,
+    "p_over_forecast": 0.357,
+    "p_zero": 0.483,
+    "iqr": [
+     0.0,
+     2.0
+    ]
+   },
+   "8-15%": {
+    "n": 593,
+    "median_ratio": 0.702,
+    "p_over_forecast": 0.378,
+    "p_zero": 0.187,
+    "iqr": [
+     0.19,
+     1.6
+    ]
+   },
+   "15-22%": {
+    "n": 371,
+    "median_ratio": 0.804,
+    "p_over_forecast": 0.402,
+    "p_zero": 0.051,
+    "iqr": [
+     0.44,
+     1.4
+    ]
+   },
+   ">=22%": {
+    "n": 239,
+    "median_ratio": 0.893,
+    "p_over_forecast": 0.435,
+    "p_zero": 0.017,
+    "iqr": [
+     0.48,
+     1.38
+    ]
+   },
+   "ALL_POOLED": {
+    "n": 2181,
+    "median_ratio": 0.651,
+    "p_over_forecast": 0.379
+   }
+  }
+ }
+}

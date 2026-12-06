@@ -1,0 +1,228 @@
+{
+ "schema": "nfl-opportunity-error-v1",
+ "status": "DESCRIPTIVE_DIAGNOSTIC_NOT_A_MODEL",
+ "paper_only": true,
+ "season": "2025",
+ "lag": 4,
+ "min_prior": 3,
+ "result": {
+  "all": {
+   "n": 4264,
+   "base_rmse": 24.05,
+   "BASE": {
+    "rmse": 24.05,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 23.47,
+    "share_of_base_mse_removed": 0.048
+   },
+   "ORACLE_SHARE": {
+    "rmse": 20.74,
+    "share_of_base_mse_removed": 0.256
+   },
+   "ORACLE_OPP": {
+    "rmse": 19.37,
+    "share_of_base_mse_removed": 0.351
+   },
+   "ORACLE_SNAP": {
+    "rmse": 23.53,
+    "share_of_base_mse_removed": 0.043
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 19.44,
+    "share_of_base_mse_removed": 0.346
+   }
+  },
+  "RB": {
+   "n": 1116,
+   "base_rmse": 16.08,
+   "BASE": {
+    "rmse": 16.08,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 15.8,
+    "share_of_base_mse_removed": 0.034
+   },
+   "ORACLE_SHARE": {
+    "rmse": 14.13,
+    "share_of_base_mse_removed": 0.228
+   },
+   "ORACLE_OPP": {
+    "rmse": 13.74,
+    "share_of_base_mse_removed": 0.27
+   },
+   "ORACLE_SNAP": {
+    "rmse": 15.71,
+    "share_of_base_mse_removed": 0.046
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 12.21,
+    "share_of_base_mse_removed": 0.423
+   }
+  },
+  "TE": {
+   "n": 1244,
+   "base_rmse": 20.65,
+   "BASE": {
+    "rmse": 20.65,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 19.54,
+    "share_of_base_mse_removed": 0.105
+   },
+   "ORACLE_SHARE": {
+    "rmse": 17.19,
+    "share_of_base_mse_removed": 0.308
+   },
+   "ORACLE_OPP": {
+    "rmse": 15.77,
+    "share_of_base_mse_removed": 0.417
+   },
+   "ORACLE_SNAP": {
+    "rmse": 19.54,
+    "share_of_base_mse_removed": 0.105
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 16.29,
+    "share_of_base_mse_removed": 0.378
+   }
+  },
+  "WR": {
+   "n": 1904,
+   "base_rmse": 29.41,
+   "BASE": {
+    "rmse": 29.41,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 28.94,
+    "share_of_base_mse_removed": 0.032
+   },
+   "ORACLE_SHARE": {
+    "rmse": 25.57,
+    "share_of_base_mse_removed": 0.244
+   },
+   "ORACLE_OPP": {
+    "rmse": 23.82,
+    "share_of_base_mse_removed": 0.344
+   },
+   "ORACLE_SNAP": {
+    "rmse": 29.09,
+    "share_of_base_mse_removed": 0.022
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 24.21,
+    "share_of_base_mse_removed": 0.323
+   }
+  },
+  "share<10%": {
+   "n": 2573,
+   "base_rmse": 16.54,
+   "BASE": {
+    "rmse": 16.54,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 16.45,
+    "share_of_base_mse_removed": 0.01
+   },
+   "ORACLE_SHARE": {
+    "rmse": 14.8,
+    "share_of_base_mse_removed": 0.199
+   },
+   "ORACLE_OPP": {
+    "rmse": 14.23,
+    "share_of_base_mse_removed": 0.259
+   },
+   "ORACLE_SNAP": {
+    "rmse": 15.92,
+    "share_of_base_mse_removed": 0.073
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 12.57,
+    "share_of_base_mse_removed": 0.422
+   }
+  },
+  "share10-20%": {
+   "n": 1090,
+   "base_rmse": 28.79,
+   "BASE": {
+    "rmse": 28.79,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 27.85,
+    "share_of_base_mse_removed": 0.064
+   },
+   "ORACLE_SHARE": {
+    "rmse": 23.93,
+    "share_of_base_mse_removed": 0.309
+   },
+   "ORACLE_OPP": {
+    "rmse": 22.85,
+    "share_of_base_mse_removed": 0.37
+   },
+   "ORACLE_SNAP": {
+    "rmse": 27.91,
+    "share_of_base_mse_removed": 0.06
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 21.6,
+    "share_of_base_mse_removed": 0.437
+   }
+  },
+  "share>=20%": {
+   "n": 601,
+   "base_rmse": 37.82,
+   "BASE": {
+    "rmse": 37.82,
+    "share_of_base_mse_removed": 0.0
+   },
+   "ORACLE_VOL": {
+    "rmse": 36.62,
+    "share_of_base_mse_removed": 0.062
+   },
+   "ORACLE_SHARE": {
+    "rmse": 32.83,
+    "share_of_base_mse_removed": 0.247
+   },
+   "ORACLE_OPP": {
+    "rmse": 29.13,
+    "share_of_base_mse_removed": 0.407
+   },
+   "ORACLE_SNAP": {
+    "rmse": 37.83,
+    "share_of_base_mse_removed": -0.0
+   },
+   "ORACLE_YPT_ONLY": {
+    "rmse": 34.04,
+    "share_of_base_mse_removed": 0.19
+   }
+  },
+  "opportunity_accuracy": {
+   "target_share_abs_err_pp": {
+    "n": 4264,
+    "median": 3.58,
+    "p90": 10.98
+   },
+   "team_targets_abs_err": {
+    "n": 4264,
+    "median": 5.25,
+    "p90": 13.25
+   },
+   "snap_pct_abs_err_pp": {
+    "n": 4264,
+    "median": 9.0,
+    "p90": 28.0
+   },
+   "targets_abs_err": {
+    "n": 4264,
+    "median": 1.0,
+    "p90": 3.5
+   }
+  }
+ }
+}
