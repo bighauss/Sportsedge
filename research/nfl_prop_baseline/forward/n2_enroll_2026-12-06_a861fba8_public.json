@@ -1,0 +1,6340 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "freeze_utc": "2026-12-05T22:50:18+00:00",
+ "prediction_utc": "2026-12-06T20:21:33.432159+00:00",
+ "receipt": {
+  "capture_file_sha256": "a861fba8162c1eebf66a4ad000b4bac931839a3b8d125655b99a5e86069529cf",
+  "book": "DraftKings",
+  "source": "dk_rendered_page",
+  "capture_date": "2026-12-06",
+  "file_receipt_utc": "2026-12-06T19:52:55.485Z",
+  "drive_file_id": "1jrZCrcufkDtZsisU2CSTK4lbUvkxVCTz",
+  "file_receipt_basis": "Google Drive createdTime"
+ },
+ "input_sha256": {
+  "code/n2_depth.py": "d2d78060c0fefd151559b52f37c78cc63b0919191dec593964d5999534e05999",
+  "code/n1_injury.py": "4ccf43e7525eee91ca13137714035e440a9816aef465271f8729e03453f1b973",
+  "code/p1_reconstructed.py": "427e7e22b0ab8931a7a5fa1301ba03ba249c884e5b15865b4bc39f3421576b07",
+  "code/p1r_b.py": "f28f606521c8be73be04d1b0c4606fd6fe1d218c2cac638672f3acb71339296a",
+  "code/p1r_c.py": "c6f6a815cc650ef9dc9db30da682621685e57d7f3dcd0260e48141b0f6e1fc1b",
+  "code/baseline.py": "462b7213bb8ea53f65c5f3b57a94131370c29ccf09d5702c46d99c971c115cf3",
+  "code/propline_holdout.py": "3832436d944ae1817d9a8a423ecf9a1b2e56e7a62903212fb9a5c53b10c7c98d",
+  "engine/sportsedge_v5.py": "72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f",
+  "p1/props_model.py": "7c0f08c29954f23f4fabba8dc68bb02d0c6c5a632884339cddbf917b1dc3dc47",
+  "p1/empirical_ratio_pricer.py": "7909f2f69e869f1c338aacfd587c77b0d81f8256cf1a15075a1af1e4ef6a397d",
+  "params/n2": "5686974342ebee6ca4eb310731c68a2871df611df27ca02497c851369f5b5013",
+  "params/n1": "5e11da452fc89a83161de07a60cc66d552a748723ddcf979238ca19f9a7b219e",
+  "train/stats_player_week_2018.csv": "8793f1e497a475e13df15a615cad8225c3c87eb0b568b49318c7bd12f6895cb8",
+  "train/stats_player_week_2019.csv": "8270011443ba945e6eb3f5cd19e06cb73228f8b089c7318e36b352752578117f",
+  "train/stats_player_week_2020.csv": "25e5d262e2d8bbbcbc8fae9a3a5d875b01ad473d4e95802eeb38dca19c043141",
+  "train/stats_player_week_2021.csv": "cdd5cb7f9f46b7fab689f366024d425d7e4379f13f35f154b88f67657961142e",
+  "train/stats_player_week_2022.csv": "4068dff8d58e2ec31e051165c8c97d5a434029eac9dc96944f17817a4d8c1b8f",
+  "train/stats_player_week_2023.csv": "10b5a3be2c6c42baf43246b5ddfd65773b8015af6445dd11c68dde6e3142b0e6",
+  "train/stats_player_week_2024.csv": "6c31b380a3bce9adada93cad353d92a0aa7b6e49d7b59d6fe5409f00abfef68f",
+  "train/stats_player_week_2025.csv": "f7b117394e1435efd368e31ed8a83fe14188c4f96d886b0e8930d986bb75bc1b",
+  "capture": "a861fba8162c1eebf66a4ad000b4bac931839a3b8d125655b99a5e86069529cf",
+  "receipt": "df9716bf49b92a54f2ffdabfb4a01ae3bbbc05e384e13ea81223c42631025c6a",
+  "games": "8735bb118125cf9465b74e36ddf9017353c1a1b70e2d9e55ee71c47a1256d3f4",
+  "players": "ae14e22016e870f06558a6fd20f6560cebb6b9e774dc68eb96426ef64d81ad9e",
+  "depth": "48ec5d0b8cdd2b99eb49bafc50b4a4e6e7221aff34b981250c5215cd114d5136",
+  "n2_enroll": "c3b112ca97905e8a10881274f0b48d74fce11a6d9969456783c5054f06b0fa6d",
+  "injuries": "68f3db338d50ca754c9b0e0634dba04c1d15c97e4581ec71e13798ff8c9490a1",
+  "stats_current": "609c75e851e226e07a985711a3b0e9b22ca895f13b40c61187a47a9a57f2e22c",
+  "n2_wq_audit": "0a27271b33de37fc8a79be710656e6de8a163f0c52ae743234ac6c96e9f4eb3c",
+  "wq": {
+   "manifest_sha256": "ec8e89152b6fc77643fecfcae541a6746b06542d0b1a71d50c057465c04ca1d8",
+   "manifest_generated_at": "2026-12-06T10:17:41+00:00",
+   "injuries": {
+    "sha256": "25a1272e9c559083095ee88ce705eef7d51a92147d8cc54fd71416559828ec3e",
+    "manifest_sha256": "25a1272e9c559083095ee88ce705eef7d51a92147d8cc54fd71416559828ec3e",
+    "match": true,
+    "updated_at": "2026-12-06T10:16:38+00:00"
+   },
+   "depth_charts": {
+    "sha256": "1a89ec760b943819094e74b0b8d9fb3db26262b44be29817d0738dc179575099",
+    "manifest_sha256": "1a89ec760b943819094e74b0b8d9fb3db26262b44be29817d0738dc179575099",
+    "match": true,
+    "updated_at": "2026-12-06T10:16:37+00:00"
+   }
+  }
+ },
+ "census": {
+  "PASSED_GATE_PENDING_RECEIPT": 114,
+  "NOT_ENROLLED": 165,
+  "MARKET_NOT_IN_N2": 151,
+  "N2_DID_NOT_PRICE": 14,
+  "INVALID_OR_ONE_SIDED_ODDS": 105,
+  "INVALID_LINE": 116,
+  "PLAYER_TEAM_NOT_IN_GAME": 1
+ },
+ "pricer_census": {
+  "PRICED": 114,
+  "POSITION_MARKET_MISMATCH": 7,
+  "FEWER_THAN_3_PRIOR_GAMES": 1,
+  "PLAYER_ID_NOT_UNIQUE": 6
+ },
+ "rows": [
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Passing Yards",
+   "line": "202.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039732",
+   "p_b": 0.44412649658021086,
+   "p_n2": 0.4501624365244491,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4426338,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kyle McCord",
+   "team": "MIA",
+   "market": "Passing Yards",
+   "line": "139.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040014",
+   "p_b": 0.5603314427986079,
+   "p_n2": 0.5524913808484841,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4433971,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Passing TDs",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kyle McCord",
+   "team": "MIA",
+   "market": "Passing TDs",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kyle McCord",
+   "team": "MIA",
+   "market": "Pass Attempts",
+   "line": "30.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Pass Attempts",
+   "line": "30.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Completions",
+   "line": "19.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kyle McCord",
+   "team": "MIA",
+   "market": "Completions",
+   "line": "15.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jonah Coleman",
+   "team": "DEN",
+   "market": "Rushing Yards",
+   "line": "77.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041496",
+   "p_b": 0.18754865857131942,
+   "p_n2": 0.18438963043728007,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4702555,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Ollie Gordon II",
+   "team": "MIA",
+   "market": "Rushing Yards",
+   "line": "51.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040198",
+   "p_b": 0.43665992164956735,
+   "p_n2": 0.43141243413603336,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4711533,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "RJ Harvey",
+   "team": "DEN",
+   "market": "Rushing Yards",
+   "line": "16.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040730",
+   "p_b": 0.5792552534102211,
+   "p_n2": 0.42154035372512344,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4568490,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Rushing Yards",
+   "line": "7.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jaylen Waddle",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "40.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036613",
+   "p_b": 0.4000122814011775,
+   "p_n2": 0.3870786673330838,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372016,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Caleb Douglas",
+   "team": "MIA",
+   "market": "Receiving Yards",
+   "line": "39.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041523",
+   "p_b": 0.5815877088896384,
+   "p_n2": 0.5766907101904131,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4869645,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Greg Dulcich",
+   "team": "MIA",
+   "market": "Receiving Yards",
+   "line": "33.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037252",
+   "p_b": 0.40454405269618077,
+   "p_n2": 0.40047792682577366,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4367209,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Courtland Sutton",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "31.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034348",
+   "p_b": 0.33810140886550855,
+   "p_n2": 0.33810140886550855,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3128429,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Pat Bryant",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "25.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040134",
+   "p_b": 0.5495182150866696,
+   "p_n2": 0.4752282240759965,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4600981,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Chris Bell",
+   "team": "MIA",
+   "market": "Receiving Yards",
+   "line": "23.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041525",
+   "p_b": 0.296884730665521,
+   "p_n2": 0.29990603929562143,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4869961,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "RJ Harvey",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040730",
+   "p_b": 0.5951418423936252,
+   "p_n2": 0.5349875281570198,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4568490,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Evan Engram",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033881",
+   "p_b": 0.4257215543728129,
+   "p_n2": 0.41872569951110505,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3051876,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jonah Coleman",
+   "team": "DEN",
+   "market": "Receiving Yards",
+   "line": "16.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041496",
+   "p_b": 0.5902276168703091,
+   "p_n2": 0.5826216294362073,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4702555,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Ollie Gordon II",
+   "team": "MIA",
+   "market": "Receiving Yards",
+   "line": "15.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040198",
+   "p_b": 0.2413967406306512,
+   "p_n2": 0.23845914858137907,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4711533,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kevin Coleman Jr.",
+   "team": "MIA",
+   "market": "Receiving Yards",
+   "line": "12.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041529",
+   "p_b": 0.32735398680437555,
+   "p_n2": 0.03930478675674631,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4685307,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Caleb Douglas",
+   "team": "MIA",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041523",
+   "p_b": 0.3917664944568462,
+   "p_n2": 0.3883420481104186,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4869645,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jaylen Waddle",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036613",
+   "p_b": 0.3988096956850459,
+   "p_n2": 0.3885058266363812,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372016,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Greg Dulcich",
+   "team": "MIA",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037252",
+   "p_b": 0.3897554370021199,
+   "p_n2": 0.38711355838414674,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4367209,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Ollie Gordon II",
+   "team": "MIA",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040198",
+   "p_b": 0.2631785852247539,
+   "p_n2": 0.26287044315352615,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4711533,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "RJ Harvey",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040730",
+   "p_b": 0.5915291507918682,
+   "p_n2": 0.5292119083785756,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4568490,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jonah Coleman",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041496",
+   "p_b": 0.6790892529082772,
+   "p_n2": 0.5911065928078031,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4702555,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Courtland Sutton",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034348",
+   "p_b": 0.45027624146687595,
+   "p_n2": 0.45027624146687595,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3128429,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Pat Bryant",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040134",
+   "p_b": 0.5262716915778101,
+   "p_n2": 0.364338969874611,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4600981,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Evan Engram",
+   "team": "DEN",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033881",
+   "p_b": 0.3615174307553579,
+   "p_n2": 0.36097525977823897,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3051876,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:09+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Chris Bell",
+   "team": "MIA",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041525",
+   "p_b": 0.2626970527173814,
+   "p_n2": 0.2631493415355024,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4869961,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kevin Coleman Jr.",
+   "team": "MIA",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041529",
+   "p_b": 0.12925017493029012,
+   "p_n2": 0.1270265266520575,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4685307,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jonah Coleman",
+   "team": "DEN",
+   "market": "Rush + Rec Yards",
+   "line": "99.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Ollie Gordon II",
+   "team": "MIA",
+   "market": "Rush + Rec Yards",
+   "line": "70.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "RJ Harvey",
+   "team": "DEN",
+   "market": "Rush + Rec Yards",
+   "line": "38.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jonah Coleman",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Ollie Gordon II",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jaylen Waddle",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Courtland Sutton",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "RJ Harvey",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "DEN Broncos D/ST",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Bo Nix",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Pat Bryant",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Evan Engram",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Caleb Douglas",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "MIA Dolphins D/ST",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Nate Adkins",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Adam Trautman",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Marvin Mims",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Greg Dulcich",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Chris Bell",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Tyler Badie",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Troy Franklin",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kevin Coleman Jr.",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jaylen Wright",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kyle McCord",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Adam Prentice",
+   "team": "DEN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jalen Tolbert",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Will Kacmarek",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Jalen Reagor",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Kaytron Allen",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "DJ Herman",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "MIA Dolphins @ DEN Broncos",
+   "game_id": "2026_13_MIA_DEN",
+   "player": "Seydou Traore",
+   "team": "MIA",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Passing Yards",
+   "line": "210.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039398",
+   "p_b": 0.46805579311521683,
+   "p_n2": 0.39056303609331744,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360698,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Passing Yards",
+   "line": "178.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Passing TDs",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Passing TDs",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Pass Attempts",
+   "line": "30.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Pass Attempts",
+   "line": "29.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Completions",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Completions",
+   "line": "17.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Tyler Allgeier",
+   "team": "ARI",
+   "market": "Rushing Yards",
+   "line": "62.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037263",
+   "p_b": 0.2286959484025366,
+   "p_n2": 0.36088484562507706,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4373626,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Saquon Barkley",
+   "team": "PHI",
+   "market": "Rushing Yards",
+   "line": "51.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034844",
+   "p_b": 0.41999702766731395,
+   "p_n2": 0.5197579948321149,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3929630,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Rushing Yards",
+   "line": "27.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Will Shipley",
+   "team": "PHI",
+   "market": "Rushing Yards",
+   "line": "19.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039746",
+   "p_b": 0.23362343946653263,
+   "p_n2": 0.2768852429698032,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431545,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Evan Hull",
+   "team": "ARI",
+   "market": "Rushing Yards",
+   "line": "8.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038397",
+   "p_b": 0.033844798421260314,
+   "p_n2": 0.03163951548853727,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4569609,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Rushing Yards",
+   "line": "5.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "DeVonta Smith",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "73.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036912",
+   "p_b": 0.398914237278145,
+   "p_n2": 0.3077931241023347,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4241478,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Trey McBride",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "53.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037744",
+   "p_b": 0.492980848470712,
+   "p_n2": 0.48560592803433644,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4361307,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Makai Lemon",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "48.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040867",
+   "p_b": 0.26591197000152433,
+   "p_n2": 0.28160559720580347,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4870795,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Simi Fehoko",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "21.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036646",
+   "p_b": 0.16765150731043255,
+   "p_n2": 0.16486691052385372,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360739,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Darius Cooper",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "21.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040024",
+   "p_b": 0.4791622793611954,
+   "p_n2": 0.36379426628276723,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4715355,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Harrison Wallace III",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "20.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041368",
+   "p_b": 0.5818474174336365,
+   "p_n2": 0.5857781228381133,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4699354,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Zach Ertz",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "11.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Eli Stowers",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "9.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041483",
+   "p_b": 0.5458523719328647,
+   "p_n2": 0.5094594874345921,
+   "depth_rank": 4,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 4,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431574,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 4,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Tyler Allgeier",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "9.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037263",
+   "p_b": 0.046870657469157306,
+   "p_n2": 0.04663618079603882,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4373626,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Higgins",
+   "team": "ARI",
+   "market": "Receiving Yards",
+   "line": "9.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039041",
+   "p_b": 0.530814598681951,
+   "p_n2": 0.533852643371852,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4426844,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Moore",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "7.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036980",
+   "p_b": 0.5682761148241747,
+   "p_n2": 0.5342951498394717,
+   "depth_rank": 4,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 4,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372414,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 4,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Will Shipley",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039746",
+   "p_b": 0.040628917774381934,
+   "p_n2": 0.041575110252409675,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431545,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Saquon Barkley",
+   "team": "PHI",
+   "market": "Receiving Yards",
+   "line": "5.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034844",
+   "p_b": 0.050742045603332175,
+   "p_n2": 0.051021210046180654,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3929630,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Trey McBride",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037744",
+   "p_b": 0.5326288508897647,
+   "p_n2": 0.5397883887458055,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4361307,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "DeVonta Smith",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "5.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036912",
+   "p_b": 0.4596123903026852,
+   "p_n2": 0.37835907442691974,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4241478,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Makai Lemon",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040867",
+   "p_b": 0.5320212464282902,
+   "p_n2": 0.5398149317447819,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4870795,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Harrison Wallace III",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041368",
+   "p_b": 0.47564176132369407,
+   "p_n2": 0.4901092961611342,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4699354,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Simi Fehoko",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036646",
+   "p_b": 0.11455255990644841,
+   "p_n2": 0.11590147946730511,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360739,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Darius Cooper",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040024",
+   "p_b": 0.26314977692254404,
+   "p_n2": 0.22143393229890007,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4715355,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Tyler Allgeier",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037263",
+   "p_b": 0.4611591112750433,
+   "p_n2": 0.4612649784468893,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4373626,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Zach Ertz",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Higgins",
+   "team": "ARI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039041",
+   "p_b": 0.46352231254519494,
+   "p_n2": 0.5759263788201329,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4426844,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Will Shipley",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039746",
+   "p_b": 0.1976768028835011,
+   "p_n2": 0.20971232528455408,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431545,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Eli Stowers",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041483",
+   "p_b": 0.31296875576200933,
+   "p_n2": 0.3103735160225378,
+   "depth_rank": 4,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 4,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431574,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 4,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Saquon Barkley",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034844",
+   "p_b": 0.24983789751023933,
+   "p_n2": 0.2686855413339121,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3929630,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Moore",
+   "team": "PHI",
+   "market": "Receptions",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036980",
+   "p_b": 0.6524991953785474,
+   "p_n2": 0.6521020809335856,
+   "depth_rank": 4,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 4,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372414,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 4,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Tyler Allgeier",
+   "team": "ARI",
+   "market": "Rush + Rec Yards",
+   "line": "76.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Saquon Barkley",
+   "team": "PHI",
+   "market": "Rush + Rec Yards",
+   "line": "60.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Will Shipley",
+   "team": "PHI",
+   "market": "Rush + Rec Yards",
+   "line": "30.5",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Tyler Allgeier",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Saquon Barkley",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "DeVonta Smith",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Trey McBride",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Joe Milton III",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Makai Lemon",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Darius Cooper",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "PHI Eagles D/ST",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Zach Ertz",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Simi Fehoko",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Will Shipley",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "ARI Cardinals D/ST",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Harrison Wallace III",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Eli Stowers",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Higgins",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Kedon Slovis",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Evan Hull",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Elijah Moore",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Hunter Long",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Reggie Virgil",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Britain Covey",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Jerome Ford",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "AJ Dillon",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Phillip Dorsett",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Ke'Shawn Williams",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Grant Calcaterra",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Johnny Mundt",
+   "team": "PHI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "PHI Eagles @ ARI Cardinals",
+   "game_id": "2026_13_PHI_ARI",
+   "player": "Teagan Quitoriano",
+   "team": "ARI",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Passing Yards",
+   "line": "228.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0034857",
+   "p_b": 0.4293831020957122,
+   "p_n2": 0.434460514141224,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3918298,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Passing Yards",
+   "line": "173.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038476",
+   "p_b": 0.34760274059496565,
+   "p_n2": 0.35098964327921034,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4240391,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Passing TDs",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Passing TDs",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Pass Attempts",
+   "line": "28.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Pass Attempts",
+   "line": "27.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Completions",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Completions",
+   "line": "17.5",
+   "capture_utc": "2026-12-06T19:45:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "James Cook",
+   "team": "BUF",
+   "market": "Rushing Yards",
+   "line": "89.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037248",
+   "p_b": 0.4625765429989108,
+   "p_n2": 0.4554081563372051,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4379399,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Rhamondre Stevenson",
+   "team": "NE",
+   "market": "Rushing Yards",
+   "line": "53.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036875",
+   "p_b": 0.38007522782968284,
+   "p_n2": 0.41749182223338255,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4569173,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Rushing Yards",
+   "line": "26.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Rushing Yards",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Corey Kiner",
+   "team": "NE",
+   "market": "Rushing Yards",
+   "line": "14.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040556",
+   "p_b": 0.6360707381372408,
+   "p_n2": 0.6588683233931447,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4431431,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Ray Davis",
+   "team": "BUF",
+   "market": "Rushing Yards",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039875",
+   "p_b": 0.5085303959338529,
+   "p_n2": 0.034542278744672084,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4429501,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "D.J. Moore",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "55.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Khalil Shakir",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "38.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037261",
+   "p_b": 0.6042543222307286,
+   "p_n2": 0.6042543222307286,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4373678,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Rhamondre Stevenson",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "21.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036875",
+   "p_b": 0.4797864960954764,
+   "p_n2": 0.4073416922012406,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4569173,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dalton Kincaid",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "38.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038933",
+   "p_b": 0.450922165683441,
+   "p_n2": 0.4416170115546477,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4385690,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Hunter Henry",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "27.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033090",
+   "p_b": 0.5145223136140467,
+   "p_n2": 0.505235584967332,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3046439,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Mack Hollins",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "27.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033555",
+   "p_b": 0.6135504560461091,
+   "p_n2": 0.6135504560461091,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 2991662,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Demario Douglas",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "27.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038621",
+   "p_b": 0.543719012653864,
+   "p_n2": 0.46773609813500394,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4427095,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Eli Raridon",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "19.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041395",
+   "p_b": 0.5880803078218944,
+   "p_n2": 0.5880803078218944,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4831959,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Keon Coleman",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "19.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039901",
+   "p_b": 0.5329765296886738,
+   "p_n2": 0.395036865005132,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4635008,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Romeo Doubs",
+   "team": "NE",
+   "market": "Receiving Yards",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037816",
+   "p_b": 0.7185102489522883,
+   "p_n2": 0.668220444484485,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4361432,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Ty Johnson",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "16.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035537",
+   "p_b": 0.5804153642930214,
+   "p_n2": 0.5804153642930214,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3915411,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dawson Knox",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "9.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035689",
+   "p_b": 0.4882087021824867,
+   "p_n2": 0.4882087021824867,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3930086,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "James Cook",
+   "team": "BUF",
+   "market": "Receiving Yards",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037248",
+   "p_b": 0.496849106915514,
+   "p_n2": 0.49044339014458627,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4379399,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "D.J. Moore",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Khalil Shakir",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037261",
+   "p_b": 0.5473213656545095,
+   "p_n2": 0.5473213656545095,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4373678,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Rhamondre Stevenson",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036875",
+   "p_b": 0.2864909996985192,
+   "p_n2": 0.2782228638642995,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4569173,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dalton Kincaid",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038933",
+   "p_b": 0.5298295144188335,
+   "p_n2": 0.5286135350572023,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4385690,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Hunter Henry",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033090",
+   "p_b": 0.5668693182997862,
+   "p_n2": 0.5549548919404668,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3046439,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Mack Hollins",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033555",
+   "p_b": 0.6948017435825629,
+   "p_n2": 0.6948017435825629,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 2991662,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Demario Douglas",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038621",
+   "p_b": 0.5137353640353295,
+   "p_n2": 0.36327585016756925,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4427095,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 3,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Eli Raridon",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0041395",
+   "p_b": 0.3601686455261205,
+   "p_n2": 0.3601686455261205,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4831959,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Ty Johnson",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035537",
+   "p_b": 0.4791378270921517,
+   "p_n2": 0.4791378270921517,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3915411,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Romeo Doubs",
+   "team": "NE",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037816",
+   "p_b": 0.726809346920492,
+   "p_n2": 0.7173427220441502,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4361432,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Keon Coleman",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039901",
+   "p_b": 0.5762725581557964,
+   "p_n2": 0.4618411949003278,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4635008,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dawson Knox",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035689",
+   "p_b": 0.4620857094630799,
+   "p_n2": 0.4620857094630799,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3930086,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "James Cook",
+   "team": "BUF",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037248",
+   "p_b": 0.3128557689553224,
+   "p_n2": 0.31253191084494814,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4379399,
+    "wq_depth_confirmed_utc": "2026-11-27T10:16:15+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "James Cook",
+   "team": "BUF",
+   "market": "Rush + Rec Yards",
+   "line": "100.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Rhamondre Stevenson",
+   "team": "NE",
+   "market": "Rush + Rec Yards",
+   "line": "80.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "James Cook",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Josh Allen",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Rhamondre Stevenson",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "D.J. Moore",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dalton Kincaid",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Khalil Shakir",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Hunter Henry",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Corey Kiner",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Mack Hollins",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Ty Johnson",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Demario Douglas",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Eli Raridon",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Dawson Knox",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "BUF Bills D/ST",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tommy DeVito",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Romeo Doubs",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "NE Patriots D/ST",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Ray Davis",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Kyle Williams",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Skyler Bell",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Jackson Hawes",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Tyrell Shavers",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Efton Chism III",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Lan Larison",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Greg Dortch",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Keleki Latu",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Cameron Latu",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Reggie Gilliam",
+   "team": "NE",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "BUF Bills @ NE Patriots",
+   "game_id": "2026_13_BUF_NE",
+   "player": "Keon Coleman",
+   "team": "BUF",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:50:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Passing Yards",
+   "line": "241.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0029604",
+   "p_b": 0.40051612982778684,
+   "p_n2": 0.4077283891954804,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 14880,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Passing Yards",
+   "line": "227.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039150",
+   "p_b": 0.5281367025206933,
+   "p_n2": 0.5340495937996614,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4685720,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Passing TDs",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Passing TDs",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Pass Attempts",
+   "line": "34.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Pass Attempts",
+   "line": "33.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Completions",
+   "line": "21.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Completions",
+   "line": "20.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Chuba Hubbard",
+   "team": "CAR",
+   "market": "Rushing Yards",
+   "line": "71.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036555",
+   "p_b": 0.5293601198521927,
+   "p_n2": 0.5223367403862844,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4241416,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Mason",
+   "team": "MIN",
+   "market": "Rushing Yards",
+   "line": "57.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037525",
+   "p_b": 0.29426421174949724,
+   "p_n2": 0.28933600510548696,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360569,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Aaron Jones",
+   "team": "MIN",
+   "market": "Rushing Yards",
+   "line": "39.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033293",
+   "p_b": 0.4811730166868463,
+   "p_n2": 0.4811730166868463,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3042519,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jonathon Brooks",
+   "team": "CAR",
+   "market": "Rushing Yards",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039344",
+   "p_b": 0.5299191649832564,
+   "p_n2": 0.5299191649832564,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4678008,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Rushing Yards",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Rushing Yards",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Justin Jefferson",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "85.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036322",
+   "p_b": 0.18750540351601297,
+   "p_n2": 0.1760240545729903,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4262921,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tetairoa McMillan",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "59.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040124",
+   "p_b": 0.47512900434258165,
+   "p_n2": 0.4636794836665461,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4685472,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jalen Coker",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "48.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039491",
+   "p_b": 0.5362191963877893,
+   "p_n2": 0.5362191963877893,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4695883,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "T.J. Hockenson",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "47.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035229",
+   "p_b": 0.3491353527273233,
+   "p_n2": 0.33904704874964153,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4036133,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Addison",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "44.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038994",
+   "p_b": 0.29584650650165845,
+   "p_n2": 0.22377072411200727,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4429205,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Darren Waller",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "22.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0031610",
+   "p_b": 0.5594213269604649,
+   "p_n2": 0.5594213269604649,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 2576925,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tommy Tremble",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "18.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037005",
+   "p_b": 0.4103110619215401,
+   "p_n2": 0.4026845845314029,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372780,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Chuba Hubbard",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "16.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036555",
+   "p_b": 0.4343710230421378,
+   "p_n2": 0.4273543906541102,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4241416,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Mitchell Evans",
+   "team": "CAR",
+   "market": "Receiving Yards",
+   "line": "11.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040187",
+   "p_b": 0.4864080455312141,
+   "p_n2": 0.4373949836242311,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4683243,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Aaron Jones",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "7.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033293",
+   "p_b": 0.485110774265448,
+   "p_n2": 0.485110774265448,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3042519,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "John Metchie III",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Mason",
+   "team": "MIN",
+   "market": "Receiving Yards",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:46:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037525",
+   "p_b": 0.04054496166951593,
+   "p_n2": 0.039965046825251815,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360569,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Justin Jefferson",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "6.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036322",
+   "p_b": 0.27074823485710775,
+   "p_n2": 0.2578797300347232,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4262921,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tetairoa McMillan",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "4.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040124",
+   "p_b": 0.5039907574372662,
+   "p_n2": 0.49392215200704226,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4685472,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "T.J. Hockenson",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "4.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0035229",
+   "p_b": 0.39541934580975246,
+   "p_n2": 0.3851600614768982,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4036133,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jalen Coker",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0039491",
+   "p_b": 0.5359307158495107,
+   "p_n2": 0.5359307158495107,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4695883,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Addison",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "3.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0038994",
+   "p_b": 0.20887526669515533,
+   "p_n2": 0.18486836640112725,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "Questionable",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4429205,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Chuba Hubbard",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0036555",
+   "p_b": 0.5166760597630908,
+   "p_n2": 0.5047024225539178,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4241416,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tommy Tremble",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037005",
+   "p_b": 0.3628529454943753,
+   "p_n2": 0.36233705720764386,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4372780,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Darren Waller",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "2.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0031610",
+   "p_b": 0.46442762978632635,
+   "p_n2": 0.46442762978632635,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 2576925,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Aaron Jones",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0033293",
+   "p_b": 0.4633891829704515,
+   "p_n2": 0.4633891829704515,
+   "depth_rank": 2,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 2,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 3042519,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 2,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Mitchell Evans",
+   "team": "CAR",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0040187",
+   "p_b": 0.46282026339736615,
+   "p_n2": 0.46024475128943865,
+   "depth_rank": 3,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 3,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4683243,
+    "wq_depth_confirmed_utc": "2026-12-02T10:16:18+00:00",
+    "wq_depth_rank": null,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE",
+     "WQ_DEPTH_STALE_AT_CAPTURE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "N2_DID_NOT_PRICE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "John Metchie III",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "1.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Mason",
+   "team": "MIN",
+   "market": "Receptions",
+   "line": "0.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "gsis_id": "00-0037525",
+   "p_b": 0.44608732064833634,
+   "p_n2": 0.44601031982087935,
+   "depth_rank": 1,
+   "injury_report": true,
+   "audit_flags": [],
+   "wq_audit": {
+    "nflverse_status": "",
+    "n2_depth_rank": 1,
+    "wq_injury_confirmed_utc": "2026-12-06T10:16:02+00:00",
+    "wq_injury_teams_7d": 4,
+    "espn_id": 4360569,
+    "wq_depth_confirmed_utc": "2026-12-06T10:16:10+00:00",
+    "wq_depth_rank": 1,
+    "flags": [
+     "WQ_INJURY_FEED_INCOMPLETE"
+    ]
+   },
+   "status": "PASSED_GATE_PENDING_RECEIPT"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Chuba Hubbard",
+   "team": "CAR",
+   "market": "Rush + Rec Yards",
+   "line": "93.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Mason",
+   "team": "MIN",
+   "market": "Rush + Rec Yards",
+   "line": "64.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Aaron Jones",
+   "team": "MIN",
+   "market": "Rush + Rec Yards",
+   "line": "51.5",
+   "capture_utc": "2026-12-06T19:47:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Chuba Hubbard",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Justin Jefferson",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Aaron Jones",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Mason",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "T.J. Hockenson",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jordan Addison",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tetairoa McMillan",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:49:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jalen Coker",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tai Felton",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Myles Price",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "MIN Vikings D/ST",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Darren Waller",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Tommy Tremble",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "CAR Panthers D/ST",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Bryce Young",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Mitchell Evans",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jonathon Brooks",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Gavin Bartholomew",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Kirk Cousins",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Ben Yurosek",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "John Metchie III",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Trevor Etienne",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Anthony Tyus III",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "DeeJay Dallas",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Cody White",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Jeshaun Jones",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Max Bredeson",
+   "team": "MIN",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Brycen Tremayne",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Ja'Tavion Sanders",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "Feleipe Franks",
+   "team": "CAR",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  },
+  {
+   "reasons": [
+    "MARKET_NOT_IN_N2",
+    "INVALID_OR_ONE_SIDED_ODDS",
+    "INVALID_LINE",
+    "PLAYER_TEAM_NOT_IN_GAME"
+   ],
+   "game": "CAR Panthers @ MIN Vikings",
+   "game_id": "2026_13_CAR_MIN",
+   "player": "No Touchdown Scorer",
+   "team": "",
+   "market": "Anytime TD",
+   "line": "",
+   "capture_utc": "2026-12-06T19:48:00+00:00",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "source_authentication": "UNVERIFIED_DECLARED_DK_RENDERED",
+   "status": "NOT_ENROLLED"
+  }
+ ],
+ "local_record_sha256": "ef33d0b6564969f402a593e961f3b05e8c013d3c007335b3b03693ec887f3614"
+}
