@@ -72,3 +72,11 @@ This amendment answers the independent Perplexity audit on #57 (7459938169) and 
   - Retractable roofs (ATL, ARI) are treated as INDOOR, because roof status is set only about 90 minutes before kickoff.
   - Venue identification: only 32 DEV precipitation games, so the precip coefficients are weakly identified.
 - **WA1 clarification (15:39Z, before any snap2 exists).** "Second snapshot" means one fetched **within the 3 hours before kickoff, and before kickoff**. Snapshot files and their W1/W2 outputs are committed before the game's kickoff. If a game has no qualifying snap2, the 15:00Z snapshot is used.
+
+## WG1 guards (2026-12-06T16:07Z; before any week-13 kickoff or result; no coefficient, mapping or threshold change)
+- Found by adversarial testing: the forward scripts did not enforce "every forecast must be fetched before kickoff"; a wind text with no number (e.g. "Calm"), a missing temperature, or a rejected W2 row crashed the run; and W1 matched snapshots on home team only.
+- `wxguard.py` now enforces it. Each case is recorded as a status and never imputed:
+  - a forecast fetched at or after kickoff (or with no fetch time) → FORECAST_NOT_PRE_KICKOFF, no prediction;
+  - a snapshot away team different from the E1 game's → SNAPSHOT_GAME_MISMATCH, no prediction;
+  - unparseable wind or temperature → WEATHER_MISSING (adjustment 0, as the prereg already specifies).
+- The 15:00Z W1/W2 forward files are reproduced **byte-for-byte** by the guarded scripts (test `test_committed_wk13_outputs_reproduce_exactly`). 14 tests in `test_wx_forward.py`.
