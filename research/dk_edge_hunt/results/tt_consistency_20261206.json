@@ -1,0 +1,93 @@
+{
+ "schema": "dk-tt-consistency-v1",
+ "tolerance_pts": 1.5,
+ "outcome_free": true,
+ "paper_only": true,
+ "totals": {
+  "CONSISTENT": 447,
+  "GAMES_WITH_SWAP": 47,
+  "SWAPPED_TEAM_LABEL": 90,
+  "INCONSISTENT": 6
+ },
+ "files": {
+  "cbb_lines_20261130_morning.csv": {
+   "sha256": "9434f5c22efc8689756742dec5707ab0f8065ff80353e52805b564b84160c9a1",
+   "CONSISTENT": 16,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261201_morning.csv": {
+   "sha256": "4498823a358e974cd669f720c8914fde31279cd7ecd9481e337e2767128fa4a5",
+   "CONSISTENT": 94,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261202_close.csv": {
+   "sha256": "032268feb28d4cde773c7bfabc5b8c5cc5d6899767b5ef9dfc7115e57aafbbf3",
+   "SWAPPED_TEAM_LABEL": 90,
+   "CONSISTENT": 8,
+   "GAMES_WITH_SWAP": 47
+  },
+  "cbb_lines_20261202_morning.csv": {
+   "sha256": "851c9a205dd817c22e87af7bb1e73115c4a99be01a668c1367b32e150aa310d9",
+   "CONSISTENT": 124,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261203_close.csv": {
+   "sha256": "1eaa5ebe438383b18633a96a58bb98f2f75535b6ac5593f2260177e897100ad0",
+   "CONSISTENT": 40,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261203_morning.csv": {
+   "sha256": "16998f33386386b60a97d116f9eab24d91d7f3db630eea841391bf41a72b777f",
+   "CONSISTENT": 42,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261204_close.csv": {
+   "sha256": "e392c302969039a1f05f75e3ad8829716367bea843721c1538734b9f94a877e2",
+   "CONSISTENT": 24,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261204_morning.csv": {
+   "sha256": "c5ca705ae322d256d7340a6cf712359cc1043dc286de699b56d4bbbc7ec5b06c",
+   "CONSISTENT": 32,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261205_morning.csv": {
+   "sha256": "acee604ed5ee357730440fa98ee00556e4cfbbb139fe159f6233fb2359f6e39c",
+   "CONSISTENT": 24,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cfb_lines_20261201_tuesday_open.csv": {
+   "sha256": "6ea9c1fe3a0b08b1cf51e4cc9e9dcf022f18b436d0745c715a223dcc5c03df37",
+   "CONSISTENT": 18,
+   "INCONSISTENT": 2,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261205_gonzaga_ucla.csv": {
+   "sha256": "d3040089e93a31de1917cd69400a34312fa095d6318e296a38e499aad63b89f7",
+   "CONSISTENT": 1,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cfb_lines_20261205_late.csv": {
+   "sha256": "353971b97b40d66cef18be56a1895d114adc3acb63a55b1bdefd58c489398a32",
+   "GAMES_WITH_SWAP": 0
+  },
+  "cfb_lines_20261205_saturday.csv": {
+   "sha256": "833c00bb61e07f13ef753f766f2d24762d300c13a8702e4eaaf873feab2e2ea5",
+   "CONSISTENT": 24,
+   "INCONSISTENT": 4,
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261205_late.csv": {
+   "sha256": "9034dc0b37c28c9c9db6961ba39fbbd67631c67d225818e3aa22546f9e095dae",
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261205_close.csv": {
+   "sha256": "9c424edd5f5d6b589dc3486f0cf20e9fd66381425babadb0d0074f3ae9b1f317",
+   "GAMES_WITH_SWAP": 0
+  },
+  "cbb_lines_20261205_late_730.csv": {
+   "sha256": "9300349305de430179a6279f24b4a459b02e54cfafec492cd45cd12fe63c382b",
+   "GAMES_WITH_SWAP": 0
+  }
+ }
+}
