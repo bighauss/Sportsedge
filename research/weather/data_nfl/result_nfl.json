@@ -1,0 +1,58 @@
+{
+ "schema": "wind-totals-nfl-v1",
+ "market": "NFLVERSE_TOTAL_LINE_NOT_DRAFTKINGS",
+ "weather_label": "PROVIDER_ARCHIVED_RUN_UNVERIFIED",
+ "paper_only": true,
+ "alpha_primary": 0.025,
+ "explore_2024_outdoor": {
+  "eligible": 182,
+  "missing": 0,
+  "missing_share": 0.0,
+  "fit": {
+   "n": 182,
+   "clusters": 21,
+   "intercept": -0.4436881531175427,
+   "slope": 0.2357716495867446,
+   "se": 0.22541316914590018,
+   "t": 1.0459533064553999,
+   "df": 20,
+   "p_two_sided": 0.3080599814954108
+  }
+ },
+ "primary_2025_outdoor": {
+  "eligible": 187,
+  "missing": 0,
+  "missing_share": 0.0,
+  "fit": {
+   "n": 187,
+   "clusters": 21,
+   "intercept": 3.911492378197753,
+   "slope": -0.34831249773839446,
+   "se": 0.21158251779172857,
+   "t": -1.6462253184890074,
+   "df": 20,
+   "p_two_sided": 0.11534185778100103
+  }
+ },
+ "placebo_2025_dome_closed": {
+  "eligible": 90,
+  "missing": 0,
+  "missing_share": 0.0,
+  "fit": {
+   "n": 90,
+   "clusters": 18,
+   "intercept": 1.7869550843532802,
+   "slope": -0.04673963472468099,
+   "se": 0.33687318884922196,
+   "t": -0.13874548723911884,
+   "df": 17,
+   "p_two_sided": 0.891281596276034
+  }
+ },
+ "baseline_2025": {
+  "n": 187,
+  "mean_sq_err_reduction": -4.108100475004781,
+  "decision_use": "NONE_SECONDARY"
+ },
+ "verdict": "NO_EVIDENCE_MARKET_UNDERADJUSTS"
+}
