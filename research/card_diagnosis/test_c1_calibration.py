@@ -30,11 +30,22 @@ class C1(unittest.TestCase):
         self.assertGreater(C.fit_w(rows(4000, True))[0], 0.5)
         self.assertLess(C.fit_w(rows(4000, False))[0], 0.2)
 
-    def slate(self, rs, receipt, card="c1"):
+    def slate(self, rs, receipt, card="c1", tamper=None, with_card=True):
+        """Writes the card CSV the rows came from (A3.1 binding); placeholder card names map to the real card SHA-256."""
         self.n += 1
-        f, g = self.d / f"r{self.n}.json", self.d / f"rc{self.n}.json"
+        f, g, h = self.d / f"r{self.n}.json", self.d / f"rc{self.n}.json", self.d / f"card{self.n}.csv"
+        lines = ["sport,game,bet_type,pick,price,model_p,market_p,card_label"]
+        lines += [f'{r["sport"]},{r["game"]},{r["bet_type"]},{r["pick"]},{r["price"]},{r["model_p"]},{r["market_p"]},{r["card_sha256"]}'
+                  for r in rs]
+        h.write_text("\n".join(lines) + "\n")
+        real = C.sha256(h)
+        self.sha = getattr(self, "sha", {}); self.sha[rs[0]["card_sha256"] if rs else card] = real
+        rs = [dict(r, card_sha256=self.sha.get(r["card_sha256"], r["card_sha256"])) for r in rs]
+        for r in rs:
+            r.update(tamper or {})
+        receipt = dict(receipt, card_sha256=self.sha.get(receipt["card_sha256"], receipt["card_sha256"]))
         f.write_text(json.dumps(dict(grader_census={card: {"PUSH": 1}}, rows=rs))); g.write_text(json.dumps(receipt))
-        return f"{f}:{g}"
+        return f"{f}:{g}:{h}" if with_card else f"{f}:{g}"
 
     def score(self, specs):
         C.main(["score", "--params", str(self.d / "p.json"), "--out", str(self.d / "o.json")] + sum([["--slate", s] for s in specs], []))
@@ -92,8 +103,8 @@ class C1(unittest.TestCase):
 
     def test_forged_verify_json_not_trusted(self):
         # RECEIPT-TRUST-01: the A2 scorer counted this hand-written JSON as SHA_VERIFIED_BEFORE_TIP
-        (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:00:00Z", sha256=["c1"])))
         s = self.slate([self.r("E1", "2026-12-06T19:00Z")], rc("2026-12-06", "c1", "2026-12-06T15:00:00Z"))
+        (self.d / "v.json").write_text(json.dumps(dict(status="VERIFIED", push_utc="2026-12-06T16:00:00Z", sha256=[self.sha["c1"]])))
         o = self.score_sv(s, [self.d / "v.json"])
         self.assertEqual(o["census"]["METADATA_ONLY_UNVERIFIED"], 1); self.assertNotIn("SHA_VERIFIED_BEFORE_TIP", o["census"])
         self.assertEqual(o["receipt_unverified_reasons"], {"NO_RECEIPT_TOOL": 1})
@@ -111,7 +122,7 @@ class C1(unittest.TestCase):
             @staticmethod
             def verified_before(files, sha, t, repo):
                 calls.append((sha, repo))
-                ok = sha == "c1" and C.aware("2026-12-06T16:00:00Z") < t
+                ok = sha == self.sha["c1"] and C.aware("2026-12-06T16:00:00Z") < t
                 return (C.aware("2026-12-06T16:00:00Z"), []) if ok else (None, ["PUSH_NOT_BEFORE_CUTOFF"])
         orig = C.load_receipt_tool; C.load_receipt_tool = lambda path: Tool
         try:

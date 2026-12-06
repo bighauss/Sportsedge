@@ -134,3 +134,22 @@ Stop: 300 SHA-verified EV_DOUBT rows over 40 games, or 2027-01-31, whichever fir
 rows out of the ranked card into MODEL_DOUBTED, needs Isaac's explicit sign-off after the result. sportsedge_v5.py
 and every frozen artifact stay untouched. Failing leaves the card as is. Neither outcome is evidence of an edge.
 PAPER / 0u.
+
+## Amendment A3.1 (2026-12-06): repairs from the independent audit (#57 c7449148301). Still NOT adopted.
+Written before any forward A3 outcome exists. No threshold, endpoint, alpha or stop size changed.
+
+| Finding | Repair |
+|---|---|
+| P0 A3-PRICE: price 0 crashed (ZeroDivisionError); +inf, NaN, True passed `valid()` | Canonical American prices only: integer, not bool, finite, 100 <= abs(price) <= 100000. The scorer quarantines invalid rows as INVALID_PRICE. The annotator marks them INVALID_PRICE_OR_PROBABILITY. y must be a non-bool 0/1. |
+| P0 RECEIPT-ROW-BINDING: rows JSON trusted as supplied | `--slate ROWS:RECEIPT:CARD.csv`. The original card bytes must hash to the receipt's card_sha256. Each row's (sport, game, bet_type, pick) must exist in those bytes, with identical price, model_p and market_p. Otherwise the row gets CARD_BYTES_NOT_SUPPLIED, CARD_BYTES_SHA_MISMATCH, ROW_NOT_IN_HASHED_CARD or ROW_FIELDS_DIFFER_FROM_HASHED_CARD and is not scored. |
+| P1 inference: H-A used the legacy seed; H-B gave a CI from one game | Both endpoints use `boot_a3` (seed 20261209, 2000 draws, two-sided 97.5%). Both share the same guard: no interval under 5 games, EXPLORATORY under 30. A withheld interval can never pass. |
+| P1 stop: no deadline, no frozen cohort | Decision rows are SHA-verified EV_DOUBT rows ordered by tip. The first chronological crossing of 300 rows AND 40 games freezes the cohort (rows tipping at or before the crossing). Decision is BOTH_ENDPOINTS_PASS only if H-A lower bound > 0 and H-B upper bound < 0. If `--as-of` reaches 2027-02-01T06:00Z (end of Jan 31 Central) without a crossing, the result is INCONCLUSIVE_DEADLINE_SHORTFALL, never a pass. |
+| P1 retroactive enrollment | Only cards whose receipt is at or after A3 registration (GitHub push of 22082719, 2026-12-06T01:20:45Z) enroll. Earlier rows are described, counted in `not_enrolled_receipt_before_registration`, and never enrolled. |
+| P2 stacks | SAME_SIDE_STACK (spread/ML backing one team, including 1H and alt) and DUPLICATE_IDENTITY were added. All stack flags are labelled heuristics, not correlation proof, and are outside the primary test. |
+
+**Still open, not claimed fixed:**
+- Outcomes (`y`) and ESPN `event_id` come from `grade_cards.py`. They are reproducible by re-grading from ESPN, but they are not yet authenticated row by row.
+- The card has no ESPN ID, so a tampered event_id is not detectable from the card bytes.
+- The card scorer does not consume `comment_receipt.py` (that is the capture checker's), so there is no pin to verify here.
+
+Ranking, probabilities, units and frozen models are unchanged. PAPER / 0u.
