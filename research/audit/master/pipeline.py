@@ -120,13 +120,18 @@ def run_gates(candidates: Sequence[dict], calib_history: Sequence[dict] = (), no
 
 
 def card_view(result: dict) -> list[dict]:
-    """Owner-facing card rows: price, win %, EV, stars, flames — ranked by EV, no status labels."""
+    """Owner-facing card rows: price, win %, EV — ranked by EV.
+
+    Stars/flames are withheld (UNRATED): no row from this research helper is
+    validated (always RESEARCH_ONLY_NO_INDEPENDENT_ATTESTATION). The internal
+    ``stars`` field on candidates is kept for research only.
+    """
     rows = []
     for i, r in enumerate(result["candidates"]):
         rows.append({"rank": i + 1, "pick": f"{r.get('market')} {r.get('side')}".strip(),
                      "player": r.get("player"), "price": r["best_price"], "book": r["best_book"],
                      "win_pct": round(100 * r["model_prob"], 1), "ev_pct": round(100 * r["ev_per_unit"], 1),
-                     "stars": r["stars"], "flame": r["stars"] >= 4,
+                     "stars": None, "flame": False, "rating": "UNRATED",
                      "audit_status": r["audit_status"], "reason_codes": r["reason_codes"],
                      "release_ready": False, "approved_stake_u": 0})
     return rows
