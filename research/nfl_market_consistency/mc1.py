@@ -348,6 +348,8 @@ def cmd_score(a):
                     ge += (sum(xs) / len(xs)) >= mean
                 res[f"mean_y_minus_p_{meth}"] = round(mean, 4)
                 res[f"p_one_sided_{meth}"] = round((ge + 1) / 2001, 4)
+            signs = {res[f"mean_y_minus_p_{m}"] > 0 for m in ("power", "mult", "shin")}
+            res["devig_sensitive"] = len(signs) > 1
             res["underpowered"] = len(ok) < 100
         out["families"][fam] = res
     json.dump(out, open(a.out, "w"), indent=1)
