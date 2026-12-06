@@ -1,0 +1,126 @@
+{
+ "status": "W2_DEV_DESCRIPTIVE_NO_PRICES",
+ "rmse_pairs": "[no weather, with weather]",
+ "families": {
+  "passing_yards": {
+   "n_train": 2447,
+   "n_dev": 1768,
+   "n_dev_bad_weather": 441,
+   "a0": -0.0242,
+   "b_wind": -0.0121,
+   "b_cold": -0.0024,
+   "b_precip": -0.0878,
+   "dev_rmse_all": [
+    89.975,
+    89.648
+   ],
+   "dev_rmse_bad_weather": [
+    88.076,
+    86.728
+   ]
+  },
+  "completions": {
+   "n_train": 2448,
+   "n_dev": 1768,
+   "n_dev_bad_weather": 441,
+   "a0": -0.0247,
+   "b_wind": -0.0085,
+   "b_cold": -0.0015,
+   "b_precip": -0.0656,
+   "dev_rmse_all": [
+    7.638,
+    7.622
+   ],
+   "dev_rmse_bad_weather": [
+    7.326,
+    7.261
+   ]
+  },
+  "attempts": {
+   "n_train": 2452,
+   "n_dev": 1769,
+   "n_dev_bad_weather": 441,
+   "a0": -0.0286,
+   "b_wind": -0.0056,
+   "b_cold": 0.0007,
+   "b_precip": -0.0316,
+   "dev_rmse_all": [
+    11.52,
+    11.516
+   ],
+   "dev_rmse_bad_weather": [
+    11.409,
+    11.391
+   ]
+  },
+  "passing_tds": {
+   "n_train": 2372,
+   "n_dev": 1729,
+   "n_dev_bad_weather": 432,
+   "a0": -0.0645,
+   "b_wind": -0.014,
+   "b_cold": -0.0035,
+   "b_precip": -0.2031,
+   "dev_rmse_all": [
+    1.115,
+    1.113
+   ],
+   "dev_rmse_bad_weather": [
+    1.069,
+    1.062
+   ]
+  },
+  "receiving_yards": {
+   "n_train": 19211,
+   "n_dev": 13466,
+   "n_dev_bad_weather": 3316,
+   "a0": -0.0638,
+   "b_wind": -0.0114,
+   "b_cold": -0.0025,
+   "b_precip": -0.103,
+   "dev_rmse_all": [
+    24.723,
+    24.701
+   ],
+   "dev_rmse_bad_weather": [
+    22.946,
+    22.851
+   ]
+  },
+  "receptions": {
+   "n_train": 19264,
+   "n_dev": 13506,
+   "n_dev_bad_weather": 3327,
+   "a0": -0.0513,
+   "b_wind": -0.0063,
+   "b_cold": -0.0016,
+   "b_precip": -0.0818,
+   "dev_rmse_all": [
+    1.788,
+    1.787
+   ],
+   "dev_rmse_bad_weather": [
+    1.705,
+    1.701
+   ]
+  },
+  "rushing_yards": {
+   "n_train": 7998,
+   "n_dev": 5682,
+   "n_dev_bad_weather": 1419,
+   "a0": -0.0676,
+   "b_wind": 0.0009,
+   "b_cold": -0.0003,
+   "b_precip": 0.0733,
+   "dev_rmse_all": [
+    25.833,
+    25.833
+   ],
+   "dev_rmse_bad_weather": [
+    25.338,
+    25.342
+   ]
+  }
+ },
+ "leakage_note": "historical weather = kickoff observations; forward = pre-kickoff NWS forecasts"
+}

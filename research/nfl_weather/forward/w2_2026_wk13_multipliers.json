@@ -1,0 +1,266 @@
+{
+ "model": "W2",
+ "status": "FORWARD_MULTIPLIERS_NO_PRICES_PAPER_0U",
+ "rows": [
+  {
+   "home": "ATL",
+   "away": "DET",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "INDOOR",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": null,
+   "forecast_sha256": null
+  },
+  {
+   "home": "CHI",
+   "away": "JAX",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 5,
+   "cold_x": 0,
+   "precip": 1,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.8517,
+    "completions": 0.8919,
+    "attempts": 0.9404,
+    "passing_tds": 0.7269,
+    "receiving_yards": 0.84,
+    "receptions": 0.8867,
+    "rushing_yards": 1.0778
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:44Z",
+   "forecast_sha256": "1fa97e3925e5c829fb38758528743be9680c77ea69d90a7551bec27d7a43fcbc"
+  },
+  {
+   "home": "CLE",
+   "away": "CIN",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 3,
+   "cold_x": 0,
+   "precip": 1,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.8759,
+    "completions": 0.9089,
+    "attempts": 0.9516,
+    "passing_tds": 0.7549,
+    "receiving_yards": 0.8628,
+    "receptions": 0.8993,
+    "rushing_yards": 1.076
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:45Z",
+   "forecast_sha256": "9b2713ce22d2e340ee296efa6b663af44dfb3154f8d84d5e741f09cb3c842fd5"
+  },
+  {
+   "home": "NO",
+   "away": "GB",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "INDOOR",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": null,
+   "forecast_sha256": null
+  },
+  {
+   "home": "NYG",
+   "away": "SF",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:46Z",
+   "forecast_sha256": "b50ee0623d6ce510901e548727acaee4c1ebef954ef1029a95151b0e48c12435"
+  },
+  {
+   "home": "TB",
+   "away": "LAC",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:47Z",
+   "forecast_sha256": "689feaac025db25b2c36fa82f784991cf519ac43d728dedc820f22e78efdfdf6"
+  },
+  {
+   "home": "TEN",
+   "away": "WAS",
+   "kickoff_utc": "2026-12-06T18:00:00Z",
+   "wind_x": 5,
+   "cold_x": 0,
+   "precip": 1,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.8517,
+    "completions": 0.8919,
+    "attempts": 0.9404,
+    "passing_tds": 0.7269,
+    "receiving_yards": 0.84,
+    "receptions": 0.8867,
+    "rushing_yards": 1.0778
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:49Z",
+   "forecast_sha256": "e07c58c74cfa660851d09d1fe01424be227f299f386a8cedc8634b8a3a2433d4"
+  },
+  {
+   "home": "ARI",
+   "away": "PHI",
+   "kickoff_utc": "2026-12-06T21:05:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "INDOOR",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": null,
+   "forecast_sha256": null
+  },
+  {
+   "home": "DEN",
+   "away": "MIA",
+   "kickoff_utc": "2026-12-06T21:05:00Z",
+   "wind_x": 0,
+   "cold_x": 7,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.9832,
+    "completions": 0.9895,
+    "attempts": 1.0049,
+    "passing_tds": 0.9755,
+    "receiving_yards": 0.9825,
+    "receptions": 0.9888,
+    "rushing_yards": 0.9979
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:50Z",
+   "forecast_sha256": "727b3a532f3717fb2a076503c824b4eef430401c13e382f4263a1e7011d006c3"
+  },
+  {
+   "home": "MIN",
+   "away": "CAR",
+   "kickoff_utc": "2026-12-06T21:25:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "INDOOR",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": null,
+   "forecast_sha256": null
+  },
+  {
+   "home": "NE",
+   "away": "BUF",
+   "kickoff_utc": "2026-12-06T21:25:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:51Z",
+   "forecast_sha256": "b4f7767abe92046b7319c5eada00d968de8c933f867c7cdc737cbc3ad0e47522"
+  },
+  {
+   "home": "PIT",
+   "away": "HOU",
+   "kickoff_utc": "2026-12-07T01:20:00Z",
+   "wind_x": 3,
+   "cold_x": 0,
+   "precip": 1,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 0.8759,
+    "completions": 0.9089,
+    "attempts": 0.9516,
+    "passing_tds": 0.7549,
+    "receiving_yards": 0.8628,
+    "receptions": 0.8993,
+    "rushing_yards": 1.076
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:52Z",
+   "forecast_sha256": "8eb0c976130c815fd0c2a1e4c850fd46c7052912b184f045a2070f241aeda1a6"
+  },
+  {
+   "home": "SEA",
+   "away": "DAL",
+   "kickoff_utc": "2026-12-08T01:15:00Z",
+   "wind_x": 0,
+   "cold_x": 0,
+   "precip": 0,
+   "wx_status": "OK",
+   "multipliers": {
+    "passing_yards": 1.0,
+    "completions": 1.0,
+    "attempts": 1.0,
+    "passing_tds": 1.0,
+    "receiving_yards": 1.0,
+    "receptions": 1.0,
+    "rushing_yards": 1.0
+   },
+   "forecast_fetched_utc": "2026-12-06T15:00:54Z",
+   "forecast_sha256": "2f53d90878fce02de6c3a6f4ecd7e4272bd02004d6f8d40e5d2e51d97507e6a5"
+  }
+ ]
+}
