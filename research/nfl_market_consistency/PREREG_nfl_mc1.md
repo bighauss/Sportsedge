@@ -38,3 +38,15 @@ Exploratory precedent: CBB TT consistency (`research/dk_edge_hunt/tt_consistency
 - Thresholds and the SD are fixed above. A capture with no game-line, team-total or alternate markets records NO_DATA per family.
 - Public files hold counts and flags only. Files with prices stay local.
 - A failed family stays retired.
+
+## Amendment A1 (2026-12-06, ~14:53Z; still before any Dec 6 capture exists in Drive)
+- **What changes.** ML-SPREAD stops using `Φ(−home_spread/13.352)`. It now uses the typical market mapping from spread to no-vig moneyline.
+  - Source: nflverse closing lines, 2018–2022 REG, n = 1,311 (NFLVERSE_NOT_DRAFTKINGS).
+  - For each half-point spread with at least 20 games, the mean no-vig home ML probability is used (24 table points).
+  - Elsewhere a logistic fit applies: logit p = b0 + b1·s + b2·s³.
+  - Both are frozen in `results/ml_spread_map_A1.json`. Each flag records whether it used the table or the logistic fit.
+- **Why.** The normal mapping ignores key numbers. Against 2018–22 closes it is off by 3–4 points of probability at spreads of ±7 and −10, which would trip the 0.04 threshold systematically. MC1 asks whether DK departs from its **own usual** pricing relationship, not from an idealized normal curve.
+- **What does not change.** All thresholds stay as they are (TT 1.5 pts, ML 0.04, LADDER 0.04), as do the families, k = 3, the statistic, the bootstrap and the stopping rule.
+- **Scorer.** `mc1.py` (flag / score), with tests in `test_mc1.py`.
+  - Exploratory dry run on the Dec 1 Tuesday-early capture: TT_SUM evaluated 14 and flagged 2 (both UNDER, gap −1.5); ML_SPREAD evaluated 14 and flagged 0; LADDER had no data (no alternate lines captured).
+  - The dry run is not evidence.
