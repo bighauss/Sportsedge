@@ -1,0 +1,2102 @@
+{
+ "kind": "COVERAGE_LEDGER_MEASUREMENT_ONLY_PAPER_0U",
+ "as_of": "2026-12-06T13:08Z",
+ "cells": [
+  {
+   "sport": "CBB",
+   "market": "Spread",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 392,
+   "priced_rows": 392,
+   "two_sided_rows": 392,
+   "games": 271,
+   "overround": {
+    "n": 392,
+    "median": 0.0474,
+    "p25": 0.0471,
+    "p75": 0.0476
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 59,
+    "same_line": {
+     "n": 36,
+     "median": 0.007,
+     "p25": 0.0022,
+     "p75": 0.0118
+    },
+    "changed_line": 23,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 172,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 29,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 10,
+    "EXPLICIT_TEAM": 129,
+    "QUARANTINED_KNOWN_BAD_FILE": 51,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 392,
+   "priced_rows": 392,
+   "two_sided_rows": 392,
+   "games": 271,
+   "overround": {
+    "n": 392,
+    "median": 0.0474,
+    "p25": 0.0473,
+    "p75": 0.0476
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 111,
+    "same_line": {
+     "n": 51,
+     "median": 0.001,
+     "p25": 0.0,
+     "p75": 0.0087
+    },
+    "changed_line": 60,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Moneyline",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 373,
+   "priced_rows": 373,
+   "two_sided_rows": 373,
+   "games": 256,
+   "overround": {
+    "n": 373,
+    "median": 0.0423,
+    "p25": 0.0417,
+    "p75": 0.043
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 58,
+    "same_line": {
+     "n": 58,
+     "median": 0.0062,
+     "p25": 0.0,
+     "p75": 0.0115
+    },
+    "changed_line": 0,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 160,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 26,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 10,
+    "EXPLICIT_TEAM": 128,
+    "QUARANTINED_KNOWN_BAD_FILE": 48,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Team Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 772,
+   "priced_rows": 772,
+   "two_sided_rows": 772,
+   "games": 267,
+   "overround": {
+    "n": 772,
+    "median": 0.0693,
+    "p25": 0.0693,
+    "p75": 0.0698
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 218,
+    "same_line": {
+     "n": 121,
+     "median": 0.0101,
+     "p25": 0.0,
+     "p75": 0.0102
+    },
+    "changed_line": 97,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "1H Spread",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 366,
+   "priced_rows": 366,
+   "two_sided_rows": 366,
+   "games": 257,
+   "overround": {
+    "n": 366,
+    "median": 0.0693,
+    "p25": 0.0678,
+    "p75": 0.0698
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 50,
+    "same_line": {
+     "n": 41,
+     "median": 0.0,
+     "p25": 0.0,
+     "p75": 0.0102
+    },
+    "changed_line": 9,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 170,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 26,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 10,
+    "EXPLICIT_TEAM": 111,
+    "QUARANTINED_KNOWN_BAD_FILE": 48,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "1H Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 366,
+   "priced_rows": 366,
+   "two_sided_rows": 366,
+   "games": 257,
+   "overround": {
+    "n": 366,
+    "median": 0.0693,
+    "p25": 0.0693,
+    "p75": 0.0698
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 99,
+    "same_line": {
+     "n": 61,
+     "median": 0.0,
+     "p25": 0.0,
+     "p75": 0.0101
+    },
+    "changed_line": 38,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "1H Moneyline",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 13,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 362,
+   "priced_rows": 362,
+   "two_sided_rows": 362,
+   "games": 254,
+   "overround": {
+    "n": 362,
+    "median": 0.0606,
+    "p25": 0.0591,
+    "p75": 0.0614
+   },
+   "movement_pregame_to_pregame": {
+    "pairs": 50,
+    "same_line": {
+     "n": 50,
+     "median": 0.0076,
+     "p25": 0.0,
+     "p75": 0.0149
+    },
+    "changed_line": 0,
+    "conflicting_duplicates": 0
+   },
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 166,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 26,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 10,
+    "EXPLICIT_TEAM": 111,
+    "QUARANTINED_KNOWN_BAD_FILE": 48,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "1H Team Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 7,
+   "last_capture_utc": "2026-12-05T23:40:00+00:00",
+   "rows": 208,
+   "priced_rows": 208,
+   "two_sided_rows": 208,
+   "games": 98,
+   "overround": {
+    "n": 208,
+    "median": 0.0693,
+    "p25": 0.0678,
+    "p75": 0.0693
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Alt Spread",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 5,
+   "last_capture_utc": "2026-12-04T23:35:00+00:00",
+   "rows": 536,
+   "priced_rows": 536,
+   "two_sided_rows": 536,
+   "games": 30,
+   "overround": {
+    "n": 536,
+    "median": 0.0758,
+    "p25": 0.0754,
+    "p75": 0.0763
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 240,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 48,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 240,
+    "QUARANTINED_KNOWN_BAD_FILE": 8
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Alt Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 5,
+   "last_capture_utc": "2026-12-04T23:41:00+00:00",
+   "rows": 536,
+   "priced_rows": 536,
+   "two_sided_rows": 536,
+   "games": 30,
+   "overround": {
+    "n": 536,
+    "median": 0.061,
+    "p25": 0.0597,
+    "p75": 0.0619
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Alt Team Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-04T23:41:00+00:00",
+   "rows": 482,
+   "priced_rows": 482,
+   "two_sided_rows": 482,
+   "games": 13,
+   "overround": {
+    "n": 482,
+    "median": 0.07,
+    "p25": 0.0697,
+    "p75": 0.0705
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Points",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 5,
+   "last_capture_utc": "2026-12-05T23:31:00+00:00",
+   "rows": 164,
+   "priced_rows": 164,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Rebounds",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:28:00+00:00",
+   "rows": 130,
+   "priced_rows": 130,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Assists",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:29:00+00:00",
+   "rows": 75,
+   "priced_rows": 75,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Threes",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:28:00+00:00",
+   "rows": 73,
+   "priced_rows": 73,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Pts+Reb+Ast",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:29:00+00:00",
+   "rows": 104,
+   "priced_rows": 104,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Pts+Reb",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:29:00+00:00",
+   "rows": 121,
+   "priced_rows": 121,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CBB",
+   "market": "Pts+Ast",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 4,
+   "last_capture_utc": "2026-12-05T15:29:00+00:00",
+   "rows": 99,
+   "priced_rows": 99,
+   "two_sided_rows": 0,
+   "games": 7,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Spread",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 26,
+   "priced_rows": 26,
+   "two_sided_rows": 26,
+   "games": 25,
+   "overround": {
+    "n": 26,
+    "median": 0.0476,
+    "p25": 0.0471,
+    "p75": 0.0539
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 22,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 2,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 1,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 26,
+   "priced_rows": 26,
+   "two_sided_rows": 26,
+   "games": 25,
+   "overround": {
+    "n": 26,
+    "median": 0.0476,
+    "p25": 0.0471,
+    "p75": 0.0541
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Moneyline",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 26,
+   "priced_rows": 26,
+   "two_sided_rows": 26,
+   "games": 25,
+   "overround": {
+    "n": 26,
+    "median": 0.0428,
+    "p25": 0.0421,
+    "p75": 0.0531
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 22,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 2,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 1,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Team Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 50,
+   "priced_rows": 50,
+   "two_sided_rows": 50,
+   "games": 24,
+   "overround": {
+    "n": 50,
+    "median": 0.0678,
+    "p25": 0.0652,
+    "p75": 0.0693
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "1H Spread",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 2,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 14,
+   "overround": {
+    "n": 15,
+    "median": 0.0678,
+    "p25": 0.0475,
+    "p75": 0.0693
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 12,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 1,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 1,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "1H Total",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 2,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 14,
+   "overround": {
+    "n": 15,
+    "median": 0.0678,
+    "p25": 0.0476,
+    "p75": 0.0693
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "1H Moneyline",
+   "status": "MONITORING",
+   "model": "frozen card model (sportsedge_v5 cards), daily scoring vs card no-vig DK market (PREREG_c1_calibration A1-A2)",
+   "stopping_rule": "600 rows and 60 games, or 2027-01-31",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 2,
+   "last_capture_utc": "2026-12-05T15:17:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 14,
+   "overround": {
+    "n": 15,
+    "median": 0.0607,
+    "p25": 0.0435,
+    "p75": 0.0621
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_HOME_FIRST_ARBITER_AGREES": 12,
+    "CONVENTION_HOME_FIRST_FILE_CHECKED": 1,
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 1,
+    "QUARANTINED_ML_SPREAD_INCONSISTENT": 1
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "1H Team Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Alt Spread",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": null,
+   "rows": 42,
+   "priced_rows": 42,
+   "two_sided_rows": 42,
+   "games": 1,
+   "overround": {
+    "n": 42,
+    "median": 0.0667,
+    "p25": 0.0576,
+    "p75": 0.0699
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 42
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Alt Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": null,
+   "rows": 42,
+   "priced_rows": 42,
+   "two_sided_rows": 42,
+   "games": 1,
+   "overround": {
+    "n": 42,
+    "median": 0.0672,
+    "p25": 0.0647,
+    "p75": 0.0692
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Alt Team Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Passing Yards",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-05T15:15:00+00:00",
+   "rows": 2,
+   "priced_rows": 2,
+   "two_sided_rows": 0,
+   "games": 1,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Rushing Yards",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Receiving Yards",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-05T15:15:00+00:00",
+   "rows": 37,
+   "priced_rows": 37,
+   "two_sided_rows": 0,
+   "games": 5,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Receptions",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-05T15:15:00+00:00",
+   "rows": 34,
+   "priced_rows": 34,
+   "two_sided_rows": 0,
+   "games": 5,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "CFB",
+   "market": "Anytime TD",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-05T15:15:00+00:00",
+   "rows": 151,
+   "priced_rows": 151,
+   "two_sided_rows": 0,
+   "games": 5,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "NFL",
+   "market": "Spread",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-04T00:45:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 15,
+   "overround": {
+    "n": 15,
+    "median": 0.0452,
+    "p25": 0.0451,
+    "p75": 0.0466
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 15
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 1,
+    "median": 0.5,
+    "p25": 0.5,
+    "p75": 0.5
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-04T00:45:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 15,
+   "overround": {
+    "n": 15,
+    "median": 0.0453,
+    "p25": 0.0453,
+    "p75": 0.0462
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 1,
+    "median": 0.5,
+    "p25": 0.5,
+    "p75": 0.5
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Moneyline",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-04T00:45:00+00:00",
+   "rows": 15,
+   "priced_rows": 15,
+   "two_sided_rows": 15,
+   "games": 15,
+   "overround": {
+    "n": 15,
+    "median": 0.0404,
+    "p25": 0.0402,
+    "p75": 0.0411
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": {
+    "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME": 15
+   },
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 1,
+    "median": 0.5,
+    "p25": 0.5,
+    "p75": 0.5
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Team Total",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-04T00:49:00+00:00",
+   "rows": 30,
+   "priced_rows": 30,
+   "two_sided_rows": 30,
+   "games": 15,
+   "overround": {
+    "n": 30,
+    "median": 0.0652,
+    "p25": 0.0587,
+    "p75": 0.0693
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 2,
+    "median": 0.4333,
+    "p25": 0.4333,
+    "p75": 0.4333
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "1H Spread",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "1H Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "1H Moneyline",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "1H Team Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "Alt Spread",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "Alt Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "Alt Team Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": null
+  },
+  {
+   "sport": "NFL",
+   "market": "Passing Yards",
+   "status": "MONITORING",
+   "model": "N2 frozen d9bb4127, forward enrollment from 2026-12-06 (PREREG_n2_forward, N2-CLV R1)",
+   "stopping_rule": "300 rows / 20 games or week 18; CLV 300 pairs / 30 games",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 34,
+   "priced_rows": 34,
+   "two_sided_rows": 34,
+   "games": 17,
+   "overround": {
+    "n": 34,
+    "median": 0.0566,
+    "p25": 0.0566,
+    "p75": 0.0566
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 22,
+    "median": 3.5333,
+    "p25": 3.5,
+    "p75": 6.95
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Passing TDs",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 34,
+   "priced_rows": 34,
+   "two_sided_rows": 34,
+   "games": 17,
+   "overround": {
+    "n": 34,
+    "median": 0.0582,
+    "p25": 0.0577,
+    "p75": 0.0605
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 22,
+    "median": 3.5333,
+    "p25": 3.5,
+    "p75": 6.95
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Pass Attempts",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 34,
+   "priced_rows": 34,
+   "two_sided_rows": 34,
+   "games": 17,
+   "overround": {
+    "n": 34,
+    "median": 0.0608,
+    "p25": 0.06,
+    "p75": 0.061
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 22,
+    "median": 3.5333,
+    "p25": 3.5,
+    "p75": 6.9333
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Completions",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 34,
+   "priced_rows": 34,
+   "two_sided_rows": 34,
+   "games": 17,
+   "overround": {
+    "n": 34,
+    "median": 0.0606,
+    "p25": 0.06,
+    "p75": 0.061
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 22,
+    "median": 3.5167,
+    "p25": 3.5,
+    "p75": 6.9333
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Rushing Yards",
+   "status": "MONITORING",
+   "model": "N2 frozen d9bb4127, forward enrollment from 2026-12-06 (PREREG_n2_forward, N2-CLV R1)",
+   "stopping_rule": "300 rows / 20 games or week 18; CLV 300 pairs / 30 games",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:47:00+00:00",
+   "rows": 86,
+   "priced_rows": 86,
+   "two_sided_rows": 86,
+   "games": 16,
+   "overround": {
+    "n": 86,
+    "median": 0.0565,
+    "p25": 0.0564,
+    "p75": 0.0566
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 66,
+    "median": 3.5167,
+    "p25": 3.5,
+    "p75": 6.9167
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Receiving Yards",
+   "status": "MONITORING",
+   "model": "N2 frozen d9bb4127, forward enrollment from 2026-12-06 (PREREG_n2_forward, N2-CLV R1)",
+   "stopping_rule": "300 rows / 20 games or week 18; CLV 300 pairs / 30 games",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 177,
+   "priced_rows": 177,
+   "two_sided_rows": 177,
+   "games": 16,
+   "overround": {
+    "n": 177,
+    "median": 0.0566,
+    "p25": 0.0565,
+    "p75": 0.0566
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 138,
+    "median": 3.5167,
+    "p25": 3.5,
+    "p75": 6.6
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Receptions",
+   "status": "MONITORING",
+   "model": "N2 frozen d9bb4127, forward enrollment from 2026-12-06 (PREREG_n2_forward, N2-CLV R1)",
+   "stopping_rule": "300 rows / 20 games or week 18; CLV 300 pairs / 30 games",
+   "forward_evidence": "see scorer outputs; none counted in this ledger",
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:46:00+00:00",
+   "rows": 177,
+   "priced_rows": 177,
+   "two_sided_rows": 177,
+   "games": 16,
+   "overround": {
+    "n": 177,
+    "median": 0.0601,
+    "p25": 0.0592,
+    "p75": 0.0608
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 138,
+    "median": 3.5167,
+    "p25": 3.5,
+    "p75": 6.6
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Rush + Rec Yards",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:47:00+00:00",
+   "rows": 46,
+   "priced_rows": 46,
+   "two_sided_rows": 46,
+   "games": 15,
+   "overround": {
+    "n": 46,
+    "median": 0.061,
+    "p25": 0.0608,
+    "p75": 0.061
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 35,
+    "median": 3.5167,
+    "p25": 3.5,
+    "p75": 6.9167
+   }
+  },
+  {
+   "sport": "NFL",
+   "market": "Anytime TD",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 3,
+   "last_capture_utc": "2026-12-04T00:47:00+00:00",
+   "rows": 502,
+   "priced_rows": 502,
+   "two_sided_rows": 81,
+   "games": 25,
+   "overround": {
+    "n": 81,
+    "median": 0.0668,
+    "p25": 0.0616,
+    "p75": 0.0738
+   },
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": {
+    "n": 81,
+    "median": 3.5333,
+    "p25": 3.5,
+    "p75": 6.9
+   }
+  },
+  {
+   "sport": "MLB",
+   "market": "Moneyline",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Run Line",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Team Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "F5 Moneyline",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "F5 Run Line",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "F5 Total",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Pitcher Strikeouts",
+   "status": "NO_DATA",
+   "model": "K1 lost to DK close (PropLine holdout); not forward-scored",
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Pitcher Outs",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Batter Hits",
+   "status": "NO_DATA",
+   "model": "H1 lost to DK close; R1 Retrosheet RETIRED; not forward-scored",
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Total Bases",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "Home Runs",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "MLB",
+   "market": "RBIs",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Outright",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-03T00:00:00+00:00",
+   "rows": 40,
+   "priced_rows": 40,
+   "two_sided_rows": 0,
+   "games": 2,
+   "overround": "NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE",
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Top 5",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-03T00:00:00+00:00",
+   "rows": 20,
+   "priced_rows": 20,
+   "two_sided_rows": 0,
+   "games": 1,
+   "overround": "NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE",
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Top 10",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 2,
+   "last_capture_utc": "2026-12-03T00:00:00+00:00",
+   "rows": 40,
+   "priced_rows": 40,
+   "two_sided_rows": 0,
+   "games": 2,
+   "overround": "NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE",
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Top 20",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Make Cut",
+   "status": "NO_DATA",
+   "model": "make_cut model frozen; not forward-scored (data-rights hold)",
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "Matchup",
+   "status": "NO_MODEL",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 1,
+   "last_capture_utc": "2026-12-03T00:00:00+00:00",
+   "rows": 30,
+   "priced_rows": 30,
+   "two_sided_rows": 30,
+   "games": 1,
+   "overround": "NOT_COMPUTED_NOT_TWO_WAY_EXHAUSTIVE",
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "3-Ball",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  },
+  {
+   "sport": "PGA",
+   "market": "First Round Leader",
+   "status": "NO_DATA",
+   "model": null,
+   "stopping_rule": null,
+   "forward_evidence": null,
+   "captures": 0,
+   "last_capture_utc": null,
+   "rows": 0,
+   "priced_rows": 0,
+   "two_sided_rows": 0,
+   "games": 0,
+   "overround": null,
+   "movement_pregame_to_pregame": null,
+   "side_orientation": null,
+   "verified_clv": "NO_VERIFIED_CLOSE",
+   "hours_to_start": "NO_SCHEDULE_JOIN"
+  }
+ ],
+ "capture_files": [
+  {
+   "sport": "CBB",
+   "date": "2026-11-30",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 8,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-01",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 44,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-02",
+   "label": "close",
+   "side_orientation": "QUARANTINED_KNOWN_BAD_FILE",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 42
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-02",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 53,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-03",
+   "label": "close",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 17,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-03",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 17,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-04",
+   "label": "close",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 10,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-04",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 14,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-05",
+   "label": "morning",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 9,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CFB",
+   "date": "2026-12-01",
+   "label": "tuesday_open",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 10,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "NFL",
+   "date": "2026-12-01",
+   "label": "tuesday_early",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "NFL",
+   "date": "2026-11-29",
+   "label": "morning",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "NFL",
+   "date": "2026-12-03",
+   "label": "primetime_close",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "PGA",
+   "date": "2026-11-30",
+   "label": "monday_open",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "PGA",
+   "date": "2026-12-02",
+   "label": "wednesday_close",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-05",
+   "label": "gonzaga_ucla",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CFB",
+   "date": "2026-12-05",
+   "label": "late",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CFB",
+   "date": "2026-12-05",
+   "label": "saturday",
+   "side_orientation": "CONVENTION_HOME_FIRST_FILE_CHECKED",
+   "arbiter_games": {
+    "agree": 12,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-05",
+   "label": "late",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-05",
+   "label": "close",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  },
+  {
+   "sport": "CBB",
+   "date": "2026-12-05",
+   "label": "late_730",
+   "side_orientation": "CONVENTION_UNCHECKED_NO_ARBITRABLE_GAME",
+   "arbiter_games": {
+    "agree": 0,
+    "disagree": 0
+   }
+  }
+ ],
+ "unmapped_markets": [
+  {
+   "sport": "CBB",
+   "market": "Alternate 1H Team Total",
+   "rows": 96
+  },
+  {
+   "sport": "CBB",
+   "market": "Alternate Team Total",
+   "rows": 400
+  },
+  {
+   "sport": "CFB",
+   "market": "2+ TD",
+   "rows": 147
+  },
+  {
+   "sport": "CFB",
+   "market": "Alternate Team Total",
+   "rows": 40
+  },
+  {
+   "sport": "CFB",
+   "market": "Completions",
+   "rows": 4
+  },
+  {
+   "sport": "CFB",
+   "market": "First TD",
+   "rows": 148
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass + Rush Yards",
+   "rows": 2
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass Attempts",
+   "rows": 9
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass Completions",
+   "rows": 4
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass TDs",
+   "rows": 4
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass Touchdowns",
+   "rows": 4
+  },
+  {
+   "sport": "CFB",
+   "market": "Pass Yards",
+   "rows": 8
+  },
+  {
+   "sport": "CFB",
+   "market": "Passing TDs",
+   "rows": 2
+  },
+  {
+   "sport": "CFB",
+   "market": "Rush Attempts",
+   "rows": 17
+  },
+  {
+   "sport": "CFB",
+   "market": "Rush Yards",
+   "rows": 19
+  }
+ ],
+ "status_counts": {
+  "CBB": {
+   "MONITORING": 7,
+   "NO_MODEL": 11
+  },
+  "CFB": {
+   "MONITORING": 7,
+   "NO_DATA": 3,
+   "NO_MODEL": 6
+  },
+  "NFL": {
+   "NO_MODEL": 9,
+   "NO_DATA": 7,
+   "MONITORING": 4
+  },
+  "MLB": {
+   "NO_DATA": 13
+  },
+  "PGA": {
+   "NO_MODEL": 4,
+   "NO_DATA": 4
+  }
+ }
+}
