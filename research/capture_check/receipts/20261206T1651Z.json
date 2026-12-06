@@ -1,0 +1,31 @@
+{
+ "kind": "SHA256_RECEIPTS_NO_CONTENT",
+ "recorded_utc": "2026-12-06T16:51:05.634820+00:00",
+ "files": [
+  {
+   "label": "1HEnI0YItdoRpW3GHVUt0Rgxfff7DFfos:nfl_props_20261206_n2_noon.csv:2026-12-06T16:25:04.806Z",
+   "sha256": "edf73649ca7770bd083dd3a85c593d31a4e45d18971f6613474aa97ce206cbaa",
+   "bytes": 44991
+  },
+  {
+   "label": "1tj7Wc8y3X78eEZUIAOZqihUQyE4MrYFT:nfl_lines_20261206_early.csv:2026-12-06T16:43:05.564Z",
+   "sha256": "a58b81fe82ccef75f70a9a1bc5a8a971895dcc103a8e0d633adb8eb005016fe0",
+   "bytes": 4897
+  },
+  {
+   "label": "15jQcqwtOSICt0rFjUG5pyM-ISTTBg0od:nfl_lines_20261206_early_rendered.txt:2026-12-06T16:43:02.847Z",
+   "sha256": "6e7a75a121b825e6ab887eb1aa5a63f1a51cbba6f656734ff46d5d2af3efd9d8",
+   "bytes": 24705
+  },
+  {
+   "label": "1eDCEOmZDtI4eP7DAWZbUuhzdeIXKPZCy:nfl_lines_20261206_early_receipt.json:2026-12-06T16:43:26.373Z",
+   "sha256": "8082f04112f4c4f3ba824f4a76a1e2fee67ed705c8009c7ac23b141171b9b755",
+   "bytes": 1119
+  },
+  {
+   "label": "1ZzsTIDC1e1AFdxcZh7aP2Vu8-kHtnv3_:nfl_inactives_20261206_noon.csv:2026-12-06T16:42:38.685Z",
+   "sha256": "30c6a2a2b6cd1730462d4ea8493f25b0123f13322b83c311c00b8686d1c3a78f",
+   "bytes": 6295
+  }
+ ]
+}
