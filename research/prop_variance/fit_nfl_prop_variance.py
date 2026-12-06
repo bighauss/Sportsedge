@@ -221,12 +221,16 @@ def score(pairs):
     return {"n": n, "brier": round(br, 5), "logloss": round(ll, 5), "ece": round(ece, 4), "reliability": table}
 
 
-def evaluate(test, sd_fn=None, bins=None, gbins=None, nbins=None):
+def evaluate(test, sd_fn=None, bins=None, gbins=None, nbins=None, support=None):
+    """support: optional callable(f, line) -> bool. When given, only (f, line) pairs inside the
+    shared support are scored, so every method is compared on the SAME rows."""
     pairs = []
     for f, y in test:
         for d in DELTAS:
             line = math.floor(f * (1 + d)) + 0.5
             if line <= 0:
+                continue
+            if support is not None and not support(f, line):
                 continue
             if nbins is not None:
                 p = p_over_negbin(nbins, f, line)
@@ -244,6 +248,22 @@ def evaluate(test, sd_fn=None, bins=None, gbins=None, nbins=None):
                 p = 1 - NormalDist(f, max(1.0, sd_fn(f))).cdf(line)
             pairs.append((min(max(p, 1e-6), 1 - 1e-6), 1 if y > line else 0))
     return score(pairs)
+
+
+def make_support(*checks):
+    """Common support = every bin-based method yields a probability for (f, line)."""
+    return lambda f, line: all(c(f, line) is not None for c in checks)
+
+
+def common_support_block(test, methods, support):
+    """Score every method on the identical row set; report rows dropped from the full set."""
+    total = sum(1 for f, _ in test for d in DELTAS if math.floor(f * (1 + d)) + 0.5 > 0)
+    out = {name: evaluate(test, support=support, **kw) for name, kw in methods.items()}
+    ns = {v["n"] for v in out.values()}
+    if len(ns) != 1:
+        raise RuntimeError(f"COMMON_SUPPORT_N_MISMATCH:{sorted(ns)}")
+    n = ns.pop()
+    return {"n": n, "rows_total": total, "rows_outside_support": total - n, "methods": out}
 
 
 def main(argv=None):
@@ -284,6 +304,15 @@ def main(argv=None):
             "gamma_params_train": {f"{lo}-{hi}": {"shape": round(k, 3), "scale": round(t, 4)}
                                    for (lo, hi), (k, t) in sorted(gamma_bins(train).items())},
         }
+        gb = gamma_bins(train)
+        checks = [lambda f, l: p_over_ratio(bins, f, l), lambda f, l: p_over_gamma(gb, f, l)]
+        methods = {"fixed_frac": {"sd_fn": lambda f: frac * f},
+                   "power_law_normal": {"sd_fn": lambda f: a_ * f ** b_},
+                   "empirical_ratio": {"bins": bins}, "gamma_ratio": {"gbins": gb}}
+        if stat in COUNT_STATS:
+            nb_ = negbin_bins(train)
+            checks.append(lambda f, l: p_over_negbin(nb_, f, l)); methods["negbin"] = {"nbins": nb_}
+        report["stats"][stat]["common_support"] = common_support_block(test, methods, make_support(*checks))
         if stat in COUNT_STATS:
             nb = negbin_bins(train)
             report["stats"][stat]["negbin"] = evaluate(test, nbins=nb)
