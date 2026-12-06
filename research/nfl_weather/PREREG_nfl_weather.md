@@ -71,3 +71,4 @@ This amendment answers the independent Perplexity audit on #57 (7459938169) and 
   - The DEN snow flag: the frozen "chance" exclusion gives MIA@DEN precip = 0. The third-party snow reports and the Circa total are unverified and are not DK.
   - Retractable roofs (ATL, ARI) are treated as INDOOR, because roof status is set only about 90 minutes before kickoff.
   - Venue identification: only 32 DEV precipitation games, so the precip coefficients are weakly identified.
+- **WA1 clarification (15:39Z, before any snap2 exists).** "Second snapshot" means one fetched **within the 3 hours before kickoff, and before kickoff**. Snapshot files and their W1/W2 outputs are committed before the game's kickoff. If a game has no qualifying snap2, the 15:00Z snapshot is used.
