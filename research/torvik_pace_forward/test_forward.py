@@ -89,3 +89,11 @@ def test_v5_probability_is_monotone_in_line():
     hi = O.prob("H", "A", 75.0, 70.0, "TOTAL", 150.5)
     assert 0 < hi < lo < 1
     assert O.prob("H", "A", 75.0, 70.0, "PLAYER_POINTS", 10.5) is None
+
+
+def test_t1_ambiguous_team_names_are_excluded_not_order_dependent():
+    import forward as F
+    c = {"miami": {"team": "Miami FL"}, "miami oh": {"team": "Miami OH"}, "duke": {"team": "Duke"}}
+    assert F._pick(c, {"miami", "miami oh"}) == "AMBIGUOUS"
+    assert F._pick(c, {"duke", "blue devils"})["team"] == "Duke"
+    assert F._pick(c, {"nobody"}) is None

@@ -114,8 +114,10 @@ def espn_games(path):
 
 
 def _pick(cands, keys):
-    hits = [cands[k] for k in keys if k in cands]
-    return hits[0] if hits else None
+    """Unique Torvik team for an ESPN name set; None if absent. T1: names hitting two different teams -> 'AMBIGUOUS'
+    (never resolved by set iteration order, which is randomized per process)."""
+    hits = {cands[k]["team"]: cands[k] for k in sorted(keys) if k in cands}
+    return None if not hits else next(iter(hits.values())) if len(hits) == 1 else "AMBIGUOUS"
 
 
 def grade(snapshot_csv, receipt, morning, espn_json):
@@ -130,9 +132,14 @@ def grade(snapshot_csv, receipt, morning, espn_json):
         if not rec["pre_tip"]:
             reasons["SNAPSHOT_AFTER_TIP"] += 1; continue
         h, a = _pick(teams, g["hn"]), _pick(teams, g["an"])
+        if "AMBIGUOUS" in (h, a):
+            reasons["TEAM_NAME_AMBIGUOUS"] += 1; continue
         if h is None or a is None:
             reasons["TEAM_NOT_IN_TORVIK"] += 1; continue
-        m = next((mkt[(x, y)] for x in g["hn"] for y in g["an"] if (x, y) in mkt), None)
+        ms = {json.dumps(mkt[(x, y)], sort_keys=True) for x in sorted(g["hn"]) for y in sorted(g["an"]) if (x, y) in mkt}
+        if len(ms) > 1:
+            reasons["DK_TOTAL_AMBIGUOUS"] += 1; continue
+        m = json.loads(ms.pop()) if ms else None
         if m is None:
             reasons["NO_DK_TOTAL"] += 1; continue
         if not g["final"]:
