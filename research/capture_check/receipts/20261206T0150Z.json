@@ -1,0 +1,26 @@
+{
+ "kind": "SHA256_RECEIPTS_NO_CONTENT",
+ "recorded_utc": "2026-12-06T01:50:54.760001+00:00",
+ "files": [
+  {
+   "label": "1FwkK7R16kqqMqCBuUBD5eH1uN1uN3TBb:cbb_lines_20261205_gonzaga_ucla.csv:2026-12-06T01:23:51.770Z",
+   "sha256": "d3040089e93a31de1917cd69400a34312fa095d6318e296a38e499aad63b89f7",
+   "bytes": 22116
+  },
+  {
+   "label": "1rThxq514GLiWXxiHeobf_TqU0D_Gm_Kx:cbb_lines_20261205_late_730.csv:2026-12-06T01:11:35.520Z",
+   "sha256": "9300349305de430179a6279f24b4a459b02e54cfafec492cd45cd12fe63c382b",
+   "bytes": 26016
+  },
+  {
+   "label": "1fiPrwvLh_J3MXbMPlb-HpwOCZm2EH-d8:cbb_lines_20261205_late.csv:2026-12-06T01:08:58.702Z",
+   "sha256": "9034dc0b37c28c9c9db6961ba39fbbd67631c67d225818e3aa22546f9e095dae",
+   "bytes": 42657
+  },
+  {
+   "label": "1TctO-ovVxkhRjjkDytSqXCk1UXBrk2yd:cfb_lines_20261205_late.csv:2026-12-06T01:08:56.623Z",
+   "sha256": "353971b97b40d66cef18be56a1895d114adc3acb63a55b1bdefd58c489398a32",
+   "bytes": 10181
+  }
+ ]
+}
