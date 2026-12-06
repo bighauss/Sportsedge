@@ -1,0 +1,1212 @@
+{
+ "public_record": "research/nfl_prop_baseline/forward/n2_enroll_2026-12-06_edf73649_public.json",
+ "commit": "cbe7ba9ced68ee3fd48e3b7c1a57eab7b8b8a204",
+ "push_utc": "2026-12-06T16:41:21+00:00",
+ "blob": "050e30feb7075f0d020955ef5cd8e5e379c9f525",
+ "census": {
+  "ENROLLED": 200,
+  "NOT_ENROLLED": 285
+ },
+ "enrolled": [
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Trevor Lawrence",
+   "market": "Passing Yards",
+   "line": "217.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Caleb Williams",
+   "market": "Passing Yards",
+   "line": "215.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Chris Rodriguez Jr.",
+   "market": "Rushing Yards",
+   "line": "45.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "D'Andre Swift",
+   "market": "Rushing Yards",
+   "line": "43.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Kyle Monangai",
+   "market": "Rushing Yards",
+   "line": "34.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Ameer Abdullah",
+   "market": "Rushing Yards",
+   "line": "28.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Luther Burden III",
+   "market": "Receiving Yards",
+   "line": "57.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Jakobi Meyers",
+   "market": "Receiving Yards",
+   "line": "53.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Rome Odunze",
+   "market": "Receiving Yards",
+   "line": "48.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Josh Cameron",
+   "market": "Receiving Yards",
+   "line": "41.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Kalif Raymond",
+   "market": "Receiving Yards",
+   "line": "23.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Nate Boerkircher",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Sam Roush",
+   "market": "Receiving Yards",
+   "line": "20.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Brian Thomas Jr.",
+   "market": "Receiving Yards",
+   "line": "18.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Travis Hunter",
+   "market": "Receiving Yards",
+   "line": "16.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "D'Andre Swift",
+   "market": "Receiving Yards",
+   "line": "13.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Stephen Carlson",
+   "market": "Receiving Yards",
+   "line": "11.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Ameer Abdullah",
+   "market": "Receiving Yards",
+   "line": "10.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Kyle Monangai",
+   "market": "Receiving Yards",
+   "line": "10.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Chris Rodriguez Jr.",
+   "market": "Receiving Yards",
+   "line": "9.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Luther Burden III",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Jakobi Meyers",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Josh Cameron",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Rome Odunze",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Kalif Raymond",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Sam Roush",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "D'Andre Swift",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Nate Boerkircher",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Travis Hunter",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Brian Thomas Jr.",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Ameer Abdullah",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Stephen Carlson",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Kyle Monangai",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "player": "Chris Rodriguez Jr.",
+   "market": "Receptions",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jared Goff",
+   "market": "Passing Yards",
+   "line": "259.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jahmyr Gibbs",
+   "market": "Rushing Yards",
+   "line": "106.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Bijan Robinson",
+   "market": "Rushing Yards",
+   "line": "88.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Sione Vaki",
+   "market": "Rushing Yards",
+   "line": "14.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Drake London",
+   "market": "Receiving Yards",
+   "line": "82.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Amon-Ra St. Brown",
+   "market": "Receiving Yards",
+   "line": "78.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jameson Williams",
+   "market": "Receiving Yards",
+   "line": "58.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Sam LaPorta",
+   "market": "Receiving Yards",
+   "line": "43.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Bijan Robinson",
+   "market": "Receiving Yards",
+   "line": "35.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jahmyr Gibbs",
+   "market": "Receiving Yards",
+   "line": "34.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Isaac TeSlaa",
+   "market": "Receiving Yards",
+   "line": "14.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Sione Vaki",
+   "market": "Receiving Yards",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Amon-Ra St. Brown",
+   "market": "Receptions",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Drake London",
+   "market": "Receptions",
+   "line": "5.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jahmyr Gibbs",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Bijan Robinson",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Jameson Williams",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Sam LaPorta",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Isaac TeSlaa",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "player": "Sione Vaki",
+   "market": "Receptions",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Jordan Love",
+   "market": "Passing Yards",
+   "line": "265.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Spencer Rattler",
+   "market": "Passing Yards",
+   "line": "205.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Josh Jacobs",
+   "market": "Rushing Yards",
+   "line": "61.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Audric Estime",
+   "market": "Rushing Yards",
+   "line": "19.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Christian Watson",
+   "market": "Receiving Yards",
+   "line": "74.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Matthew Golden",
+   "market": "Receiving Yards",
+   "line": "70.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Chris Olave",
+   "market": "Receiving Yards",
+   "line": "63.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Jordyn Tyson",
+   "market": "Receiving Yards",
+   "line": "40.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Tucker Kraft",
+   "market": "Receiving Yards",
+   "line": "36.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Devaughn Vele",
+   "market": "Receiving Yards",
+   "line": "26.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Juwan Johnson",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Savion Williams",
+   "market": "Receiving Yards",
+   "line": "20.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Josh Jacobs",
+   "market": "Receiving Yards",
+   "line": "17.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Noah Fant",
+   "market": "Receiving Yards",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Chris Olave",
+   "market": "Receptions",
+   "line": "5.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Matthew Golden",
+   "market": "Receptions",
+   "line": "5.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Christian Watson",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Jordyn Tyson",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Tucker Kraft",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Devaughn Vele",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Josh Jacobs",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Juwan Johnson",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Savion Williams",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "player": "Noah Fant",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Brock Purdy",
+   "market": "Passing Yards",
+   "line": "259.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "J.J. McCarthy",
+   "market": "Passing Yards",
+   "line": "221.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Christian McCaffrey",
+   "market": "Rushing Yards",
+   "line": "62.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Devin Singletary",
+   "market": "Rushing Yards",
+   "line": "43.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Kaelon Black",
+   "market": "Rushing Yards",
+   "line": "33.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Malik Nabers",
+   "market": "Receiving Yards",
+   "line": "60.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Mike Evans",
+   "market": "Receiving Yards",
+   "line": "59.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "George Kittle",
+   "market": "Receiving Yards",
+   "line": "53.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Isaiah Likely",
+   "market": "Receiving Yards",
+   "line": "48.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Malachi Fields",
+   "market": "Receiving Yards",
+   "line": "45.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Christian McCaffrey",
+   "market": "Receiving Yards",
+   "line": "34.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Keenan Allen",
+   "market": "Receiving Yards",
+   "line": "32.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Jordan Watkins",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Darnell Mooney",
+   "market": "Receiving Yards",
+   "line": "19.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Devin Singletary",
+   "market": "Receiving Yards",
+   "line": "13.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Kyle Juszczyk",
+   "market": "Receiving Yards",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Malik Nabers",
+   "market": "Receptions",
+   "line": "5.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "George Kittle",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Isaiah Likely",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Mike Evans",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Christian McCaffrey",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Keenan Allen",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Malachi Fields",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Devin Singletary",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Darnell Mooney",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Jordan Watkins",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "player": "Kyle Juszczyk",
+   "market": "Receptions",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Joe Burrow",
+   "market": "Passing Yards",
+   "line": "226.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Shedeur Sanders",
+   "market": "Passing Yards",
+   "line": "176.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Ja'Marr Chase",
+   "market": "Receiving Yards",
+   "line": "70.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Tee Higgins",
+   "market": "Receiving Yards",
+   "line": "48.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Harold Fannin Jr.",
+   "market": "Receiving Yards",
+   "line": "39.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "KC Concepcion",
+   "market": "Receiving Yards",
+   "line": "37.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Denzel Boston",
+   "market": "Receiving Yards",
+   "line": "31.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Dylan Sampson",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Mike Gesicki",
+   "market": "Receiving Yards",
+   "line": "19.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Jerry Jeudy",
+   "market": "Receiving Yards",
+   "line": "18.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Chase Brown",
+   "market": "Receiving Yards",
+   "line": "17.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Andrei Iosivas",
+   "market": "Receiving Yards",
+   "line": "12.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Jack Endries",
+   "market": "Receiving Yards",
+   "line": "11.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Quinshon Judkins",
+   "market": "Receiving Yards",
+   "line": "8.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Samaje Perine",
+   "market": "Receiving Yards",
+   "line": "7.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Dohnte Meyers",
+   "market": "Receiving Yards",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Ja'Marr Chase",
+   "market": "Receptions",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Tee Higgins",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "KC Concepcion",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Harold Fannin Jr.",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Chase Brown",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Dylan Sampson",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Denzel Boston",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Mike Gesicki",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Jerry Jeudy",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Jack Endries",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Samaje Perine",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Quinshon Judkins",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Andrei Iosivas",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Dohnte Meyers",
+   "market": "Receptions",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Quinshon Judkins",
+   "market": "Rushing Yards",
+   "line": "45.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Chase Brown",
+   "market": "Rushing Yards",
+   "line": "37.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Samaje Perine",
+   "market": "Rushing Yards",
+   "line": "36.5"
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "player": "Dylan Sampson",
+   "market": "Rushing Yards",
+   "line": "15.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Jayden Daniels",
+   "market": "Passing Yards",
+   "line": "187.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Carnell Tate",
+   "market": "Receiving Yards",
+   "line": "51.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Stefon Diggs",
+   "market": "Receiving Yards",
+   "line": "45.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Treylon Burks",
+   "market": "Receiving Yards",
+   "line": "25.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Elic Ayomanor",
+   "market": "Receiving Yards",
+   "line": "24.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Gunnar Helm",
+   "market": "Receiving Yards",
+   "line": "20.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Tony Pollard",
+   "market": "Receiving Yards",
+   "line": "17.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Calvin Ridley",
+   "market": "Receiving Yards",
+   "line": "16.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Xavier Restrepo",
+   "market": "Receiving Yards",
+   "line": "13.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Dyami Brown",
+   "market": "Receiving Yards",
+   "line": "12.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Austin Ekeler",
+   "market": "Receiving Yards",
+   "line": "11.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Daniel Bellinger",
+   "market": "Receiving Yards",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Van Jefferson",
+   "market": "Receiving Yards",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Jacory Croskey-Merritt",
+   "market": "Receiving Yards",
+   "line": "6.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Rachaad White",
+   "market": "Receiving Yards",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Carnell Tate",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Stefon Diggs",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Tony Pollard",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Gunnar Helm",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Elic Ayomanor",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Treylon Burks",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Austin Ekeler",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Calvin Ridley",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Xavier Restrepo",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Jacory Croskey-Merritt",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Daniel Bellinger",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Dyami Brown",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Van Jefferson",
+   "market": "Receptions",
+   "line": "0.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Tony Pollard",
+   "market": "Rushing Yards",
+   "line": "79.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Jacory Croskey-Merritt",
+   "market": "Rushing Yards",
+   "line": "54.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Austin Ekeler",
+   "market": "Rushing Yards",
+   "line": "22.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Rachaad White",
+   "market": "Rushing Yards",
+   "line": "8.5"
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "player": "Nicholas Singleton",
+   "market": "Rushing Yards",
+   "line": "5.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Baker Mayfield",
+   "market": "Passing Yards",
+   "line": "195.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Justin Herbert",
+   "market": "Passing Yards",
+   "line": "184.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Bucky Irving",
+   "market": "Rushing Yards",
+   "line": "93.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Omarion Hampton",
+   "market": "Rushing Yards",
+   "line": "65.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Sean Tucker",
+   "market": "Rushing Yards",
+   "line": "17.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Keaton Mitchell",
+   "market": "Rushing Yards",
+   "line": "14.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Emeka Egbuka",
+   "market": "Receiving Yards",
+   "line": "42.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Ladd McConkey",
+   "market": "Receiving Yards",
+   "line": "41.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Tre Harris",
+   "market": "Receiving Yards",
+   "line": "35.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Cade Otton",
+   "market": "Receiving Yards",
+   "line": "24.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Quentin Johnston",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Bucky Irving",
+   "market": "Receiving Yards",
+   "line": "19.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Charlie Kolar",
+   "market": "Receiving Yards",
+   "line": "10.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "David Njoku",
+   "market": "Receiving Yards",
+   "line": "10.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Omarion Hampton",
+   "market": "Receiving Yards",
+   "line": "9.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Oronde Gadsden II",
+   "market": "Receiving Yards",
+   "line": "8.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Keaton Mitchell",
+   "market": "Receiving Yards",
+   "line": "7.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Emeka Egbuka",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Ladd McConkey",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Tre Harris",
+   "market": "Receptions",
+   "line": "3.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Bucky Irving",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Cade Otton",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Omarion Hampton",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Quentin Johnston",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Charlie Kolar",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Keaton Mitchell",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "David Njoku",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "player": "Oronde Gadsden II",
+   "market": "Receptions",
+   "line": "1.5"
+  }
+ ]
+}
