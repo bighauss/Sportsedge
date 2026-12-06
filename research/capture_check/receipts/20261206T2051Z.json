@@ -1,0 +1,51 @@
+{
+ "kind": "SHA256_RECEIPTS_NO_CONTENT",
+ "recorded_utc": "2026-12-06T20:51:17.665409+00:00",
+ "files": [
+  {
+   "label": "1jrZCrcufkDtZsisU2CSTK4lbUvkxVCTz:nfl_props_20261206_n2_afternoon.csv:2026-12-06T19:52:55.485Z",
+   "sha256": "a861fba8162c1eebf66a4ad000b4bac931839a3b8d125655b99a5e86069529cf",
+   "bytes": 26089
+  },
+  {
+   "label": "1TcfYPMnatbbiqQsqeIp43XNYvRr6h5Cl:nfl_inactives_20261206_afternoon.csv:2026-12-06T19:59:11.767Z",
+   "sha256": "4185baf3d652bdf47de19f12453719fd6cfc8bf99d9fd092575bbbef3def69dc",
+   "bytes": 3400
+  },
+  {
+   "label": "18G-e9o9s_X7Wbja3vNyqz9NVE7yHzVwH:nfl_props_20261206_n2_afternoon_rendered.txt:2026-12-06T20:25:10.444Z",
+   "sha256": "111740e9fcad75c0ac04cc586412d5da121ce5139b78e1115fb242fad9d89b0c",
+   "bytes": 172490
+  },
+  {
+   "label": "1VGJPj3ryaSwoAe30Jw8_EE3X9tYQAOpd:nfl_props_20261206_n2_afternoon.csv:2026-12-06T20:25:12.308Z",
+   "sha256": "84a6f1f3e7fab13a0585245e151a8c52ee3fa5f3d8ef617a68ff864b2cd7489f",
+   "bytes": 37241
+  },
+  {
+   "label": "1npxMSMrudbDJsSGk2hXnXsZTCmAMC5KA:nfl_props_20261206_n2_afternoon_receipt.json:2026-12-06T20:25:35.773Z",
+   "sha256": "9af16b43bd56db1552071d16ae50d792c80e8afc549be3d3ff6f200fd8a19f4b",
+   "bytes": 4869
+  },
+  {
+   "label": "1zyXlDuxiHiNy9jvJ9OepD0JoLoG0eIeg:nfl_lines_20261206_afternoon.csv:2026-12-06T20:28:15.476Z",
+   "sha256": "6765a799d8c5b367d0b9eb0c0c20eb7604a8250983eda579d46614bd659a568b",
+   "bytes": 79124
+  },
+  {
+   "label": "1WTHTnyBH2LFKfMlSdfDZU8hDnizpVo0J:nfl_lines_20261206_afternoon_rendered.txt:2026-12-06T20:28:17.718Z",
+   "sha256": "03e2b8ac824fd8c84a011f888bd94a46bfc17d4845133d4c834db2bb41751da2",
+   "bytes": 276206
+  },
+  {
+   "label": "13bfEzVHj5_z8remvVfvSsPUDvdjhQnm2:nfl_lines_20261206_afternoon_receipt.json:2026-12-06T20:28:37.208Z",
+   "sha256": "c646efdf858d14eeeba562db613fd77f7cec19d9939af05c4791ea3bdac3dbb4",
+   "bytes": 2814
+  },
+  {
+   "label": "1AiccygBtcrCqywdLwkM_3IQGagg4XB62:nfl_props_20261206_afternoon_wave2.csv:2026-12-06T20:46:25.144Z",
+   "sha256": "7f146881c6410e2e8f94f7b0727aa6d3faf4ede1ea2212745fa975dbe71c31b7",
+   "bytes": 54846
+  }
+ ]
+}
