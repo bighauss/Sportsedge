@@ -1,0 +1,210 @@
+{
+ "public_record": "research/nfl_prop_baseline/forward/n2_enroll_2026-12-06_4e84748a_public.json",
+ "commit": "f3abe12557a82c268bc5a6d2a87c3b240dc923da",
+ "push_utc": "2026-12-07T00:26:20+00:00",
+ "blob": "04f545e492c6c82d5eaeed8c43113c275b0a93bd",
+ "census": {
+  "ENROLLED": 33,
+  "NOT_ENROLLED": 44
+ },
+ "enrolled": [
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "C.J. Stroud",
+   "market": "Passing Yards",
+   "line": "219.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Mason Rudolph",
+   "market": "Passing Yards",
+   "line": "159.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Jaylen Warren",
+   "market": "Rushing Yards",
+   "line": "60.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "David Montgomery",
+   "market": "Rushing Yards",
+   "line": "40.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Rico Dowdle",
+   "market": "Rushing Yards",
+   "line": "36.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Woody Marks",
+   "market": "Rushing Yards",
+   "line": "25.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Nico Collins",
+   "market": "Receiving Yards",
+   "line": "57.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "DK Metcalf",
+   "market": "Receiving Yards",
+   "line": "31.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Tank Dell",
+   "market": "Receiving Yards",
+   "line": "29.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Dalton Schultz",
+   "market": "Receiving Yards",
+   "line": "24.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Xavier Hutchinson",
+   "market": "Receiving Yards",
+   "line": "24.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Germie Bernard",
+   "market": "Receiving Yards",
+   "line": "22.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Marvin Harrison Jr.",
+   "market": "Receiving Yards",
+   "line": "21.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Jaylen Warren",
+   "market": "Receiving Yards",
+   "line": "15.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Pat Freiermuth",
+   "market": "Receiving Yards",
+   "line": "15.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Darnell Washington",
+   "market": "Receiving Yards",
+   "line": "12.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Woody Marks",
+   "market": "Receiving Yards",
+   "line": "11.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "David Montgomery",
+   "market": "Receiving Yards",
+   "line": "9.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Rico Dowdle",
+   "market": "Receiving Yards",
+   "line": "8.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Nico Collins",
+   "market": "Receptions",
+   "line": "4.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "DK Metcalf",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Germie Bernard",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Xavier Hutchinson",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Dalton Schultz",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Jaylen Warren",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Tank Dell",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Woody Marks",
+   "market": "Receptions",
+   "line": "2.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Marvin Harrison Jr.",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Pat Freiermuth",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Rico Dowdle",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "David Montgomery",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Darnell Washington",
+   "market": "Receptions",
+   "line": "1.5"
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "player": "Roman Wilson",
+   "market": "Receptions",
+   "line": "0.5"
+  }
+ ]
+}
