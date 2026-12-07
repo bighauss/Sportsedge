@@ -1,0 +1,22 @@
+{
+ "source": "api.weather.gov hourly forecast (NWS, public)",
+ "rows": [
+  {
+   "home": "PIT",
+   "away": "HOU",
+   "kickoff_utc": "2026-12-07T01:20:00Z",
+   "venue": "Acrisure Stadium",
+   "roof": "outdoors",
+   "status": "OK",
+   "fetched_utc": "2026-12-07T00:26:33Z",
+   "raw_sha256": "66cc4f4fb1d7bfbc7b7658fc357cf7211907167d4d68f8d126e5f1b9957ac8ad",
+   "forecast_generated": "2026-12-06T23:38:42+00:00",
+   "period_start": "2026-12-06T20:00:00-05:00",
+   "temp_f": 58,
+   "wind": "15 mph",
+   "wind_dir": "S",
+   "precip_pct": 94,
+   "short": "Rain"
+  }
+ ]
+}

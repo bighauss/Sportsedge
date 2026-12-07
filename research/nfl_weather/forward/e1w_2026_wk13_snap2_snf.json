@@ -1,0 +1,125 @@
+{
+ "model": "E1W",
+ "status": "FORWARD_PREDICTION_NO_PRICES_PAPER_0U",
+ "e1_file_as_of": "2026-12-06T14:26:18Z",
+ "rows": [
+  {
+   "game_id": "2026_13_KC_LA",
+   "home": "LA",
+   "away": "KC",
+   "e1_total": 47.06,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "home": "ATL",
+   "away": "DET",
+   "e1_total": 49.61,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "home": "CHI",
+   "away": "JAX",
+   "e1_total": 47.18,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "home": "CLE",
+   "away": "CIN",
+   "e1_total": 46.54,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "home": "NO",
+   "away": "GB",
+   "e1_total": 44.53,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "home": "NYG",
+   "away": "SF",
+   "e1_total": 49.93,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "home": "TB",
+   "away": "LAC",
+   "e1_total": 41.0,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "home": "TEN",
+   "away": "WAS",
+   "e1_total": 47.6,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_PHI_ARI",
+   "home": "ARI",
+   "away": "PHI",
+   "e1_total": 44.85,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_MIA_DEN",
+   "home": "DEN",
+   "away": "MIA",
+   "e1_total": 43.82,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_CAR_MIN",
+   "home": "MIN",
+   "away": "CAR",
+   "e1_total": 42.94,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_BUF_NE",
+   "home": "NE",
+   "away": "BUF",
+   "e1_total": 49.22,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "home": "PIT",
+   "away": "HOU",
+   "e1_total": 43.83,
+   "wx_status": "OK",
+   "wind_x": 5,
+   "cold_x": 0,
+   "precip": 1.0,
+   "adj": -7.55,
+   "e1w_total": 36.28,
+   "forecast_fetched_utc": "2026-12-07T00:26:33Z",
+   "forecast_sha256": "66cc4f4fb1d7bfbc7b7658fc357cf7211907167d4d68f8d126e5f1b9957ac8ad"
+  },
+  {
+   "game_id": "2026_13_DAL_SEA",
+   "home": "SEA",
+   "away": "DAL",
+   "e1_total": 49.76,
+   "wx_status": "NO_FORECAST_SNAPSHOT",
+   "e1w_total": null
+  }
+ ]
+}
