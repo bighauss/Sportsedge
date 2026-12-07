@@ -12,13 +12,13 @@ Fail-closed rules (a game or market is WITHHELD with a reason, never estimated):
   * injury intake missing                 -> run exits 2 unless --allow-no-injury-feed,
                                              and then every game says "injuries: none supplied"
   * prop player not uniquely matched to CFBD season stats for that game -> prop withheld
-DraftKings milestone props are one-sided (over only). Their market probability is the
-raw implied probability INCLUDING vig (no fair under price exists), so blended EV is
-conservative. Under bets are never generated for one-sided props.
+DraftKings milestone props are one-sided (over only). The offer and any
+model forecast are retained in prop_coverage. The quoted implied probability
+includes vig, and these rows are ineligible for ranking and grading.
 Keys are never printed; raw captures are written only to --private-dir.
 """
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, os, re, sys, unicodedata, urllib.request, urllib.parse
+import argparse, datetime as dt, hashlib, json, math, os, re, sys, unicodedata, urllib.request, urllib.parse
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -370,6 +370,14 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     fbs = {t["school"] for t in cap["teams"] if t.get("school")}
     if legacy_inputs:
         print(LEGACY_INPUT_STAMP, file=sys.stderr)
+    props = intake.get("props", [])
+    coverage = [{**p, "reason": "NO_ELIGIBLE_GAME", "selection_eligible": False} for p in props]
+    ctx["prop_coverage"] = coverage
+    for record in coverage:
+        if not quarantine_unsupported:
+            record["support_quarantine"] = "DISABLED_RESEARCH_ONLY"
+        if legacy_inputs:
+            record["input_integrity"] = LEGACY_INPUT_STAMP
     for L in intake["lines"]:
         label = f"{L['awayTeam']} @ {L['homeTeam']}"
         A, H = resolve(L["awayTeam"]), resolve(L["homeTeam"])
@@ -443,29 +451,46 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 row["mid_favourite_ml_band"] = pj["mid_favourite_ml_band"]
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
-        # one-sided milestone props
-        for p in intake.get("props", []):
+        # One-sided milestones have no no-vig pair, so keep them out of the ranker.
+        for p, record in zip(props, coverage):
             if resolve(p["away"]) != A or resolve(p["home"]) != H: continue
+            record["cfbd_game_id"] = g["id"]
+            try:
+                prop_line, prop_odds = float(p["line"]), float(p["overOdds"])
+                valid_quote = (math.isfinite(prop_line) and prop_line >= 0
+                               and math.isfinite(prop_odds) and abs(prop_odds) >= 100
+                               and prop_odds.is_integer()
+                               and type(p["line"]) is not bool and type(p["overOdds"]) is not bool)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                valid_quote = False
+            if not valid_quote:
+                record["reason"] = "INVALID_ONE_SIDED_QUOTE"
+                withheld.append((label, "one-sided prop: invalid line or American odds")); continue
             hit = match_player(p["player"], (A, H), ptable, p.get("truncated", False))
             if not hit:
+                record["reason"] = "PLAYER_IDENTITY_UNRESOLVED"
                 withheld.append((label, f"prop {p['player']} {p['market']}: player identity not unique in CFBD")); continue
             team, pid = hit; player = ptable[hit]["name"]
+            record["player_id"] = pid
             u = usage_row(player, team, p["market"], ptable[hit], vol)
             if not u:
+                record["reason"] = "NO_SEASON_USAGE"
                 withheld.append((label, f"prop {player} {p['market']}: no season usage")); continue
             mm, why = M.project_prop({"team": team, "market": p["market"], **u}, pj, ctx)
+            if not math.isfinite(mm) or mm < 0:
+                record["reason"] = "INVALID_MODEL_MEAN"
+                withheld.append((label, f"prop {player} {p['market']}: invalid model mean")); continue
             sd_f = M.PROP_SD_FRAC.get(p["market"], 0.45)
-            p_imp = M.imp(p["overOdds"])
-            sd_line = max(1.0, sd_f * float(p["line"]))
-            mkt_mean = float(p["line"]) + sd_line * M.N.inv_cdf(min(max(p_imp, 1e-4), 1 - 1e-4))
+            p_imp = M.imp(prop_odds)
+            sd_line = max(1.0, sd_f * prop_line)
+            mkt_mean = prop_line + sd_line * M.N.inv_cdf(min(max(p_imp, 1e-4), 1 - 1e-4))
             # P0 independent projections (#57): the forecast mean is the model's own projection.
             # The DK-implied mean is kept only as a comparison diagnostic, never as an input.
             mean = mm
-            po = M.pgt(mean, float(p["line"]), max(1.0, sd_f * mean))
-            M.bet(rows, pj, f"Prop {p['market']}", f"{player} Over {p['line']}", p["line"], p["overOdds"],
-                  po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
-            rows[-1]["player_id"] = pid
-            rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} (market-blind mean) / mkt-implied {mkt_mean:.1f} diagnostic only (one-sided, vig in mkt p)"
+            po = M.pgt(mean, prop_line, max(1.0, sd_f * mean))
+            record.update(reason="ONE_SIDED_PROP_NO_NOVIG_PAIR", model_mean=mm, model_p_at_line=po,
+                          market_implied_p_with_vig=p_imp, market_implied_mean_diagnostic=mkt_mean,
+                          projection_reason=why)
     card = M.finalize(rows)
     for row in card:
         row.pop("stars", None)
@@ -505,7 +530,7 @@ def eligibility(intake, now_utc, teams=()):
         if gap: reasons.append("INJURY_COVERAGE_PARTIAL: " + ", ".join(gap))
     return {"state": "RESEARCH_ONLY", "official_counted": 0, "approved_stake_u": 0, "reasons": reasons}
 
-def to_doc(card, projs, withheld, intake, now_utc, receipts):
+def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()):
     """Two separate records: raw model projections and the market-adjusted card."""
     raw = [{"game": f"{p['away']} @ {p['home']}", "cfbd_game_id": p["game"]["id"], "kickoff_utc": p["kickoff_utc"],
             "kickoff_ct": p["kickoff_ct"], "pts_home": p["pts_home"], "pts_away": p["pts_away"],
@@ -529,7 +554,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
                                   "run_utc": now_utc.isoformat(), "games": raw},
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])]),
-                     "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld]}}
+                     "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
+                     "prop_coverage": list(prop_coverage)}}
 
 def recheck(doc, now_utc):
     """Immediately before publication: anything that has kicked off moves to withheld."""
@@ -580,6 +606,8 @@ def render(doc):
           "MARKET_ANCHORED (start from the no-vig price, move by the model-vs-market margin gap). "
           "Frozen rank is unchanged; tier fields are excluded from new card JSON.", "", "## Withheld", ""]
     o += [f"- {g}: {w}" for g, w in c["withheld"]] or ["- none"]
+    if c.get("prop_coverage"):
+        o += ["", f"One-sided prop coverage: {len(c['prop_coverage'])} offers, all excluded from ranking."]
     o += ["", "## Source receipts", ""] + [f"- {r['source']}: {r['bytes']} bytes, sha256 {r['sha256'][:16]}…" for r in c["receipts"]]
     return "\n".join(o) + "\n"
 
@@ -705,7 +733,7 @@ def main(argv=None):
     except Fail as e:
         print(f"BLOCKED {e}", file=sys.stderr); return 2
     os.makedirs(x.out, exist_ok=True)
-    doc = to_doc(card, projs, withheld, intake, now, receipts)
+    doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"])
     json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
     json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)
     open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))

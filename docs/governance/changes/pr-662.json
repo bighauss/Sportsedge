@@ -1,0 +1,69 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 662,
+  "base_commit": "3be485088316c9ab29a198ec868f9c141b94938e",
+  "protected_paths": [
+    ".github/workflows/cfb-neutral-site-guard.yml",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/test_cfb_repair_work_order.py",
+    "models/cfb/test_cfb_run_it.py",
+    "models/cfb/test_cfb_run_it_grade.py",
+    "models/cfb/test_cfb_run_it_market_blind.py",
+    "models/cfb/test_cfb_run_it_parity.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "Reconcile #662 integrity and exact frozen model byte pin with #638 coverage-only one-sided prop selection isolation, malformed quote quarantine, and full offline CFB tests. No change to frozen model or pricing weights.",
+  "assumptions": [
+    "Synthetic fixtures exercise selection invariance, retained offer coverage and malformed quote rejection; they do not certify sportsbook source or predictive accuracy.",
+    "Original #662 model-byte SHA pin is preserved. One-sided props are diagnostic coverage only, outside card ranking and grading.",
+    "Current main advances only NFL research files since original base; no CFB overlap in that advance."
+  ],
+  "agent_identity": "ChatGPT",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "One-sided prop selection isolation",
+    "before": null,
+    "unit": "synthetic regression",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cfb -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "3be485088316c9ab29a198ec868f9c141b94938e",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cfb -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

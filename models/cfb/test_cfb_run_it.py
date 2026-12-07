@@ -70,10 +70,49 @@ class T(unittest.TestCase):
         with self.assertRaises(R.Fail):
             self.go(intake={k: v for k, v in INTAKE.items() if k != "injuries"})
 
-    def test_prop_priced_from_usage_one_sided(self):
-        card, *_ = self.go(now="2026-11-21T15:00:00+00:00")
-        props = [r for r in card if r["market"].startswith("Prop")]
-        self.assertTrue(all("Under" not in r["pick"] for r in props))
+    def test_one_sided_props_cannot_influence_selected_game_rows(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        now = "2026-11-21T15:00:00+00:00"
+        intake = deepcopy(INTAKE)
+        intake["props"][0].update(line=1.5, overOdds=500)
+        intake["props"].append(dict(intake["props"][0], away="Unmatched Team"))
+        baseline, *_ = self.go(intake={**intake, "props": []}, now=now)
+        with patch.object(M, "finalize", wraps=M.finalize) as finalize:
+            card, _, _, context = self.go(intake=intake, now=now)
+        self.assertFalse(any(row["market"].startswith("Prop") for row in finalize.call_args.args[0]))
+        self.assertEqual(card, baseline)
+        coverage = context["prop_coverage"]
+        self.assertEqual(len(coverage), len(intake["props"]))
+        self.assertEqual([row["reason"] for row in coverage],
+                         ["ONE_SIDED_PROP_NO_NOVIG_PAIR", "PLAYER_IDENTITY_UNRESOLVED", "NO_ELIGIBLE_GAME"])
+        self.assertTrue(all(row["selection_eligible"] is False for row in coverage))
+        self.assertIn("model_p_at_line", coverage[0])
+        self.assertNotIn("model_p_at_line", coverage[1])
+
+    def test_coverage_provenance_includes_legacy_and_override(self):
+        card, _, _, context = self.go(legacy_inputs=True, quarantine_unsupported=False)
+        self.assertTrue(card)
+        self.assertEqual(len(context["prop_coverage"]), len(INTAKE["props"]))
+        for row in context["prop_coverage"]:
+            self.assertEqual(row["input_integrity"], R.LEGACY_INPUT_STAMP)
+            self.assertEqual(row["support_quarantine"], "DISABLED_RESEARCH_ONLY")
+
+    def test_invalid_one_sided_quotes_do_not_change_game_selection(self):
+        from copy import deepcopy
+        intake = deepcopy(INTAKE)
+        baseline, *_ = self.go(intake={**intake, "props": []})
+        props = []
+        for changes in ({"overOdds": 0}, {"overOdds": "nan"}, {"line": -1},
+                        {"line": "inf"}, {"line": "invalid"}, {"overOdds": None}):
+            props.append(dict(intake["props"][0], **changes))
+        card, _, _, context = self.go(intake={**intake, "props": props})
+        self.assertEqual(card, baseline)
+        self.assertEqual(len(context["prop_coverage"]), len(props))
+        for row in context["prop_coverage"]:
+            self.assertEqual(row["reason"], "INVALID_ONE_SIDED_QUOTE")
+            self.assertFalse(row["selection_eligible"])
+            self.assertNotIn("model_p_at_line", row)
 
     def test_cli_no_key_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -93,6 +132,11 @@ class T(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             md = open(os.path.join(d, "cfb_card.md")).read()
             self.assertIn("UCLA @ Michigan", md); self.assertIn("## Withheld", md); self.assertIn("CT", md)
+            with open(os.path.join(d, "cfb_run_it.json")) as out:
+                doc = json.load(out)["card"]
+            self.assertFalse(any(row["market"].startswith("Prop") for row in doc["rows"]))
+            self.assertEqual(len(doc["prop_coverage"]), len(INTAKE["props"]))
+
 
 if __name__ == "__main__":
     unittest.main()
