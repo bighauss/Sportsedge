@@ -84,6 +84,35 @@ def audit(repo):
     add("v5_sgp_missing_leg", not partial,
         [{"pick":r["pick"],"p":r["model_p"]} for r in partial],
         "no parlay price when any requested leg cannot be priced")
+    td = dict(player="P", team="H", proj=.4, price_a=200, price_b=-200)
+    impossible_td = sgp([dict(td, market="ATD", side="B"),
+                         dict(td, market="TD2", side="A")])
+    td_joint = [r["model_p"] for r in impossible_td]
+    add("v5_sgp_no_td_and_two_td", not any(p > 1e-12 for p in td_joint),
+        td_joint, "no price or zero joint probability")
+    invalid_side = sgp([dict(valid_legs[0], side="INVALID"), valid_legs[1]])
+    add("v5_sgp_malformed_side", not invalid_side,
+        [r["model_p"] for r in invalid_side], "no price for unknown selection side")
+    shares = [dict(base, market="FTD", player=p, team="H", proj=.8, price_a=200)
+              for p in ("P1", "P2")]
+    ftd = run_v5(v5, shares)
+    # The total first TD share for the home team cannot exceed its team event.
+    sim = v5.simulate("NFL", 24, 21, v5.seed_of("NFL|H|A"), v5.N_SIM)
+    cap = v5.td_probs(sim, "FTD", 1.0, True)[0]
+    summed = sum(r["model_p"] for r in ftd)
+    add("v5_td_allocations_exceed_team_budget", not ftd or summed <= cap+1e-9,
+        {"sum_listed_home_ftd_probabilities":summed, "home_ftd_cap":cap},
+        "reject oversubscribed team TD shares; listed home FTD sum <= home FTD mass")
+    for price in (50, 110.5):
+        try:
+            out = run_v5(v5, [dict(base, market="TOTAL", line=40.5,
+                                    price_a=price, price_b=-110)])
+            bad = [r for r in out if r["pick"].startswith("Over")]
+        except ValueError:
+            bad = []
+        add(f"v5_invalid_american_price_{price}", not bad,
+            [{"price_display":r["price"], "ev":r["ev"]} for r in bad],
+            "reject noncanonical American odds instead of generating a quote")
     # Two different events between identical teams must not share projections.
     ball = dict(sport="MLB",home="H",away="A",market="TOTAL",
                 line=8.5,price_a=-110,price_b=-110)
