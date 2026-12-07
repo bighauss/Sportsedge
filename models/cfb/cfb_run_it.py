@@ -18,7 +18,7 @@ includes vig, and these rows are ineligible for ranking and grading.
 Keys are never printed; raw captures are written only to --private-dir.
 """
 from __future__ import annotations
-import argparse, ast, datetime as dt, hashlib, json, math, os, re, subprocess, sys, unicodedata, urllib.request, urllib.parse, uuid
+import argparse, ast, datetime as dt, email.utils, hashlib, json, math, os, re, subprocess, sys, unicodedata, urllib.request, urllib.parse, uuid
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -107,23 +107,17 @@ def _module_imports(path):
             names.add(node.args[0].value)
     return names
 
-def _code_graph():
-    """{module stem: sha256} for every local module in the emission path's
-    import closure. The set is DERIVED, not hand-listed: an AST walk over the
-    actual import statements of the runner and the picks adapter, followed
+def _closure_paths():
+    """{path: sha256} for every local module in the emission path's import
+    closure. The set is DERIVED, not hand-listed: an AST walk over the actual
+    import statements of the runner and the picks adapter, followed
     transitively (the walk reaches the model, the injury intake, the
     challenger, and -- through the runner's ledger path -- the ledger and the
     capture store). Completeness: any non-stdlib import in the closure must
     resolve to a local file or the lineage refuses (LINEAGE_CODE_GRAPH_
     UNRESOLVED), so a future local import joins the bound set automatically
     or blocks emission; the graph files contain no dynamic local imports
-    beyond the string-literal __import__ the walk also reads. The named path
-    constants (RUNNER_FILE, PICKS_ADAPTER_FILE, CHALLENGER_FILE,
-    INJURY_INTAKE_FILE) are authoritative for their module's bytes, so code
-    bound through a constant changes the graph rather than slipping past it.
-    A dirty working tree needs no separate refusal: the hashes bind the exact
-    bytes on disk, committed or not, which is strictly more precise than a
-    boolean dirty flag."""
+    beyond the string-literal __import__ the walk also reads."""
     here = os.path.dirname(_SELF_FILE)
     root = os.path.dirname(os.path.dirname(here))
     by_path, queue = {}, [_SELF_FILE, PICKS_ADAPTER_FILE]
@@ -142,8 +136,16 @@ def _code_graph():
                 continue
             else:
                 raise Fail(f"LINEAGE_CODE_GRAPH_UNRESOLVED:{name}")
+    return by_path
+
+def _code_graph():
+    """{module stem: sha256} over the _closure_paths set. The named path
+    constants (RUNNER_FILE, PICKS_ADAPTER_FILE, CHALLENGER_FILE,
+    INJURY_INTAKE_FILE) are authoritative for their module's bytes, so code
+    bound through a constant changes the graph rather than slipping past
+    it; their stems are (re)bound from the constants after the walk."""
     graph = {}
-    for path, h in by_path.items():
+    for path, h in _closure_paths().items():
         stem = os.path.splitext(os.path.basename(path))[0]
         if stem in graph and graph[stem] != h:
             raise Fail(f"LINEAGE_CODE_GRAPH_AMBIGUOUS:{stem}")
@@ -153,6 +155,50 @@ def _code_graph():
                        ("cfb_injury_intake", INJURY_INTAKE_FILE)):
         graph[stem] = _sha256_file(path)
     return graph
+
+def _tree_dirty(by_path):
+    """Whether the code that is running differs from the commit git_sha names
+    (audit C2 round 5). The closure hashes bind the exact bytes on disk, but
+    round 4 carried no indicator that those bytes were NOT the stamped
+    commit's: appending a line to cfb_push_challenger.py left git_sha at the
+    reviewed head with nothing saying so. Each closure file's git blob hash
+    (sha1 of 'blob <len>\\0' + bytes) is compared against git ls-tree at
+    HEAD; any mismatch -- edited, untracked at HEAD, outside the repo, or git
+    itself unavailable -- reports dirty (the record is marked, in the lineage
+    idiom; emission is not refused, because the code hashes already bind what
+    ran and the eligibility reasons surface the state)."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        r = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "HEAD"],
+                           capture_output=True, timeout=10)
+        if r.returncode != 0:
+            return True
+        head_blobs = {}
+        for item in r.stdout.decode("utf-8", "replace").split("\0"):
+            if "\t" not in item:
+                continue
+            meta, path = item.split("\t", 1)
+            head_blobs[path] = meta.split()[2]
+    except Exception:
+        return True
+    for path in by_path:
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        blob = head_blobs.get(rel)
+        if blob is None:
+            return True
+        try:
+            data = open(path, "rb").read()
+        except OSError:
+            return True
+        if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob:
+            return True
+    return False
+
+# Round 5 (C2-2): receipts are appended while a run executes -- weather
+# fetches land after the run's start clock -- so an input observation may
+# legitimately postdate the caller's clock by the fetch window, never by
+# days. Beyond this bound the receipt's clock is not this run's clock.
+CREATION_OBSERVED_SKEW_MAX = dt.timedelta(hours=1)
 
 def run_lineage(now_utc, observed_max=None):
     """Identity of this emission. Fail closed: without a commit stamp the output
@@ -178,21 +224,42 @@ def run_lineage(now_utc, observed_max=None):
     per-module code hashes: runner_sha256 / picks_adapter_sha256 /
     challenger_sha256 / injury_intake_sha256 for the direct dependencies, and
     code_sha256 (the whole local import closure, see _code_graph) sealed by
-    code_graph_sha256."""
+    code_graph_sha256. Round 5 adds the indicator the hashes alone did not
+    provide: tree_dirty / code_matches_head, from comparing the closure's
+    blob hashes to git at HEAD (see _tree_dirty) -- a record can now say,
+    in so many words, that the code that ran is not the stamped commit.
+
+    Creation is capped at the caller's clock plus the bounded fetch skew:
+    round 4 took created = max(now_utc, observed_max) unbounded, so a
+    receipt observed 40 days after the run dragged forecast_created_at 40
+    days past the caller's clock and cutoff <= created held only because
+    creation moved. An observation beyond CREATION_OBSERVED_SKEW_MAX is
+    refused (LINEAGE_OBSERVED_BEYOND_CREATION_WINDOW), not absorbed."""
     sha = _git_sha()
     if not sha:
         raise Fail("LINEAGE_GIT_SHA_UNAVAILABLE")
     try:
         graph = _code_graph()
+        # The tree check covers the closure paths plus the named constants'
+        # paths (the bytes the graph actually binds, constants included).
+        by_path = _closure_paths()
+        for path in (RUNNER_FILE, PICKS_ADAPTER_FILE, CHALLENGER_FILE, INJURY_INTAKE_FILE):
+            by_path[path] = _sha256_file(path)
     except OSError:
         raise Fail("LINEAGE_CODE_HASH_UNAVAILABLE")
+    dirty = _tree_dirty(by_path)
     if observed_max is not None:
+        if observed_max - now_utc > CREATION_OBSERVED_SKEW_MAX:
+            raise Fail(f"LINEAGE_OBSERVED_BEYOND_CREATION_WINDOW: latest input observation "
+                       f"{observed_max.isoformat()} is more than {CREATION_OBSERVED_SKEW_MAX} "
+                       f"after the run clock {now_utc.isoformat()}")
         cutoff, cutoff_source = observed_max, "OBSERVED_MAX"
         created = max(now_utc, observed_max)
     else:
         cutoff, cutoff_source = now_utc, "CREATED_FALLBACK"
         created = now_utc
     return {"runner_id": RUNNER_ID, "runner_version": RUNNER_VERSION, "git_sha": sha,
+            "tree_dirty": dirty, "code_matches_head": not dirty,
             "run_id": uuid.uuid4().hex, "forecast_created_at": created.isoformat(),
             "forecast_cutoff_utc": cutoff.isoformat(), "cutoff_source": cutoff_source,
             "runner_sha256": graph["cfb_run_it"], "picks_adapter_sha256": graph["cfb_run_it_picks"],
@@ -225,6 +292,14 @@ def require_lineage(rec):
                         ("injury_intake_sha256", "cfb_injury_intake")):
         if rec.get(field) != graph.get(stem):
             raise Fail(f"LINEAGE_CODE_HASH_MISMATCH:{field}")
+    # Tree state (round 5, C2-1): the fields are booleans, so the truthiness
+    # sweep over LINEAGE_FIELDS cannot carry them (a clean tree's
+    # tree_dirty=False would read as missing); presence and mutual
+    # consistency are enforced here instead.
+    if "tree_dirty" not in rec or "code_matches_head" not in rec:
+        raise Fail("LINEAGE_TREE_STATE_MISSING")
+    if bool(rec["tree_dirty"]) == bool(rec["code_matches_head"]):
+        raise Fail("LINEAGE_TREE_STATE_INCONSISTENT")
     return rec
 
 # ---------------------------------------------------------------- aggregate vintage (audit F1)
@@ -260,8 +335,15 @@ AGGREGATE_VINTAGE_TIMESTAMP_FIELDS = ("captured_at", "capturedAt", "retrieved_at
 #      the squashed tokens do (as_of -> asof). Whole-token anchoring is what
 #      keeps ordinary stat keys out: pass_attempts -> [pass, attempts] has
 #      no stamp token, while fetchedDate -> [fetched, date] does;
-#   3. value shape: a string value that itself parses as an aware timestamp
-#      is stamp evidence whatever its key is called.
+#   3. value shape (round 5, shape-first): a VALUE whose shape is a
+#      timestamp is stamp evidence whatever its key is called -- aware or
+#      naive ISO, date-only, epoch seconds/milliseconds (number or bare
+#      digit string), RFC 2822. Round 4 recognised only strings that parse
+#      as AWARE ISO, so under an unrecognised key (lastSync, ts,
+#      fetch_epoch) every other shape sailed past and the row could still
+#      be stamped CAPTURE_VERIFIED from the capture time. Recognition now
+#      never depends on orderability: a naive stamp is collected here and
+#      fails closed in _row_vintage_state, which cannot order it.
 # The scan is recursive over nested dicts and lists (a meta.captured_at is
 # evidence exactly like a top-level captured_at). A stamp key's own value is
 # taken as-is and never recursed into.
@@ -271,6 +353,30 @@ STAMP_TOKENS = frozenset({
     "refreshed", "snapshot", "vintage", "observed", "captured", "capture"})
 STAMP_SQUASHED = frozenset({"asof"})
 _ISO_TS_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
+_DATE_ONLY_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_EPOCH_STR_SHAPE = re.compile(r"^\d{10,13}$")
+_EPOCH_S_MIN, _EPOCH_S_MAX = 946684800, 4102444800  # 2000-01-01 .. 2100-01-01 UTC
+
+def _epoch_to_dt(value):
+    """An epoch-seconds / epoch-milliseconds number as an aware datetime, or
+    None when the value is not a plausible epoch in either unit."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if _EPOCH_S_MIN <= value < _EPOCH_S_MAX:
+        return dt.datetime.fromtimestamp(value, dt.timezone.utc)
+    if _EPOCH_S_MIN * 1000 <= value < _EPOCH_S_MAX * 1000:
+        return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc)
+    return None
+
+def _looks_datelike(s):
+    """True when a string's SHAPE is a timestamp (see layer 3 above)."""
+    s = s.strip()
+    if _ISO_TS_SHAPE.match(s) or _DATE_ONLY_SHAPE.match(s) or _EPOCH_STR_SHAPE.match(s):
+        return True
+    try:
+        return email.utils.parsedate_to_datetime(s) is not None
+    except (TypeError, ValueError):
+        return False
 
 def _key_tokens(key):
     """Normalized word tokens of a field name: 'fetchedDate' -> ['fetched',
@@ -287,8 +393,8 @@ def _is_stamp_key(key):
 
 def _stamp_fields(row):
     """Every (path, raw) vintage/timestamp evidence a row carries, found
-    recursively: the allowlist and normalized stamp keys, plus any string
-    value that itself parses as an aware timestamp."""
+    recursively: the allowlist and normalized stamp keys, plus any value
+    whose shape is a timestamp (layer 3, shape-first)."""
     out = []
 
     def walk(obj, path):
@@ -304,7 +410,10 @@ def _stamp_fields(row):
             for i, v in enumerate(obj):
                 walk(v, f"{path}[{i}]")
         elif isinstance(obj, str):
-            if _ISO_TS_SHAPE.match(obj) and _parse_vintage_ts(obj) is not None:
+            if _looks_datelike(obj):
+                out.append((path, obj))
+        elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
+            if float(obj).is_integer() and _epoch_to_dt(obj) is not None:
                 out.append((path, obj))
 
     walk(row, "")
@@ -316,11 +425,27 @@ def _vintage_timestamp(row):
     return stamps[0] if stamps else (None, None)
 
 def _parse_vintage_ts(raw):
+    """Parse any recognised timestamp shape to an aware datetime, or None.
+    Shapes: ISO 8601 (the canonical form), RFC 2822, and epoch seconds /
+    milliseconds (as a number or a bare digit string). A value that parses
+    only as a NAIVE datetime returns None: it cannot be ordered against the
+    cutoff, and every caller fails closed on None."""
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return _epoch_to_dt(raw)
+    s = str(raw).strip()
+    t = None
     try:
-        t = dt.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
     except (TypeError, ValueError):
-        return None
-    return t if t.tzinfo else None  # a naive stamp cannot be ordered against the cutoff
+        pass
+    if t is None:
+        try:
+            t = email.utils.parsedate_to_datetime(s)
+        except (TypeError, ValueError):
+            t = None
+    if t is None and _EPOCH_STR_SHAPE.match(s):
+        return _epoch_to_dt(int(s))
+    return t if t is not None and t.tzinfo else None
 
 def _row_vintage_state(row, now_utc):
     """Classify one input row's vintage evidence against the forecast cutoff:
@@ -508,9 +633,11 @@ def gate_injury_rows(intake, now_utc):
     manual file's rows carry no timestamp field); their provenance is the
     channel's own clocks -- the intake capture time and injuries_reviewed_utc,
     receipted for the manual file and surfaced by eligibility() -- so there
-    is no per-row verified label to protect. Returns ({team: reason},
-    [verified stamp times]). The intake dict is only rebound when a row was
-    actually dropped."""
+    is no per-row verified label to protect. The review clock additionally
+    GATES the whole channel (see _injury_review_block): unverifiable review
+    time excludes the rows and withholds affected games. Returns
+    ({team: reason}, [verified stamp times]). The intake dict is only
+    rebound when a row was actually dropped."""
     bad, obs = {}, []
 
     def scan(rows):
@@ -532,6 +659,34 @@ def gate_injury_rows(intake, now_utc):
             if len(kept) != len(rows):
                 intake[key] = kept
     return bad, obs
+
+def _injury_review_block(intake, now_utc):
+    """The injury channel's own vintage clock (audit C1 round 5). Injury rows
+    carry no per-row timestamps (the schema's norm), so the channel's
+    provenance is injuries_reviewed_utc: the moment the feed's rows were
+    reviewed. When that clock is future, missing, or unparseable, the rows
+    cannot be shown to precede the forecast cutoff. Round 4 only added a
+    card eligibility reason in those states and the rows still moved the
+    forecast (one OUT QB row: margin -2.31 -> -7.81, total 55.13 -> 49.63,
+    identically in all three states). Returns the block reason, or None when
+    the review clock is usable -- including when the channel carries no
+    applied rows at all (then there is nothing to exclude and no game is
+    affected). Staleness is NOT a block: it stays an eligibility reason
+    (INJURY_REVIEW_STALE), as before."""
+    if not intake.get("injuries"):
+        return None
+    raw = intake.get("injuries_reviewed_utc")
+    if raw is None:
+        return ("injuries_reviewed_utc missing: the injury rows cannot be shown "
+                "to precede the forecast cutoff")
+    t = _parse_vintage_ts(raw)
+    if t is None:
+        return (f"injuries_reviewed_utc {raw!r} is not a parseable aware timestamp: "
+                f"the injury rows cannot be ordered against the forecast cutoff")
+    if t > now_utc:
+        return (f"injuries_reviewed_utc {raw!r} is after the forecast cutoff "
+                f"{now_utc.isoformat()}")
+    return None
 
 def _intake_clock_gate(intake, now_utc):
     """The lines channel's own clock: an intake whose stated capture time is
@@ -883,7 +1038,8 @@ def _capture_vintage(capture_observed_utc, now_utc):
     return ("POST_CUTOFF", t) if t >= now_utc else ("OK", t)
 
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
-        injury_file=None, quarantine_unsupported=True, capture_observed_utc=None):
+        injury_file=None, quarantine_unsupported=True, capture_observed_utc=None,
+        weather_unverified=False):
     if sha256(open(M.__file__, "rb").read()) != MODEL_SHA256_PIN:
         raise Fail("FROZEN_MODEL_FILE_SHA_DRIFT")
     refuse_post_cutoff_completions(cap["games"], now_utc)
@@ -946,7 +1102,13 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         vintage_bad = {**vintage_bad, **inj_bad}
         obs += inj_obs
     observed_max = max(obs) if obs else None
-    inj = intake.get("injuries", [])
+    # Injury review-clock gate (C1 round 5): with an unverifiable review
+    # clock the injury rows are excluded from the projection inputs entirely
+    # (inj = [] below, so the ctx digest binds the exclusion), and the lines
+    # loop withholds every game involving a team that carries an applied row.
+    inj_review_block = None if legacy_inputs else _injury_review_block(intake, now_utc)
+    inj_teams = {r.get("team") for r in intake.get("injuries", []) if isinstance(r, dict)}
+    inj = [] if inj_review_block else intake.get("injuries", [])
     venues = {v.get("id"): v for v in gated_cap["venues"]}
     ctx = {"adv": M.by(adv, "team"),
            "lm": M.league_means([r for r in adv if r["team"] not in adv_bad]) if not legacy_inputs
@@ -957,7 +1119,12 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
            "input_vintage_dropped": [] if legacy_inputs else gated["dropped"],
            "talent": M.by(gated_cap["talent"], "team"), "ret": M.by(gated_cap["returning"], "team"),
            "ratings": sp_relative(gated_cap["ratings"]), "teams": M.by(gated_cap["teams"], "school"),
-           "venues": {}, "injuries": inj, "weather": {}, "rest": {}, "cross": {}, "usage": []}
+           "venues": {}, "injuries": inj, "weather": {}, "rest": {}, "cross": {}, "usage": [],
+           # Fixture/replay weather carries no per-game receipt and no vintage
+           # validation (C1 round 5): the run is marked, every weather entry
+           # is stamped UNVERIFIED_WEATHER below, and the doc-level marker
+           # blocks ledger freezing (see freeze_ledger).
+           "weather_vintage": "UNVERIFIED_WEATHER" if weather_unverified else None}
     ctx["observed_max_utc"] = observed_max.isoformat() if observed_max is not None else None
     # ctx_inputs_sha256 (audit C2): input_sha256 binds only the game, the line
     # and the two teams' aggregate rows, but the model also reads the league
@@ -1017,6 +1184,10 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             vint = [f"{t}: {vintage_bad[t]}" for t in (A, H) if t in vintage_bad]
             if vint:
                 withheld.append((label, "AGGREGATE_VINTAGE_UNVERIFIABLE -> " + "; ".join(vint))); continue
+            if inj_review_block and any(t in inj_teams for t in (A, H)):
+                affected = [t for t in (A, H) if t in inj_teams]
+                withheld.append((label, "INJURY_VINTAGE_UNVERIFIABLE -> "
+                                 + "; ".join(f"{t}: {inj_review_block}" for t in affected))); continue
             lstate, _, lwhy = _row_vintage_state(L, now_utc)
             if lstate == "BAD":
                 withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE -> " + lwhy)); continue
@@ -1053,7 +1224,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 w = weather_fetch(lat, lon, ko.astimezone(dt.timezone.utc), g["id"])
             except Exception as e:
                 withheld.append((label, f"weather forecast unavailable ({e})")); continue
-            ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open"}
+            ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open",
+                                       **({"vintage_status": "UNVERIFIED_WEATHER"}
+                                          if weather_unverified else {})}
         line = dict(L, homeTeam=H, awayTeam=A)
         try:
             pj = M.run_game(g, ctx)
@@ -1156,10 +1329,15 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
 INJURY_MAX_AGE_H = 6
 
 def eligibility(intake, now_utc, teams=(), aggregate_vintage_unverified=(),
-                input_vintage_unverified=()):
+                input_vintage_unverified=(), weather_vintage=None, tree_dirty=False):
     """Card-level eligibility. This runner never emits official wagers: the model is unvalidated.
     Reasons are listed so a missing input is never mistaken for a model finding."""
     reasons = ["MODEL_UNVALIDATED_PAPER_0U"]
+    if weather_vintage == "UNVERIFIED_WEATHER":
+        reasons.append("UNVERIFIED_WEATHER: fixture/replay weather carries no "
+                       "per-game receipt or vintage validation")
+    if tree_dirty:
+        reasons.append("CODE_TREE_DIRTY: the code that ran differs from the stamped commit")
     if aggregate_vintage_unverified:
         reasons.append("AGGREGATE_VINTAGE_UNVERIFIED: " + ", ".join(sorted(aggregate_vintage_unverified)))
     if input_vintage_unverified:
@@ -1206,7 +1384,8 @@ def _observed_max(receipts, intake, extra):
     return max(cands) if cands else None
 
 def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=(),
-           aggregate_vintage_unverified=(), input_vintage_unverified=(), observed_max_utc=None):
+           aggregate_vintage_unverified=(), input_vintage_unverified=(), observed_max_utc=None,
+           weather_vintage=None):
     """Two separate records: raw model projections and the market-adjusted card."""
     lineage = run_lineage(now_utc, _observed_max(receipts, intake, observed_max_utc))
     raw = []
@@ -1238,10 +1417,11 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
         coverage.append(require_lineage(rec))
     return {"model_projections": {"schema": "sportsedge-cfb-run-it-raw-v1",
                                   "model_file_sha256": sha256(open(M.__file__, "rb").read()),
-                                  "run_utc": now_utc.isoformat(), "lineage": lineage, "games": raw},
+                                  "run_utc": now_utc.isoformat(), "lineage": lineage,
+                                  "weather_vintage": weather_vintage, "games": raw},
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
-                     "lineage": lineage,
-                     "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified),
+                     "lineage": lineage, "weather_vintage": weather_vintage,
+                     "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified, weather_vintage=weather_vintage, tree_dirty=bool(lineage["tree_dirty"])),
                      "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
                      "prop_coverage": coverage}}
 
@@ -1314,6 +1494,9 @@ def freeze_ledger(doc, ledger_path, now_utc=None):
     from models.cfb import cfb_ledger as ledger
     from models.cfb import cfb_capture_store as store
     c = doc["card"]
+    if c.get("weather_vintage") == "UNVERIFIED_WEATHER":
+        raise ledger.LedgerRefused("LEDGER_FREEZE_BLOCKED_UNVERIFIED_WEATHER: fixture/replay "
+                                   "runs never freeze to the ledger")
     if not c.get("rechecked_utc"):
         raise ledger.LedgerRefused("CARD_NOT_RECHECKED_BEFORE_FREEZE")
     if c.get("eligibility", {}).get("official_counted", 0) != 0 or c.get("eligibility", {}).get("approved_stake_u", 0) != 0:
@@ -1420,7 +1603,8 @@ def main(argv=None):
         card, projs, withheld, ctx = run(intake, cap, now, wf,
                                          x.allow_no_injury_feed, injury_file=injf,
                                          quarantine_unsupported=not x.no_quarantine_unsupported,
-                                         capture_observed_utc=capture_observed)
+                                         capture_observed_utc=capture_observed,
+                                         weather_unverified=bool(x.fixture))
         if x.private_dir:
             os.makedirs(x.private_dir, mode=0o700, exist_ok=True)
             for name, b in raw.items():
@@ -1432,7 +1616,8 @@ def main(argv=None):
     doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"],
                  aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"],
                  input_vintage_unverified=ctx["input_vintage_unverified"],
-                 observed_max_utc=ctx.get("observed_max_utc"))
+                 observed_max_utc=ctx.get("observed_max_utc"),
+                 weather_vintage=ctx.get("weather_vintage"))
     json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
     json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)
     open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))

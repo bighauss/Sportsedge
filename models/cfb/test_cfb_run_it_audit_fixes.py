@@ -790,14 +790,19 @@ class F2dLineageRound4(unittest.TestCase):
                         prop_coverage=ctx["prop_coverage"])
 
     def test_cutoff_never_exceeds_creation(self):
-        later = (NOW + dt.timedelta(days=40)).isoformat()  # the demonstrated case
+        # Round 5 (C2-2): the round-4 behaviour asserted below originally --
+        # creation dragged to a receipt observed 40 days after the run --
+        # is the defect. A far-future observation is now REFUSED at lineage
+        # time (see R5CreationClock); within the bounded fetch window,
+        # cutoff <= created still holds by construction.
+        soon = (NOW + dt.timedelta(minutes=30)).isoformat()
         receipts = [{"source": "fixture", "bytes": 0, "sha256": "0" * 64,
-                     "observed_utc": later}]
+                     "observed_utc": soon}]
         doc = self.build(receipts=receipts)
         lin = doc["card"]["lineage"]
         self.assertLessEqual(lin["forecast_cutoff_utc"], lin["forecast_created_at"])
-        self.assertEqual(lin["forecast_created_at"], later)  # emission-time creation
-        self.assertEqual(lin["forecast_cutoff_utc"], later)
+        self.assertEqual(lin["forecast_created_at"], soon)  # emission-time creation
+        self.assertEqual(lin["forecast_cutoff_utc"], soon)
         self.assertEqual(lin["cutoff_source"], "OBSERVED_MAX")
 
     def test_require_lineage_rejects_cutoff_after_creation(self):
@@ -912,6 +917,218 @@ class F2dLineageRound4(unittest.TestCase):
         self.assertTrue(head)
         with patch.dict(os.environ, {"GITHUB_SHA": "0" * 40}):
             self.assertEqual(R._git_sha(), head)
+
+
+class R5InjuryReviewGate(unittest.TestCase):
+    """Round 5 C1-1: injuries_reviewed_utc is the injury channel's vintage
+    clock. With the review time future, missing, or unparseable, round 4 only
+    added a card eligibility reason -- the injury rows still moved the
+    forecast (one OUT QB row: margin -2.31 -> -7.81 in the audit's repro).
+    Now those states exclude the injuries from the projection AND withhold
+    every game involving a team that carries an applied injury row."""
+
+    QB = {"team": "Michigan", "player": "QB One", "role": "QB", "status": "OUT",
+          "source": "round5-repro"}
+    FUTURE = (NOW + dt.timedelta(hours=1)).isoformat()
+    PAST = (NOW - dt.timedelta(hours=1)).isoformat()
+
+    def intake(self, state):
+        intake = json.loads(json.dumps(INTAKE))
+        intake["injuries"] = [dict(self.QB)]
+        if state == "future":
+            intake["injuries_reviewed_utc"] = self.FUTURE
+        elif state == "junk":
+            intake["injuries_reviewed_utc"] = "not-a-timestamp"
+        elif state == "fresh":
+            intake["injuries_reviewed_utc"] = self.PAST
+        return intake
+
+    def test_fresh_review_time_lets_the_injury_move_the_projection(self):
+        # Sanity: the repro is live -- with a valid review clock the OUT QB
+        # row moves Michigan's projection.
+        _, base, _, _ = go(fixture())
+        _, hurt, _, _ = go(fixture(), intake=self.intake("fresh"))
+        self.assertTrue(hurt)
+        self.assertNotEqual(base[0]["margin"], hurt[0]["margin"])
+
+    def test_unverifiable_review_time_excludes_and_withholds(self):
+        for state in ("future", "missing", "junk"):
+            with self.subTest(state=state):
+                card, projs, wh, ctx = go(fixture(), intake=self.intake(state))
+                self.assertEqual(projs, [])
+                self.assertEqual(card, [])
+                self.assertEqual(ctx["injuries"], [])
+                self.assertIn("INJURY_VINTAGE_UNVERIFIABLE",
+                              " | ".join(b for _, b in wh))
+
+
+class R5StampShapes(unittest.TestCase):
+    """Round 5 C1-2: stamp detection is shape-first. A datelike VALUE is
+    vintage evidence whatever key carries it -- naive ISO, date-only, epoch
+    seconds, epoch milliseconds and RFC 2822 included. Under unrecognised
+    keys (lastSync, ts, fetch_epoch) with a valid capture time, round 4
+    recognised none of these shapes and stamped the row CAPTURE_VERIFIED."""
+
+    CAPTURE_OK = (NOW - dt.timedelta(minutes=30)).isoformat()
+    FUTURE_DT = NOW + dt.timedelta(hours=1)
+    PAST_DT = NOW - dt.timedelta(hours=1)
+
+    def cap_with(self, **row_kw):
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r.update(row_kw)  # no games claim: the value is the only evidence
+        return cap
+
+    def run_capture(self, cap):
+        return R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                     capture_observed_utc=self.CAPTURE_OK)
+
+    def test_future_datelike_shapes_under_unknown_keys_withhold(self):
+        import email.utils
+        shapes = {
+            "naive ISO": ("lastSync", self.FUTURE_DT.replace(tzinfo=None).isoformat()),
+            "date-only": ("lastSync", self.FUTURE_DT.date().isoformat()),
+            "epoch seconds": ("ts", int(self.FUTURE_DT.timestamp())),
+            "epoch milliseconds": ("fetch_epoch", int(self.FUTURE_DT.timestamp()) * 1000),
+            "RFC 2822": ("lastSync", email.utils.format_datetime(self.FUTURE_DT)),
+        }
+        for name, (key, value) in shapes.items():
+            with self.subTest(shape=name):
+                card, projs, wh, ctx = self.run_capture(self.cap_with(**{key: value}))
+                self.assertEqual(projs, [])
+                self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+                self.assertNotEqual(ctx["adv"]["Michigan"].get("vintage_status"),
+                                    "CAPTURE_VERIFIED")
+
+    def test_past_datelike_shapes_are_verified_evidence(self):
+        import email.utils
+        shapes = {
+            "epoch seconds": ("ts", int(self.PAST_DT.timestamp())),
+            "RFC 2822": ("lastSync", email.utils.format_datetime(self.PAST_DT)),
+            "aware ISO": ("lastSync", self.PAST_DT.isoformat()),
+        }
+        for name, (key, value) in shapes.items():
+            with self.subTest(shape=name):
+                card, projs, wh, ctx = self.run_capture(self.cap_with(**{key: value}))
+                self.assertTrue(projs)
+                self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+
+class R5WeatherFixturePath(unittest.TestCase):
+    """Round 5 C1-3: on the fixture/replay path the weather payload is an
+    unstamped dict with one fixture-wide receipt and nothing validates its
+    vintage. Fixture/replay runs emit UNVERIFIED_WEATHER and ledger freezing
+    is blocked from fixture runs."""
+
+    def test_fixture_weather_marked_unverified(self):
+        cap = fixture()
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     weather_unverified=True)
+        self.assertTrue(projs)
+        self.assertEqual(ctx["weather"][1]["vintage_status"], "UNVERIFIED_WEATHER")
+        self.assertEqual(ctx["weather_vintage"], "UNVERIFIED_WEATHER")
+
+    def test_doc_carries_marker_and_freeze_is_blocked(self):
+        ROOT = os.path.dirname(os.path.dirname(HERE))
+        if ROOT not in sys.path:
+            sys.path.insert(0, ROOT)
+        from models.cfb import cfb_ledger as L
+        cap = fixture()
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     weather_unverified=True)
+        doc = R.to_doc(card, projs, wh, INTAKE, NOW, RECEIPTS,
+                       prop_coverage=ctx["prop_coverage"],
+                       weather_vintage=ctx["weather_vintage"])
+        self.assertEqual(doc["card"]["weather_vintage"], "UNVERIFIED_WEATHER")
+        self.assertTrue(any("UNVERIFIED_WEATHER" in r
+                            for r in doc["card"]["eligibility"]["reasons"]))
+        doc = R.recheck(doc, NOW)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(L.LedgerRefused) as cm:
+                R.freeze_ledger(doc, os.path.join(d, "ledger.jsonl"), NOW)
+            self.assertIn("UNVERIFIED_WEATHER", str(cm.exception))
+
+    def test_cli_fixture_run_cannot_be_frozen(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "i.json"); json.dump(INTAKE, open(f, "w"))
+            fx = os.path.join(d, "fx.json"); json.dump(fixture(), open(fx, "w"))
+            out = os.path.join(d, "out")
+            base = [sys.executable, os.path.join(HERE, "cfb_run_it.py"), f,
+                    "--season", "2026", "--out", out]
+            r = subprocess.run(base + ["--fixture", fx, "--now", NOW.isoformat()],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            r = subprocess.run(base + ["--recheck", "--now", NOW.isoformat()],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            r = subprocess.run(base + ["--freeze-ledger", os.path.join(d, "ledger.jsonl")],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("LEDGER_BLOCKED", r.stderr)
+            self.assertIn("UNVERIFIED_WEATHER", r.stderr)
+
+
+class R5TreeState(unittest.TestCase):
+    """Round 5 C2-1: git_sha names a commit, but in round 4 an uncommitted
+    edit to a closure module still stamped that commit -- the closure hashes
+    moved, yet no field said the tree was dirty. The lineage now carries
+    tree_dirty / code_matches_head, computed by comparing closure blob
+    hashes to git at HEAD, and require_lineage enforces their presence and
+    consistency."""
+
+    def test_clean_tree_reports_clean(self):
+        lin = R.run_lineage(NOW)
+        self.assertIn("tree_dirty", lin)
+        self.assertFalse(lin["tree_dirty"])
+        self.assertTrue(lin["code_matches_head"])
+
+    def test_mutated_closure_module_reports_dirty(self):
+        with tempfile.TemporaryDirectory() as d:
+            mutant = os.path.join(d, "cfb_push_challenger.py")
+            open(mutant, "wb").write(
+                open(os.path.join(HERE, "cfb_push_challenger.py"), "rb").read()
+                + b"\n# mutant\n")
+            with patch.object(R, "CHALLENGER_FILE", mutant):
+                lin = R.run_lineage(NOW)
+            self.assertTrue(lin["tree_dirty"])
+            self.assertFalse(lin["code_matches_head"])
+
+    def test_require_lineage_enforces_tree_state_fields(self):
+        lin = R.run_lineage(NOW)
+        rec = {**lin, "input_sha256": "a" * 64, "ctx_inputs_sha256": "b" * 64}
+        self.assertIs(R.require_lineage(rec), rec)
+        with self.assertRaises(R.Fail):
+            R.require_lineage({k: v for k, v in rec.items() if k != "tree_dirty"})
+        with self.assertRaises(R.Fail):
+            R.require_lineage(dict(rec, tree_dirty=True, code_matches_head=True))
+
+
+class R5CreationClock(unittest.TestCase):
+    """Round 5 C2-2: round 4 took forecast_created_at = max(now, observed_max),
+    so a receipt observed 40 days after the run dragged creation 40 days past
+    the caller's clock and cutoff <= created held only vacuously. The skew is
+    now bounded by the weather-fetch window; beyond it the run refuses."""
+
+    def test_far_future_receipt_refused(self):
+        later = (NOW + dt.timedelta(days=40)).isoformat()
+        receipts = [{"source": "fixture", "bytes": 0, "sha256": "0" * 64,
+                     "observed_utc": later}]
+        card, projs, wh, ctx = go(fixture())
+        with self.assertRaises(R.Fail) as cm:
+            R.to_doc(card, projs, wh, INTAKE, NOW, receipts,
+                     prop_coverage=ctx["prop_coverage"])
+        self.assertIn("LINEAGE_OBSERVED_BEYOND_CREATION_WINDOW", str(cm.exception))
+
+    def test_run_lineage_refuses_excessive_skew_directly(self):
+        with self.assertRaises(R.Fail):
+            R.run_lineage(NOW, NOW + dt.timedelta(days=40))
+
+    def test_fetch_window_skew_still_emits(self):
+        soon = NOW + dt.timedelta(minutes=30)
+        lin = R.run_lineage(NOW, soon)
+        self.assertEqual(lin["forecast_created_at"], soon.isoformat())
+        self.assertEqual(lin["forecast_cutoff_utc"], soon.isoformat())
 
 
 if __name__ == "__main__":
