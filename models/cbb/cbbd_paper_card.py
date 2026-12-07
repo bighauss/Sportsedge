@@ -395,7 +395,8 @@ def build_card(*, freeze_utc, built_utc, season, slate_path, registry_path,
         "card_builder_sha256": BUILDER_SHA256,
         "input_sha256": dict(input_sha256 or {}),
         "ratings_receipt": {k: ratings_receipt.get(k) for k in (
-            "source", "season", "observed_utc", "sha256", "row_count")}
+            "source", "url", "season", "state", "request_started_utc", "observed_utc",
+            "bytes", "sha256", "row_count", "capture_commitment_sha256")}
         if isinstance(ratings_receipt, dict) else None,
         "context": ctx_summary, "context_error": ctx_error,
         "quote_census": census, "quote_source_census": dict(quote_census or {}),

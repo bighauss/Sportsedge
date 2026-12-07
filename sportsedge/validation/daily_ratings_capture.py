@@ -161,6 +161,23 @@ def _inspect(expect, body, season):
     return (None, len(names)) if 125 <= len(names) <= 175 else ("SP_CENSUS_OUT_OF_RANGE", len(names))
 
 
+COMMITMENT_FIELDS = ("source", "url", "season", "state", "request_started_utc",
+                     "observed_utc", "bytes", "sha256", "row_count")
+
+
+def capture_commitment(receipt):
+    """One hash binding a receipt's claimed capture times to its payload hash.
+
+    Tamper-evidence only: editing any committed field (e.g. backdating
+    observed_utc) without recomputing this value is detectable at the gate.
+    It is NOT an independent timestamp — a receipt fabricated from scratch
+    with a self-computed commitment over invented times still verifies.
+    """
+    core = {k: receipt.get(k) for k in COMMITMENT_FIELDS}
+    return "sha256:" + hashlib.sha256(
+        json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def capture(root: Path, srcs, fetch=_fetch, clock=None, claim_date=None, *, local_torvik=None):
     clock = clock or (lambda: datetime.now(timezone.utc))
     srcs = tuple(srcs)
@@ -213,6 +230,7 @@ def capture(root: Path, srcs, fetch=_fetch, clock=None, claim_date=None, *, loca
                 f.write(body)
             rec.update(state="CAPTURED", file=name, row_count=count,
                        sha256="sha256:" + hashlib.sha256(body).hexdigest())
+            rec["capture_commitment_sha256"] = capture_commitment(rec)
         receipts.append(rec)
     out = {"schema": "sportsedge-daily-ratings-capture-v1", "official_counted": 0,
            "approved_stake_u": 0, "receipts": receipts}
@@ -241,6 +259,9 @@ def eligible_bytes(body, receipt, *, source, season, decision, kickoff, max_age_
     if (receipt.get("bytes") != len(body)
             or receipt.get("sha256") != "sha256:" + hashlib.sha256(body).hexdigest()):
         raise ValueError("RATINGS_BYTES_MISMATCH")
+    commitment = receipt.get("capture_commitment_sha256")
+    if commitment is not None and commitment != capture_commitment(receipt):
+        raise ValueError("RATINGS_RECEIPT_COMMITMENT_MISMATCH")
     problem, count = _inspect(expected["expect"], body, season)
     if problem or count != receipt.get("row_count"):
         raise ValueError("RATINGS_PAYLOAD_INVALID")

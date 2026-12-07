@@ -7,7 +7,7 @@ import io
 import json
 from datetime import datetime, timedelta, timezone
 
-from sportsedge.validation.daily_ratings_capture import cbbd_source
+from sportsedge.validation.daily_ratings_capture import capture_commitment, cbbd_source
 
 SEASON = 2027
 FREEZE = "2026-11-21T15:00:00Z"
@@ -37,11 +37,13 @@ def ratings_body(**kw):
 
 def receipt(body, observed=RATINGS_OBSERVED, season=SEASON):
     obs = datetime.fromisoformat(observed[:-1] + "+00:00")
-    return {"source": "cbbd_ratings_adjusted", "url": cbbd_source(season)["url"],
-            "season": season, "state": "CAPTURED",
-            "request_started_utc": z(obs - timedelta(seconds=1)), "observed_utc": observed,
-            "bytes": len(body), "sha256": "sha256:" + hashlib.sha256(body).hexdigest(),
-            "row_count": len(json.loads(body))}
+    rec = {"source": "cbbd_ratings_adjusted", "url": cbbd_source(season)["url"],
+           "season": season, "state": "CAPTURED",
+           "request_started_utc": z(obs - timedelta(seconds=1)), "observed_utc": observed,
+           "bytes": len(body), "sha256": "sha256:" + hashlib.sha256(body).hexdigest(),
+           "row_count": len(json.loads(body))}
+    rec["capture_commitment_sha256"] = capture_commitment(rec)
+    return rec
 
 
 def prior_games(n=200, teams=40, start="2026-11-04T00:00:00Z"):

@@ -24,11 +24,13 @@ import math
 import os
 from statistics import mean, stdev
 
-from cbbd_native_score_model import Pass, canonical_id, decimal_odds, no_vig, stamp, utc
+from cbbd_native_score_model import (MODEL_CODE_SHA256, Pass, canonical_id,
+                                      decimal_odds, no_vig, stamp, utc)
 from cbbd_paper_card import (CARD_SCHEMA, CARD_STATUS, MARKETS, card_digest,
                              canonical_bytes, normalise_quote, sha)
 from cbbd_frozen_final_join import _final_verified, verify_provider_originals, _load
 from cbbd_prospective_capture import safe_path
+from sportsedge.validation.daily_ratings_capture import capture_commitment
 from point_in_time_score_walkforward import (Blocked, _paired_ci, _parse_final,
                                              audit as walkforward_audit)
 
@@ -62,6 +64,27 @@ def parse_ledger(raw):
         prev = e["entry_sha256"]
         entries.append(e)
     return entries
+
+
+def chain_checkpoint(entries):
+    """External anchor for a verified chain: row count + terminal entry hash.
+
+    parse_ledger alone cannot see tail truncation or a fully rehashed chain;
+    a checkpoint preserved OUTSIDE the chain (the published run receipt) can.
+    """
+    return {"ledger_rows": len(entries),
+            "ledger_terminal_entry_sha256": entries[-1]["entry_sha256"] if entries else GENESIS}
+
+
+def verify_checkpoint(entries, checkpoint):
+    """Fail closed unless a verified chain matches a preserved checkpoint."""
+    if not isinstance(checkpoint, dict):
+        raise LedgerError("LEDGER_CHECKPOINT_MISSING")
+    want = chain_checkpoint(entries)
+    if checkpoint.get("ledger_rows") != want["ledger_rows"] or \
+            checkpoint.get("ledger_terminal_entry_sha256") != want["ledger_terminal_entry_sha256"]:
+        raise LedgerError("LEDGER_CHECKPOINT_MISMATCH")
+    return want
 
 
 def _make_entry(entries, kind, payload, recorded_utc):
@@ -110,7 +133,8 @@ def append(path, build, *, clock=None):
         if data:
             os.write(fd, data)
             os.fsync(fd)
-        return {**report, "appended": len(new), "official_counted": 0, "approved_stake_u": 0}
+        return {**report, "appended": len(new), "official_counted": 0, "approved_stake_u": 0,
+                "ledger_checkpoint": chain_checkpoint(entries + new)}
     finally:
         os.close(fd)
 
@@ -154,6 +178,12 @@ def card_entries(card):
             raise LedgerError("CARD_UNRECOGNIZED_OR_NON_PAPER")
         if card.get("card_sha256") != card_digest(card):
             raise LedgerError("CARD_SELF_HASH_MISMATCH_TAMPERED")
+        if card.get("model_code_sha256") != MODEL_CODE_SHA256:
+            raise LedgerError("CARD_MODEL_CODE_SHA256_MISMATCH")
+        rr = card.get("ratings_receipt")
+        if isinstance(rr, dict) and rr.get("capture_commitment_sha256") is not None and \
+                rr["capture_commitment_sha256"] != capture_commitment(rr):
+            raise LedgerError("CARD_RATINGS_RECEIPT_COMMITMENT_MISMATCH")
         if any(e["payload"].get("card_sha256") == card["card_sha256"]
                for e in entries if e["kind"] == "CARD_FROZEN"):
             raise LedgerError("CARD_ALREADY_FROZEN")

@@ -836,19 +836,27 @@ def _err_code(e):
     return f"{type(e).__name__}: {e}" if m else type(e).__name__
 
 def _write_receipt(out_dir, run_id, now, card, extra, errors, ledger_path):
-    """run_receipt.json: what ran and what came out, including failures. Counts only; no provider bodies."""
+    """run_receipt.json: what ran and what came out, including failures. Counts only; no provider bodies.
+
+    The ledger checkpoint (row count + terminal entry hash) and the executing
+    code SHAs are stamped here because this receipt is the git-committed record
+    OUTSIDE the ledger chain: it is the external anchor that makes tail
+    truncation or a rehashed chain detectable after the fact."""
     try:
-        n_ledger = len(LG.read(ledger_path)) if ledger_path and Path(ledger_path).exists() else 0
+        entries = LG.read(ledger_path) if ledger_path and Path(ledger_path).exists() else []
+        checkpoint = LG.chain_checkpoint(entries)
     except Exception:  # a broken ledger is reported by the run itself
-        n_ledger = None
+        checkpoint = {"ledger_rows": None, "ledger_terminal_entry_sha256": None}
     rec = {"label": "PAPER_0U", "run_id": str(run_id), "date_ct": now.astimezone(CT).date().isoformat(),
            "generated_utc": utcz(now), "ok": not errors and card is not None,
+           "model_code_sha256": PC.MODEL_CODE_SHA256, "runner_git_sha": os.environ.get("GITHUB_SHA"),
+           "ledger_terminal_entry_sha256": checkpoint["ledger_terminal_entry_sha256"],
            "rows_pulled": None if extra is None else {"board_rows": extra["board_rows"], "slate_games": extra["slate_games"],
                                                      "prior_finals_used": extra["prior_census"].get("finals")},
            "games_projected": None if card is None else card["projected_rows"],
            "priced_markets": None if card is None else card["priced_market_rows"],
            "ladder_rows_priced": None if extra is None else len(extra["ladders"]),
-           "ledger_rows": n_ledger, "errors": errors,
+           "ledger_rows": checkpoint["ledger_rows"], "errors": errors,
            "ledger_reconciliation": None if extra is None else extra.get("ledger"),
            "ladders_rejected_by_code": None if extra is None else dict(sorted(
                Counter(w.split(":")[0] for _, _, w in extra["ladders_skipped"]).items())),
