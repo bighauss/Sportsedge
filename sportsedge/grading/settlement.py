@@ -113,6 +113,10 @@ def _check_line_step(line):
 
 def _ou(side, value, line):
     _check_line_step(line)
+    if line < 0:
+        # Counts (points, yards, receptions) are never negative: a negative O/U line is a
+        # sign/column error and "Over -0.5" would always grade W. Fail closed.
+        raise SettlementInputError("NEGATIVE_OU_LINE")
     if side not in ("over", "under"):
         raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
     if value == line:
