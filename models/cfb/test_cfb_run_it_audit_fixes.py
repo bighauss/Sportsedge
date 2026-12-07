@@ -127,9 +127,13 @@ class F2Lineage(unittest.TestCase):
         records = (doc["card"]["rows"] + doc["model_projections"]["games"]
                    + doc["card"]["prop_coverage"])
         self.assertTrue(records)
+        shared = [k for k in R.LINEAGE_FIELDS if k != "input_sha256"]
         for rec in records:
-            for k in R.LINEAGE_FIELDS:
+            for k in shared:
                 self.assertEqual(rec[k], lin[k], f"{k} missing/divergent on {rec.get('game')}")
+            # per-row field: present and well-formed on every record (C2 follow-up)
+            self.assertEqual(len(rec["input_sha256"]), 64)
+            int(rec["input_sha256"], 16)
 
     def test_missing_lineage_field_blocks_emission(self):
         card, projs, wh, ctx = go(fixture())
@@ -205,6 +209,121 @@ class F3PicksAdapter(unittest.TestCase):
         for m in ml:
             self.assertTrue(m["pick"].endswith(" ML"))  # was the bare team name (UNPARSEABLE)
             self.assertEqual(m["git_sha"], doc["card"]["lineage"]["git_sha"])
+
+
+class F1bVintageTimestamps(unittest.TestCase):
+    """C1 follow-up: the count proxy alone cannot see a later-vintage aggregate
+    with an identical games count. Any vintage/timestamp field a row carries is
+    checked against the forecast cutoff; a row carrying no evidence at all is
+    stamped UNVERIFIED_VINTAGE and surfaced, never silently passed."""
+
+    def cap_with(self, team, **row_kw):
+        gp = R.games_played(fixture()["games"], NOW)
+        cap = fixture()
+        for r in cap["advanced"]:
+            r["games"] = gp[r["team"]]
+            if r["team"] == team:
+                r.update(row_kw)
+        return cap
+
+    def test_post_cutoff_timestamp_withholds_despite_matching_claim(self):
+        later = (NOW + dt.timedelta(hours=1)).isoformat()
+        cap = self.cap_with("Michigan", captured_at=later)
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+        self.assertIn("AGGREGATE_VINTAGE_UNVERIFIABLE", " | ".join(b for _, b in wh))
+
+    def test_unparseable_timestamp_withholds(self):
+        cap = self.cap_with("Michigan", captured_at="not-a-timestamp")
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_pre_cutoff_timestamp_with_wrong_claim_still_withholds(self):
+        earlier = (NOW - dt.timedelta(hours=1)).isoformat()
+        cap = self.cap_with("Michigan", captured_at=earlier)
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r["games"] += 5
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_pre_cutoff_timestamp_without_claim_is_verified(self):
+        earlier = (NOW - dt.timedelta(hours=1)).isoformat()
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r["captured_at"] = earlier  # no games claim at all
+        card, projs, wh, ctx = go(cap)
+        self.assertTrue(projs)
+        self.assertNotIn("Michigan", ctx["aggregate_vintage_unverified"])
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    def test_no_evidence_rows_stamped_unverified_and_surfaced(self):
+        card, projs, wh, ctx = go(fixture())
+        self.assertTrue(projs)  # schedule-derived count governs; not a silent pass
+        self.assertIn("Michigan", ctx["aggregate_vintage_unverified"])
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "UNVERIFIED_VINTAGE")
+        doc = R.to_doc(card, projs, wh, INTAKE, NOW, RECEIPTS,
+                       prop_coverage=ctx["prop_coverage"],
+                       aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"])
+        self.assertTrue(any("AGGREGATE_VINTAGE_UNVERIFIED" in r
+                            for r in doc["card"]["eligibility"]["reasons"]))
+
+
+class F2bLineageFollowup(unittest.TestCase):
+    """C2 follow-up: model pin + forecast cutoff on every row, per-row input
+    hashes, and no silently env-settable git_sha."""
+
+    def doc(self):
+        card, projs, wh, ctx = go(fixture())
+        return R.to_doc(card, projs, wh, INTAKE, NOW, RECEIPTS,
+                        prop_coverage=ctx["prop_coverage"])
+
+    def test_model_pin_and_cutoff_on_every_record(self):
+        doc = self.doc()
+        lin = doc["card"]["lineage"]
+        self.assertEqual(lin["model_file_sha256"], doc["model_projections"]["model_file_sha256"])
+        self.assertEqual(lin["forecast_cutoff_utc"], NOW.isoformat())
+        records = (doc["card"]["rows"] + doc["model_projections"]["games"]
+                   + doc["card"]["prop_coverage"])
+        for rec in records:
+            self.assertEqual(rec["model_file_sha256"], lin["model_file_sha256"])
+            self.assertEqual(rec["forecast_cutoff_utc"], lin["forecast_cutoff_utc"])
+
+    def test_input_hash_binds_game_inputs_and_is_shared_by_its_rows(self):
+        doc = self.doc()
+        games = {g["game"]: g["input_sha256"] for g in doc["model_projections"]["games"]}
+        self.assertTrue(games)
+        for row in doc["card"]["rows"]:
+            self.assertEqual(row["input_sha256"], games[row["game"]])
+        # tamper: change one aggregate value -> the game's input hash changes
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r["offense"]["ppa"] = 0.99
+        card2, projs2, wh2, ctx2 = go(cap)
+        doc2 = R.to_doc(card2, projs2, wh2, INTAKE, NOW, RECEIPTS,
+                        prop_coverage=ctx2["prop_coverage"])
+        games2 = {g["game"]: g["input_sha256"] for g in doc2["model_projections"]["games"]}
+        self.assertNotEqual(games, games2)
+
+    def test_env_git_sha_rejected_without_repo_corroboration(self):
+        fake = "f" * 40
+        with patch.dict(os.environ, {"SPORTSEDGE_GIT_SHA": fake}):
+            with patch("subprocess.run") as m:
+                m.return_value.stdout = "a" * 40 + "\n"  # repo HEAD disagrees
+                self.assertIsNone(R._git_sha())
+            with patch("subprocess.run", side_effect=OSError("no git")):
+                self.assertIsNone(R._git_sha())  # env alone never suffices
+
+    def test_env_git_sha_matching_repo_head_accepted(self):
+        head = R._git_sha()
+        self.assertTrue(head)
+        with patch.dict(os.environ, {"SPORTSEDGE_GIT_SHA": head}):
+            self.assertEqual(R._git_sha(), head)
 
 
 if __name__ == "__main__":
