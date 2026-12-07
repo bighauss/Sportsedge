@@ -34,7 +34,10 @@ LEGACY_INPUT_STAMP = "LEGACY_INPUTS_POINT_IN_TIME_GUARDS_BYPASSED"
 RUNNER_ID = "cfb_run_it"
 RUNNER_VERSION = "1"
 LINEAGE_FIELDS = ("runner_id", "runner_version", "git_sha", "run_id", "forecast_created_at",
-                  "forecast_cutoff_utc", "model_file_sha256", "input_sha256")
+                  "forecast_cutoff_utc", "cutoff_source", "model_file_sha256", "input_sha256",
+                  "ctx_inputs_sha256", "runner_sha256", "picks_adapter_sha256")
+RUNNER_FILE = os.path.abspath(__file__)
+PICKS_ADAPTER_FILE = os.path.join(os.path.dirname(RUNNER_FILE), "cfb_run_it_picks.py")
 
 def _git_sha():
     """Commit identity comes from the repository itself. An environment claim
@@ -58,15 +61,39 @@ def _git_sha():
         return None
     return head
 
-def run_lineage(now_utc):
+def _sha256_file(path):
+    return sha256(open(path, "rb").read())
+
+def run_lineage(now_utc, observed_max=None):
     """Identity of this emission. Fail closed: without a commit stamp the output
-    cannot be tied to reviewed code, so nothing emits."""
+    cannot be tied to reviewed code, so nothing emits.
+
+    forecast_cutoff_utc is the programme's data cutoff for the run: the latest
+    input observation time available to it (capture/fetch receipt times, intake
+    capture time, aggregate stamp maxima) -- the moment after which no input
+    the run consumed was observed. When a run carries no observation times at
+    all, the cutoff falls back to the creation time and cutoff_source says so
+    (CREATED_FALLBACK); a fallback cutoff is a label, not evidence.
+
+    git_sha names the reviewed commit, but an uncommitted edit to the runner
+    would still stamp it -- so runner_sha256 / picks_adapter_sha256 bind the
+    emission to the exact code bytes that executed (runner + picks adapter)."""
     sha = _git_sha()
     if not sha:
         raise Fail("LINEAGE_GIT_SHA_UNAVAILABLE")
+    try:
+        runner_hash = _sha256_file(RUNNER_FILE)
+        adapter_hash = _sha256_file(PICKS_ADAPTER_FILE)
+    except OSError:
+        raise Fail("LINEAGE_CODE_HASH_UNAVAILABLE")
+    if observed_max is not None:
+        cutoff, cutoff_source = observed_max, "OBSERVED_MAX"
+    else:
+        cutoff, cutoff_source = now_utc, "CREATED_FALLBACK"
     return {"runner_id": RUNNER_ID, "runner_version": RUNNER_VERSION, "git_sha": sha,
             "run_id": uuid.uuid4().hex, "forecast_created_at": now_utc.isoformat(),
-            "forecast_cutoff_utc": now_utc.isoformat(),
+            "forecast_cutoff_utc": cutoff.isoformat(), "cutoff_source": cutoff_source,
+            "runner_sha256": runner_hash, "picks_adapter_sha256": adapter_hash,
             "model_file_sha256": sha256(open(M.__file__, "rb").read())}
 
 def require_lineage(rec):
@@ -96,12 +123,29 @@ AGGREGATE_VINTAGE_TIMESTAMP_FIELDS = ("captured_at", "capturedAt", "retrieved_at
                                       "observed_utc", "observed_at", "as_of", "asOf", "as_of_utc",
                                       "updated_at", "updatedAt", "timestamp", "vintage_utc")
 
-def _vintage_timestamp(row):
-    """(field, raw) for the first vintage/timestamp field the row carries, else (None, None)."""
+# A closed field-name allowlist cannot be the whole rule: a datelike key the
+# list does not name (lastUpdated, fetchedDate, ...) would otherwise sail past
+# as merely unverified. Any key that LOOKS like a date/time stamp is treated
+# as one and subjected to the same cutoff check.
+DATELIKE_KEY_RE = re.compile(r"(_at|_utc|_date|date_|as_of|updated|timestamp)", re.IGNORECASE)
+
+def _stamp_fields(row):
+    """Every (field, raw) vintage/timestamp evidence a row carries: the named
+    allowlist plus any other key matching the datelike pattern."""
+    out, seen = [], set()
     for f in AGGREGATE_VINTAGE_TIMESTAMP_FIELDS:
         if row.get(f) is not None:
-            return f, row.get(f)
-    return None, None
+            out.append((f, row.get(f)))
+            seen.add(f)
+    for k, v in row.items():
+        if k not in seen and v is not None and DATELIKE_KEY_RE.search(k):
+            out.append((k, v))
+    return out
+
+def _vintage_timestamp(row):
+    """(field, raw) for the first vintage/timestamp field the row carries, else (None, None)."""
+    stamps = _stamp_fields(row)
+    return stamps[0] if stamps else (None, None)
 
 def _parse_vintage_ts(raw):
     try:
@@ -115,22 +159,32 @@ def aggregate_vintage_withheld(adv, gp, now_utc=None):
     derived from the schedule. Tolerance is zero games: both counts describe the same
     CFBD snapshot, so any divergence means the aggregate's vintage is not the
     schedule's vintage and its content cannot be shown to precede the forecast
-    cutoff. The count is only a proxy, so any vintage/timestamp field a row carries
-    is also checked directly against the forecast cutoff: a stamp at/after the
-    cutoff, or one that cannot be parsed and ordered, withholds the row. Rows
-    carrying no claim and no stamp have nothing to reconcile; the computed count
-    governs them (and a team with no countable games is withheld as unknown),
-    but they are stamped UNVERIFIED_VINTAGE (see aggregate_vintage_unverified)."""
+    cutoff. The count is only a proxy, so EVERY vintage/timestamp field a row
+    carries is also checked directly against the forecast cutoff, and the
+    LATEST stamp governs: one future stamp among past ones still means the
+    row's content may postdate the cutoff. A stamp that cannot be parsed and
+    ordered withholds the row. Rows carrying no claim and no stamp have
+    nothing to reconcile; the computed count governs them (and a team with no
+    countable games is withheld as unknown), but they are stamped
+    UNVERIFIED_VINTAGE (see aggregate_vintage_unverified)."""
     bad = {}
     for r in adv:
         team = r.get("team")
         if now_utc is not None:
-            f, raw = _vintage_timestamp(r)
-            if f is not None:
-                t = _parse_vintage_ts(raw)
-                if t is None:
+            stamps = _stamp_fields(r)
+            if stamps:
+                parsed, unparseable = [], None
+                for f, raw in stamps:
+                    t = _parse_vintage_ts(raw)
+                    if t is None:
+                        unparseable = (f, raw)
+                        break
+                    parsed.append((f, raw, t))
+                if unparseable is not None:
+                    f, raw = unparseable
                     bad[team] = f"aggregate vintage field {f}={raw!r} is not a parseable aware timestamp"
                     continue
+                f, raw, t = max(parsed, key=lambda x: x[2])
                 if t >= now_utc:
                     bad[team] = (f"aggregate vintage field {f}={raw!r} at/after forecast cutoff "
                                  f"{now_utc.isoformat()}")
@@ -156,7 +210,7 @@ def aggregate_vintage_unverified(adv, bad):
     for r in adv:
         team = r.get("team")
         if team in bad or team in out: continue
-        if r.get("games") is None and _vintage_timestamp(r)[0] is None:
+        if r.get("games") is None and not _stamp_fields(r):
             out[team] = "no games claim and no vintage timestamp on the aggregate row"
     return out
 
@@ -475,21 +529,57 @@ def match_player(name, teams, ptable, truncated=False):
     return hits[0] if len(hits) == 1 else None
 
 # ---------------------------------------------------------------- run
+def _capture_vintage(capture_observed_utc, now_utc):
+    """Classify the capture-level fetch time as vintage evidence.
+
+    Live CFBD advanced payloads carry no per-row timestamp, so the capture's
+    own fetch time (the advanced receipts' observed_utc, threaded in by main)
+    is the only vintage evidence most live rows have. Returns (state, when):
+    state is "OK" (fetch precedes the cutoff: stamp-less rows may be stamped
+    CAPTURE_VERIFIED from it), "POST_CUTOFF" (fetch at/after the cutoff: rows
+    with no evidence of their own cannot be shown point-in-time and are
+    withheld), or None (no usable capture time: rows stay UNVERIFIED_VINTAGE)."""
+    if capture_observed_utc is None:
+        return None, None
+    if isinstance(capture_observed_utc, dt.datetime):
+        t = capture_observed_utc if capture_observed_utc.tzinfo else None
+    else:
+        t = _parse_vintage_ts(capture_observed_utc)
+    if t is None:
+        return None, None
+    return ("POST_CUTOFF", t) if t >= now_utc else ("OK", t)
+
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
-        injury_file=None, quarantine_unsupported=True):
+        injury_file=None, quarantine_unsupported=True, capture_observed_utc=None):
     if sha256(open(M.__file__, "rb").read()) != MODEL_SHA256_PIN:
         raise Fail("FROZEN_MODEL_FILE_SHA_DRIFT")
     refuse_post_cutoff_completions(cap["games"], now_utc)
+    capture_state, capture_when = _capture_vintage(capture_observed_utc, now_utc)
     if legacy_inputs:
         adv, vintage_bad, unverified = cap["advanced"], {}, {}
+        observed_max = None
     else:
         gp = games_played(cap["games"], now_utc)
         vintage_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
         unverified = aggregate_vintage_unverified(cap["advanced"], vintage_bad)
+        if capture_state == "POST_CUTOFF":
+            for t in list(unverified):
+                vintage_bad[t] = (f"capture fetch time {capture_when.isoformat()} at/after forecast "
+                                  f"cutoff {now_utc.isoformat()} and the aggregate row carries no "
+                                  f"vintage evidence of its own")
+            unverified = {}
         status = {r["team"]: ("WITHHELD" if r["team"] in vintage_bad else
+                              "CAPTURE_VERIFIED" if r["team"] in unverified and capture_state == "OK" else
                               "UNVERIFIED_VINTAGE" if r["team"] in unverified else "VERIFIED")
                   for r in cap["advanced"]}
+        if capture_state == "OK":
+            unverified = {}
         adv = with_games(cap["advanced"], gp, status)
+        obs = [t for r in cap["advanced"] if r["team"] not in vintage_bad
+               for _, raw in _stamp_fields(r) for t in [_parse_vintage_ts(raw)] if t is not None]
+        if capture_state == "OK":
+            obs.append(capture_when)
+        observed_max = max(obs) if obs else None
     teamkey = {norm(r["team"]): r["team"] for r in adv}
     def resolve(name):
         n = norm(name.replace("…", ""))
@@ -511,13 +601,29 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
            "talent": M.by(cap["talent"], "team"), "ret": M.by(cap["returning"], "team"),
            "ratings": sp_relative(cap["ratings"]), "teams": M.by(cap["teams"], "school"),
            "venues": {}, "injuries": inj, "weather": {}, "rest": {}, "cross": {}, "usage": []}
+    ctx["observed_max_utc"] = observed_max.isoformat() if observed_max is not None else None
+    # ctx_inputs_sha256 (audit C2): input_sha256 binds only the game, the line
+    # and the two teams' aggregate rows, but the model also reads the league
+    # means (a function of EVERY team's row), talent/returning, ratings,
+    # injuries, rest, cross and usage -- and prop forecasts derive from the
+    # team-volume and player tables. The base digest covers all of those;
+    # each game's hash folds in its own weather entry on top of the base.
+    ptable_all, vol_all = player_table(cap), team_volume(cap["team_stats"])
+    ctx_base_digest = _input_sha256({
+        "adv": ctx["adv"], "lm": ctx["lm"], "talent": ctx["talent"], "ret": ctx["ret"],
+        "ratings": ctx["ratings"], "teams": ctx["teams"], "venues": ctx["venues"],
+        "injuries": ctx["injuries"], "rest": ctx["rest"], "cross": ctx["cross"],
+        "usage": ctx["usage"], "team_volume": vol_all,
+        "player_table": sorted([[t, pid, row] for (t, pid), row in ptable_all.items()])})
+    ctx["ctx_inputs_base_sha256"] = ctx_base_digest
+    base_ctx_hash = _input_sha256({"ctx_inputs_base": ctx_base_digest, "weather": None})
     games_by_pair = {}
     for g in cap["games"]:
         if g.get("completed"): continue
         k = (g["awayTeam"], g["homeTeam"])
         games_by_pair[k] = None if k in games_by_pair else g     # duplicate pair -> unusable
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
-    ptable, vol = player_table(cap), team_volume(cap["team_stats"])
+    ptable, vol = ptable_all, vol_all
     rows, projs, withheld, meta = [], [], [], {}
     fbs = {t["school"] for t in cap["teams"] if t.get("school")}
     if legacy_inputs:
@@ -526,6 +632,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     coverage = [{**p, "reason": "NO_ELIGIBLE_GAME", "selection_eligible": False} for p in props]
     for p, record in zip(props, coverage):
         record["input_sha256"] = _input_sha256(p)  # the offer this record derives from
+        record["ctx_inputs_sha256"] = base_ctx_hash  # refined to the game's hash when matched below
     ctx["prop_coverage"] = coverage
     for record in coverage:
         if not quarantine_unsupported:
@@ -600,17 +707,24 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             pj["notes"].append(LEGACY_INPUT_STAMP)
         pj["market_home_ml_p"], pj["mid_favourite_ml_band"] = home_market_ml_band(line)
         # Per-row lineage: hash the exact forecast inputs (game record, both
-        # teams' shaped aggregate rows minus the provenance stamp itself, and
-        # the priced line). The game's card rows carry the same hash.
+        # teams' shaped aggregate rows -- vintage_status included, so the
+        # hash changes if a row's vintage classification changes -- and the
+        # priced line). The game's card rows carry the same hash, the same
+        # ctx-wide hash, and the same vintage statuses.
         pj["input_sha256"] = _input_sha256({
             "game": g, "line": line,
-            "adv": [{k: v for k, v in ctx["adv"][t].items() if k != "vintage_status"}
-                    for t in (A, H)]})
+            "adv": [ctx["adv"][t] for t in (A, H)]})
+        pj["ctx_inputs_sha256"] = _input_sha256({
+            "ctx_inputs_base": ctx_base_digest, "weather": ctx["weather"].get(g["id"])})
+        pj["vintage_status"] = ({t: ctx["adv"][t].get("vintage_status") for t in (A, H)}
+                                if not legacy_inputs else {})
         projs.append(pj)
         start = len(rows)
         rows += M.price_game(pj, line)
         for row in rows[start:]:
             row["input_sha256"] = pj["input_sha256"]
+            row["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
+            row["vintage_status"] = pj["vintage_status"]
             if row["market"] == "ML":
                 row["market_home_ml_p"] = pj["market_home_ml_p"]
                 row["mid_favourite_ml_band"] = pj["mid_favourite_ml_band"]
@@ -620,6 +734,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         for p, record in zip(props, coverage):
             if resolve(p["away"]) != A or resolve(p["home"]) != H: continue
             record["cfbd_game_id"] = g["id"]
+            record["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
             try:
                 prop_line, prop_odds = float(p["line"]), float(p["overOdds"])
                 valid_quote = (math.isfinite(prop_line) and prop_line >= 0
@@ -697,10 +812,30 @@ def eligibility(intake, now_utc, teams=(), aggregate_vintage_unverified=()):
         if gap: reasons.append("INJURY_COVERAGE_PARTIAL: " + ", ".join(gap))
     return {"state": "RESEARCH_ONLY", "official_counted": 0, "approved_stake_u": 0, "reasons": reasons}
 
+def _observed_max(receipts, intake, extra):
+    """Latest input observation time available to the run, or None: capture /
+    fetch receipt times, the intake's own capture time when it is a parseable
+    aware timestamp, and the run's aggregate stamp maximum (extra)."""
+    cands = []
+    for r in receipts or ():
+        if isinstance(r, dict):
+            t = _parse_vintage_ts(r.get("observed_utc"))
+            if t is not None:
+                cands.append(t)
+    if isinstance(intake, dict):
+        t = _parse_vintage_ts(intake.get("captured"))
+        if t is not None:
+            cands.append(t)
+    if extra is not None:
+        t = extra if isinstance(extra, dt.datetime) else _parse_vintage_ts(extra)
+        if t is not None and t.tzinfo:
+            cands.append(t)
+    return max(cands) if cands else None
+
 def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=(),
-           aggregate_vintage_unverified=()):
+           aggregate_vintage_unverified=(), observed_max_utc=None):
     """Two separate records: raw model projections and the market-adjusted card."""
-    lineage = run_lineage(now_utc)
+    lineage = run_lineage(now_utc, _observed_max(receipts, intake, observed_max_utc))
     raw = []
     for p in projs:
         rec = {"game": f"{p['away']} @ {p['home']}", "cfbd_game_id": p["game"]["id"], "kickoff_utc": p["kickoff_utc"],
@@ -708,7 +843,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
                "margin": p["margin"], "total": p["total"], "plays": p["plays"], "ratings_pts": p["ratings_pts"],
                "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"], "notes": p["notes"],
                "market_home_ml_p": p.get("market_home_ml_p"), "mid_favourite_ml_band": p.get("mid_favourite_ml_band", False),
-               "input_sha256": p["input_sha256"]}
+               "vintage_status": p.get("vintage_status"),
+               "input_sha256": p["input_sha256"], "ctx_inputs_sha256": p["ctx_inputs_sha256"]}
         rec.update(lineage)
         raw.append(require_lineage(rec))
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
@@ -860,6 +996,7 @@ def main(argv=None):
         print(f"rechecked: {len(doc['card']['rows'])} rows remain"); return 0
     intake_raw = open(x.intake, "rb").read()
     intake = json.loads(intake_raw)
+    capture_observed = None  # live captures set this from the advanced receipts below
     try:
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
@@ -871,6 +1008,12 @@ def main(argv=None):
             if not key: raise Fail("CFBD_API_KEY_ABSENT")
             if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
             cap, raw, receipts = capture_cfbd(x.season, key)
+            # The advanced aggregate's own fetch time is the capture-level
+            # vintage evidence for its (timestamp-less) rows.
+            adv_obs = [_parse_vintage_ts(r.get("observed_utc")) for r in receipts
+                       if r.get("source", "").startswith("advanced")]
+            adv_obs = [t for t in adv_obs if t is not None]
+            capture_observed = max(adv_obs) if adv_obs else None
             # The exact operator intake is part of the evidence, not merely a displayed timestamp.
             raw["operator_lines"] = intake_raw
             receipts.append({"source": "operator_lines", "provider": "operator_supplied",
@@ -903,7 +1046,8 @@ def main(argv=None):
                              "sha256": sha256(original_injuries)})
         card, projs, withheld, ctx = run(intake, cap, now, wf,
                                          x.allow_no_injury_feed, injury_file=injf,
-                                         quarantine_unsupported=not x.no_quarantine_unsupported)
+                                         quarantine_unsupported=not x.no_quarantine_unsupported,
+                                         capture_observed_utc=capture_observed)
         if x.private_dir:
             os.makedirs(x.private_dir, mode=0o700, exist_ok=True)
             for name, b in raw.items():
@@ -913,7 +1057,8 @@ def main(argv=None):
         print(f"BLOCKED {e}", file=sys.stderr); return 2
     os.makedirs(x.out, exist_ok=True)
     doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"],
-                 aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"])
+                 aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"],
+                 observed_max_utc=ctx.get("observed_max_utc"))
     json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
     json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)
     open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))

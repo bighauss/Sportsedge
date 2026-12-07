@@ -28,7 +28,15 @@ def go(cap, intake=INTAKE, now=NOW):
 
 
 def digest(card, projs):
-    blob = json.dumps({"card": card, "projs": [{k: v for k, v in p.items() if k != "game"} for p in projs]},
+    # Provenance stamps/hashes (vintage_status, input_sha256, ctx_inputs_sha256)
+    # legitimately differ when a row's vintage classification differs; this
+    # digest compares the emitted projection/card CONTENT only. The hash
+    # bindings themselves are asserted by the dedicated F1c/F2c tests.
+    prov = ("vintage_status", "input_sha256", "ctx_inputs_sha256")
+    strip = lambda rows: [{k: v for k, v in r.items() if k not in prov} for r in rows]
+    blob = json.dumps({"card": strip(card),
+                       "projs": [{k: v for k, v in p.items() if k != "game" and k not in prov}
+                                 for p in projs]},
                       sort_keys=True, default=str)
     import hashlib
     return hashlib.sha256(blob.encode()).hexdigest()
@@ -127,13 +135,15 @@ class F2Lineage(unittest.TestCase):
         records = (doc["card"]["rows"] + doc["model_projections"]["games"]
                    + doc["card"]["prop_coverage"])
         self.assertTrue(records)
-        shared = [k for k in R.LINEAGE_FIELDS if k != "input_sha256"]
+        per_row = ("input_sha256", "ctx_inputs_sha256")
+        shared = [k for k in R.LINEAGE_FIELDS if k not in per_row]
         for rec in records:
             for k in shared:
                 self.assertEqual(rec[k], lin[k], f"{k} missing/divergent on {rec.get('game')}")
-            # per-row field: present and well-formed on every record (C2 follow-up)
-            self.assertEqual(len(rec["input_sha256"]), 64)
-            int(rec["input_sha256"], 16)
+            # per-row fields: present and well-formed on every record (C2 follow-up)
+            for k in per_row:
+                self.assertEqual(len(rec[k]), 64)
+                int(rec[k], 16)
 
     def test_missing_lineage_field_blocks_emission(self):
         card, projs, wh, ctx = go(fixture())
@@ -324,6 +334,259 @@ class F2bLineageFollowup(unittest.TestCase):
         self.assertTrue(head)
         with patch.dict(os.environ, {"SPORTSEDGE_GIT_SHA": head}):
             self.assertEqual(R._git_sha(), head)
+
+class F1cVintageClosure(unittest.TestCase):
+    """C1 closure (Claude re-audit work order on head 97b2ac16):
+    (a) EVERY present stamp field is evaluated; the LATEST governs.
+    (b) Datelike keys outside the named allowlist are stamps too (pattern).
+    (c) vintage_status travels: raw rows, card rows, picks output, input hash.
+    (d) Capture-level fetch time is vintage evidence for stamp-less rows.
+    (e) The legacy bypass still stamps every emission."""
+
+    def cap_with(self, team, **row_kw):
+        gp = R.games_played(fixture()["games"], NOW)
+        cap = fixture()
+        for r in cap["advanced"]:
+            r["games"] = gp[r["team"]]
+            if r["team"] == team:
+                r.update(row_kw)
+        return cap
+
+    def test_latest_of_multiple_stamps_governs(self):
+        # Claude's proof: captured_at past + updated_at future -> projected.
+        past = (NOW - dt.timedelta(hours=1)).isoformat()
+        future = (NOW + dt.timedelta(hours=1)).isoformat()
+        cap = self.cap_with("Michigan", captured_at=past, updated_at=future)
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+        self.assertIn("updated_at", ctx["aggregate_vintage_withheld"]["Michigan"])
+
+    def test_future_stamp_withholds_even_when_another_stamp_is_past(self):
+        past = (NOW - dt.timedelta(hours=1)).isoformat()
+        future = (NOW + dt.timedelta(hours=1)).isoformat()
+        cap = self.cap_with("Michigan", captured_at=future, as_of=past)
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_all_stamps_past_passes(self):
+        past = (NOW - dt.timedelta(hours=1)).isoformat()
+        older = (NOW - dt.timedelta(hours=3)).isoformat()
+        cap = self.cap_with("Michigan", captured_at=past, updated_at=older)
+        card, projs, wh, ctx = go(cap)
+        self.assertTrue(projs)
+        self.assertNotIn("Michigan", ctx["aggregate_vintage_withheld"])
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    def test_unlisted_datelike_key_is_checked(self):
+        future = (NOW + dt.timedelta(hours=1)).isoformat()
+        cap = self.cap_with("Michigan", lastUpdated=future)
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+        self.assertIn("lastUpdated", ctx["aggregate_vintage_withheld"]["Michigan"])
+
+    def test_unlisted_datelike_key_in_past_is_evidence(self):
+        past = (NOW - dt.timedelta(hours=1)).isoformat()
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r["lastUpdated"] = past  # no games claim; the stamp alone is evidence
+        card, projs, wh, ctx = go(cap)
+        self.assertTrue(projs)
+        self.assertNotIn("Michigan", ctx["aggregate_vintage_unverified"])
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    def test_vintage_status_travels_to_raw_card_and_picks(self):
+        card, projs, wh, ctx = go(fixture())
+        doc = R.to_doc(card, projs, wh, INTAKE, NOW, RECEIPTS,
+                       prop_coverage=ctx["prop_coverage"],
+                       aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"])
+        for g in doc["model_projections"]["games"]:
+            self.assertEqual(g["vintage_status"]["Michigan"], "UNVERIFIED_VINTAGE")
+            self.assertEqual(g["vintage_status"]["UCLA"], "UNVERIFIED_VINTAGE")
+        for row in doc["card"]["rows"]:
+            self.assertEqual(row["vintage_status"]["Michigan"], "UNVERIFIED_VINTAGE")
+        mapped, unmapped = P.adapt_doc(doc)
+        self.assertEqual(unmapped, [])
+        self.assertTrue(mapped)
+        for m in mapped:
+            self.assertIn("Michigan=UNVERIFIED_VINTAGE", m["vintage_status"])
+            self.assertIn("UCLA=UNVERIFIED_VINTAGE", m["vintage_status"])
+
+    def test_vintage_status_is_inside_input_hash(self):
+        # After shaping, a VERIFIED row (reconciling games claim) and an
+        # UNVERIFIED_VINTAGE row (no claim, no stamp) are byte-identical
+        # except for vintage_status -- so the input hash may differ only
+        # if the status is inside it. The projection must NOT differ:
+        # the status is provenance, not model input.
+        gp = R.games_played(fixture()["games"], NOW)
+        cap_a = fixture()
+        for r in cap_a["advanced"]:
+            r["games"] = gp[r["team"]]
+        _, projs_a, _, _ = go(cap_a)
+        _, projs_b, _, _ = go(fixture())
+        self.assertEqual(projs_a[0]["total"], projs_b[0]["total"])
+        self.assertNotEqual(projs_a[0]["input_sha256"], projs_b[0]["input_sha256"])
+
+    def test_capture_level_evidence_stamps_stampless_rows(self):
+        cap = fixture()
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     capture_observed_utc=(NOW - dt.timedelta(minutes=30)).isoformat())
+        self.assertTrue(projs)
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "CAPTURE_VERIFIED")
+        self.assertEqual(ctx["aggregate_vintage_unverified"], {})
+
+    def test_post_cutoff_capture_time_withholds_stampless_rows(self):
+        cap = fixture()
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     capture_observed_utc=(NOW + dt.timedelta(minutes=30)).isoformat())
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_legacy_bypass_still_stamps_everywhere(self):
+        cap = fixture()
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     legacy_inputs=True)
+        self.assertTrue(projs)
+        self.assertTrue(all(R.LEGACY_INPUT_STAMP in p["notes"] for p in projs))
+        self.assertTrue(card)
+        self.assertTrue(all(r.get("input_integrity") == R.LEGACY_INPUT_STAMP for r in card))
+        self.assertTrue(all(rec.get("input_integrity") == R.LEGACY_INPUT_STAMP
+                            for rec in ctx["prop_coverage"]))
+
+
+class F2cLineageClosure(unittest.TestCase):
+    """C2 closure (Claude re-audit work order on head 97b2ac16):
+    (a) ctx_inputs_sha256 covers every ctx input the model reads.
+    (b) forecast_cutoff_utc is the latest input observation time, with a
+        cutoff_source saying when it is only the creation time.
+    (c) runner_sha256 + picks_adapter_sha256 bind emissions to code bytes."""
+
+    def build(self, cap=None, receipts=RECEIPTS):
+        card, projs, wh, ctx = go(cap or fixture())
+        doc = R.to_doc(card, projs, wh, INTAKE, NOW, receipts,
+                       prop_coverage=ctx["prop_coverage"])
+        return doc, projs
+
+    def game_ctx_hash(self, doc):
+        return {g["game"]: g["ctx_inputs_sha256"] for g in doc["model_projections"]["games"]}
+
+    def test_ctx_hash_covers_talent(self):
+        # The talent/returning prior fades to exactly 0 by week 6 in the
+        # frozen model, so at the fixture's week 13 talent is read but has
+        # no effect. Run both builds at week 1, where the prior is live.
+        def week1(cap):
+            for g in cap["games"]:
+                if g["id"] == 1:
+                    g["week"] = 1
+            return cap
+        doc1, projs1 = self.build(week1(fixture()))
+        cap = week1(fixture())
+        for r in cap["talent"]:
+            if r["team"] == "Michigan":
+                r["talent"] = 1400  # z-score moves -> prior_shift moves the projection
+        doc2, projs2 = self.build(cap)
+        # The prior is a zero-sum z-score across teams, so it moves the
+        # MARGIN (here by ~2 pts) while the total cancels out.
+        self.assertNotEqual(projs1[0]["margin"], projs2[0]["margin"])
+        self.assertNotEqual(self.game_ctx_hash(doc1), self.game_ctx_hash(doc2))
+
+    def test_ctx_hash_covers_ratings(self):
+        doc1, projs1 = self.build()
+        cap = fixture()
+        for r in cap["ratings"]:
+            if r["team"] == "Michigan":
+                r["offense"]["rating"] = 45
+        doc2, projs2 = self.build(cap)
+        self.assertNotEqual(projs1[0]["total"], projs2[0]["total"])
+        self.assertNotEqual(self.game_ctx_hash(doc1), self.game_ctx_hash(doc2))
+
+    def test_ctx_hash_covers_third_team_aggregate(self):
+        # Claude's proof: LSU is not in the UCLA @ Michigan game, but league
+        # means are computed over every team, so its aggregate moves the
+        # total -- while the per-row input_sha256 (game + line + the two
+        # teams' rows) stays identical. ctx_inputs_sha256 must move.
+        doc1, projs1 = self.build()
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "LSU":
+                r["offense"]["ppa"] = 0.6
+        doc2, projs2 = self.build(cap)
+        self.assertNotEqual(projs1[0]["total"], projs2[0]["total"])
+        self.assertEqual(projs1[0]["input_sha256"], projs2[0]["input_sha256"])
+        self.assertNotEqual(self.game_ctx_hash(doc1), self.game_ctx_hash(doc2))
+
+    def test_ctx_hash_covers_team_volume_and_player_table(self):
+        # Prop forecasts derive from team volume + player season stats;
+        # both are forecast-affecting inputs and must move the hash.
+        doc1, _ = self.build()
+        cap = fixture()
+        for r in cap["team_stats"]:
+            if r["team"] == "Michigan" and r["statName"] == "rushingAttempts":
+                r["statValue"] = 500
+        doc2, _ = self.build(cap)
+        self.assertNotEqual(self.game_ctx_hash(doc1), self.game_ctx_hash(doc2))
+        cap = fixture()
+        for r in cap["player_rushing"]:
+            if r["statType"] == "CAR":
+                r["stat"] = 200
+        doc3, _ = self.build(cap)
+        self.assertNotEqual(self.game_ctx_hash(doc1), self.game_ctx_hash(doc3))
+
+    def test_cutoff_uses_latest_observed_time(self):
+        older = (NOW - dt.timedelta(hours=2)).isoformat()
+        receipts = [{"source": "fixture", "bytes": 0, "sha256": "0" * 64,
+                     "observed_utc": older}]
+        doc, _ = self.build(receipts=receipts)
+        lin = doc["card"]["lineage"]
+        self.assertEqual(lin["forecast_created_at"], NOW.isoformat())
+        self.assertEqual(lin["forecast_cutoff_utc"], older)
+        self.assertEqual(lin["cutoff_source"], "OBSERVED_MAX")
+
+    def test_cutoff_falls_back_to_creation_time_without_observations(self):
+        receipts = [{"source": "fixture", "bytes": 0, "sha256": "0" * 64}]
+        doc, _ = self.build(receipts=receipts)
+        lin = doc["card"]["lineage"]
+        self.assertEqual(lin["cutoff_source"], "CREATED_FALLBACK")
+        self.assertEqual(lin["forecast_cutoff_utc"], lin["forecast_created_at"])
+
+    def test_runner_and_adapter_hashes_stamped_and_track_bytes(self):
+        import hashlib
+        doc, _ = self.build()
+        lin = doc["card"]["lineage"]
+        self.assertEqual(lin["runner_sha256"],
+                         hashlib.sha256(open(R.__file__, "rb").read()).hexdigest())
+        picks_path = os.path.join(HERE, "cfb_run_it_picks.py")
+        self.assertEqual(lin["picks_adapter_sha256"],
+                         hashlib.sha256(open(picks_path, "rb").read()).hexdigest())
+        with tempfile.TemporaryDirectory() as d:
+            mutant = os.path.join(d, "cfb_run_it.py")
+            open(mutant, "wb").write(open(R.__file__, "rb").read() + b"\n# mutant\n")
+            with patch.object(R, "RUNNER_FILE", mutant):
+                lin2 = R.run_lineage(NOW)
+            self.assertEqual(lin2["runner_sha256"],
+                             hashlib.sha256(open(mutant, "rb").read()).hexdigest())
+            self.assertNotEqual(lin2["runner_sha256"], lin["runner_sha256"])
+        mapped, unmapped = P.adapt_doc(doc)
+        self.assertEqual(unmapped, [])
+        for m in mapped:
+            self.assertEqual(m["runner_sha256"], lin["runner_sha256"])
+            self.assertEqual(m["picks_adapter_sha256"], lin["picks_adapter_sha256"])
+
+    def test_new_fields_on_every_record(self):
+        doc, _ = self.build()
+        records = (doc["card"]["rows"] + doc["model_projections"]["games"]
+                   + doc["card"]["prop_coverage"])
+        self.assertTrue(records)
+        for rec in records:
+            self.assertEqual(len(rec["ctx_inputs_sha256"]), 64)
+            int(rec["ctx_inputs_sha256"], 16)
+            self.assertTrue(rec["runner_sha256"])
+            self.assertTrue(rec["picks_adapter_sha256"])
+            self.assertIn(rec["cutoff_source"], ("OBSERVED_MAX", "CREATED_FALLBACK"))
+
 
     def test_github_sha_is_platform_metadata_not_a_claim(self):
         # Regression (CI head 006c6660, typed-neutral-admission): in GitHub

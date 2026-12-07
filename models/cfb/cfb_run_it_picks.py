@@ -25,12 +25,24 @@ Usage:
 PAPER / 0u. Measurement only: this changes no model, price, or card.
 """
 from __future__ import annotations
-import argparse, csv, json, re, sys
+import argparse, csv, hashlib, json, os, re, sys
 
 OUT_FIELDS = ["sport", "game", "pick", "price", "model_p", "player",
-              "bet_type", "runner_market", "cfbd_game_id", "run_id", "git_sha"]
+              "bet_type", "runner_market", "cfbd_game_id", "run_id", "git_sha",
+              "vintage_status", "runner_sha256", "picks_adapter_sha256"]
 
 OU_PICK = re.compile(r"^(Over|Under)\s+[+-]?[\d.]+$")
+
+_ADAPTER_SHA256 = None
+
+
+def adapter_sha256():
+    """SHA-256 of this adapter file's own bytes, so a picks row is bound to
+    the exact adapter code that produced it (mirrors the runner's stamp)."""
+    global _ADAPTER_SHA256
+    if _ADAPTER_SHA256 is None:
+        _ADAPTER_SHA256 = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
+    return _ADAPTER_SHA256
 
 
 class UnmappedError(ValueError):
@@ -86,6 +98,11 @@ def convert_row(row, sport="CFB", lineage=None):
     else:
         raise UnmappedError(f"market {market!r} has no picks-CSV representation in this adapter")
 
+    vs = row.get("vintage_status")
+    if isinstance(vs, dict):
+        vs = ";".join(f"{t}={vs.get(t, '')}" for t in (away, home))
+    elif not isinstance(vs, str):
+        vs = ""
     lineage = lineage or {}
     return {
         "sport": sport,
@@ -99,6 +116,9 @@ def convert_row(row, sport="CFB", lineage=None):
         "cfbd_game_id": ("" if row.get("gameId") is None else str(row["gameId"])),
         "run_id": lineage.get("run_id", ""),
         "git_sha": lineage.get("git_sha", ""),
+        "vintage_status": vs,
+        "runner_sha256": lineage.get("runner_sha256", ""),
+        "picks_adapter_sha256": adapter_sha256(),
     }
 
 
