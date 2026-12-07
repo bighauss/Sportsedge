@@ -1,0 +1,21 @@
+name: PGA Hero 2026 research card tests
+on:
+  pull_request:
+    paths:
+      - 'research/pga/hero_2026/**'
+      - '.github/workflows/pga-hero2026-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - run: python -m unittest research.pga.hero_2026.test_sim_ext research.pga.hero_2026.test_price_card -v
+      - run: python -m unittest discover -s models/pga -p 'test_*.py' -v
+      - run: cd research/pga/hero_2026/artifacts && sha256sum -c *.sha256
