@@ -45,6 +45,9 @@ def freeze(game, board, projection, picks, commits=None, start_utc=None, note=No
         raise FileExistsError(f"run folder exists, refusing to overwrite: {out}")
     if start_utc and now.isoformat() >= start_utc.replace("Z", "+00:00"):
         print("WARNING: capture time is at/after start_utc - run is NOT pregame", file=sys.stderr)
+    if not start_utc:
+        print("WARNING: no start_utc given - pregame cannot be verified; manifest pregame=False",
+              file=sys.stderr)
     plan = {"inputs/board.csv": board, "projection/frozen.json": projection}
     for label, path in picks.items():
         plan[f"{label}/picks_nfl.csv"] = path
@@ -65,7 +68,8 @@ def freeze(game, board, projection, picks, commits=None, start_utc=None, note=No
     manifest = {
         "run_id": run_id, "sport": "NFL", "game": game,
         "capture_utc": now.isoformat(timespec="seconds"),
-        "start_utc": start_utc, "pregame": (not start_utc) or now.isoformat() < start_utc.replace("Z", "+00:00"),
+        "start_utc": start_utc,
+        "pregame": bool(start_utc) and now.isoformat() < start_utc.replace("Z", "+00:00"),
         "commits": commits, "board_sha256": files["inputs/board.csv"],
         "files": files, "pick_sets": sorted(picks), "note": note,
     }
