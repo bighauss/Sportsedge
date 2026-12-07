@@ -156,7 +156,11 @@ class F2Lineage(unittest.TestCase):
     def test_require_lineage_unit(self):
         with self.assertRaises(R.Fail):
             R.require_lineage({})
-        full = {k: "x" for k in R.LINEAGE_FIELDS}
+        # Round 4: require_lineage also validates the lineage it stamps
+        # (parseable, ordered timestamps; a complete, self-consistent code
+        # graph), so the "full" record is a real lineage, not placeholder
+        # strings.
+        full = {**R.run_lineage(NOW), "input_sha256": "a" * 64, "ctx_inputs_sha256": "b" * 64}
         self.assertIs(R.require_lineage(full), full)
 
     def test_unavailable_git_sha_blocks_emission(self):
@@ -586,6 +590,316 @@ class F2cLineageClosure(unittest.TestCase):
             self.assertTrue(rec["runner_sha256"])
             self.assertTrue(rec["picks_adapter_sha256"])
             self.assertIn(rec["cutoff_source"], ("OBSERVED_MAX", "CREATED_FALLBACK"))
+
+
+class F1dVintageRound4(unittest.TestCase):
+    """Round 4 C1 (Claude re-audit on ec3c9b89 + owner architecture audit):
+    (1) stamp detection is key-style-proof -- keys are normalized (camelCase
+        split, lowercased, tokenized) and matched on WHOLE tokens over the
+        expanded token set, so fetchedDate / retrievedAt / lastModified /
+        createdOn / published / ... are stamps; an unclassifiable datelike
+        key can never become a false CAPTURE_VERIFIED;
+    (2) the gate is uniform over every statistical channel the model reads
+        (ratings, talent, returning, team_stats, player tables, injuries,
+        lines, prop offers), not just the advanced table;
+    (3) the scan is recursive (nested meta.captured_at is found) and the
+        matching is anchored (pass_attempts is a stat, not a stamp)."""
+
+    FUTURE = (NOW + dt.timedelta(hours=1)).isoformat()
+    PAST = (NOW - dt.timedelta(hours=1)).isoformat()
+    CAPTURE_OK = (NOW - dt.timedelta(minutes=30)).isoformat()
+
+    def cap_with(self, team, **row_kw):
+        gp = R.games_played(fixture()["games"], NOW)
+        cap = fixture()
+        for r in cap["advanced"]:
+            r["games"] = gp[r["team"]]
+            if r["team"] == team:
+                r.update(row_kw)
+        return cap
+
+    def run_capture(self, cap, intake=INTAKE):
+        return R.run(intake, cap, NOW, lambda *_: cap["_weather"],
+                     capture_observed_utc=self.CAPTURE_OK)
+
+    def test_missed_key_styles_withhold_and_never_capture_verify(self):
+        keys = ["fetchedDate", "date", "retrievedAt", "fetchedAt", "generatedAt",
+                "modifiedAt", "lastModified", "createdOn", "published",
+                "refreshedAt", "snapshotDate", "vintageTime"]
+        for key in keys:
+            with self.subTest(key=key):
+                cap = self.cap_with("Michigan", **{key: self.FUTURE})
+                card, projs, wh, ctx = self.run_capture(cap)
+                self.assertEqual(projs, [])
+                self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+                self.assertNotEqual(ctx["adv"]["Michigan"].get("vintage_status"),
+                                    "CAPTURE_VERIFIED")
+
+    def test_missed_key_styles_in_past_are_evidence(self):
+        for key in ["fetchedDate", "retrievedAt", "lastModified", "published"]:
+            with self.subTest(key=key):
+                cap = fixture()
+                for r in cap["advanced"]:
+                    if r["team"] == "Michigan":
+                        r[key] = self.PAST  # no games claim: the stamp alone is evidence
+                card, projs, wh, ctx = self.run_capture(cap)
+                self.assertTrue(projs)
+                self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    def test_unparseable_datelike_key_blocks_capture_verified(self):
+        cap = self.cap_with("Michigan", fetchedDate="not-a-date")
+        card, projs, wh, ctx = self.run_capture(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_value_shaped_stamp_under_innocent_key_is_evidence(self):
+        cap = self.cap_with("Michigan", note=self.FUTURE)
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_nested_stamp_is_found(self):
+        cap = self.cap_with("Michigan", meta={"captured_at": self.FUTURE})
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_stamp_nested_in_list_is_found(self):
+        cap = self.cap_with("Michigan", history=[{"updated_at": self.FUTURE}])
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_stat_keys_are_not_stamps(self):
+        gp = R.games_played(fixture()["games"], NOW)
+        cap = fixture()
+        for r in cap["advanced"]:
+            r["games"] = gp[r["team"]]
+            r["pass_attempts"] = 350
+            r["meta"] = {"pass_attempts": 12}
+        card, projs, wh, ctx = go(cap)
+        self.assertTrue(projs)
+        self.assertEqual(ctx["aggregate_vintage_withheld"], {})
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    # ---- the uniform gate: every statistical channel, not just advanced
+
+    def test_ratings_channel_gated(self):
+        cap = fixture()
+        for r in cap["ratings"]:
+            if r["team"] == "Michigan":
+                r["captured_at"] = self.FUTURE
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_talent_channel_gated(self):
+        cap = fixture()
+        for r in cap["talent"]:
+            if r["team"] == "Michigan":
+                r["captured_at"] = self.FUTURE
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_returning_channel_gated(self):
+        cap = fixture()
+        cap["returning"] = [{"team": "Michigan", "percentPPA": 0.8,
+                             "captured_at": self.FUTURE}]
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_team_stats_channel_gated(self):
+        cap = fixture()
+        for r in cap["team_stats"]:
+            if r["team"] == "Michigan":
+                r["captured_at"] = self.FUTURE
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_player_channel_gated(self):
+        cap = fixture()
+        for r in cap["player_rushing"]:
+            r["captured_at"] = self.FUTURE
+        card, projs, wh, ctx = go(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+        rec = [c for c in ctx["prop_coverage"] if c.get("player") == "Wayne Knight"][0]
+        self.assertNotIn("model_mean", rec)
+
+    def test_player_channel_past_stamp_keeps_prop(self):
+        cap = fixture()
+        for r in cap["player_rushing"]:
+            r["captured_at"] = self.PAST
+        card, projs, wh, ctx = go(cap)
+        self.assertTrue(projs)
+        rec = [c for c in ctx["prop_coverage"] if c.get("player") == "Wayne Knight"][0]
+        self.assertIn("model_mean", rec)
+
+    def test_injury_channel_gated(self):
+        intake = json.loads(json.dumps(INTAKE))
+        intake["injuries"] = [{"team": "Michigan", "player": "QB One", "role": "QB",
+                               "status": "OUT", "captured_at": self.FUTURE}]
+        cap = fixture()
+        card, projs, wh, ctx = R.run(intake, cap, NOW, lambda *_: cap["_weather"])
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+
+    def test_intake_capture_clock_post_cutoff_refused(self):
+        intake = json.loads(json.dumps(INTAKE))
+        intake["captured"] = self.FUTURE
+        with self.assertRaises(R.Fail) as cm:
+            R.run(intake, fixture(), NOW, lambda *_: fixture()["_weather"])
+        self.assertIn("INTAKE_CAPTURE_POST_CUTOFF", str(cm.exception))
+
+    def test_line_row_stamp_gated(self):
+        intake = json.loads(json.dumps(INTAKE))
+        intake["lines"][0]["fetchedAt"] = self.FUTURE
+        cap = fixture()
+        card, projs, wh, ctx = R.run(intake, cap, NOW, lambda *_: cap["_weather"])
+        self.assertEqual(projs, [])
+        self.assertIn("LINE_VINTAGE_UNVERIFIABLE", " | ".join(b for _, b in wh))
+
+    def test_prop_offer_stamp_gated(self):
+        intake = json.loads(json.dumps(INTAKE))
+        intake["props"][0]["fetchedAt"] = self.FUTURE
+        cap = fixture()
+        card, projs, wh, ctx = R.run(intake, cap, NOW, lambda *_: cap["_weather"])
+        rec = ctx["prop_coverage"][0]
+        self.assertEqual(rec["reason"], "VINTAGE_UNVERIFIABLE")
+        self.assertNotIn("model_mean", rec)
+
+
+class F2dLineageRound4(unittest.TestCase):
+    """Round 4 C2 (Claude re-audit on ec3c9b89 + owner architecture audit):
+    (1) forecast_cutoff_utc can never exceed forecast_created_at -- creation
+        is taken at emission time and require_lineage enforces the ordering
+        on every record;
+    (2) every code dependency on the emission path is hash-bound: named
+        hashes for the challenger and the injury intake, plus a code graph
+        over the runner's whole local import closure, derived from the AST
+        import graph rather than hand-listed;
+    (3) provenance and hashes ride on every emission path, the picks CSV
+        included."""
+
+    def build(self, cap=None, receipts=RECEIPTS):
+        card, projs, wh, ctx = go(cap or fixture())
+        return R.to_doc(card, projs, wh, INTAKE, NOW, receipts,
+                        prop_coverage=ctx["prop_coverage"])
+
+    def test_cutoff_never_exceeds_creation(self):
+        later = (NOW + dt.timedelta(days=40)).isoformat()  # the demonstrated case
+        receipts = [{"source": "fixture", "bytes": 0, "sha256": "0" * 64,
+                     "observed_utc": later}]
+        doc = self.build(receipts=receipts)
+        lin = doc["card"]["lineage"]
+        self.assertLessEqual(lin["forecast_cutoff_utc"], lin["forecast_created_at"])
+        self.assertEqual(lin["forecast_created_at"], later)  # emission-time creation
+        self.assertEqual(lin["forecast_cutoff_utc"], later)
+        self.assertEqual(lin["cutoff_source"], "OBSERVED_MAX")
+
+    def test_require_lineage_rejects_cutoff_after_creation(self):
+        lin = R.run_lineage(NOW)
+        rec = {**lin, "input_sha256": "a" * 64, "ctx_inputs_sha256": "b" * 64}
+        self.assertIs(R.require_lineage(rec), rec)
+        bad = dict(rec, forecast_cutoff_utc=(NOW + dt.timedelta(hours=1)).isoformat())
+        with self.assertRaises(R.Fail) as cm:
+            R.require_lineage(bad)
+        self.assertIn("LINEAGE_CUTOFF_AFTER_CREATION", str(cm.exception))
+        bad2 = dict(rec, forecast_created_at="not-a-time")
+        with self.assertRaises(R.Fail):
+            R.require_lineage(bad2)
+
+    def test_challenger_and_injury_intake_hashes_bound(self):
+        import hashlib
+        doc = self.build()
+        lin = doc["card"]["lineage"]
+        for field, fname in (("challenger_sha256", "cfb_push_challenger.py"),
+                             ("injury_intake_sha256", "cfb_injury_intake.py")):
+            want = hashlib.sha256(open(os.path.join(HERE, fname), "rb").read()).hexdigest()
+            self.assertEqual(lin[field], want)
+        records = (doc["card"]["rows"] + doc["model_projections"]["games"]
+                   + doc["card"]["prop_coverage"])
+        self.assertTrue(records)
+        for rec in records:
+            self.assertEqual(rec["challenger_sha256"], lin["challenger_sha256"])
+            self.assertEqual(rec["injury_intake_sha256"], lin["injury_intake_sha256"])
+            self.assertEqual(rec["code_graph_sha256"], lin["code_graph_sha256"])
+
+    def test_code_graph_covers_import_closure(self):
+        import hashlib
+        lin = R.run_lineage(NOW)
+        graph = lin["code_sha256"]
+        for stem, fname in (("cfb_run_it", "cfb_run_it.py"),
+                            ("cfb_run_it_picks", "cfb_run_it_picks.py"),
+                            ("sportsedge_cfb_model", "sportsedge_cfb_model.py"),
+                            ("cfb_injury_intake", "cfb_injury_intake.py"),
+                            ("cfb_push_challenger", "cfb_push_challenger.py"),
+                            ("cfb_ledger", "cfb_ledger.py"),
+                            ("cfb_capture_store", "cfb_capture_store.py")):
+            self.assertIn(stem, graph)
+            self.assertEqual(graph[stem],
+                             hashlib.sha256(open(os.path.join(HERE, fname), "rb").read()).hexdigest())
+        self.assertEqual(lin["code_graph_sha256"], R._input_sha256(graph))
+
+    def test_mutated_challenger_changes_its_hash(self):
+        import hashlib
+        lin = R.run_lineage(NOW)
+        with tempfile.TemporaryDirectory() as d:
+            mutant = os.path.join(d, "cfb_push_challenger.py")
+            open(mutant, "wb").write(
+                open(os.path.join(HERE, "cfb_push_challenger.py"), "rb").read() + b"\n# mutant\n")
+            with patch.object(R, "CHALLENGER_FILE", mutant):
+                lin2 = R.run_lineage(NOW)
+            self.assertEqual(lin2["challenger_sha256"],
+                             hashlib.sha256(open(mutant, "rb").read()).hexdigest())
+            self.assertNotEqual(lin2["challenger_sha256"], lin["challenger_sha256"])
+            self.assertNotEqual(lin2["code_graph_sha256"], lin["code_graph_sha256"])
+
+    def test_mutated_injury_intake_changes_its_hash(self):
+        import hashlib
+        lin = R.run_lineage(NOW)
+        with tempfile.TemporaryDirectory() as d:
+            mutant = os.path.join(d, "cfb_injury_intake.py")
+            open(mutant, "wb").write(
+                open(os.path.join(HERE, "cfb_injury_intake.py"), "rb").read() + b"\n# mutant\n")
+            with patch.object(R, "INJURY_INTAKE_FILE", mutant):
+                lin2 = R.run_lineage(NOW)
+            self.assertEqual(lin2["injury_intake_sha256"],
+                             hashlib.sha256(open(mutant, "rb").read()).hexdigest())
+            self.assertNotEqual(lin2["injury_intake_sha256"], lin["injury_intake_sha256"])
+
+    def test_tampered_code_graph_rejected(self):
+        lin = R.run_lineage(NOW)
+        rec = {**lin, "input_sha256": "a" * 64, "ctx_inputs_sha256": "b" * 64}
+        with self.assertRaises(R.Fail):
+            R.require_lineage(dict(rec, code_graph_sha256="0" * 64))
+        graph = dict(rec["code_sha256"])
+        graph["cfb_push_challenger"] = "0" * 64
+        with self.assertRaises(R.Fail):
+            R.require_lineage(dict(rec, code_sha256=graph))
+
+    def test_provenance_rides_on_picks_csv(self):
+        doc = self.build()
+        lin = doc["card"]["lineage"]
+        mapped, unmapped = P.adapt_doc(doc)
+        self.assertEqual(unmapped, [])
+        self.assertTrue(mapped)
+        for m in mapped:
+            self.assertEqual(m["challenger_sha256"], lin["challenger_sha256"])
+            self.assertEqual(m["injury_intake_sha256"], lin["injury_intake_sha256"])
+            self.assertEqual(m["code_graph_sha256"], lin["code_graph_sha256"])
+            self.assertEqual(len(m["input_sha256"]), 64)
+            self.assertEqual(len(m["ctx_inputs_sha256"]), 64)
+
+    def test_coverage_records_carry_game_vintage_status(self):
+        doc = self.build()
+        cov = [c for c in doc["card"]["prop_coverage"] if c.get("cfbd_game_id") == 1]
+        self.assertTrue(cov)
+        for c in cov:
+            self.assertEqual(c["vintage_status"]["Michigan"], "UNVERIFIED_VINTAGE")
 
 
     def test_github_sha_is_platform_metadata_not_a_claim(self):

@@ -18,7 +18,7 @@ includes vig, and these rows are ineligible for ranking and grading.
 Keys are never printed; raw captures are written only to --private-dir.
 """
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, math, os, re, subprocess, sys, unicodedata, urllib.request, urllib.parse, uuid
+import argparse, ast, datetime as dt, hashlib, json, math, os, re, subprocess, sys, unicodedata, urllib.request, urllib.parse, uuid
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,9 +35,13 @@ RUNNER_ID = "cfb_run_it"
 RUNNER_VERSION = "1"
 LINEAGE_FIELDS = ("runner_id", "runner_version", "git_sha", "run_id", "forecast_created_at",
                   "forecast_cutoff_utc", "cutoff_source", "model_file_sha256", "input_sha256",
-                  "ctx_inputs_sha256", "runner_sha256", "picks_adapter_sha256")
+                  "ctx_inputs_sha256", "runner_sha256", "picks_adapter_sha256",
+                  "challenger_sha256", "injury_intake_sha256", "code_sha256", "code_graph_sha256")
 RUNNER_FILE = os.path.abspath(__file__)
+_SELF_FILE = RUNNER_FILE
 PICKS_ADAPTER_FILE = os.path.join(os.path.dirname(RUNNER_FILE), "cfb_run_it_picks.py")
+CHALLENGER_FILE = os.path.join(os.path.dirname(RUNNER_FILE), "cfb_push_challenger.py")
+INJURY_INTAKE_FILE = os.path.join(os.path.dirname(RUNNER_FILE), "cfb_injury_intake.py")
 
 def _git_sha():
     """Commit identity comes from the repository itself. An environment claim
@@ -64,6 +68,92 @@ def _git_sha():
 def _sha256_file(path):
     return sha256(open(path, "rb").read())
 
+# ---------------------------------------------------------------- code graph (audit C2)
+def _resolve_local_module(name, base_dir, root):
+    """The file backing a dotted module name, searching the importing file's
+    directory then the repo root; None when no local file backs the name."""
+    parts = name.split(".")
+    for base in (base_dir, root):
+        p = os.path.join(base, *parts) + ".py"
+        if os.path.isfile(p):
+            return p
+        p = os.path.join(base, *parts, "__init__.py")
+        if os.path.isfile(p):
+            return p
+    return None
+
+def _is_package_dir(name, base_dir, root):
+    parts = name.split(".")
+    return any(os.path.isdir(os.path.join(base, *parts)) for base in (base_dir, root))
+
+def _module_imports(path):
+    """Every module name a source file imports: top-level and function-level
+    import statements (including from-imports, expanded to submodule names)
+    and string-literal __import__ calls."""
+    tree = ast.parse(open(path, "rb").read())
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                names.add(node.module)
+                names.update(f"{node.module}.{a.name}" for a in node.names)
+            else:
+                names.update(a.name for a in node.names)
+        elif isinstance(node, ast.Call) and getattr(node.func, "id", None) == "__import__" \
+                and node.args and isinstance(node.args[0], ast.Constant) \
+                and isinstance(node.args[0].value, str):
+            names.add(node.args[0].value)
+    return names
+
+def _code_graph():
+    """{module stem: sha256} for every local module in the emission path's
+    import closure. The set is DERIVED, not hand-listed: an AST walk over the
+    actual import statements of the runner and the picks adapter, followed
+    transitively (the walk reaches the model, the injury intake, the
+    challenger, and -- through the runner's ledger path -- the ledger and the
+    capture store). Completeness: any non-stdlib import in the closure must
+    resolve to a local file or the lineage refuses (LINEAGE_CODE_GRAPH_
+    UNRESOLVED), so a future local import joins the bound set automatically
+    or blocks emission; the graph files contain no dynamic local imports
+    beyond the string-literal __import__ the walk also reads. The named path
+    constants (RUNNER_FILE, PICKS_ADAPTER_FILE, CHALLENGER_FILE,
+    INJURY_INTAKE_FILE) are authoritative for their module's bytes, so code
+    bound through a constant changes the graph rather than slipping past it.
+    A dirty working tree needs no separate refusal: the hashes bind the exact
+    bytes on disk, committed or not, which is strictly more precise than a
+    boolean dirty flag."""
+    here = os.path.dirname(_SELF_FILE)
+    root = os.path.dirname(os.path.dirname(here))
+    by_path, queue = {}, [_SELF_FILE, PICKS_ADAPTER_FILE]
+    while queue:
+        path = queue.pop()
+        if path in by_path:
+            continue
+        by_path[path] = _sha256_file(path)
+        for name in _module_imports(path):
+            target = _resolve_local_module(name, os.path.dirname(path), root)
+            if target is not None:
+                if target not in by_path:
+                    queue.append(target)
+            elif name.split(".")[0] in sys.stdlib_module_names \
+                    or _is_package_dir(name, os.path.dirname(path), root):
+                continue
+            else:
+                raise Fail(f"LINEAGE_CODE_GRAPH_UNRESOLVED:{name}")
+    graph = {}
+    for path, h in by_path.items():
+        stem = os.path.splitext(os.path.basename(path))[0]
+        if stem in graph and graph[stem] != h:
+            raise Fail(f"LINEAGE_CODE_GRAPH_AMBIGUOUS:{stem}")
+        graph[stem] = h
+    for stem, path in (("cfb_run_it", RUNNER_FILE), ("cfb_run_it_picks", PICKS_ADAPTER_FILE),
+                       ("cfb_push_challenger", CHALLENGER_FILE),
+                       ("cfb_injury_intake", INJURY_INTAKE_FILE)):
+        graph[stem] = _sha256_file(path)
+    return graph
+
 def run_lineage(now_utc, observed_max=None):
     """Identity of this emission. Fail closed: without a commit stamp the output
     cannot be tied to reviewed code, so nothing emits.
@@ -75,31 +165,66 @@ def run_lineage(now_utc, observed_max=None):
     all, the cutoff falls back to the creation time and cutoff_source says so
     (CREATED_FALLBACK); a fallback cutoff is a label, not evidence.
 
-    git_sha names the reviewed commit, but an uncommitted edit to the runner
-    would still stamp it -- so runner_sha256 / picks_adapter_sha256 bind the
-    emission to the exact code bytes that executed (runner + picks adapter)."""
+    forecast_created_at is taken at EMISSION time: the latest of the caller's
+    clock and every input observation the run consumed. Receipts are still
+    appended while a run executes (weather fetches land after the run's start
+    clock), so a start-time creation stamp can precede inputs it claims to
+    follow and let the cutoff exceed it; emission-time creation makes
+    cutoff <= created hold by construction, and require_lineage enforces the
+    ordering on every record regardless.
+
+    git_sha names the reviewed commit, but an uncommitted edit to any module
+    on the emission path would still stamp it -- so the lineage also carries
+    per-module code hashes: runner_sha256 / picks_adapter_sha256 /
+    challenger_sha256 / injury_intake_sha256 for the direct dependencies, and
+    code_sha256 (the whole local import closure, see _code_graph) sealed by
+    code_graph_sha256."""
     sha = _git_sha()
     if not sha:
         raise Fail("LINEAGE_GIT_SHA_UNAVAILABLE")
     try:
-        runner_hash = _sha256_file(RUNNER_FILE)
-        adapter_hash = _sha256_file(PICKS_ADAPTER_FILE)
+        graph = _code_graph()
     except OSError:
         raise Fail("LINEAGE_CODE_HASH_UNAVAILABLE")
     if observed_max is not None:
         cutoff, cutoff_source = observed_max, "OBSERVED_MAX"
+        created = max(now_utc, observed_max)
     else:
         cutoff, cutoff_source = now_utc, "CREATED_FALLBACK"
+        created = now_utc
     return {"runner_id": RUNNER_ID, "runner_version": RUNNER_VERSION, "git_sha": sha,
-            "run_id": uuid.uuid4().hex, "forecast_created_at": now_utc.isoformat(),
+            "run_id": uuid.uuid4().hex, "forecast_created_at": created.isoformat(),
             "forecast_cutoff_utc": cutoff.isoformat(), "cutoff_source": cutoff_source,
-            "runner_sha256": runner_hash, "picks_adapter_sha256": adapter_hash,
+            "runner_sha256": graph["cfb_run_it"], "picks_adapter_sha256": graph["cfb_run_it_picks"],
+            "challenger_sha256": graph["cfb_push_challenger"],
+            "injury_intake_sha256": graph["cfb_injury_intake"],
+            "code_sha256": graph, "code_graph_sha256": _input_sha256(graph),
             "model_file_sha256": sha256(open(M.__file__, "rb").read())}
 
 def require_lineage(rec):
     missing = [k for k in LINEAGE_FIELDS if not rec.get(k)]
     if missing:
         raise Fail("LINEAGE_MISSING:" + ",".join(missing))
+    created = _parse_vintage_ts(rec.get("forecast_created_at"))
+    cutoff = _parse_vintage_ts(rec.get("forecast_cutoff_utc"))
+    if created is None or cutoff is None:
+        raise Fail("LINEAGE_TIMESTAMPS_UNPARSEABLE")
+    if cutoff > created:
+        raise Fail("LINEAGE_CUTOFF_AFTER_CREATION")
+    graph = rec.get("code_sha256")
+    if not isinstance(graph, dict) or not graph:
+        raise Fail("LINEAGE_CODE_GRAPH_MISSING")
+    for stem in ("cfb_run_it", "cfb_run_it_picks", "sportsedge_cfb_model",
+                 "cfb_push_challenger", "cfb_injury_intake"):
+        if stem not in graph:
+            raise Fail(f"LINEAGE_CODE_GRAPH_INCOMPLETE:{stem}")
+    if rec.get("code_graph_sha256") != _input_sha256(graph):
+        raise Fail("LINEAGE_CODE_GRAPH_MISMATCH")
+    for field, stem in (("runner_sha256", "cfb_run_it"), ("picks_adapter_sha256", "cfb_run_it_picks"),
+                        ("challenger_sha256", "cfb_push_challenger"),
+                        ("injury_intake_sha256", "cfb_injury_intake")):
+        if rec.get(field) != graph.get(stem):
+            raise Fail(f"LINEAGE_CODE_HASH_MISMATCH:{field}")
     return rec
 
 # ---------------------------------------------------------------- aggregate vintage (audit F1)
@@ -123,23 +248,66 @@ AGGREGATE_VINTAGE_TIMESTAMP_FIELDS = ("captured_at", "capturedAt", "retrieved_at
                                       "observed_utc", "observed_at", "as_of", "asOf", "as_of_utc",
                                       "updated_at", "updatedAt", "timestamp", "vintage_utc")
 
-# A closed field-name allowlist cannot be the whole rule: a datelike key the
-# list does not name (lastUpdated, fetchedDate, ...) would otherwise sail past
-# as merely unverified. Any key that LOOKS like a date/time stamp is treated
-# as one and subjected to the same cutoff check.
-DATELIKE_KEY_RE = re.compile(r"(_at|_utc|_date|date_|as_of|updated|timestamp)", re.IGNORECASE)
+# A closed field-name allowlist cannot be the rule: a datelike key the list
+# does not name (lastUpdated, fetchedDate, ...) would otherwise sail past as
+# merely unverified -- and, worse, a stamp-less-looking row could then be
+# stamped CAPTURE_VERIFIED from the capture time. Detection is therefore
+# structural, in three layers:
+#   1. the named allowlist (AGGREGATE_VINTAGE_TIMESTAMP_FIELDS);
+#   2. normalized key matching: a key is split into word tokens (camelCase
+#      and acronym boundaries, then non-alphanumerics, lowercased) and is a
+#      stamp key when any WHOLE token names a timestamp (STAMP_TOKENS) or
+#      the squashed tokens do (as_of -> asof). Whole-token anchoring is what
+#      keeps ordinary stat keys out: pass_attempts -> [pass, attempts] has
+#      no stamp token, while fetchedDate -> [fetched, date] does;
+#   3. value shape: a string value that itself parses as an aware timestamp
+#      is stamp evidence whatever its key is called.
+# The scan is recursive over nested dicts and lists (a meta.captured_at is
+# evidence exactly like a top-level captured_at). A stamp key's own value is
+# taken as-is and never recursed into.
+STAMP_TOKENS = frozenset({
+    "at", "utc", "date", "time", "timestamp", "updated", "update",
+    "fetched", "retrieved", "generated", "modified", "created", "published",
+    "refreshed", "snapshot", "vintage", "observed", "captured", "capture"})
+STAMP_SQUASHED = frozenset({"asof"})
+_ISO_TS_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
+
+def _key_tokens(key):
+    """Normalized word tokens of a field name: 'fetchedDate' -> ['fetched',
+    'date']; 'observed_utc' -> ['observed', 'utc']; 'pass_attempts' ->
+    ['pass', 'attempts']."""
+    s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", str(key))
+    s = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", "_", s)
+    return [t for t in re.split(r"[^a-z0-9]+", s.lower()) if t]
+
+def _is_stamp_key(key):
+    toks = _key_tokens(key)
+    return bool(toks) and (any(t in STAMP_TOKENS for t in toks)
+                           or "".join(toks) in STAMP_SQUASHED)
 
 def _stamp_fields(row):
-    """Every (field, raw) vintage/timestamp evidence a row carries: the named
-    allowlist plus any other key matching the datelike pattern."""
-    out, seen = [], set()
-    for f in AGGREGATE_VINTAGE_TIMESTAMP_FIELDS:
-        if row.get(f) is not None:
-            out.append((f, row.get(f)))
-            seen.add(f)
-    for k, v in row.items():
-        if k not in seen and v is not None and DATELIKE_KEY_RE.search(k):
-            out.append((k, v))
+    """Every (path, raw) vintage/timestamp evidence a row carries, found
+    recursively: the allowlist and normalized stamp keys, plus any string
+    value that itself parses as an aware timestamp."""
+    out = []
+
+    def walk(obj, path):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                p = f"{path}.{k}" if path else str(k)
+                if k in AGGREGATE_VINTAGE_TIMESTAMP_FIELDS or _is_stamp_key(k):
+                    if v is not None:
+                        out.append((p, v))
+                    continue
+                walk(v, p)
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, f"{path}[{i}]")
+        elif isinstance(obj, str):
+            if _ISO_TS_SHAPE.match(obj) and _parse_vintage_ts(obj) is not None:
+                out.append((path, obj))
+
+    walk(row, "")
     return out
 
 def _vintage_timestamp(row):
@@ -153,6 +321,28 @@ def _parse_vintage_ts(raw):
     except (TypeError, ValueError):
         return None
     return t if t.tzinfo else None  # a naive stamp cannot be ordered against the cutoff
+
+def _row_vintage_state(row, now_utc):
+    """Classify one input row's vintage evidence against the forecast cutoff:
+    ("VERIFIED", latest, None) -- stamps are present, every one parses, and
+    the LATEST precedes the cutoff; ("BAD", None, reason) -- a stamp is
+    unparseable or the latest is at/after the cutoff; ("NONE", None, None)
+    -- the row carries no stamp evidence at all, so its provenance rests on
+    the capture-level rule, never on a verified label of its own."""
+    stamps = _stamp_fields(row)
+    if not stamps:
+        return "NONE", None, None
+    parsed = []
+    for f, raw in stamps:
+        t = _parse_vintage_ts(raw)
+        if t is None:
+            return "BAD", None, f"vintage field {f}={raw!r} is not a parseable aware timestamp"
+        parsed.append((f, raw, t))
+    f, raw, t = max(parsed, key=lambda x: x[2])
+    if t >= now_utc:
+        return "BAD", None, (f"vintage field {f}={raw!r} at/after forecast cutoff "
+                             f"{now_utc.isoformat()}")
+    return "VERIFIED", t, None
 
 def aggregate_vintage_withheld(adv, gp, now_utc=None):
     """Reconcile each advanced row's own games claim against the point-in-time count
@@ -213,6 +403,149 @@ def aggregate_vintage_unverified(adv, bad):
         if r.get("games") is None and not _stamp_fields(r):
             out[team] = "no games claim and no vintage timestamp on the aggregate row"
     return out
+
+# ---------------------------------------------------------------- uniform input gate (audit C1)
+# The vintage gate is uniform over EVERY channel the model reads, not just
+# the advanced table (which additionally reconciles its games claim, above).
+# Statistical channels: advanced (above), ratings, talent, returning,
+# team_stats, player_passing / player_rushing / player_receiving, injuries,
+# lines and prop offers (the last three are gated at their use sites in
+# run()). Derived channels -- team volume, the player table, usage shares --
+# are computed inside run() from the gated team_stats / player rows, so they
+# are gated transitively and bound by ctx_inputs_sha256. rest and cross have
+# NO source channel in this runner (the model's standalone loader reads
+# schedule_rest / crosscheck files; the runner supplies neither and hardcodes
+# empty maps, which the ctx hash binds as-is) -- there is no row to stamp,
+# and any future population must pass this gate first. Weather carries no
+# per-row stamps: its provenance is the per-game fetch receipts, which feed
+# the lineage cutoff/creation ordering. The games table is NOT stamp-scanned
+# (its date fields are event data, not provenance); it is gated by
+# refuse_post_cutoff_completions and the kickoff checks. teams / venues are
+# identity/reference tables: they carry no verified label to protect, but a
+# row carrying BAD stamp evidence is still dropped (below).
+TEAM_INPUT_TABLES = ("ratings", "talent", "returning", "team_stats")
+PLAYER_INPUT_TABLES = ("player_passing", "player_rushing", "player_receiving")
+
+def _gate_verdict(row, now_utc, capture_state, capture_when):
+    """(verdict, when, why) for one statistical-channel row: KEEP (own stamp
+    evidence verified; when is its latest stamp), KEEP_CAPTURE (no own
+    evidence; the capture fetch precedes the cutoff), KEEP_UNVERIFIED (no own
+    evidence and no capture time to rest on), or BAD (why)."""
+    state, when, why = _row_vintage_state(row, now_utc)
+    if state == "BAD":
+        return "BAD", None, why
+    if state == "VERIFIED":
+        return "KEEP", when, None
+    if capture_state == "POST_CUTOFF":
+        return "BAD", None, (f"capture fetch time {capture_when.isoformat()} at/after forecast "
+                             f"cutoff {now_utc.isoformat()} and the row carries no vintage "
+                             f"evidence of its own")
+    if capture_state is None:
+        return "KEEP_UNVERIFIED", None, None
+    return "KEEP_CAPTURE", None, None
+
+def gate_input_tables(cap, now_utc, capture_state, capture_when):
+    """Apply the stamp scan + capture-time rule to every non-advanced channel
+    of the capture. Returns {"cap": gated shallow copy of cap (bad rows
+    removed), "bad": {team: reason}, "unverified": {team: reason},
+    "obs": [verified stamp times from kept rows], "dropped": [(table, key,
+    reason)]}. The consequence is uniform: a BAD row in any per-team
+    statistical table (player tables included) marks its team vintage-bad,
+    and run() withholds that team's games -- no forecast may rest on
+    post-cutoff evidence through any channel."""
+    out = dict(cap)
+    bad, unverified, obs, dropped = {}, {}, [], []
+
+    def scan(rows, table, keyf, teamf):
+        kept = []
+        for r in rows:
+            verdict, when, why = _gate_verdict(r, now_utc, capture_state, capture_when)
+            if verdict == "BAD":
+                reason = f"{table}: {why}"
+                dropped.append((table, keyf(r), reason))
+                team = teamf(r)
+                if team is not None:
+                    bad.setdefault(team, reason)
+                continue
+            if verdict == "KEEP":
+                obs.append(when)
+            elif verdict == "KEEP_UNVERIFIED":
+                team = teamf(r)
+                if team is not None:
+                    unverified.setdefault(team, f"{table}: no vintage timestamp on the row")
+            kept.append(r)
+        return kept
+
+    for name in TEAM_INPUT_TABLES + PLAYER_INPUT_TABLES:
+        out[name] = scan(cap.get(name, []), name,
+                         lambda r: r.get("team"), lambda r: r.get("team"))
+    # Reference tables: no capture-time rule and no unverified label (they
+    # make no vintage claim), but BAD stamp evidence still drops the row.
+    kept = []
+    for r in cap.get("teams", []):
+        state, _, why = _row_vintage_state(r, now_utc)
+        if state == "BAD":
+            reason = f"teams: {why}"
+            dropped.append(("teams", r.get("school"), reason))
+            bad.setdefault(r.get("school"), reason)
+            continue
+        kept.append(r)
+    out["teams"] = kept
+    kept = []
+    for r in cap.get("venues", []):
+        state, _, why = _row_vintage_state(r, now_utc)
+        if state == "BAD":
+            dropped.append(("venues", r.get("id"), f"venues: {why}"))
+            continue
+        kept.append(r)
+    out["venues"] = kept
+    return {"cap": out, "bad": bad, "unverified": unverified, "obs": obs, "dropped": dropped}
+
+def gate_injury_rows(intake, now_utc):
+    """The injury channel under the same stamp rule: an applied or listed
+    injury row carrying post-cutoff or unparseable stamp evidence is dropped
+    and its team is vintage-bad. Stamp-less rows are the schema's norm (the
+    manual file's rows carry no timestamp field); their provenance is the
+    channel's own clocks -- the intake capture time and injuries_reviewed_utc,
+    receipted for the manual file and surfaced by eligibility() -- so there
+    is no per-row verified label to protect. Returns ({team: reason},
+    [verified stamp times]). The intake dict is only rebound when a row was
+    actually dropped."""
+    bad, obs = {}, []
+
+    def scan(rows):
+        kept = []
+        for r in rows:
+            state, when, why = _row_vintage_state(r, now_utc)
+            if state == "BAD":
+                bad.setdefault(r.get("team"), f"injuries: {why}")
+                continue
+            if state == "VERIFIED":
+                obs.append(when)
+            kept.append(r)
+        return kept
+
+    for key in ("injuries", "injuries_listed"):
+        rows = intake.get(key)
+        if isinstance(rows, list):
+            kept = scan(rows)
+            if len(kept) != len(rows):
+                intake[key] = kept
+    return bad, obs
+
+def _intake_clock_gate(intake, now_utc):
+    """The lines channel's own clock: an intake whose stated capture time is
+    at/after the forecast cutoff is post-cutoff evidence as a whole, the same
+    impossibility refuse_post_cutoff_completions rejects in a capture. An
+    unparseable label (e.g. a fixture tag) is not evidence either way; live
+    intakes are bound by their byte receipts in main()."""
+    raw = intake.get("captured")
+    if raw is None:
+        return
+    t = _parse_vintage_ts(raw)
+    if t is not None and t >= now_utc:
+        raise Fail(f"INTAKE_CAPTURE_POST_CUTOFF: lines captured {raw!r} at/after "
+                   f"forecast cutoff {now_utc.isoformat()}")
 
 def no_fitted_support(game, teams, fbs):
     return any(str(game.get(side + "Classification", "")).lower() == "fcs"
@@ -557,29 +890,45 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     capture_state, capture_when = _capture_vintage(capture_observed_utc, now_utc)
     if legacy_inputs:
         adv, vintage_bad, unverified = cap["advanced"], {}, {}
-        observed_max = None
+        gated_cap, obs, input_unverified = cap, [], {}
     else:
+        _intake_clock_gate(intake, now_utc)
         gp = games_played(cap["games"], now_utc)
-        vintage_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
-        unverified = aggregate_vintage_unverified(cap["advanced"], vintage_bad)
+        adv_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
+        unverified = aggregate_vintage_unverified(cap["advanced"], adv_bad)
         if capture_state == "POST_CUTOFF":
             for t in list(unverified):
-                vintage_bad[t] = (f"capture fetch time {capture_when.isoformat()} at/after forecast "
-                                  f"cutoff {now_utc.isoformat()} and the aggregate row carries no "
-                                  f"vintage evidence of its own")
+                adv_bad[t] = (f"capture fetch time {capture_when.isoformat()} at/after forecast "
+                              f"cutoff {now_utc.isoformat()} and the aggregate row carries no "
+                              f"vintage evidence of its own")
             unverified = {}
-        status = {r["team"]: ("WITHHELD" if r["team"] in vintage_bad else
+        # The uniform gate over every other channel. adv_bad stays the
+        # advanced-only set (it alone drives the advanced rows' vintage
+        # labels and the league-means exclusion -- the means are a function
+        # of advanced rows only); vintage_bad is the combined team set whose
+        # games are withheld, whatever channel the taint came through.
+        gated = gate_input_tables(cap, now_utc, capture_state, capture_when)
+        gated_cap = gated["cap"]
+        vintage_bad = {**adv_bad, **gated["bad"]}
+        # The advanced rows' vintage labels describe the advanced rows' own
+        # evidence, so status is computed from the advanced-only unverified
+        # set; the other channels' unverified teams are surfaced separately
+        # (ctx["input_vintage_unverified"] -> eligibility), never merged into
+        # the advanced map whose meaning round 3 fixed.
+        status = {r["team"]: ("WITHHELD" if r["team"] in adv_bad else
                               "CAPTURE_VERIFIED" if r["team"] in unverified and capture_state == "OK" else
                               "UNVERIFIED_VINTAGE" if r["team"] in unverified else "VERIFIED")
                   for r in cap["advanced"]}
+        input_unverified = {t: w for t, w in gated["unverified"].items()
+                            if t not in vintage_bad and t not in unverified}
         if capture_state == "OK":
             unverified = {}
         adv = with_games(cap["advanced"], gp, status)
-        obs = [t for r in cap["advanced"] if r["team"] not in vintage_bad
+        obs = [t for r in cap["advanced"] if r["team"] not in adv_bad
                for _, raw in _stamp_fields(r) for t in [_parse_vintage_ts(raw)] if t is not None]
+        obs += gated["obs"]
         if capture_state == "OK":
             obs.append(capture_when)
-        observed_max = max(obs) if obs else None
     teamkey = {norm(r["team"]): r["team"] for r in adv}
     def resolve(name):
         n = norm(name.replace("…", ""))
@@ -592,14 +941,22 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         intake.clear(); intake.update(merged)
     if "injuries" not in intake and not allow_no_injury_feed:
         raise Fail("INJURY_INTAKE_MISSING")
+    if not legacy_inputs:
+        inj_bad, inj_obs = gate_injury_rows(intake, now_utc)
+        vintage_bad = {**vintage_bad, **inj_bad}
+        obs += inj_obs
+    observed_max = max(obs) if obs else None
     inj = intake.get("injuries", [])
-    venues = {v.get("id"): v for v in cap["venues"]}
+    venues = {v.get("id"): v for v in gated_cap["venues"]}
     ctx = {"adv": M.by(adv, "team"),
-           "lm": M.league_means([r for r in adv if r["team"] not in vintage_bad]),
+           "lm": M.league_means([r for r in adv if r["team"] not in adv_bad]) if not legacy_inputs
+                 else M.league_means(adv),
            "aggregate_vintage_withheld": vintage_bad,
            "aggregate_vintage_unverified": unverified,
-           "talent": M.by(cap["talent"], "team"), "ret": M.by(cap["returning"], "team"),
-           "ratings": sp_relative(cap["ratings"]), "teams": M.by(cap["teams"], "school"),
+           "input_vintage_unverified": input_unverified,
+           "input_vintage_dropped": [] if legacy_inputs else gated["dropped"],
+           "talent": M.by(gated_cap["talent"], "team"), "ret": M.by(gated_cap["returning"], "team"),
+           "ratings": sp_relative(gated_cap["ratings"]), "teams": M.by(gated_cap["teams"], "school"),
            "venues": {}, "injuries": inj, "weather": {}, "rest": {}, "cross": {}, "usage": []}
     ctx["observed_max_utc"] = observed_max.isoformat() if observed_max is not None else None
     # ctx_inputs_sha256 (audit C2): input_sha256 binds only the game, the line
@@ -608,7 +965,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     # injuries, rest, cross and usage -- and prop forecasts derive from the
     # team-volume and player tables. The base digest covers all of those;
     # each game's hash folds in its own weather entry on top of the base.
-    ptable_all, vol_all = player_table(cap), team_volume(cap["team_stats"])
+    ptable_all, vol_all = player_table(gated_cap), team_volume(gated_cap["team_stats"])
     ctx_base_digest = _input_sha256({
         "adv": ctx["adv"], "lm": ctx["lm"], "talent": ctx["talent"], "ret": ctx["ret"],
         "ratings": ctx["ratings"], "teams": ctx["teams"], "venues": ctx["venues"],
@@ -625,7 +982,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
     ptable, vol = ptable_all, vol_all
     rows, projs, withheld, meta = [], [], [], {}
-    fbs = {t["school"] for t in cap["teams"] if t.get("school")}
+    fbs = {t["school"] for t in gated_cap["teams"] if t.get("school")}
     if legacy_inputs:
         print(LEGACY_INPUT_STAMP, file=sys.stderr)
     props = intake.get("props", [])
@@ -633,6 +990,14 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     for p, record in zip(props, coverage):
         record["input_sha256"] = _input_sha256(p)  # the offer this record derives from
         record["ctx_inputs_sha256"] = base_ctx_hash  # refined to the game's hash when matched below
+        if not legacy_inputs:
+            pstate, _, pwhy = _row_vintage_state(p, now_utc)
+            if pstate == "BAD":
+                record["reason"] = "VINTAGE_UNVERIFIABLE"
+                record["vintage_blocked"] = pwhy
+                withheld.append((f"{p.get('away')} @ {p.get('home')}",
+                                 f"prop {p.get('player')} {p.get('market')}: "
+                                 f"VINTAGE_UNVERIFIABLE -> {pwhy}"))
     ctx["prop_coverage"] = coverage
     for record in coverage:
         if not quarantine_unsupported:
@@ -652,6 +1017,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             vint = [f"{t}: {vintage_bad[t]}" for t in (A, H) if t in vintage_bad]
             if vint:
                 withheld.append((label, "AGGREGATE_VINTAGE_UNVERIFIABLE -> " + "; ".join(vint))); continue
+            lstate, _, lwhy = _row_vintage_state(L, now_utc)
+            if lstate == "BAD":
+                withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE -> " + lwhy)); continue
         g = games_by_pair.get((A, H))
         if not g:
             why = "home/away orientation mismatch with CFBD" if games_by_pair.get((H, A)) else "no CFBD game record"
@@ -732,9 +1100,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # One-sided milestones have no no-vig pair, so keep them out of the ranker.
         for p, record in zip(props, coverage):
+            if record.get("vintage_blocked"): continue
             if resolve(p["away"]) != A or resolve(p["home"]) != H: continue
             record["cfbd_game_id"] = g["id"]
             record["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
+            record["vintage_status"] = pj["vintage_status"]
             try:
                 prop_line, prop_odds = float(p["line"]), float(p["overOdds"])
                 valid_quote = (math.isfinite(prop_line) and prop_line >= 0
@@ -785,12 +1155,15 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
 
 INJURY_MAX_AGE_H = 6
 
-def eligibility(intake, now_utc, teams=(), aggregate_vintage_unverified=()):
+def eligibility(intake, now_utc, teams=(), aggregate_vintage_unverified=(),
+                input_vintage_unverified=()):
     """Card-level eligibility. This runner never emits official wagers: the model is unvalidated.
     Reasons are listed so a missing input is never mistaken for a model finding."""
     reasons = ["MODEL_UNVALIDATED_PAPER_0U"]
     if aggregate_vintage_unverified:
         reasons.append("AGGREGATE_VINTAGE_UNVERIFIED: " + ", ".join(sorted(aggregate_vintage_unverified)))
+    if input_vintage_unverified:
+        reasons.append("INPUT_VINTAGE_UNVERIFIED: " + ", ".join(sorted(input_vintage_unverified)))
     if "injuries" not in intake:
         reasons.append("INJURY_INTAKE_MISSING")
     else:
@@ -833,7 +1206,7 @@ def _observed_max(receipts, intake, extra):
     return max(cands) if cands else None
 
 def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=(),
-           aggregate_vintage_unverified=(), observed_max_utc=None):
+           aggregate_vintage_unverified=(), input_vintage_unverified=(), observed_max_utc=None):
     """Two separate records: raw model projections and the market-adjusted card."""
     lineage = run_lineage(now_utc, _observed_max(receipts, intake, observed_max_utc))
     raw = []
@@ -868,7 +1241,7 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
                                   "run_utc": now_utc.isoformat(), "lineage": lineage, "games": raw},
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lineage": lineage,
-                     "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified),
+                     "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified),
                      "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
                      "prop_coverage": coverage}}
 
@@ -1058,6 +1431,7 @@ def main(argv=None):
     os.makedirs(x.out, exist_ok=True)
     doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"],
                  aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"],
+                 input_vintage_unverified=ctx["input_vintage_unverified"],
                  observed_max_utc=ctx.get("observed_max_utc"))
     json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
     json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)

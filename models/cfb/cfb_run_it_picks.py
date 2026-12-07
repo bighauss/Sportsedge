@@ -29,7 +29,9 @@ import argparse, csv, hashlib, json, os, re, sys
 
 OUT_FIELDS = ["sport", "game", "pick", "price", "model_p", "player",
               "bet_type", "runner_market", "cfbd_game_id", "run_id", "git_sha",
-              "vintage_status", "runner_sha256", "picks_adapter_sha256"]
+              "vintage_status", "runner_sha256", "picks_adapter_sha256",
+              "challenger_sha256", "injury_intake_sha256", "code_graph_sha256",
+              "input_sha256", "ctx_inputs_sha256"]
 
 OU_PICK = re.compile(r"^(Over|Under)\s+[+-]?[\d.]+$")
 
@@ -119,6 +121,11 @@ def convert_row(row, sport="CFB", lineage=None):
         "vintage_status": vs,
         "runner_sha256": lineage.get("runner_sha256", ""),
         "picks_adapter_sha256": adapter_sha256(),
+        "challenger_sha256": lineage.get("challenger_sha256", ""),
+        "injury_intake_sha256": lineage.get("injury_intake_sha256", ""),
+        "code_graph_sha256": lineage.get("code_graph_sha256", ""),
+        "input_sha256": row.get("input_sha256", ""),
+        "ctx_inputs_sha256": row.get("ctx_inputs_sha256", ""),
     }
 
 
