@@ -16,6 +16,26 @@ Same lines can give different plays depending on which script an agent picks. Th
 
 Nothing else prices NFL. The Drive v3 script is kept read-only for reference.
 
+## Input provenance (Dec 7, 2026 — audit fixes F1-F3)
+
+Step 2 enforces point-in-time discipline at ingestion, so both inputs carry
+provenance stamps:
+
+- `projections.csv` adds `game_date` (YYYY-MM-DD), `asof_ts` (ISO 8601, when
+  the projections were produced), `producer` and `model`. The step-1 builder
+  is therefore a named producer: `producer/model` is stamped on every board
+  row as its model pin, and `asof_ts` must precede the game's kickoff and the
+  run's forecast cutoff or the game's rows are rejected.
+- `lines.csv` adds `game_start` (ISO 8601 kickoff), `capture_time_ct`
+  (ISO 8601 capture time) and `book`, with the same pre-kickoff/pre-cutoff
+  rule per row.
+- The run writes `board.picks.csv` (the board in the Phase 0 close-joiner's
+  picks vocabulary) and `board.manifest.json` (run id, input/output SHA-256s,
+  the cutoff used, per-game provenance, every rejection) beside `board.csv`.
+  Board rows carry lineage columns (event_id, forecast_created_at, runner
+  version, git SHA, feature snapshot id/as-of, schema version); v5 reads the
+  board unchanged.
+
 ## Props
 Today prop mean = market mean x (model total / market total)^elasticity, i.e. a shaded copy of the market. Challenger in `research/nfl_props_usage/` (usage x share x efficiency) is a research lane only until it shows value against real prop lines.
 
