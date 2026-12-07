@@ -6,18 +6,21 @@
     ".github/workflows/cfb-neutral-site-guard.yml",
     "models/cfb/cfb_run_it.py",
     "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/cfb_run_it_picks.py",
     "models/cfb/test_cfb_repair_work_order.py",
     "models/cfb/test_cfb_run_it.py",
+    "models/cfb/test_cfb_run_it_audit_fixes.py",
     "models/cfb/test_cfb_run_it_grade.py",
     "models/cfb/test_cfb_run_it_market_blind.py",
     "models/cfb/test_cfb_run_it_parity.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
-  "change_summary": "Reconcile #662 integrity and exact frozen model byte pin with #638 coverage-only one-sided prop selection isolation, malformed quote quarantine, and full offline CFB tests. No change to frozen model or pricing weights.",
+  "change_summary": "Reconcile #662 integrity and exact frozen model byte pin with #638 coverage-only one-sided prop selection isolation, malformed quote quarantine, and full offline CFB tests. No change to frozen model or pricing weights. Audit follow-on F1-F3 (Dec 7): aggregate-vintage refusal/withholding in the runner, runner/git/run lineage stamped and enforced at emission, and a card-to-picks adapter so the runner's rows join the Phase 0 close-joiner (ML pick gains its market marker).",
   "assumptions": [
     "Synthetic fixtures exercise selection invariance, retained offer coverage and malformed quote rejection; they do not certify sportsbook source or predictive accuracy.",
     "Original #662 model-byte SHA pin is preserved. One-sided props are diagnostic coverage only, outside card ranking and grading.",
-    "Current main advances only NFL research files since original base; no CFB overlap in that advance."
+    "Current main advances only NFL research files since original base; no CFB overlap in that advance.",
+    "F1-F3 use the same synthetic fixtures: the aggregate-vintage poison is simulated with the games claim such an aggregate would carry; the picks adapter re-expresses rows without changing any price, probability or selection."
   ],
   "agent_identity": "ChatGPT",
   "permissions": {
