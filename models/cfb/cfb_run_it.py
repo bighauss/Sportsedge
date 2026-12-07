@@ -38,10 +38,14 @@ LINEAGE_FIELDS = ("runner_id", "runner_version", "git_sha", "run_id", "forecast_
 
 def _git_sha():
     """Commit identity comes from the repository itself. An environment claim
-    (SPORTSEDGE_GIT_SHA / GITHUB_SHA) is corroboration only: it must agree with
-    the checked-out HEAD, and it never suffices on its own -- otherwise any
-    caller could stamp any reviewed identity onto unreviewed code."""
-    claimed = {os.environ.get(v, "").strip() for v in ("SPORTSEDGE_GIT_SHA", "GITHUB_SHA")}
+    (SPORTSEDGE_GIT_SHA) is corroboration only: it must agree with the
+    checked-out HEAD, and it never suffices on its own -- otherwise any
+    caller could stamp any reviewed identity onto unreviewed code.
+    GITHUB_SHA is deliberately NOT a claim: it is the Actions platform's
+    workflow-run SHA (for pull_request events, the synthetic merge commit),
+    while this repo's workflows check out the PR head -- the two legitimately
+    differ, and treating it as a claim fails lineage closed in every CI run."""
+    claimed = {os.environ.get(v, "").strip() for v in ("SPORTSEDGE_GIT_SHA",)}
     claimed.discard("")
     try:
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

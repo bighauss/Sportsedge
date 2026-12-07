@@ -325,6 +325,17 @@ class F2bLineageFollowup(unittest.TestCase):
         with patch.dict(os.environ, {"SPORTSEDGE_GIT_SHA": head}):
             self.assertEqual(R._git_sha(), head)
 
+    def test_github_sha_is_platform_metadata_not_a_claim(self):
+        # Regression (CI head 006c6660, typed-neutral-admission): in GitHub
+        # Actions pull_request runs, GITHUB_SHA is the synthetic merge-commit
+        # SHA, while this workflow checks out the PR head -- the two
+        # legitimately differ. Treating GITHUB_SHA as a corroboration claim
+        # made lineage fail closed on every CI emission.
+        head = R._git_sha()
+        self.assertTrue(head)
+        with patch.dict(os.environ, {"GITHUB_SHA": "0" * 40}):
+            self.assertEqual(R._git_sha(), head)
+
 
 if __name__ == "__main__":
     unittest.main()
