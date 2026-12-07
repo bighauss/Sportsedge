@@ -36,6 +36,18 @@ def _cmp(x, line, side):
     return "W" if (x > line) == (side == "over") else "L"
 
 
+def _ou_side(pl):
+    """Canonical over/under side from a pick token ('over'/'o', 'under'/'u').
+
+    Returns None for anything else: an unrecognized pick must grade NG, never
+    silently default to Under."""
+    if pl in ("over", "o"):
+        return "over"
+    if pl in ("under", "u"):
+        return "under"
+    return None
+
+
 def grade_row(row, finals, stats):
     row = normalize_row(row)
     market = (row.get("market") or "").strip().lower()
@@ -56,7 +68,9 @@ def grade_row(row, finals, stats):
             thr = line if line is not None else 0.5
             hit = val > thr
             return ("W" if hit == (pl == "yes") else "L"), None
-        side = "over" if pl.startswith("o") else "under"
+        side = _ou_side(pl)
+        if side is None:
+            return "NG", f"unrecognized over/under pick {pick!r}"
         if line is None:
             return "NG", "prop missing line"
         return _cmp(val, line, side), None
@@ -71,13 +85,19 @@ def grade_row(row, finals, stats):
         a, h = float(finals["away_score"]), float(finals["home_score"])
     kind = {"moneyline": "ml", "h2h": "ml", "spreads": "spread", "totals": "total"}.get(kind, kind)
     if kind == "total":
+        side = _ou_side(pl)
+        if side is None:
+            return "NG", f"unrecognized over/under pick {pick!r}"
         if line is None:
             return "NG", "total missing line"
-        return _cmp(a + h, line, "over" if pl.startswith("o") else "under"), None
+        return _cmp(a + h, line, side), None
     if kind in ("home_tt", "away_tt"):
+        side = _ou_side(pl)
+        if side is None:
+            return "NG", f"unrecognized over/under pick {pick!r}"
         if line is None:
             return "NG", "team total missing line"
-        return _cmp(h if kind == "home_tt" else a, line, "over" if pl.startswith("o") else "under"), None
+        return _cmp(h if kind == "home_tt" else a, line, side), None
     team = pick.split()[0].upper()
     if team not in (away, home):
         return "NG", f"pick team {team} not in {away}@{home}"
@@ -150,14 +170,24 @@ def load_stats(path, game=None):
         bad = {r.get("game") for r in rows if _game_key(r.get("game")) != _game_key(game)}
         if bad:
             raise SettlementError(f"stats rows for other games {sorted(map(str, bad))} (frozen {game})")
-    return {((r["player"] or "").strip().lower(), (r["stat"] or "").strip().lower()): float(r["value"])
-            for r in rows if r.get("value") not in (None, "")}
+    out = {}
+    for r in rows:
+        if r.get("value") in (None, ""):
+            continue
+        key = ((r["player"] or "").strip().lower(), (r["stat"] or "").strip().lower())
+        if key in out:
+            raise SettlementError(
+                f"duplicate stat row for {key[0]}/{key[1]}: {out[key]} vs {r['value']}; "
+                "refusing to let one silently overwrite the other")
+        out[key] = float(r["value"])
+    return out
 
 
 def settle(run_dir, finals, source, stats_path=None, settle_dir=SETTLE_DIR, now=None, quarantine=False):
     """Grade a frozen run. Refuses (SettlementError) on: integrity mismatch (unless quarantine=True,
     which writes a QUARANTINED record that the scorecard excludes), finals/stats for another game,
-    or any row claiming a nonzero approved stake. Grading is a hypothetical 1u diagnostic only."""
+    a pick row that names another game (or no game), duplicate (player, stat) rows in the stats
+    file, or any row claiming a nonzero approved stake. Grading is a hypothetical 1u diagnostic only."""
     run_dir = os.path.abspath(run_dir)
     manifest = read_json(os.path.join(run_dir, "manifest.json"))
     bad = verify(run_dir)
@@ -183,6 +213,13 @@ def settle(run_dir, finals, source, stats_path=None, settle_dir=SETTLE_DIR, now=
                 price = price_of(row)
             except ValueError:
                 continue  # unpriced row: nothing to grade
+            row_game = row.get("game")
+            if row_game in (None, ""):
+                raise SettlementError(f"{label} row {i} has no game; cannot bind the row to "
+                                      f"frozen game {manifest['game']}")
+            if _game_key(row_game) != _game_key(manifest["game"]):
+                raise SettlementError(f"{label} row {i} is for game {row_game!r}, "
+                                      f"frozen run is {manifest['game']!r}")
             raw_stake = row.get("approved_stake_u")
             if raw_stake not in (None, "") and fnum(raw_stake) != 0:      # unparseable also refused
                 raise SettlementError(f"{label} row {i} claims approved_stake_u={row.get('approved_stake_u')}; "
