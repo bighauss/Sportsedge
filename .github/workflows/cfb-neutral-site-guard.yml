@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'models/cfb/cfb_run_it.py'
+      - 'models/cfb/test_cfb_run_it.py'
+      - 'models/cfb/test_cfb_run_it_market_blind.py'
       - 'models/cfb/test_cfb_neutral_site_guard.py'
       - 'models/cfb/cfb_neutral_strict.py'
       - 'models/cfb/test_cfb_neutral_strict.py'
@@ -26,8 +28,8 @@ jobs:
           python-version: '3.12'
       - name: Nine typed-neutral and withhold regressions
         run: python -m unittest models.cfb.test_cfb_neutral_site_guard -v
-      - name: Existing CFB RUN IT adapter fixtures
-        run: python -m unittest models.cfb.test_cfb_run_it -v
+      - name: CFB RUN IT fixtures and one-sided prop invariance
+        run: python -m unittest models.cfb.test_cfb_run_it models.cfb.test_cfb_run_it_market_blind -v
       - name: Strict neutral-site entry point and pinned-model SHA (explicit)
         run: python -m unittest models.cfb.test_cfb_neutral_strict -v
       - name: Venue HFA safeguard (explicit)
