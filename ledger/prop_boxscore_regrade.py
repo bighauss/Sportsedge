@@ -11,6 +11,10 @@ Rules
   omits players with no recorded stats, so absence is NOT proof of a DNP and
   is never converted to a loss; the caller must confirm DNP/void from an
   official inactive list before treating it as VOID.
+- VOID only via an explicit inactive list (load_inactives): each entry needs
+  game_id, player_id, status INACTIVE/OUT, a source URL and a timezone-aware
+  captured_at. A listed-inactive player who HAS a stat row is a source
+  conflict and fails closed (INACTIVE_CONFLICT), never silently graded.
 - The source file must match its pinned SHA-256, and the row's game_id must
   equal the prop's game_id (no cross-game fallback).
 """
@@ -71,12 +75,48 @@ def research_pnl(outcome, american):
     return 0.0
 
 
-def grade(prop, index):
+VOID_STATUSES = ("INACTIVE", "OUT")
+
+
+def load_inactives(entries):
+    """Validate an official inactive list; return {(player_id, game_id): entry}."""
+    from datetime import datetime
+    out = {}
+    for e in entries:
+        for k in ("game_id", "player_id", "status", "source", "captured_at"):
+            if not str(e.get(k) or "").strip():
+                raise RegradeError("INACTIVE_MISSING_FIELD:" + k)
+        if e["status"] not in VOID_STATUSES:
+            raise RegradeError("INACTIVE_BAD_STATUS:" + str(e["status"]))
+        if not str(e["source"]).startswith("https://"):
+            raise RegradeError("INACTIVE_SOURCE_NOT_URL")
+        try:
+            ts = datetime.fromisoformat(str(e["captured_at"]).replace("Z", "+00:00"))
+        except ValueError:
+            raise RegradeError("INACTIVE_BAD_TIMESTAMP")
+        if ts.tzinfo is None:
+            raise RegradeError("INACTIVE_NAIVE_TIMESTAMP")
+        key = (e["player_id"], e["game_id"])
+        if key in out:
+            raise RegradeError("INACTIVE_DUPLICATE:%s/%s" % key)
+        out[key] = dict(e)
+    return out
+
+
+def grade(prop, index, inactives=None):
     stat = prop["stat"]
     if stat not in STAT_COLUMNS:
         raise RegradeError("UNSUPPORTED_STAT:" + stat)
     row = index.get((prop["player_id"], prop["game_id"]))
     out = dict(prop)
+    listed = (inactives or {}).get((prop["player_id"], prop["game_id"]))
+    if listed is not None and row is not None:
+        raise RegradeError("INACTIVE_CONFLICT:%s/%s" % (prop["player_id"], prop["game_id"]))
+    if listed is not None:
+        out.update(outcome="VOID", actual=None, research_pnl_units=0.0,
+                   void_reason="OFFICIAL_INACTIVE", void_source=listed["source"],
+                   void_captured_at=listed["captured_at"])
+        return out
     if row is None:
         out.update(outcome="UNGRADED_NO_STAT_ROW", actual=None, research_pnl_units=0.0)
         return out
