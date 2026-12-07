@@ -84,6 +84,18 @@ def audit(repo):
     add("v5_sgp_missing_leg", not partial,
         [{"pick":r["pick"],"p":r["model_p"]} for r in partial],
         "no parlay price when any requested leg cannot be priced")
+    # Two different events between identical teams must not share projections.
+    ball = dict(sport="MLB",home="H",away="A",market="TOTAL",
+                line=8.5,price_a=-110,price_b=-110)
+    games = [dict(ball,event_id="game1",home_proj=8,away_proj=8),
+             dict(ball,event_id="game2",home_proj=2,away_proj=2)]
+    def overs(rows):
+        return [r["model_p"] for r in run_v5(v5,rows) if r["pick"].startswith("Over")]
+    isolated = overs(games[:1])+overs(games[1:])
+    combined = overs(games)
+    add("v5_mlb_doubleheader_event_identity", sorted(isolated)==sorted(combined),
+        {"isolated_probabilities":isolated,"combined_probabilities":combined},
+        "same projections per event when priced alone or together")
     # Explicitly incomplete synthetic tournament (only two golfers quoted).
     golf = [dict(sport="PGA",home="Tournament",away="",player=p,
                  market=mk,proj=0,price_a=200)
