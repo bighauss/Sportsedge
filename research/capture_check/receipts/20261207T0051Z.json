@@ -1,0 +1,46 @@
+{
+ "kind": "SHA256_RECEIPTS_NO_CONTENT",
+ "recorded_utc": "2026-12-07T00:51:05.625856+00:00",
+ "files": [
+  {
+   "label": "19OMNQ3l0UUPTj0g9q_9owowdi8gC6ke9:nfl_inactives_20261206_snf.csv:2026-12-06T23:57:19.647Z",
+   "sha256": "52619f1b92ea228297cb8c5929787e6f966abe47ff10ba6c1593eddd00e5a914",
+   "bytes": 628
+  },
+  {
+   "label": "1h5KKR4XQdw3PloX5B1IbZmCzQKMpmgOt:nfl_props_20261206_n2_snf.csv:2026-12-07T00:02:17.638Z",
+   "sha256": "4e84748a0ae69028922f3be94cadc49ca0e623560cf2fba908a50e96038558d3",
+   "bytes": 7209
+  },
+  {
+   "label": "18EUSk0VgMihD60fkY3thIyEG-t_Whbw7:nfl_lines_20261206_snf_rendered.txt:2026-12-07T00:25:55.986Z",
+   "sha256": "f1c6c8297ef57f1a34021e74db21bd7c3b6fa42a73a1b48d2aff9bbade94570a",
+   "bytes": 42491
+  },
+  {
+   "label": "1DVsjL-dGLR2-Lkw3GTzDoWD_oR-d_lqD:nfl_props_20261206_n2_snf_rendered.txt:2026-12-07T00:25:57.934Z",
+   "sha256": "0b007da7fe3520fcae49227ba893d0066b3a386cd4d5d5dd1cb7a6d1bc95c7cb",
+   "bytes": 39032
+  },
+  {
+   "label": "12znbPGylKR4SMknVnfkGoxlO1Lnx_W5p:nfl_lines_20261206_snf.csv:2026-12-07T00:26:00.462Z",
+   "sha256": "7fcf4456e73848abedb85a26730a2858b19b2caa5da3be768bc307f4252b56d3",
+   "bytes": 15938
+  },
+  {
+   "label": "1NNcUcwLZyY1cYsnXmjoWOWy8q8Preyqk:nfl_props_20261206_n2_snf.csv:2026-12-07T00:26:02.368Z",
+   "sha256": "4455cf46cc80d667a5b283a74627b04f65196ef687eb1943ddde3ced9a36ddf4",
+   "bytes": 8727
+  },
+  {
+   "label": "1ckdf5V8julKJMJv6pPto9cEXae7j3M68:nfl_lines_20261206_snf_receipt.json:2026-12-07T00:26:14.945Z",
+   "sha256": "b329b3a560c3a5607da214b5ed4e3ebd81e8677ddb7f391c915908f869b3c376",
+   "bytes": 1766
+  },
+  {
+   "label": "1DL-tvhnJr1kPJOKJ3VOFB3jbii-QOkIu:nfl_props_20261206_n2_snf_receipt.json:2026-12-07T00:26:17.265Z",
+   "sha256": "734ca496993a882c4bdc8d22b38793a1ae9481a87252bcb61ff5e7d26ebbfb5d",
+   "bytes": 2384
+  }
+ ]
+}
