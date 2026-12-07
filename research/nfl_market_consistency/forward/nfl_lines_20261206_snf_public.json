@@ -1,0 +1,22 @@
+{
+ "capture": "nfl_lines_20261206_snf.csv",
+ "receipt": {
+  "capture_file_sha256": "7fcf4456e73848abedb85a26730a2858b19b2caa5da3be768bc307f4252b56d3",
+  "book": "DraftKings",
+  "source": "dk_rendered_page",
+  "capture_date": "2026-12-06",
+  "file_receipt_utc": "2026-12-07T00:26:00.462Z",
+  "drive_file_id": "12znbPGylKR4SMknVnfkGoxlO1Lnx_W5p"
+ },
+ "status": "PAPER_0U_MC1",
+ "flag_counts": {},
+ "census": {
+  "TT_SUM_EVALUATED": 1,
+  "ML_SPREAD_EVALUATED": 1,
+  "ML_SPREAD_MAP_TABLE": 1,
+  "LADDER_EVALUATED_MARKETS": 2,
+  "LADDER_MAIN_NOT_TESTED_WIDE_OR_KEY": 2
+ },
+ "quarantine": [],
+ "flags": []
+}
