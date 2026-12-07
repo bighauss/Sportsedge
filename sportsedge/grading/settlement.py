@@ -104,7 +104,15 @@ def _profit(result, price):
     return -1.0 if result == "L" else 0.0
 
 
+def _check_line_step(line):
+    # US books post whole or half-point lines; a quarter/odd line (e.g. -2.25) is an
+    # Asian split or a data error and must not be graded as a single W/L.
+    if (line * 2) != int(line * 2):
+        raise SettlementInputError("LINE_NOT_HALF_POINT_STEP")
+
+
 def _ou(side, value, line):
+    _check_line_step(line)
     if side not in ("over", "under"):
         raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
     if value == line:
@@ -161,6 +169,7 @@ def _game_result(sel, ev):
     if m == "spread":
         if side not in ("home", "away"):
             raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+        _check_line_step(line)
         mg = (hp - ap) if side == "home" else (ap - hp)
         v = mg + line
         return ("P" if v == 0 else "W" if v > 0 else "L"), None, mg
