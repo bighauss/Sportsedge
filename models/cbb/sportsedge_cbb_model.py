@@ -5,16 +5,41 @@ Data: barttorvik.com (free). KenPom is NOT used.
 TEAM CSV columns (barttorvik team_results.csv style; aliases accepted, case-insensitive):
   team, games (G), adjoe, adjde, adj_t (adjt/tempo), efg_o, efg_d, tov_o, tov_d (TO%),
   orb_o, orb_d (OR%/DR-allowed), ftr_o, ftr_d, three_pa_rate (3PR), three_p_o, three_p_d,
-  pre_adjoe, pre_adjde, pre_adj_t (optional preseason priors), venue_hca (optional), altitude (0/1 optional)
-PLAYER CSV (barttorvik getadvstats csv style): player, team, mpg (min_per), usg, pts40, reb40, ast40, tpm40, rank_in_usage (optional)
-GAMES CSV: game_id, home, away, neutral(0/1), away_tz_diff, away_b2b(0/1), home_b2b(0/1)
-INJURIES CSV: team, player, status (out/doubtful/questionable), role (top2/rotation)
+  pre_adjoe, pre_adjde, pre_adj_t (optional preseason priors), venue_hca (optional), altitude (0/1 optional),
+  as_of (optional YYYY-MM-DD snapshot vintage; see PIT contract below)
+PLAYER CSV (barttorvik getadvstats csv style): player, team, mpg (min_per), usg, pts40, reb40, ast40, tpm40, rank_in_usage (optional),
+  as_of (optional vintage, as above)
+GAMES CSV: game_id, date (optional YYYY-MM-DD), home, away, neutral(0/1), away_tz_diff, away_b2b(0/1), home_b2b(0/1)
+INJURIES CSV: team, player, status (out/doubtful/questionable), role (top2/rotation),
+  as_of (optional vintage, as above)
+
+PIT contract (snapshot vintages): a snapshot file's vintage is the freshest
+as_of among its rows (a partially dated or unparseable file is a hard error).
+A game carrying a date is priced only when every provided snapshot's vintage
+is known and strictly before the game date; otherwise the game is refused
+(dropped as SNAPSHOT_VINTAGE_UNSUPPORTED) -- an injury or rating recorded
+after a game can no longer move that game's card. A dated snapshot likewise
+cannot price an undated game. Fully undated legacy inputs (no as_of, no game
+dates) keep the historical behavior: with no dates anywhere there is nothing
+to check against. Production inputs MUST carry the stamps (the bundled
+samples do); undated files are a legacy/test path only, and producers stamp
+as_of on every snapshot row and date on every game row at production time.
+
+Market-free projection contract: projections are produced ONLY from the
+team/player/injury snapshots (project_game / project_prop and their helpers
+read no market input of any kind -- no odds, no lines, no prices). The odds
+and prop-odds files below are consumed afterwards, by the pricing/record
+layer only (model_prob / price_row), to evaluate the already-fixed
+projections against captured prices; nothing from them can move a
+projection, and no emitted probability blends model and market. Card rows
+are ranked by model probability only; there is no EV filter in this
+producer -- selection against prices is a downstream layer's job.
 ODDS CSV: game_id, market, side, line, price_american, opp_price_american
   market in: ml, spread, total, team_total_home, team_total_away, h1_total, h1_spread
   side in: home/away/over/under.  For spread line is from `side` perspective (home -5.5).
 PROP ODDS CSV: game_id, player, stat (pts/reb/ast/tpm), line, over_price, under_price
 """
-import csv, math, os, sys
+import csv, datetime as _dt, math, os, sys
 
 LEAGUE = dict(oe=105.0, tempo=67.5, three_p=0.34, efg=0.50, tov=0.18, orb=0.29, ftr=0.32)
 K_REG = 12.0           # regression to league mean, games
@@ -24,7 +49,6 @@ HCA_DEFAULT = 3.0
 ALT_TEAMS = {"BYU": 1.0, "Utah": 1.0, "Colorado": 1.0, "Air Force": 1.5, "Wyoming": 1.5,
              "New Mexico": 1.0, "Utah St.": 1.25, "Utah St": 1.25, "Colorado St.": 1.0, "Denver": 0.75, "Nevada": 0.5, "Weber St.": 0.75}
 SD_MARGIN, SD_TOTAL, SD_TT, SD_H1, H1_FRAC = 11.0, 11.0, 8.0, 8.0, 0.47
-W_MODEL_MKT = 0.30
 PROP_ELAST = dict(pts=0.6, reb=0.6, ast=0.6, tpm=0.5)
 PROP_SD_FRAC = dict(pts=0.33, reb=0.40, ast=0.45, tpm=0.65)
 
@@ -73,6 +97,35 @@ def load_players(path):
         lst.sort(key=lambda x: -x["usg"] * x["mpg"])
         for i, x in enumerate(lst): x["usage_rank"] = i + 1
     return p
+
+# ---------- PIT snapshot vintages (F2 guard) ----------
+def _provided(path):
+    return bool(path) and os.path.exists(path)
+
+def _snapshot_vintage(rows, name):
+    """Vintage of one snapshot file: the freshest as_of among its rows.
+    None when the file carries no as_of at all (undated). A partially dated
+    or unparseable file is a hard error -- fail closed, never guess."""
+    vals = [(r.get("as_of") or "").strip() for r in rows]
+    if not any(vals): return None
+    if not all(vals): raise ValueError(f"SNAPSHOT_VINTAGE_PARTIAL:{name}")
+    try: return max(_dt.date.fromisoformat(v) for v in vals)
+    except ValueError: raise ValueError(f"SNAPSHOT_VINTAGE_UNPARSEABLE:{name}")
+
+def _game_date(g):
+    v = (g.get("date") or "").strip()
+    if not v: return None
+    try: return _dt.date.fromisoformat(v)
+    except ValueError: raise ValueError(f"GAME_DATE_UNPARSEABLE:{g.get('game_id')}")
+
+def _snapshot_supports(gdate, vintages):
+    """Can these snapshots price a game on gdate? vintages maps every
+    PROVIDED snapshot source to its vintage date (or None if undated)."""
+    if gdate is None:
+        # No game date to check: only the fully undated legacy path is allowed.
+        return all(v is None for v in vintages.values())
+    # A dated game needs every provided snapshot dated and strictly pre-game.
+    return all(v is not None and v < gdate for v in vintages.values())
 
 # ---------- math ----------
 def ncdf(x): return 0.5 * (1 + math.erf(x / math.sqrt(2)))
@@ -194,8 +247,10 @@ def price_row(p_model, price, opp_price):
             raise ValueError("INVALID_AMERICAN_PRICE")
     dec = am_to_dec(price)
     pm = novig(price, opp_price)
-    pb = W_MODEL_MKT * p_model + (1 - W_MODEL_MKT) * pm
-    return dict(model_p=p_model, market_p=pm, blend_p=pb, raw_ev=p_model * dec - 1, blend_ev=pb * dec - 1)
+    # model_p is the producer's probability, market-free by construction.
+    # market_p is recorded as the market's own no-vig number for the
+    # downstream pricer; the two are never blended in this module.
+    return dict(model_p=p_model, market_p=pm, raw_ev=p_model * dec - 1)
 
 
 def captured_opposite(o, odds):
@@ -264,12 +319,25 @@ def resolve_prop_player(game, prop, players):
 def run_card(inputs, out_dir="."):
     teams = load_teams(inputs["teams"]); players = load_players(inputs.get("players"))
     games = read_csv(inputs["games"]); inj = {}
-    for r in read_csv(inputs.get("injuries")): inj.setdefault(r["team"], []).append(r)
+    inj_rows = read_csv(inputs.get("injuries"))
+    for r in inj_rows: inj.setdefault(r["team"], []).append(r)
     odds = read_csv(inputs.get("odds")); props = read_csv(inputs.get("props"))
+    # PIT vintage gate: refuse any game the snapshots cannot support (above).
+    vintages = {}
+    if _provided(inputs["teams"]): vintages["teams"] = _snapshot_vintage(read_csv(inputs["teams"]), "teams")
+    if _provided(inputs.get("players")): vintages["players"] = _snapshot_vintage(read_csv(inputs.get("players")), "players")
+    if _provided(inputs.get("injuries")): vintages["injuries"] = _snapshot_vintage(inj_rows, "injuries")
     rows, dropped, projs = [], [], {}
     for g in games:
+        gd = _game_date(g)
+        if not _snapshot_supports(gd, vintages):
+            dropped.append(f"SNAPSHOT_VINTAGE_UNSUPPORTED:{g['game_id']}:game_date={gd}:"
+                           + ",".join(f"{k}={v}" for k, v in sorted(vintages.items())))
+            continue
         pj = project_game(g, teams, inj, players); projs[g["game_id"]] = (g, pj)
     for o in odds:
+        if o["game_id"] not in projs:
+            dropped.append(f"EVENT_NOT_PROJECTED:{o['game_id']}:{o['market']}"); continue
         g, pj = projs[o["game_id"]]; line = _f(o.get("line"), 0.0)
         mk, sd = o["market"], o["side"]
         pv = projection_for(pj, mk)
@@ -299,34 +367,29 @@ def run_card(inputs, out_dir="."):
         own = teams[pl["team"]]; o_, _, _, _ = team_eff(own)
         base_pts = o_ / 100 * pj["poss"]
         mean_model = project_prop(pl, p["stat"], tp, base_pts, opp, players.get(pl["team"]))
-        line = _f(p["line"]); po_mkt = novig(p["over_price"], p["under_price"])
+        line = _f(p["line"])
         sdv = max(0.8, PROP_SD_FRAC[p["stat"]] * max(mean_model, line))
-        # market-implied mean: solve p_over(mu,line,sd)=po_mkt
-        mu_mkt = line + sdv * _inv_ncdf(po_mkt)
-        mean = 0.7 * mean_model + 0.3 * mu_mkt
+        # The emitted prop projection is the model's own mean. The market
+        # line is used only to evaluate that fixed projection (p_over at
+        # the line); no market-implied mean is computed or blended in.
+        mean = mean_model
         po = p_over(mean, line, sdv)
         for sd, price, opp_price, pm in (("over", p["over_price"], p["under_price"], po), ("under", p["under_price"], p["over_price"], 1 - po)):
             lab = f"{p['player']} {sd} {line:g} {p['stat']}"
             if contradicts(sd, line, mean): dropped.append(lab); continue
             pr = price_row(pm, price, opp_price)
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
-    rows = [r for r in rows if r["blend_ev"] > 0]
-    rows.sort(key=lambda r: -r["blend_ev"])
+    # No EV filter and no market-based ranking in the producer: rows are
+    # ranked by the model's own probability only. Selecting rows against
+    # prices is the downstream pricing layer's job.
+    rows.sort(key=lambda r: -r["model_p"])
     for r in rows:
-        r["stars"] = stars(r["blend_ev"])
+        r["stars"] = stars(r["model_p"])
         r["confidence_label"] = "UNVALIDATED"
         r["status"] = "PAPER_0U"
     stacks = _stacks(rows, projs)
     _write(rows, dropped, projs, stacks, out_dir)
     return dict(rows=rows, dropped=dropped, projections=projs, stacks=stacks)
-
-def _inv_ncdf(p):
-    p = min(max(p, 1e-6), 1 - 1e-6); lo, hi = -8.0, 8.0
-    for _ in range(80):
-        mid = (lo + hi) / 2
-        if ncdf(mid) < p: lo = mid
-        else: hi = mid
-    return (lo + hi) / 2
 
 def _stacks(rows, projs):
     """Same-signal stacks: >=2 plays in one game pointing the same direction (e.g. over + team total over + overs on props)."""
@@ -339,18 +402,18 @@ def _stacks(rows, projs):
 
 def _write(rows, dropped, projs, stacks, out_dir):
     os.makedirs(out_dir, exist_ok=True)
-    cols = ["rank", "stars", "type", "bet", "price", "proj", "model_p", "market_p", "blend_p", "raw_ev", "blend_ev", "confidence_label", "status"]
+    cols = ["rank", "stars", "type", "bet", "price", "proj", "model_p", "market_p", "raw_ev", "confidence_label", "status"]
     with open(os.path.join(out_dir, "cbb_card.csv"), "w", newline="") as fh:
         w = csv.writer(fh); w.writerow(cols)
         for i, r in enumerate(rows, 1):
             w.writerow([i, r["stars"], r["type"], r["bet"], r["price"], "" if r["proj"] is None else f"{r['proj']:.1f}"] +
-                       [f"{r[c]:.4f}" for c in cols[6:11]] + [r["confidence_label"], r["status"]])
+                       [f"{r[c]:.4f}" for c in ("model_p", "market_p", "raw_ev")] + [r["confidence_label"], r["status"]])
     L = ["# SportsEdge CBB Run It Card", "", "## Projections", "| Game | Home | Away | Total | Poss | Notes |", "|---|---|---|---|---|---|"]
     for gid, (g, p) in projs.items():
         L.append(f"| {g['away']}@{g['home']} | {p['home_pts']:.1f} | {p['away_pts']:.1f} | {p['total']:.1f} | {p['poss']:.1f} | {'; '.join(p['notes'])} |")
-    L += ["", "## Research estimates (ranked by blended EV; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence.", "| # | Rating | Bet | Price | Model blend% | Raw EV | Blend EV |", "|---|---|---|---|---|---|---|"]
+    L += ["", "## Research estimates (ranked by model probability; PAPER / 0u)", "Unvalidated model probabilities; not verified confidence.", "| # | Rating | Bet | Price | Model% | Market% | Raw EV |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['blend_p']:.1f}% | {100*r['raw_ev']:+.1f}% | {100*r['blend_ev']:+.1f}% |")
+        L.append(f"| {i} | UNRATED | {r['bet']} | {r['price']} | {100*r['model_p']:.1f}% | {100*r['market_p']:.1f}% | {100*r['raw_ev']:+.1f}% |")
     L += ["", "## Same-signal stacks (correlated; research only)"] + [f"- {k}: {', '.join(v)}" for k, v in stacks.items()]
     L += ["", f"## Dropped (contradict projection): {len(dropped)}"] + [f"- {d}" for d in dropped]
     with open(os.path.join(out_dir, "cbb_card.md"), "w") as fh: fh.write("\n".join(L) + "\n")

@@ -5,8 +5,13 @@ Builds OUR team ratings from game results, then writes home_proj / away_proj int
 board so sportsedge_v2/v5 price every market (full-game spread, ML, total, team totals,
 halves, props) in PROJECTION mode instead of ANCHOR mode.
 
-Run:  python sportsedge_ratings.py games.csv board.csv  [--prior priors.csv] [--blend 0.6]
+Run:  python sportsedge_ratings.py games.csv board.csv --as-of YYYY-MM-DD [--prior priors.csv] [--blend 0.6]
 Out:  board_proj.csv  (same board, projections filled)  +  ratings.csv
+
+PIT: ratings are fit AS OF an explicit date (--as-of, required). Only games
+played strictly before that date enter the fit, and recency is weighted
+against the as-of date -- never the wall clock. There is no default cutoff:
+running without --as-of fails closed.
 
 games.csv - one row per completed game (any sport that scores points/runs/goals):
   sport,date,home,away,home_pts,away_pts,neutral,poss
@@ -49,7 +54,17 @@ def poss_est(sport, hp, ap):
     c = CFG[sport]
     return c["pace"] if c["pace"] == 1.0 else (hp + ap) / (2 * c["lg"] / 100)
 
-def fit(sport, games, priors, today):
+def fit(sport, games, priors, today=None, as_of=None):
+    # PIT contract: the fit is AS OF a cutoff date. Only games played strictly
+    # before the cutoff enter, and recency weights are computed against the
+    # cutoff -- never the wall clock (a game dated after the old `today`
+    # argument used to enter with weight > 1). `today` remains as a legacy
+    # alias for the cutoff; with neither argument the fit fails closed.
+    cutoff = as_of if as_of is not None else today
+    if cutoff is None:
+        raise ValueError("AS_OF_REQUIRED: fit() needs an as-of/board date; "
+                         "refusing to fit against the wall clock")
+    games = [g for g in games if g["date"] < cutoff]
     c = CFG[sport]
     PRIOR_GAMES = PRIOR_W.get(sport, PRIOR_GAMES_DEFAULT)
     teams = sorted({g["home"] for g in games} | {g["away"] for g in games} | set(priors))
@@ -57,7 +72,7 @@ def fit(sport, games, priors, today):
     # unknowns: off[n], def[n], pace[n]
     rows, ys, ws, prow, py, pw = [], [], [], [], [], []
     for g in games:
-        age = (today - g["date"]).days
+        age = (cutoff - g["date"]).days
         w = 0.5 ** (age / HALF_LIFE)
         P = g["poss"] or poss_est(sport, g["hp"], g["ap"])
         site = 0 if g["neutral"] else 1
@@ -103,7 +118,8 @@ def main():
     args = sys.argv[1:]
     prior_path = args[args.index("--prior") + 1] if "--prior" in args else None
     blend = float(args[args.index("--blend") + 1]) if "--blend" in args else 1.0
-    games_path, board_path = [a for a in args if not a.startswith("--") and a not in (prior_path, str(blend))][:2]
+    as_of_raw = args[args.index("--as-of") + 1] if "--as-of" in args else None
+    games_path, board_path = [a for a in args if not a.startswith("--") and a not in (prior_path, str(blend), as_of_raw)][:2]
     games, priors = {}, {}
     for r in csv.DictReader(open(games_path, encoding="utf-8-sig")):
         sp = r["sport"].upper()
@@ -112,10 +128,14 @@ def main():
     if prior_path:
         for r in csv.DictReader(open(prior_path, encoding="utf-8-sig")):
             priors.setdefault(r["sport"].upper(), {})[r["team"]] = (float(r["off"]), float(r["def"]), f(r.get("pace")))
-    today = dt.date.today()
-    R = {sp: fit(sp, g, priors.get(sp, {}), today) for sp, g in games.items()}
+    if as_of_raw is None:
+        print("ERROR: --as-of YYYY-MM-DD is required (ratings are fit as of the "
+              "board date; the wall clock is never a valid cutoff)", file=sys.stderr)
+        sys.exit(2)
+    as_of = dt.date.fromisoformat(as_of_raw)
+    R = {sp: fit(sp, g, priors.get(sp, {}), as_of=as_of) for sp, g in games.items()}
     for sp in priors:
-        if sp not in R: R[sp] = fit(sp, [], priors[sp], today)
+        if sp not in R: R[sp] = fit(sp, [], priors[sp], as_of=as_of)
     with open("ratings.csv", "w", newline="") as fo:
         w = csv.writer(fo); w.writerow(["sport", "team", "off", "def", "pace", "games"])
         for sp, tr in R.items():

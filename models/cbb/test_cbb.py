@@ -35,20 +35,23 @@ def team(name, g, oe, de, t, **kw):
 
 def make_samples():
     os.makedirs(SAMPLES, exist_ok=True)
-    w("teams", [team("Alpha", 5, 116.0, 95.0, 70.0, venue_hca=3.5),
-                team("Beta", 5, 106.0, 103.0, 66.0, three_p_o=39.0),
-                team("BYU", 4, 112.0, 98.0, 68.5),
-                team("Gamma", 4, 108.0, 101.0, 71.0)])
-    w("players", [dict(player="Star Alpha", team="Alpha", mpg=33, usg=29, pts40=26.0, reb40=7.0, ast40=4.0, tpm40=2.5),
-                  dict(player="Wing Alpha", team="Alpha", mpg=30, usg=22, pts40=18.0, reb40=6.0, ast40=3.0, tpm40=2.8),
-                  dict(player="Star Beta", team="Beta", mpg=34, usg=28, pts40=24.0, reb40=5.0, ast40=6.0, tpm40=3.2),
-                  dict(player="Guard Beta", team="Beta", mpg=31, usg=24, pts40=19.0, reb40=4.0, ast40=5.0, tpm40=2.9),
-                  dict(player="Big BYU", team="BYU", mpg=29, usg=25, pts40=22.0, reb40=12.0, ast40=2.0, tpm40=0.4),
-                  dict(player="Guard Gamma", team="Gamma", mpg=33, usg=27, pts40=23.0, reb40=4.5, ast40=5.5, tpm40=3.0)])
-    w("games", [dict(game_id="C1", home="Alpha", away="Beta", neutral=0, away_tz_diff=2, away_b2b=0, home_b2b=0),
-                dict(game_id="C2", home="BYU", away="Gamma", neutral=0, away_tz_diff=0, away_b2b=1, home_b2b=0)])
-    w("injuries", [dict(team="Beta", player="Star Beta", status="out", role=""),
-                   dict(team="Gamma", player="Guard Gamma", status="questionable", role="top2")])
+    # Production-shaped fixtures are STAMPED: snapshots carry as_of and games
+    # carry date (vintage 2026-01-01 < game date 2026-01-02, so the PIT gate
+    # supports them). Undated inputs remain a legacy path (test_cbb_vintage).
+    w("teams", [team("Alpha", 5, 116.0, 95.0, 70.0, venue_hca=3.5, as_of="2026-01-01"),
+                team("Beta", 5, 106.0, 103.0, 66.0, three_p_o=39.0, as_of="2026-01-01"),
+                team("BYU", 4, 112.0, 98.0, 68.5, as_of="2026-01-01"),
+                team("Gamma", 4, 108.0, 101.0, 71.0, as_of="2026-01-01")])
+    w("players", [dict(player="Star Alpha", team="Alpha", mpg=33, usg=29, pts40=26.0, reb40=7.0, ast40=4.0, tpm40=2.5, as_of="2026-01-01"),
+                  dict(player="Wing Alpha", team="Alpha", mpg=30, usg=22, pts40=18.0, reb40=6.0, ast40=3.0, tpm40=2.8, as_of="2026-01-01"),
+                  dict(player="Star Beta", team="Beta", mpg=34, usg=28, pts40=24.0, reb40=5.0, ast40=6.0, tpm40=3.2, as_of="2026-01-01"),
+                  dict(player="Guard Beta", team="Beta", mpg=31, usg=24, pts40=19.0, reb40=4.0, ast40=5.0, tpm40=2.9, as_of="2026-01-01"),
+                  dict(player="Big BYU", team="BYU", mpg=29, usg=25, pts40=22.0, reb40=12.0, ast40=2.0, tpm40=0.4, as_of="2026-01-01"),
+                  dict(player="Guard Gamma", team="Gamma", mpg=33, usg=27, pts40=23.0, reb40=4.5, ast40=5.5, tpm40=3.0, as_of="2026-01-01")])
+    w("games", [dict(game_id="C1", date="2026-01-02", home="Alpha", away="Beta", neutral=0, away_tz_diff=2, away_b2b=0, home_b2b=0),
+                dict(game_id="C2", date="2026-01-02", home="BYU", away="Gamma", neutral=0, away_tz_diff=0, away_b2b=1, home_b2b=0)])
+    w("injuries", [dict(team="Beta", player="Star Beta", status="out", role="", as_of="2026-01-01"),
+                   dict(team="Gamma", player="Guard Gamma", status="questionable", role="top2", as_of="2026-01-01")])
     odds = []
     for gid, spread, total in (("C1", -11.5, 145.5), ("C2", -6.5, 141.5)):
         odds += [dict(game_id=gid, market="ml", side="home", line="", price_american=-600, opp_price_american=430),
@@ -118,15 +121,17 @@ def _main():
     # odds math
     assert abs(m.am_to_dec(-110) - 1.909090909) < 1e-6 and m.am_to_dec(150) == 2.5
     assert abs(m.novig(-110, -110) - 0.5) < 1e-9
-    # card rules
-    assert rows, "expected some +EV plays on the synthetic slate"
-    evs = [r["blend_ev"] for r in rows]
-    assert evs == sorted(evs, reverse=True) and all(e > 0 for e in evs)
+    # card rules: the producer emits market-free projections and ranks rows
+    # by model probability only -- no blend fields, no EV filter.
+    assert rows, "expected some plays on the synthetic slate"
+    probs = [r["model_p"] for r in rows]
+    assert probs == sorted(probs, reverse=True)
     for r in rows:
         assert r["stars"] is None
         assert r["confidence_label"] == "UNVALIDATED"
         assert r["status"] == "PAPER_0U"
-        assert abs(r["blend_p"] - (0.3 * r["model_p"] + 0.7 * r["market_p"])) < 1e-9
+        assert "blend_p" not in r and "blend_ev" not in r
+        assert abs(r["raw_ev"] - (r["model_p"] * m.am_to_dec(r["price"]) - 1)) < 1e-9
         assert not m.contradicts(r["side"], r["line"], r["proj"]), r
     assert not any(r["bet"].startswith("Star Beta") for r in rows), "OUT player must not get a prop"
     card = list(csv.DictReader(open(os.path.join(out, "cbb_card.csv"))))
