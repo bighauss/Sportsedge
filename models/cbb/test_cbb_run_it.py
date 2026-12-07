@@ -544,16 +544,15 @@ class EVReporting(unittest.TestCase):
 
 
 class EVBasisAndFullList(unittest.TestCase):
-    def test_moneyline_labeled_market_anchored_and_no_cap(self):
+    def test_moneyline_labeled_model_independent_and_no_cap(self):
         with tempfile.TemporaryDirectory() as d:
             card,names,extra=run(d)
             rows=R.ev_report_rows(card,extra)
             for row in rows:
-                want="MARKET_ANCHORED" if row["market"]=="moneyline" else "MODEL_INDEPENDENT"
-                self.assertEqual(row["ev_basis"],want)
+                self.assertEqual(row["ev_basis"],"MODEL_INDEPENDENT")
             self.assertTrue(any(r["market"]=="moneyline" for r in rows))
             md="\n".join(R.render_ev_report(card,names,extra))
-            self.assertIn("MARKET_ANCHORED",md)
+            self.assertNotIn("MARKET_ANCHORED",md)
             self.assertIn("No stars or staking authorization",md)
             self.assertNotIn("maximum 12",md)
     def test_every_positive_estimate_listed(self):

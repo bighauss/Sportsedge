@@ -535,9 +535,12 @@ def _best(m):
     ev = m["paper_ev_per_1u_at_price"]; side = max(ev, key=ev.get)
     return side, ev[side]
 
-# Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
-# market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
-EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+# Nov 29 2026–Dec 7 2026: moneyline win % was anchored to the book's no-vig price
+# (cbb_pricing.market_anchored_ml) and labelled MARKET_ANCHORED. The F2 fix
+# (CBB_RUN_IT_AUDIT_REPORT) removed the anchor from emission: every market's
+# model_prob — moneyline included — is now the pure projection probability, so
+# every EV below is MODEL_INDEPENDENT (the .get default); no market overrides.
+EV_BASIS = {}
 
 
 def ev_report_rows(card, extra):
@@ -590,8 +593,8 @@ def render_ev_report(card, names, extra):
          "Quotes are historical at their displayed capture times, not verified live prices. "
          "Independent EV uses the existing unvalidated model; the nine weights below are "
          "same-book diagnostics, NOT independent external Vegas consensus.",
-         "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
-         "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
+         "Every EV — moneyline included — is MODEL_INDEPENDENT: each model probability comes from the "
+         "model's own projection only, and the book price enters solely as the price that EV is evaluated at.",
          "External-consensus hybrid EV: BLOCKED_NO_EXTERNAL_CONSENSUS. No stars or staking authorization.", ""]
     def name(r):
         a,h,tip=names.get(r["game_id"], ("?", "?", None))

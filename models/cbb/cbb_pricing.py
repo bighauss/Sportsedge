@@ -87,7 +87,14 @@ ML_LOGIT_SCALE_PTS = 7.8  # logistic scale matching normal slope at pick'em (sd 
 def market_anchored_ml(pm, mk, sides, cfg):
     """Nov 29 2026 fix: a pure normal(margin/sd) ML price over-rates big underdogs.
     Anchor to the no-vig market win prob and move it only by the model-vs-market
-    margin gap (in points) on a logistic scale."""
+    margin gap (in points) on a logistic scale.
+
+    NOT applied to any emitted card probability since the F2 fix
+    (CBB_RUN_IT_AUDIT_REPORT): ``patched_card`` emits the pure projection
+    probability as ``model_prob`` for moneyline, as it already did for
+    spread/total. Retained as a diagnostic utility only; the big-underdog
+    bias it treated is a calibration problem for the projection or a named
+    pricing adjustment, not for a field called model probability."""
     from statistics import NormalDist
     import math
     s0, s1 = sides
@@ -114,12 +121,6 @@ def patched_card(cfg):
 
     def price(proj, q):
         m = orig_price(proj, q)
-        if q.get("market") == "moneyline":
-            m["model_prob"] = market_anchored_ml(m["model_prob"], m["market_novig_prob"], m["sides"], cfg)
-            a, b = m["sides"]
-            m["paper_ev_per_1u_at_price"] = {
-                a: NM.ev_per_unit(m["model_prob"][a], 0.0, q["price_a"]),
-                b: NM.ev_per_unit(m["model_prob"][b], 0.0, q["price_b"])}
         s0, s1 = m["sides"]
         w = cfg["blend_weight_model"]
         pm, mk = m["model_prob"], m["market_novig_prob"]
