@@ -1,0 +1,29 @@
+name: Projection challengers (research, offline, PAPER/0u)
+
+on:
+  pull_request:
+    paths:
+      - 'research/proj_challengers/**'
+      - 'research/proj_coverage/**'
+      - '.github/workflows/proj-challengers.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests (synthetic, no data, no network)
+        run: python -m unittest discover -s research/proj_challengers/tests -t . -v
+      - name: Coverage map regenerates identically
+        run: |
+          python research/proj_coverage/make_coverage.py
+          git diff --exit-code research/proj_coverage/
