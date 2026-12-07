@@ -671,12 +671,24 @@ class F1dVintageRound4(unittest.TestCase):
         self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
 
     def test_stat_keys_are_not_stamps(self):
+        # Round 4's guarantee was whole-token anchoring: a stat key whose
+        # tokens merely brush a stamp token is not a stamp key. That unit
+        # property is unchanged. The round-4 end-to-end half used synthetic
+        # keys (pass_attempts, a meta wrapper) as welcome guests; round 6
+        # schema closure revokes that contract -- a key outside the schema
+        # vocabulary withholds the row whatever it carries (see
+        # R6StampSchemaClosure) -- so the end-to-end half now runs through
+        # real schema keys: a passAttempts stat, named as a VALUE under the
+        # team_stats schema, creates no stamp evidence and withholds nothing.
+        self.assertFalse(R._is_stamp_key("pass_attempts"))
+        self.assertFalse(R._is_stamp_key("attempts"))
+        self.assertFalse(R._is_stamp_key("statValue"))
         gp = R.games_played(fixture()["games"], NOW)
         cap = fixture()
         for r in cap["advanced"]:
             r["games"] = gp[r["team"]]
-            r["pass_attempts"] = 350
-            r["meta"] = {"pass_attempts": 12}
+        cap["team_stats"].append({"team": "Michigan", "statName": "passAttempts",
+                                   "statValue": 350})
         card, projs, wh, ctx = go(cap)
         self.assertTrue(projs)
         self.assertEqual(ctx["aggregate_vintage_withheld"], {})
@@ -967,7 +979,10 @@ class R5StampShapes(unittest.TestCase):
     vintage evidence whatever key carries it -- naive ISO, date-only, epoch
     seconds, epoch milliseconds and RFC 2822 included. Under unrecognised
     keys (lastSync, ts, fetch_epoch) with a valid capture time, round 4
-    recognised none of these shapes and stamped the row CAPTURE_VERIFIED."""
+    recognised none of these shapes and stamped the row CAPTURE_VERIFIED.
+    (Round 6 note: the future-shape withholding below still holds, but the
+    shape-first design itself was superseded by schema closure after the
+    round-5 re-audit found six further shapes; see R6StampSchemaClosure.)"""
 
     CAPTURE_OK = (NOW - dt.timedelta(minutes=30)).isoformat()
     FUTURE_DT = NOW + dt.timedelta(hours=1)
@@ -1002,6 +1017,11 @@ class R5StampShapes(unittest.TestCase):
                                     "CAPTURE_VERIFIED")
 
     def test_past_datelike_shapes_are_verified_evidence(self):
+        # SUPERSEDED BY ROUND 6 (see R6StampSchemaClosure): round 5 asserted
+        # these PAST shapes under unrecognised keys as verified evidence;
+        # round 6 schema closure revokes that -- provenance counts only
+        # under a recognised key, so the same rows now withhold. Kept under
+        # its original name so the reversal is visible in the record.
         import email.utils
         shapes = {
             "epoch seconds": ("ts", int(self.PAST_DT.timestamp())),
@@ -1011,8 +1031,10 @@ class R5StampShapes(unittest.TestCase):
         for name, (key, value) in shapes.items():
             with self.subTest(shape=name):
                 card, projs, wh, ctx = self.run_capture(self.cap_with(**{key: value}))
-                self.assertTrue(projs)
-                self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+                self.assertEqual(projs, [])
+                self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+                self.assertNotEqual(ctx["adv"]["Michigan"].get("vintage_status"),
+                                    "VERIFIED")
 
 
 class R5WeatherFixturePath(unittest.TestCase):
@@ -1129,6 +1151,172 @@ class R5CreationClock(unittest.TestCase):
         lin = R.run_lineage(NOW, soon)
         self.assertEqual(lin["forecast_created_at"], soon.isoformat())
         self.assertEqual(lin["forecast_cutoff_utc"], soon.isoformat())
+
+
+class R6StampSchemaClosure(unittest.TestCase):
+    """Round 6 C1-2: rounds 4-5 detected stamp evidence by VALUE SHAPE under
+    any key, and every round the auditors found one more shape (round 5
+    re-audit: epoch microseconds, an epoch float string, a compact date, a
+    US date, a month-name date and an ISO week date under lastSync all still
+    stamped CAPTURE_VERIFIED; inversely, a plain 1,500,000,000 stat under
+    bigstat was READ as epoch evidence). Shape enumeration cannot close an
+    open set. The scan is now schema-closed: a key is a recognised stamp key
+    or part of the row schema vocabulary, or the row fails closed whatever
+    the value is; a value is evidence only under a stamp key and only in a
+    recognised format; a bare number under a data key is a stat."""
+
+    CAPTURE_OK = (NOW - dt.timedelta(minutes=30)).isoformat()
+    FUTURE_DT = NOW + dt.timedelta(hours=1)
+    PAST_DT = NOW - dt.timedelta(hours=1)
+
+    def cap_with(self, **row_kw):
+        cap = fixture()
+        for r in cap["advanced"]:
+            if r["team"] == "Michigan":
+                r.update(row_kw)  # no games claim: the value is the only evidence
+        return cap
+
+    def run_capture(self, cap):
+        return R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                     capture_observed_utc=self.CAPTURE_OK)
+
+    def assert_withheld(self, cap):
+        card, projs, wh, ctx = self.run_capture(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("Michigan", ctx["aggregate_vintage_withheld"])
+        self.assertNotEqual(ctx["adv"]["Michigan"].get("vintage_status"),
+                            "CAPTURE_VERIFIED")
+
+    def test_six_new_shapes_under_unknown_key_withhold(self):
+        shapes = {
+            "epoch microseconds": ("lastSync", 1798675200000000),
+            "epoch float string": ("lastSync", "1798675200.0"),
+            "compact date": ("lastSync", "20261231"),
+            "US date": ("lastSync", "12/31/2026"),
+            "month-name date": ("lastSync", "Dec 31, 2026"),
+            "ISO week date": ("lastSync", "2026-W53-4"),
+        }
+        for name, (key, value) in shapes.items():
+            with self.subTest(shape=name):
+                self.assert_withheld(self.cap_with(**{key: value}))
+
+    def test_bare_epoch_integer_under_unknown_key_is_not_evidence(self):
+        # Over-recognition (round 5 re-audit): a plain stat that happens to
+        # fall in the epoch-seconds range verified the row. A number is
+        # evidence only under a recognised stamp key.
+        self.assert_withheld(self.cap_with(bigstat=1500000000))
+
+    def test_anything_at_all_under_an_unrecognised_key_withholds(self):
+        for name, value in {"plain stat": 3, "null": None,
+                            "plain string": "hello",
+                            "dict value": {"year": 2026, "month": 12, "day": 31}}.items():
+            with self.subTest(kind=name):
+                self.assert_withheld(self.cap_with(syncCount=value))
+
+    def test_past_shapes_under_unknown_keys_no_longer_verify(self):
+        # The round-5 behaviour this supersedes: a PAST datelike value under
+        # an unrecognised key counted as verified evidence of its own.
+        import email.utils
+        shapes = {
+            "epoch seconds": ("ts", int(self.PAST_DT.timestamp())),
+            "RFC 2822": ("lastSync", email.utils.format_datetime(self.PAST_DT)),
+            "aware ISO": ("lastSync", self.PAST_DT.isoformat()),
+        }
+        for name, (key, value) in shapes.items():
+            with self.subTest(shape=name):
+                self.assert_withheld(self.cap_with(**{key: value}))
+
+    def test_fuzz_sweep_of_encodings_under_unknown_keys(self):
+        # A fuzz-style sweep of plausible timestamp encodings, every one
+        # future-dated, every one under an unrecognised key: the row must be
+        # withheld because the KEY is unrecognised -- the sweep can name as
+        # many encodings as it likes; there is no shape left to miss.
+        encodings = [
+            1798675200000000,               # epoch microseconds (number)
+            1798675200000000000,            # epoch nanoseconds (number)
+            "1798675200000000",             # epoch microseconds (string)
+            "1798675200.0",                 # epoch float string
+            1798675200.5,                   # epoch float (number)
+            "20261231",                     # compact date
+            "20261231T000000Z",             # compact datetime
+            "12/31/2026",                   # US date
+            "2026/12/31",                   # slashed ISO-ish date
+            "Dec 31, 2026",                 # month name
+            "31 Dec 2026",                  # day-first month name
+            "2026-W53-4",                   # ISO week date
+            "2026-12-31 23:59:59",          # space-separated naive ISO
+            "2026-12-31T23:59:60Z",         # leap-second ISO
+            "2461406.5",                    # Julian day
+            "0x6953f700",                   # hex epoch
+            "next Tuesday",                 # natural language
+        ]
+        for value in encodings:
+            with self.subTest(encoding=repr(value)):
+                state, _, why = R._row_vintage_state(
+                    {"team": "Michigan", "lastSync": value}, NOW)
+                self.assertEqual(state, "BAD", why)
+        # Nested: an unknown wrapper key poisons the row even when the value
+        # inside it sits under a token-stampy name.
+        state, _, _ = R._row_vintage_state(
+            {"team": "Michigan", "meta": {"synced_on": "2026-12-31"}}, NOW)
+        self.assertEqual(state, "BAD")
+
+    def test_unrecognised_format_under_a_recognised_key_fails_closed(self):
+        shapes = {
+            "epoch microseconds": 1798675200000000,
+            "compact date": "20261231",
+            "US date": "12/31/2026",
+            "month-name date": "Dec 31, 2026",
+            "ISO week date": "2026-W53-4",
+        }
+        for name, value in shapes.items():
+            with self.subTest(shape=name):
+                self.assert_withheld(self.cap_with(captured_at=value))
+
+    def test_recognised_key_recognised_formats_still_verify(self):
+        import email.utils
+        shapes = {
+            "aware ISO": ("captured_at", self.PAST_DT.isoformat()),
+            "epoch seconds number": ("fetched_at", int(self.PAST_DT.timestamp())),
+            "epoch digit string": ("updated_at", str(int(self.PAST_DT.timestamp()))),
+            "RFC 2822": ("updated_at", email.utils.format_datetime(self.PAST_DT)),
+        }
+        for name, (key, value) in shapes.items():
+            with self.subTest(shape=name):
+                card, projs, wh, ctx = self.run_capture(self.cap_with(**{key: value}))
+                self.assertTrue(projs)
+                self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "VERIFIED")
+
+    def test_stampless_closed_schema_row_still_capture_verified(self):
+        # The live-CFBD path: payload rows carry no per-row stamp at all, so
+        # their provenance is the capture fetch time. Schema closure must not
+        # break it -- a row whose keys are all schema keys and which carries
+        # no stamp evidence still stamps CAPTURE_VERIFIED from the capture.
+        card, projs, wh, ctx = self.run_capture(self.cap_with())
+        self.assertTrue(projs)
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "CAPTURE_VERIFIED")
+
+    def test_big_stat_under_a_schema_key_is_just_a_stat(self):
+        # The inverse of the bigstat defect: the same 1.5e9 magnitude under a
+        # recognised schema field is data, never parsed as an epoch.
+        cap = fixture()
+        for r in cap["team_stats"]:
+            if r["team"] == "Michigan":
+                r["statValue"] = 1500000000
+        card, projs, wh, ctx = self.run_capture(cap)
+        self.assertTrue(projs)
+
+    def test_unknown_key_poisons_other_channels_too(self):
+        # The closure is uniform: the same unrecognised key on a ratings row
+        # withholds the team through the input gate, not just on advanced.
+        cap = fixture()
+        for r in cap["ratings"]:
+            if r["team"] == "Michigan":
+                r["lastSync"] = "20261231"
+        card, projs, wh, ctx = self.run_capture(cap)
+        self.assertEqual(projs, [])
+        self.assertIn("AGGREGATE_VINTAGE_UNVERIFIABLE",
+                      " | ".join(b for _, b in wh))
 
 
 if __name__ == "__main__":

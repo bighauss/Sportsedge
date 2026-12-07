@@ -323,37 +323,78 @@ AGGREGATE_VINTAGE_TIMESTAMP_FIELDS = ("captured_at", "capturedAt", "retrieved_at
                                       "observed_utc", "observed_at", "as_of", "asOf", "as_of_utc",
                                       "updated_at", "updatedAt", "timestamp", "vintage_utc")
 
-# A closed field-name allowlist cannot be the rule: a datelike key the list
-# does not name (lastUpdated, fetchedDate, ...) would otherwise sail past as
-# merely unverified -- and, worse, a stamp-less-looking row could then be
-# stamped CAPTURE_VERIFIED from the capture time. Detection is therefore
-# structural, in three layers:
-#   1. the named allowlist (AGGREGATE_VINTAGE_TIMESTAMP_FIELDS);
-#   2. normalized key matching: a key is split into word tokens (camelCase
-#      and acronym boundaries, then non-alphanumerics, lowercased) and is a
-#      stamp key when any WHOLE token names a timestamp (STAMP_TOKENS) or
-#      the squashed tokens do (as_of -> asof). Whole-token anchoring is what
+# Stamp detection went through two open-world designs before this one:
+# round 4 recognised a value as stamp evidence only when it parsed as AWARE
+# ISO, so every other shape under an unrecognised key (lastSync, ts,
+# fetch_epoch) sailed past and the row was stamped CAPTURE_VERIFIED from
+# the capture time; round 5 inverted that to shape-first detection (any
+# datelike VALUE is evidence, whatever its key), and the round-5 re-audit
+# still found six more shapes under lastSync (epoch microseconds, an epoch
+# float string, a compact date, a US date, a month-name date, an ISO week
+# date) -- and, inversely, a plain 1,500,000,000 stat under bigstat was READ
+# as epoch evidence. Shape enumeration cannot close an open set: there is
+# always a seventh encoding, and magnitude is not meaning.
+#
+# Round 6 therefore closes the SCHEMA, not the shape list. Every key in a
+# scanned row, at any nesting depth, must classify as exactly one of:
+#   1. a STAMP key -- the named allowlist
+#      (AGGREGATE_VINTAGE_TIMESTAMP_FIELDS) or a name whose normalized
+#      WHOLE tokens name a timestamp (STAMP_TOKENS / STAMP_SQUASHED; a key
+#      is split into word tokens -- camelCase and acronym boundaries, then
+#      non-alphanumerics, lowercased -- and whole-token anchoring is what
 #      keeps ordinary stat keys out: pass_attempts -> [pass, attempts] has
-#      no stamp token, while fetchedDate -> [fetched, date] does;
-#   3. value shape (round 5, shape-first): a VALUE whose shape is a
-#      timestamp is stamp evidence whatever its key is called -- aware or
-#      naive ISO, date-only, epoch seconds/milliseconds (number or bare
-#      digit string), RFC 2822. Round 4 recognised only strings that parse
-#      as AWARE ISO, so under an unrecognised key (lastSync, ts,
-#      fetch_epoch) every other shape sailed past and the row could still
-#      be stamped CAPTURE_VERIFIED from the capture time. Recognition now
-#      never depends on orderability: a naive stamp is collected here and
-#      fails closed in _row_vintage_state, which cannot order it.
-# The scan is recursive over nested dicts and lists (a meta.captured_at is
-# evidence exactly like a top-level captured_at). A stamp key's own value is
-# taken as-is and never recursed into.
+#      no stamp token, while fetchedDate -> [fetched, date] does). A stamp
+#      key's value is temporal provenance and is evidence ONLY when it
+#      parses under a recognised format (see _parse_vintage_ts); any other
+#      shape under a stamp key is unparseable and fails closed. A stamp
+#      key's own value is taken as-is and never recursed into;
+#   2. a SCHEMA key (ROW_SCHEMA_KEYS) -- the field vocabulary of the rows
+#      this runner consumes. Its value is data: never evidence, never
+#      parsed, whatever its magnitude or wording (a stat of 1,500,000,000
+#      is a stat; numbers are evidence only under stamp keys, so bare
+#      epoch-range integers verify nothing);
+#   3. anything else FAILS CLOSED: a field the schema does not know
+#      withholds the row whatever it carries, because temporal provenance
+#      hiding under it cannot be ruled out.
+# A seventh encoding cannot defeat this: detection never inspects values
+# under unrecognised keys, so there is no shape left to miss -- the key
+# itself is the failure. The vocabulary is the runner's operative schema
+# (the fields the runner, the frozen model and the capture/intake builders
+# read or write, plus the CFBD season/conference row fields); a future
+# payload field outside it withholds its row -- surfaced, fail-closed --
+# until the vocabulary is deliberately extended. The scan is recursive
+# over nested dicts and lists (a stamp nested under a schema key, e.g.
+# meta.captured_at with meta in the vocabulary, is evidence exactly like a
+# top-level captured_at).
 STAMP_TOKENS = frozenset({
     "at", "utc", "date", "time", "timestamp", "updated", "update",
     "fetched", "retrieved", "generated", "modified", "created", "published",
     "refreshed", "snapshot", "vintage", "observed", "captured", "capture"})
 STAMP_SQUASHED = frozenset({"asof"})
-_ISO_TS_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
-_DATE_ONLY_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ROW_SCHEMA_KEYS = frozenset({
+    # advanced / ratings rows (CFBD season aggregates and SP+ style ratings)
+    "team", "conference", "season", "games", "offense", "defense", "plays",
+    "drives", "ppa", "successRate", "explosiveness", "pointsPerOpportunity",
+    "fieldPosition", "averageStart", "havoc", "total", "rushingPlays",
+    "passingPlays", "rate", "rating", "talent", "percentPPA", "specialTeams",
+    "year",
+    # team_stats and player tables
+    "statName", "statValue", "player", "playerId", "category", "stat",
+    "statType",
+    # teams / venues reference rows
+    "school", "location", "timezone", "elevation", "venue", "hfa",
+    "elevation_ft", "id", "dome", "latitude", "longitude", "x", "y",
+    # injury rows (incl. the intake merge's own fields)
+    "position", "role", "status", "source", "starter", "applied",
+    "unmatched_team", "impact",
+    # lines rows (intake; "lines" is the nested quote list some intakes carry)
+    "awayTeam", "homeTeam", "kickoff_ct", "cfbd_game_id", "spread",
+    "spreadHomeOdds", "spreadAwayOdds", "overUnder", "overOdds", "underOdds",
+    "homeMoneyline", "awayMoneyline", "h1Spread", "h1HomeOdds", "h1AwayOdds",
+    "h1Total", "h1Over", "h1Under", "homeTT", "homeTTOver", "homeTTUnder",
+    "awayTT", "awayTTOver", "awayTTUnder", "lines",
+    # prop offers
+    "away", "home", "market", "line", "gameId"})
 _EPOCH_STR_SHAPE = re.compile(r"^\d{10,13}$")
 _EPOCH_S_MIN, _EPOCH_S_MAX = 946684800, 4102444800  # 2000-01-01 .. 2100-01-01 UTC
 
@@ -368,16 +409,6 @@ def _epoch_to_dt(value):
         return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc)
     return None
 
-def _looks_datelike(s):
-    """True when a string's SHAPE is a timestamp (see layer 3 above)."""
-    s = s.strip()
-    if _ISO_TS_SHAPE.match(s) or _DATE_ONLY_SHAPE.match(s) or _EPOCH_STR_SHAPE.match(s):
-        return True
-    try:
-        return email.utils.parsedate_to_datetime(s) is not None
-    except (TypeError, ValueError):
-        return False
-
 def _key_tokens(key):
     """Normalized word tokens of a field name: 'fetchedDate' -> ['fetched',
     'date']; 'observed_utc' -> ['observed', 'utc']; 'pass_attempts' ->
@@ -391,17 +422,21 @@ def _is_stamp_key(key):
     return bool(toks) and (any(t in STAMP_TOKENS for t in toks)
                            or "".join(toks) in STAMP_SQUASHED)
 
+def _is_stamp_key_name(key):
+    return key in AGGREGATE_VINTAGE_TIMESTAMP_FIELDS or _is_stamp_key(key)
+
 def _stamp_fields(row):
-    """Every (path, raw) vintage/timestamp evidence a row carries, found
-    recursively: the allowlist and normalized stamp keys, plus any value
-    whose shape is a timestamp (layer 3, shape-first)."""
+    """Every (path, raw) vintage/timestamp claim a row carries, found
+    recursively: values under recognised stamp keys only (round 6 schema
+    closure -- see the STAMP_TOKENS block above). Values under schema keys
+    are data and are never collected, whatever their shape or magnitude."""
     out = []
 
     def walk(obj, path):
         if isinstance(obj, dict):
             for k, v in obj.items():
                 p = f"{path}.{k}" if path else str(k)
-                if k in AGGREGATE_VINTAGE_TIMESTAMP_FIELDS or _is_stamp_key(k):
+                if _is_stamp_key_name(k):
                     if v is not None:
                         out.append((p, v))
                     continue
@@ -409,12 +444,31 @@ def _stamp_fields(row):
         elif isinstance(obj, list):
             for i, v in enumerate(obj):
                 walk(v, f"{path}[{i}]")
-        elif isinstance(obj, str):
-            if _looks_datelike(obj):
-                out.append((path, obj))
-        elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
-            if float(obj).is_integer() and _epoch_to_dt(obj) is not None:
-                out.append((path, obj))
+
+    walk(row, "")
+    return out
+
+def _unrecognized_fields(row):
+    """Paths of every key in the row, at any depth, that is neither a
+    recognised stamp key nor part of the row schema vocabulary
+    (ROW_SCHEMA_KEYS). Under round 6 schema closure each such key fails the
+    row closed (see _row_vintage_state): its value is never inspected, so
+    no timestamp encoding can hide under it."""
+    out = []
+
+    def walk(obj, path):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                p = f"{path}.{k}" if path else str(k)
+                if _is_stamp_key_name(k):
+                    continue
+                if k not in ROW_SCHEMA_KEYS:
+                    out.append(p)
+                    continue
+                walk(v, p)
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, f"{path}[{i}]")
 
     walk(row, "")
     return out
@@ -425,11 +479,14 @@ def _vintage_timestamp(row):
     return stamps[0] if stamps else (None, None)
 
 def _parse_vintage_ts(raw):
-    """Parse any recognised timestamp shape to an aware datetime, or None.
-    Shapes: ISO 8601 (the canonical form), RFC 2822, and epoch seconds /
-    milliseconds (as a number or a bare digit string). A value that parses
-    only as a NAIVE datetime returns None: it cannot be ordered against the
-    cutoff, and every caller fails closed on None."""
+    """Parse a stamp key's value under a recognised format to an aware
+    datetime, or None. The recognised formats are a closed list: ISO 8601
+    (the canonical form), RFC 2822, and epoch seconds / milliseconds (as a
+    number or a bare digit string). Any other encoding -- epoch
+    microseconds, compact or US or month-name dates, ISO week dates -- is
+    not recognised and returns None here, and every caller fails closed on
+    None. A value that parses only as a NAIVE datetime also returns None:
+    it cannot be ordered against the cutoff."""
     if isinstance(raw, (int, float)) and not isinstance(raw, bool):
         return _epoch_to_dt(raw)
     s = str(raw).strip()
@@ -450,10 +507,17 @@ def _parse_vintage_ts(raw):
 def _row_vintage_state(row, now_utc):
     """Classify one input row's vintage evidence against the forecast cutoff:
     ("VERIFIED", latest, None) -- stamps are present, every one parses, and
-    the LATEST precedes the cutoff; ("BAD", None, reason) -- a stamp is
-    unparseable or the latest is at/after the cutoff; ("NONE", None, None)
-    -- the row carries no stamp evidence at all, so its provenance rests on
-    the capture-level rule, never on a verified label of its own."""
+    the LATEST precedes the cutoff; ("BAD", None, reason) -- the row
+    carries a field outside the recognised schema (round 6 closure), or a
+    stamp is unparseable, or the latest is at/after the cutoff; ("NONE",
+    None, None) -- the row's keys are all recognised and it carries no
+    stamp evidence at all, so its provenance rests on the capture-level
+    rule, never on a verified label of its own."""
+    unknown = _unrecognized_fields(row)
+    if unknown:
+        return "BAD", None, (f"row carries field(s) outside the recognised schema: "
+                             f"{', '.join(sorted(unknown))} -- temporal provenance under "
+                             f"an unrecognised key cannot be ruled out")
     stamps = _stamp_fields(row)
     if not stamps:
         return "NONE", None, None
@@ -485,6 +549,12 @@ def aggregate_vintage_withheld(adv, gp, now_utc=None):
     bad = {}
     for r in adv:
         team = r.get("team")
+        unknown = _unrecognized_fields(r)
+        if unknown:
+            bad[team] = (f"aggregate row carries field(s) outside the recognised schema: "
+                         f"{', '.join(sorted(unknown))} -- temporal provenance under an "
+                         f"unrecognised key cannot be ruled out")
+            continue
         if now_utc is not None:
             stamps = _stamp_fields(r)
             if stamps:
