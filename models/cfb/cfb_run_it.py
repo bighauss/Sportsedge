@@ -358,20 +358,35 @@ AGGREGATE_VINTAGE_TIMESTAMP_FIELDS = ("captured_at", "capturedAt", "retrieved_at
 #      hiding under it cannot be ruled out.
 # A seventh encoding cannot defeat this: detection never inspects values
 # under unrecognised keys, so there is no shape left to miss -- the key
-# itself is the failure. The vocabulary is the runner's operative schema
-# (the fields the runner, the frozen model and the capture/intake builders
-# read or write, plus the CFBD season/conference row fields); a future
-# payload field outside it withholds its row -- surfaced, fail-closed --
-# until the vocabulary is deliberately extended. The scan is recursive
-# over nested dicts and lists (a stamp nested under a schema key, e.g.
-# meta.captured_at with meta in the vocabulary, is evidence exactly like a
-# top-level captured_at).
+# itself is the failure. A future payload field outside the vocabulary
+# withholds its row -- surfaced, fail-closed -- until the vocabulary is
+# deliberately extended. The scan is recursive over nested dicts and lists
+# (a stamp nested under a schema key, e.g. meta.captured_at with meta in
+# the vocabulary, is evidence exactly like a top-level captured_at).
+#
+# Round 7: the round-6 re-audit showed the closure holding against every
+# attack but failing the legitimate-rows prong -- the vocabulary was
+# hand-written and did not cover CFBD's documented payload fields
+# (totalPPA / frontSeven / secondOrderWins / alternateNames / ...), so a
+# full-field live row was withheld on every channel. The vocabulary is now
+# the union of two sets, each maintained where its truth lives:
+# RUNNER_SCHEMA_KEYS -- the runner's operative schema: fields this runner,
+# the frozen model and the capture/intake builders read or write (kept by
+# hand; it includes fields the runner itself reconciles that CFBD's
+# published schema does not list, e.g. the advanced rows' games claim);
+# CFBD_SCHEMA_KEYS -- DERIVED at import from cfbd_api_schemas.json, the
+# vendored snapshot of CFBD's published OpenAPI schemas for exactly the
+# endpoints capture_cfbd() fetches (see vendor_cfbd_schemas.py), so the
+# payload vocabulary is ground truth, not recollection. The closure
+# semantics are unchanged: a key in neither set still fails the row closed,
+# and the completeness test in test_cfb_run_it_audit_fixes.py fails CI if
+# the snapshot and the derived vocabulary ever disagree.
 STAMP_TOKENS = frozenset({
     "at", "utc", "date", "time", "timestamp", "updated", "update",
     "fetched", "retrieved", "generated", "modified", "created", "published",
     "refreshed", "snapshot", "vintage", "observed", "captured", "capture"})
 STAMP_SQUASHED = frozenset({"asof"})
-ROW_SCHEMA_KEYS = frozenset({
+RUNNER_SCHEMA_KEYS = frozenset({
     # advanced / ratings rows (CFBD season aggregates and SP+ style ratings)
     "team", "conference", "season", "games", "offense", "defense", "plays",
     "drives", "ppa", "successRate", "explosiveness", "pointsPerOpportunity",
@@ -395,6 +410,50 @@ ROW_SCHEMA_KEYS = frozenset({
     "awayTT", "awayTTOver", "awayTTUnder", "lines",
     # prop offers
     "away", "home", "market", "line", "gameId"})
+
+
+def _cfbd_schema_keys():
+    """CFBD_SCHEMA_KEYS, derived from the vendored OpenAPI snapshot
+    (cfbd_api_schemas.json, next to this file): every property name at any
+    depth of the response schemas of the endpoints capture_cfbd() fetches,
+    nested objects (offense/defense sub-objects included) resolved through
+    the snapshot's component schemas. A missing or unreadable snapshot
+    fails the import loudly rather than silently narrowing the vocabulary."""
+    path = os.path.join(os.path.dirname(_SELF_FILE), "cfbd_api_schemas.json")
+    with open(path, encoding="utf-8") as fh:
+        snap = json.load(fh)
+    components = snap["components"]
+    keys = set()
+
+    def walk(node, ancestors=()):
+        if not isinstance(node, dict):
+            return
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            name = ref.rsplit("/", 1)[-1]
+            if name not in ancestors:
+                walk(components[name], ancestors + (name,))
+            return
+        for comb in ("allOf", "anyOf", "oneOf"):
+            for sub in node.get(comb) or []:
+                walk(sub, ancestors)
+        for k, sub in (node.get("properties") or {}).items():
+            keys.add(k)
+            walk(sub, ancestors)
+        items = node.get("items")
+        if isinstance(items, dict):
+            walk(items, ancestors)
+        add = node.get("additionalProperties")
+        if isinstance(add, dict):
+            walk(add, ancestors)
+
+    for ep in snap["endpoints"].values():
+        walk(ep["response_schema"])
+    return frozenset(keys)
+
+
+CFBD_SCHEMA_KEYS = _cfbd_schema_keys()
+ROW_SCHEMA_KEYS = RUNNER_SCHEMA_KEYS | CFBD_SCHEMA_KEYS
 _EPOCH_STR_SHAPE = re.compile(r"^\d{10,13}$")
 _EPOCH_S_MIN, _EPOCH_S_MAX = 946684800, 4102444800  # 2000-01-01 .. 2100-01-01 UTC
 

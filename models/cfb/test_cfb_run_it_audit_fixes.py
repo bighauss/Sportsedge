@@ -1319,5 +1319,149 @@ class R6StampSchemaClosure(unittest.TestCase):
                       " | ".join(b for _, b in wh))
 
 
+def _cfbd_snapshot():
+    with open(os.path.join(HERE, "cfbd_api_schemas.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _resolve(node, components, ancestors=()):
+    while isinstance(node, dict) and "$ref" in node:
+        name = node["$ref"].rsplit("/", 1)[-1]
+        if name in ancestors:
+            return {}, ancestors
+        ancestors = ancestors + (name,)
+        node = components[name]
+    return node, ancestors
+
+
+def _spec_keys(node, components, ancestors=()):
+    """Every property name at any depth of a spec schema (test-side walker,
+    independent of the runner's own derivation)."""
+    node, ancestors = _resolve(node, components, ancestors)
+    if not isinstance(node, dict):
+        return set()
+    out = set()
+    for comb in ("allOf", "anyOf", "oneOf"):
+        for sub in node.get(comb) or []:
+            out |= _spec_keys(sub, components, ancestors)
+    for k, sub in (node.get("properties") or {}).items():
+        out.add(k)
+        out |= _spec_keys(sub, components, ancestors)
+    items = node.get("items")
+    if isinstance(items, dict):
+        out |= _spec_keys(items, components, ancestors)
+    add = node.get("additionalProperties")
+    if isinstance(add, dict):
+        out |= _spec_keys(add, components, ancestors)
+    return out
+
+
+def _spec_dummy(node, components, ancestors=(), key=None):
+    node, ancestors = _resolve(node, components, ancestors)
+    if not isinstance(node, dict):
+        return None
+    t = node.get("type")
+    if t == "object" or "properties" in node:
+        return {k: _spec_dummy(v, components, ancestors, k)
+                for k, v in (node.get("properties") or {}).items()}
+    if t == "array":
+        items, _ = _resolve(node.get("items") or {}, components, ancestors)
+        if isinstance(items, dict) and (items.get("type") == "object" or "properties" in items):
+            return [_spec_dummy(node["items"], components, ancestors)]
+        return []
+    if t == "string":
+        return "x"
+    if t == "integer":
+        return 2026 if key in ("season", "year") else 1
+    if t == "number":
+        return 1.0
+    if t == "boolean":
+        return False
+    return None
+
+
+def _spec_row(endpoint_schema, components):
+    """One full-field row built from an endpoint's response schema: every
+    documented property present, nested objects fully populated."""
+    items = (endpoint_schema or {}).get("items") or {}
+    return _spec_dummy(items, components)
+
+
+def _augment(obj, node, components, ancestors=()):
+    """Add every spec property a fixture row lacks (recursively), keeping the
+    row's operative values: a trimmed fixture row becomes a full-field row."""
+    node, ancestors = _resolve(node, components, ancestors)
+    if not isinstance(obj, dict) or not isinstance(node, dict):
+        return obj
+    for k, sub in (node.get("properties") or {}).items():
+        if k not in obj:
+            obj[k] = _spec_dummy(sub, components, ancestors, k)
+        elif isinstance(obj[k], dict):
+            _augment(obj[k], sub, components, ancestors)
+    return obj
+
+
+class R7SchemaVocabularyGroundTruth(unittest.TestCase):
+    """Round 7 C1-2: the round 6 closure held against every encoding/key
+    attack, but ROW_SCHEMA_KEYS was a hand-written vocabulary that did not
+    cover CFBD's documented payload fields, so full-field legitimate rows
+    (advanced / ratings / returning / teams / venues) were improperly
+    withheld -- the auditor's legitimate-rows prong failed. The CFBD half of
+    the vocabulary is now DERIVED from the provider's published OpenAPI
+    schema, vendored as cfbd_api_schemas.json (see vendor_cfbd_schemas.py);
+    these tests pin the derivation to that ground truth."""
+
+    CAPTURE_OK = (NOW - dt.timedelta(minutes=30)).isoformat()
+
+    def test_full_field_spec_rows_pass_the_gate(self):
+        snap = _cfbd_snapshot()
+        components = snap["components"]
+        for channel, ep in sorted(snap["endpoints"].items()):
+            row = _spec_row(ep["response_schema"], components)
+            with self.subTest(endpoint=channel):
+                if channel == "games":
+                    # Games rows are event data and are not stamp-scanned by
+                    # design; the vocabulary must still cover every field.
+                    self.assertEqual(R._unrecognized_fields(row), [])
+                    continue
+                verdict, _, why = R._gate_verdict(row, NOW, "OK",
+                                                  NOW - dt.timedelta(minutes=30))
+                self.assertEqual(verdict, "KEEP_CAPTURE", why)
+
+    def test_vocabulary_completeness(self):
+        # Every property in the vendored spec schemas is in the derived
+        # vocabulary: a future CFBD schema change (re-vendored) fails this
+        # test loudly instead of silently withholding every team.
+        snap = _cfbd_snapshot()
+        components = snap["components"]
+        spec_union = set()
+        for ep in snap["endpoints"].values():
+            spec_union |= _spec_keys(ep["response_schema"], components)
+        self.assertEqual(sorted(spec_union - R.CFBD_SCHEMA_KEYS), [])
+        self.assertEqual(sorted(spec_union - R.ROW_SCHEMA_KEYS), [])
+        # Spot-check the fields the round-6 audit found missing.
+        for k in ("totalOpportunies", "powerSuccess", "secondOrderWins",
+                  "percentPassingPPA", "alternateNames", "mascot", "grass"):
+            self.assertIn(k, R.ROW_SCHEMA_KEYS)
+
+    def test_full_field_rows_end_to_end_capture_verified(self):
+        snap = _cfbd_snapshot()
+        components = snap["components"]
+        cap = fixture()
+        for channel, ep in snap["endpoints"].items():
+            if channel == "games" or channel not in cap:
+                continue  # games: event data, not stamp-scanned (see above)
+            items = (ep["response_schema"] or {}).get("items") or {}
+            for row in cap[channel]:
+                _augment(row, items, components)
+        card, projs, wh, ctx = R.run(INTAKE, cap, NOW, lambda *_: cap["_weather"],
+                                     capture_observed_utc=self.CAPTURE_OK)
+        self.assertTrue(projs)
+        self.assertEqual(ctx["aggregate_vintage_withheld"], {})
+        self.assertEqual(ctx["adv"]["Michigan"]["vintage_status"], "CAPTURE_VERIFIED")
+        self.assertNotIn("AGGREGATE_VINTAGE_UNVERIFIABLE",
+                         " | ".join(b for _, b in wh))
+
+
 if __name__ == "__main__":
     unittest.main()

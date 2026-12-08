@@ -1,0 +1,1498 @@
+{
+ "api_title": "College Football Data API",
+ "api_version": "5.34.1",
+ "components": {
+  "AdvancedSeasonStat": {
+   "additionalProperties": false,
+   "properties": {
+    "conference": {
+     "type": "string"
+    },
+    "defense": {
+     "properties": {
+      "drives": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "explosiveness": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "fieldPosition": {
+       "properties": {
+        "averagePredictedPoints": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "averageStart": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "required": [
+        "averagePredictedPoints",
+        "averageStart"
+       ],
+       "type": "object"
+      },
+      "havoc": {
+       "properties": {
+        "db": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "frontSeven": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "total": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "required": [
+        "db",
+        "frontSeven",
+        "total"
+       ],
+       "type": "object"
+      },
+      "lineYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "lineYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "openFieldYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "openFieldYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "passingDowns": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        },
+        "totalPPA": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "totalPPA",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "passingPlays": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        },
+        "totalPPA": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "totalPPA",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "plays": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "pointsPerOpportunity": {
+       "format": "double",
+       "type": "number"
+      },
+      "powerSuccess": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "ppa": {
+       "format": "double",
+       "type": "number"
+      },
+      "rushingPlays": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        },
+        "totalPPA": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "totalPPA",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "secondLevelYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "secondLevelYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "standardDowns": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "stuffRate": {
+       "format": "double",
+       "type": "number"
+      },
+      "successRate": {
+       "format": "double",
+       "type": "number"
+      },
+      "totalOpportunies": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "totalPPA": {
+       "format": "double",
+       "type": "number"
+      }
+     },
+     "required": [
+      "passingPlays",
+      "rushingPlays",
+      "passingDowns",
+      "standardDowns",
+      "havoc",
+      "fieldPosition",
+      "pointsPerOpportunity",
+      "totalOpportunies",
+      "openFieldYardsTotal",
+      "openFieldYards",
+      "secondLevelYardsTotal",
+      "secondLevelYards",
+      "lineYardsTotal",
+      "lineYards",
+      "stuffRate",
+      "powerSuccess",
+      "explosiveness",
+      "successRate",
+      "totalPPA",
+      "ppa",
+      "drives",
+      "plays"
+     ],
+     "type": "object"
+    },
+    "offense": {
+     "properties": {
+      "drives": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "explosiveness": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "fieldPosition": {
+       "properties": {
+        "averagePredictedPoints": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "averageStart": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "required": [
+        "averagePredictedPoints",
+        "averageStart"
+       ],
+       "type": "object"
+      },
+      "havoc": {
+       "properties": {
+        "db": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "frontSeven": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "total": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "required": [
+        "db",
+        "frontSeven",
+        "total"
+       ],
+       "type": "object"
+      },
+      "lineYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "lineYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "openFieldYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "openFieldYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "passingDowns": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "passingPlays": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        },
+        "totalPPA": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "totalPPA",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "plays": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "pointsPerOpportunity": {
+       "format": "double",
+       "type": "number"
+      },
+      "powerSuccess": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "ppa": {
+       "format": "double",
+       "type": "number"
+      },
+      "rushingPlays": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        },
+        "totalPPA": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "totalPPA",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "secondLevelYards": {
+       "format": "double",
+       "type": "number"
+      },
+      "secondLevelYardsTotal": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "standardDowns": {
+       "properties": {
+        "explosiveness": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "ppa": {
+         "format": "double",
+         "type": "number"
+        },
+        "rate": {
+         "format": "double",
+         "type": "number"
+        },
+        "successRate": {
+         "format": "double",
+         "type": "number"
+        }
+       },
+       "required": [
+        "explosiveness",
+        "successRate",
+        "ppa",
+        "rate"
+       ],
+       "type": "object"
+      },
+      "stuffRate": {
+       "format": "double",
+       "type": "number"
+      },
+      "successRate": {
+       "format": "double",
+       "type": "number"
+      },
+      "totalOpportunies": {
+       "format": "int32",
+       "type": "integer"
+      },
+      "totalPPA": {
+       "format": "double",
+       "type": "number"
+      }
+     },
+     "required": [
+      "passingPlays",
+      "rushingPlays",
+      "passingDowns",
+      "standardDowns",
+      "havoc",
+      "fieldPosition",
+      "pointsPerOpportunity",
+      "totalOpportunies",
+      "openFieldYardsTotal",
+      "openFieldYards",
+      "secondLevelYardsTotal",
+      "secondLevelYards",
+      "lineYardsTotal",
+      "lineYards",
+      "stuffRate",
+      "powerSuccess",
+      "explosiveness",
+      "successRate",
+      "totalPPA",
+      "ppa",
+      "drives",
+      "plays"
+     ],
+     "type": "object"
+    },
+    "season": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "team": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "season",
+    "team",
+    "conference",
+    "offense",
+    "defense"
+   ],
+   "type": "object"
+  },
+  "DivisionClassification": {
+   "enum": [
+    "fbs",
+    "fcs",
+    "ii",
+    "ii/iii",
+    "iii"
+   ],
+   "type": "string"
+  },
+  "Game": {
+   "additionalProperties": false,
+   "properties": {
+    "attendance": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "awayClassification": {
+     "allOf": [
+      {
+       "$ref": "#/components/schemas/DivisionClassification"
+      }
+     ],
+     "nullable": true
+    },
+    "awayConference": {
+     "nullable": true,
+     "type": "string"
+    },
+    "awayId": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "awayLineScores": {
+     "items": {
+      "format": "double",
+      "type": "number"
+     },
+     "nullable": true,
+     "type": "array"
+    },
+    "awayPoints": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "awayPostgameElo": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "awayPostgameWinProbability": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "awayPregameElo": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "awayTeam": {
+     "type": "string"
+    },
+    "completed": {
+     "type": "boolean"
+    },
+    "conferenceGame": {
+     "type": "boolean"
+    },
+    "excitementIndex": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "highlights": {
+     "nullable": true,
+     "type": "string"
+    },
+    "homeClassification": {
+     "allOf": [
+      {
+       "$ref": "#/components/schemas/DivisionClassification"
+      }
+     ],
+     "nullable": true
+    },
+    "homeConference": {
+     "nullable": true,
+     "type": "string"
+    },
+    "homeId": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "homeLineScores": {
+     "items": {
+      "format": "double",
+      "type": "number"
+     },
+     "nullable": true,
+     "type": "array"
+    },
+    "homePoints": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "homePostgameElo": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "homePostgameWinProbability": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "homePregameElo": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "homeTeam": {
+     "type": "string"
+    },
+    "id": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "neutralSite": {
+     "type": "boolean"
+    },
+    "notes": {
+     "nullable": true,
+     "type": "string"
+    },
+    "playoff": {
+     "allOf": [
+      {
+       "$ref": "#/components/schemas/GamePlayoff"
+      }
+     ],
+     "nullable": true
+    },
+    "season": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "seasonType": {
+     "$ref": "#/components/schemas/SeasonType"
+    },
+    "startDate": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "startTimeTBD": {
+     "type": "boolean"
+    },
+    "venue": {
+     "nullable": true,
+     "type": "string"
+    },
+    "venueId": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "week": {
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id",
+    "season",
+    "week",
+    "seasonType",
+    "startDate",
+    "startTimeTBD",
+    "completed",
+    "neutralSite",
+    "conferenceGame",
+    "attendance",
+    "venueId",
+    "venue",
+    "homeId",
+    "homeTeam",
+    "homeConference",
+    "homeClassification",
+    "homePoints",
+    "homeLineScores",
+    "homePostgameWinProbability",
+    "homePregameElo",
+    "homePostgameElo",
+    "awayId",
+    "awayTeam",
+    "awayConference",
+    "awayClassification",
+    "awayPoints",
+    "awayLineScores",
+    "awayPostgameWinProbability",
+    "awayPregameElo",
+    "awayPostgameElo",
+    "excitementIndex",
+    "highlights",
+    "notes",
+    "playoff"
+   ],
+   "type": "object"
+  },
+  "GamePlayoff": {
+   "additionalProperties": false,
+   "properties": {
+    "awaySeed": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "bowlName": {
+     "nullable": true,
+     "type": "string"
+    },
+    "bracketSlot": {
+     "type": "string"
+    },
+    "competition": {
+     "$ref": "#/components/schemas/PlayoffCompetition"
+    },
+    "format": {
+     "type": "string"
+    },
+    "homeSeed": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "round": {
+     "$ref": "#/components/schemas/PlayoffRound"
+    },
+    "roundName": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "competition",
+    "format",
+    "round",
+    "roundName",
+    "bracketSlot",
+    "homeSeed",
+    "awaySeed",
+    "bowlName"
+   ],
+   "type": "object"
+  },
+  "PlayerStat": {
+   "additionalProperties": false,
+   "properties": {
+    "category": {
+     "type": "string"
+    },
+    "conference": {
+     "type": "string"
+    },
+    "player": {
+     "type": "string"
+    },
+    "playerId": {
+     "type": "string"
+    },
+    "position": {
+     "type": "string"
+    },
+    "season": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "stat": {
+     "type": "string"
+    },
+    "statType": {
+     "type": "string"
+    },
+    "team": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "season",
+    "playerId",
+    "player",
+    "position",
+    "team",
+    "conference",
+    "category",
+    "statType",
+    "stat"
+   ],
+   "type": "object"
+  },
+  "PlayoffCompetition": {
+   "enum": [
+    "cfp"
+   ],
+   "type": "string"
+  },
+  "PlayoffRound": {
+   "enum": [
+    "first_round",
+    "quarterfinal",
+    "semifinal",
+    "championship"
+   ],
+   "type": "string"
+  },
+  "ReturningProduction": {
+   "additionalProperties": false,
+   "properties": {
+    "conference": {
+     "type": "string"
+    },
+    "passingUsage": {
+     "format": "double",
+     "type": "number"
+    },
+    "percentPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "percentPassingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "percentReceivingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "percentRushingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "receivingUsage": {
+     "format": "double",
+     "type": "number"
+    },
+    "rushingUsage": {
+     "format": "double",
+     "type": "number"
+    },
+    "season": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "team": {
+     "type": "string"
+    },
+    "totalPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "totalPassingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "totalReceivingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "totalRushingPPA": {
+     "format": "double",
+     "type": "number"
+    },
+    "usage": {
+     "format": "double",
+     "type": "number"
+    }
+   },
+   "required": [
+    "season",
+    "team",
+    "conference",
+    "totalPPA",
+    "totalPassingPPA",
+    "totalReceivingPPA",
+    "totalRushingPPA",
+    "percentPPA",
+    "percentPassingPPA",
+    "percentReceivingPPA",
+    "percentRushingPPA",
+    "usage",
+    "passingUsage",
+    "receivingUsage",
+    "rushingUsage"
+   ],
+   "type": "object"
+  },
+  "SeasonType": {
+   "enum": [
+    "regular",
+    "postseason",
+    "both",
+    "allstar",
+    "spring_regular",
+    "spring_postseason"
+   ],
+   "type": "string"
+  },
+  "Team": {
+   "additionalProperties": false,
+   "properties": {
+    "abbreviation": {
+     "nullable": true,
+     "type": "string"
+    },
+    "alternateColor": {
+     "nullable": true,
+     "type": "string"
+    },
+    "alternateNames": {
+     "items": {
+      "type": "string"
+     },
+     "nullable": true,
+     "type": "array"
+    },
+    "classification": {
+     "nullable": true,
+     "type": "string"
+    },
+    "color": {
+     "nullable": true,
+     "type": "string"
+    },
+    "conference": {
+     "nullable": true,
+     "type": "string"
+    },
+    "division": {
+     "nullable": true,
+     "type": "string"
+    },
+    "id": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "location": {
+     "allOf": [
+      {
+       "$ref": "#/components/schemas/Venue"
+      }
+     ],
+     "nullable": true
+    },
+    "logos": {
+     "items": {
+      "type": "string"
+     },
+     "nullable": true,
+     "type": "array"
+    },
+    "mascot": {
+     "nullable": true,
+     "type": "string"
+    },
+    "school": {
+     "type": "string"
+    },
+    "twitter": {
+     "nullable": true,
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "school",
+    "mascot",
+    "abbreviation",
+    "alternateNames",
+    "conference",
+    "division",
+    "classification",
+    "color",
+    "alternateColor",
+    "logos",
+    "twitter",
+    "location"
+   ],
+   "type": "object"
+  },
+  "TeamSP": {
+   "additionalProperties": false,
+   "properties": {
+    "conference": {
+     "nullable": true,
+     "type": "string"
+    },
+    "defense": {
+     "properties": {
+      "explosiveness": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "havoc": {
+       "properties": {
+        "db": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "frontSeven": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        },
+        "total": {
+         "format": "double",
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "required": [
+        "db",
+        "frontSeven",
+        "total"
+       ],
+       "type": "object"
+      },
+      "passing": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "passingDowns": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "ranking": {
+       "format": "int32",
+       "nullable": true,
+       "type": "integer"
+      },
+      "rating": {
+       "format": "double",
+       "type": "number"
+      },
+      "rushing": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "standardDowns": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "success": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      }
+     },
+     "required": [
+      "havoc",
+      "passingDowns",
+      "standardDowns",
+      "passing",
+      "rushing",
+      "explosiveness",
+      "success",
+      "rating",
+      "ranking"
+     ],
+     "type": "object"
+    },
+    "offense": {
+     "properties": {
+      "explosiveness": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "pace": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "passing": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "passingDowns": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "ranking": {
+       "format": "int32",
+       "nullable": true,
+       "type": "integer"
+      },
+      "rating": {
+       "format": "double",
+       "type": "number"
+      },
+      "runRate": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "rushing": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "standardDowns": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      },
+      "success": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      }
+     },
+     "required": [
+      "pace",
+      "runRate",
+      "passingDowns",
+      "standardDowns",
+      "passing",
+      "rushing",
+      "explosiveness",
+      "success",
+      "rating",
+      "ranking"
+     ],
+     "type": "object"
+    },
+    "ranking": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "rating": {
+     "format": "double",
+     "type": "number"
+    },
+    "secondOrderWins": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "sos": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "specialTeams": {
+     "properties": {
+      "rating": {
+       "format": "double",
+       "nullable": true,
+       "type": "number"
+      }
+     },
+     "required": [
+      "rating"
+     ],
+     "type": "object"
+    },
+    "team": {
+     "type": "string"
+    },
+    "year": {
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "year",
+    "team",
+    "conference",
+    "rating",
+    "ranking",
+    "secondOrderWins",
+    "sos",
+    "offense",
+    "defense",
+    "specialTeams"
+   ],
+   "type": "object"
+  },
+  "TeamStat": {
+   "additionalProperties": false,
+   "properties": {
+    "conference": {
+     "type": "string"
+    },
+    "season": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "statName": {
+     "type": "string"
+    },
+    "statValue": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "format": "double",
+       "type": "number"
+      }
+     ]
+    },
+    "team": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "season",
+    "team",
+    "conference",
+    "statName",
+    "statValue"
+   ],
+   "type": "object"
+  },
+  "TeamTalent": {
+   "additionalProperties": false,
+   "properties": {
+    "talent": {
+     "format": "double",
+     "type": "number"
+    },
+    "team": {
+     "type": "string"
+    },
+    "year": {
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "year",
+    "team",
+    "talent"
+   ],
+   "type": "object"
+  },
+  "Venue": {
+   "additionalProperties": false,
+   "properties": {
+    "capacity": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "city": {
+     "nullable": true,
+     "type": "string"
+    },
+    "constructionYear": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "countryCode": {
+     "nullable": true,
+     "type": "string"
+    },
+    "dome": {
+     "nullable": true,
+     "type": "boolean"
+    },
+    "elevation": {
+     "nullable": true,
+     "type": "string"
+    },
+    "grass": {
+     "nullable": true,
+     "type": "boolean"
+    },
+    "id": {
+     "format": "int32",
+     "nullable": true,
+     "type": "integer"
+    },
+    "latitude": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "longitude": {
+     "format": "double",
+     "nullable": true,
+     "type": "number"
+    },
+    "name": {
+     "nullable": true,
+     "type": "string"
+    },
+    "state": {
+     "nullable": true,
+     "type": "string"
+    },
+    "timezone": {
+     "nullable": true,
+     "type": "string"
+    },
+    "zip": {
+     "nullable": true,
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "city",
+    "state",
+    "zip",
+    "countryCode",
+    "timezone",
+    "latitude",
+    "longitude",
+    "elevation",
+    "capacity",
+    "constructionYear"
+   ],
+   "type": "object"
+  }
+ },
+ "endpoints": {
+  "advanced": {
+   "path": "/stats/season/advanced",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/AdvancedSeasonStat"
+    },
+    "type": "array"
+   }
+  },
+  "games": {
+   "path": "/games",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/Game"
+    },
+    "type": "array"
+   }
+  },
+  "player_passing": {
+   "path": "/stats/player/season",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/PlayerStat"
+    },
+    "type": "array"
+   }
+  },
+  "player_receiving": {
+   "path": "/stats/player/season",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/PlayerStat"
+    },
+    "type": "array"
+   }
+  },
+  "player_rushing": {
+   "path": "/stats/player/season",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/PlayerStat"
+    },
+    "type": "array"
+   }
+  },
+  "ratings": {
+   "path": "/ratings/sp",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/TeamSP"
+    },
+    "type": "array"
+   }
+  },
+  "returning": {
+   "path": "/player/returning",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/ReturningProduction"
+    },
+    "type": "array"
+   }
+  },
+  "talent": {
+   "path": "/talent",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/TeamTalent"
+    },
+    "type": "array"
+   }
+  },
+  "team_stats": {
+   "path": "/stats/season",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/TeamStat"
+    },
+    "type": "array"
+   }
+  },
+  "teams": {
+   "path": "/teams/fbs",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/Team"
+    },
+    "type": "array"
+   }
+  },
+  "venues": {
+   "path": "/venues",
+   "response_schema": {
+    "items": {
+     "$ref": "#/components/schemas/Venue"
+    },
+    "type": "array"
+   }
+  }
+ },
+ "retrieved_utc": "2026-12-07T23:56:01.499597+00:00",
+ "source": "https://api.collegefootballdata.com/api-docs.json",
+ "source_sha256": "d95a9d2d9ba49f5c9012c02c691e41d843e69350e4bf95f5d6b7ff99a67cb08c"
+}
