@@ -203,7 +203,8 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
     ``captured_utc`` column, else the board capture) is before the freeze and the tip and not older than
     cfg.max_quote_age_hours; totals order is verified for the board format (swap honoured); it is oriented
     consistently with the main line (alt spread/total) or monotone within its ladder (team totals); and it
-    is not a duplicate (game, kind, line), which quarantines every copy.
+    is not a duplicate (game, kind, line). Copies are counted before quote admission,
+    including one-sided or malformed-price rows with a matching identity and numeric line.
     """
     freeze = NM.utc(card["freeze_utc"], "freeze_utc")
     proj = {r["game_id"]: r["projection"] for r in card["rows"] if r["status"] == "PROJECTED"}
@@ -236,19 +237,33 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
             continue
         g, why = match(slate_rows, b["home"], b["away"], b)
         cand.append((b, g, why, is_ladder))
-    ev_games, game_evs = {}, {}
-    for b, g, _, _ in cand:
+    ev_games, game_evs, rung_counts = {}, {}, {}
+    rung_keys = []
+    for b, g, _, is_ladder in cand:
+        key = None
+        if g and is_ladder:
+            try:
+                line = float(b.get("line"))
+            except (TypeError, ValueError, OverflowError):
+                pass
+            else:
+                if math.isfinite(line):
+                    key = g["game_id"], LADDER_MARKETS[b["market"]], line
+                    rung_counts[key] = rung_counts.get(key, 0) + 1
+        rung_keys.append(key)
         e = event_id(b)
         if g and e:
             ev_games.setdefault(e, set()).add(g["game_id"]); game_evs.setdefault(g["game_id"], set()).add(e)
     # pass 2: per-row validation
-    valid = []
-    for b, g, why, is_ladder in cand:
+    ladders = {}
+    for (b, g, why, is_ladder), key in zip(cand, rung_keys):
         if not is_ladder:
             continue
         kind = LADDER_MARKETS[b["market"]]; name = f"{b.get('away')} @ {b.get('home')}"
         def skip(reason, name=name, m=b["market"]): skipped.append((name, m, reason))
         if not g: skip("NO_UNIQUE_GAME_MATCH: " + why); continue
+        if key is not None and rung_counts[key] > 1:
+            skipped.append((name, kind, "DUPLICATE_RUNG: all copies quarantined")); continue
         e = event_id(b)
         if cfg["require_event_and_tip"]:
             if not e: skip("EVENT_ID_REQUIRED: rung has no DK event id"); continue
@@ -270,16 +285,7 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
             order = totals_order(b) if totals_order else None
             if order is None: skip("TOTALS_ORDER_UNVERIFIED: over/under price order not verified for this board format"); continue
             if order == "swap": pa, pb = pb, pa
-        valid.append((b, g, kind, line, pa, pb, name))
-    dup = {}
-    for _, g, kind, line, _, _, _ in valid:
-        dup[(g["game_id"], kind, line)] = dup.get((g["game_id"], kind, line), 0) + 1
-    ladders = {}
-    for v in valid:
-        _, g, kind, line, pa, pb, name = v
-        if dup[(g["game_id"], kind, line)] > 1:
-            skipped.append((name, kind, "DUPLICATE_RUNG: all copies quarantined")); continue
-        ladders.setdefault((g["game_id"], kind), []).append(v)
+        ladders.setdefault((g["game_id"], kind), []).append((b, g, kind, line, pa, pb, name))
     out = []
     for (gid, kind), rungs in ladders.items():
         ref = _main_ref(card, gid); p = proj[gid]
@@ -289,13 +295,16 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
             skipped += [(v[6], kind, "NO_MAIN_LINE: no posted main line to orient against") for v in rungs]; continue
         # points: (line, no-vig prob of side_a); side_a = home cover (spread) or over (totals)
         pts = [(v[3], NM.no_vig(v[4], v[5])[0]) for v in rungs]
+        bad = set()
         if key:
             q = ref[key]; mp = NM.no_vig(q["price_a"], q["price_b"])[0]
-            pts.append((q["line"], mp))
-            pts.sort()
+            # At the exact same line there is no ordering: both markets settle
+            # identically. The main quote is the anchor, not the alternate.
+            if any(line == q["line"] and abs(prob - mp) > MONO_TOL for line, prob in pts):
+                bad.add(q["line"])
+            pts = sorted([(line, prob) for line, prob in pts if line != q["line"]] + [(q["line"], mp)])
         # home-cover prob rises with the home line; over prob falls with the line
         sign = 1 if kind == "alt_spread" else -1
-        bad = set()
         for i in range(len(pts)):
             for j in range(i + 1, len(pts)):
                 if sign * (pts[j][1] - pts[i][1]) < -MONO_TOL:   # both ends of a violating pair are suspect

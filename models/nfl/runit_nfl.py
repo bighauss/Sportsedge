@@ -37,7 +37,8 @@ import runit_ledger as L  # noqa: E402
 import v22_configs as P   # noqa: E402
 
 RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
-R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
+_R2_DIST_BYTES = (HERE / "game_model_r2" / "dist.json").read_bytes()
+R2_DIST = json.loads(_R2_DIST_BYTES)
 R2_CFG = {"use_qb": True, "use_rest": True, "use_weather": True, "half_life_days": 120, "ridge": 8}
 DEFAULT_CONFIG = {
     "book": "DK",
@@ -164,15 +165,15 @@ def _keyweighted_pmf(mu, sd, w):
     return {k: v / tot for k, v in vals.items()}
 
 
-def reprice_r2(rows, games_by_key, forecasts):
+def reprice_r2(rows, game, forecast):
     """Full-game spreads: key-number-weighted margin PMF (SD/weights fit 2016-20,
     PR #601). Totals: fitted SD with integer push. EV recomputed with push refund."""
     w = {int(k): v for k, v in R2_DIST["key_weights"].items()}
     sd_m, sd_t = R2_DIST["sd_margin_fit_2016_2020"], R2_DIST["sd_total_fit_2016_2020"]
+    g, (ap, hp) = game, forecast
     for r in rows:
-        if r.get("model_p") is None or r["market"] not in ("Spread", "Total") or r["game"] not in forecasts:
+        if r["market"] not in ("Spread", "Total"):
             continue
-        g, (ap, hp) = games_by_key[r["game"]], forecasts[r["game"]]
         if r["market"] == "Spread":
             pm = _keyweighted_pmf(hp - ap, sd_m, w)
             home = r["selection"].startswith(g["home"] + " ")
@@ -194,9 +195,10 @@ def reprice_r2(rows, games_by_key, forecasts):
                 c = nd.cdf((line - T) / sd_t)
                 push, win = 0.0, (1 - c if over else c)
         d = L.dec(r["odds"])
+        blend_win = L.BLEND_MODEL * win + (1 - L.BLEND_MODEL) * r["market_p"] * (1 - push)
         r.update(model_p=win, p_push=push, pricing="R2_KEYWEIGHTED",
-                 raw_ev=win * (d - 1) - (1 - win - push))
-    return rows
+                 raw_ev=win * (d - 1) - (1 - win - push),
+                 blended_ev=blend_win * (d - 1) - (1 - blend_win - push))
 
 
 def rank(rows, weight):
@@ -300,8 +302,14 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     forecasts, faudit = build_forecasts(base, adjustments, providers)
     games, bad_games = split_book(board.get("games", []), cfg["book"])
     props, bad_props = split_book(board.get("props", []), cfg["book"])
-    rows, summary = L.build_ledger([g for _, g in games], [p for _, p in props], forecasts,
-                                   abbr or board.get("abbr", {}), cfg["legacy_note_rounding"])
+    dk_games = [g for _, g in games]
+    reprice_game = reprice_r2 if cfg["pricing"] == "R2_KEYWEIGHTED" else None
+    rows, summary = L.build_ledger(dk_games, [p for _, p in props], forecasts,
+                                   abbr or board.get("abbr", {}), cfg["legacy_note_rounding"],
+                                   reprice_game=reprice_game)
+    # Reuse the exact quote accepted by the ledger for policy line checks.
+    gk = {r["game"]: dk_games[r["input_index"]] for r in rows
+          if r["kind"] == "game" and r.get("model_p") is not None}
     for kind, bad in (("game", bad_games), ("prop", bad_props)):
         for i, x in bad:
             rows.append(dict(game=(f"{x.get('away')}@{x.get('home')}" if kind == "game" and isinstance(x, dict)
@@ -309,9 +317,6 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                              odds=None, status="rejected_input",
                              reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
                              qualifies=False, on_image=False, display_rank=None, model_p=None))
-    gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
-    if cfg["pricing"] == "R2_KEYWEIGHTED":
-        reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
     apply_policy(rows, gk, forecasts, faudit["base"])
     # validated card: market-first EV > 0, no policy hold (usually empty at weight 0)
@@ -343,11 +348,15 @@ def code_hashes():
 def write_outputs(out_dir, result, input_files):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=False)  # create-only: never overwrite a prior run
+    input_hashes = {k: _sha(Path(v).read_bytes()) for k, v in input_files.items() if v}
+    if result["config"]["pricing"] == "R2_KEYWEIGHTED":
+        # Bind the bytes actually used by the runner, not a later reread.
+        input_hashes["r2_distribution"] = _sha(_R2_DIST_BYTES)
     manifest = {
         "runner_version": RUNNER_VERSION, "status": "PAPER / 0u / NON_COUNTED",
         "run_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "asof_utc": result["asof_utc"], "config": result["config"], "code_sha256": code_hashes(),
-        "inputs_sha256": {k: _sha(Path(v).read_bytes()) for k, v in input_files.items() if v},
+        "inputs_sha256": input_hashes,
         "forecast_audit": result["forecast_audit"], "ledger_summary": result["ledger_summary"],
         "card_count": len(result["card"]), "second_opinion_count": len(result["second_opinion"]),
         "ledger_rows": len(result["rows"]),

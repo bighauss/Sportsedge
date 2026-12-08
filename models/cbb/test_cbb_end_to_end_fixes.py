@@ -384,6 +384,20 @@ class AltQuoteValidation(unittest.TestCase):
         self.assertEqual(got, set()); self.assertTrue(any("ORIENTATION_INCONSISTENT" in w for w in why))
         got, _ = ladders(MAIN + [row("ALT_TOTAL", "150.5", "+200", "-250")]); self.assertEqual(got, {("alt_total", 150.5)})
 
+    def test_same_line_alt_spread_cannot_disagree_with_main_price(self):
+        other = row("ALT_SPREAD", "-8.5", "+200", "-250")
+        for pa, pb in (("+200", "-250"), ("-250", "+200")):
+            with self.subTest(prices=(pa, pb)):
+                got, why = ladders(MAIN + [row("ALT_SPREAD", "-3.5", pa, pb), other])
+                self.assertEqual(got, {("alt_spread", -8.5)})
+                self.assertEqual(len(why), 1)
+                self.assertIn("ORIENTATION_INCONSISTENT", why[0])
+
+    def test_same_line_consistent_alt_quote_keeps_existing_price_behavior(self):
+        got, why = ladders(MAIN + [row("ALT_SPREAD", "-3.5")])
+        self.assertEqual(got, {("alt_spread", -3.5)})
+        self.assertEqual(why, [])
+
     def test_alt_without_main_line_not_priced(self):
         got, why = ladders([row("ALT_SPREAD", "-6.5", "+150", "-190")])
         self.assertEqual(got, set()); self.assertTrue(any("NO_MAIN_LINE" in w for w in why))
@@ -459,6 +473,19 @@ class ChecklistRequirements(unittest.TestCase):
         b = STRICT_BOARD() + [row("ALT_SPREAD", "-6", "+140", "-180", dk_event_id="E1", tip_utc=S.TIP)]
         e = go(b)[2]; self.assertEqual(e["ladders"], [])
         self.assertEqual(len(reasons(e)), 2); self.assertTrue(all(r.startswith("DUPLICATE_RUNG") for r in reasons(e)))
+
+    def test_unpriceable_duplicate_still_quarantines_same_ladder_rung(self):
+        valid = STRICT_BOARD()[-1]
+        for overrides in ({"price_b": ""}, {"price_a": "not-price"},
+                          {"captured_utc": "2026-11-21T15:30:00Z"},
+                          {"dk_event_id": ""}):
+            other = dict(valid, line="-6.0", **overrides)
+            for copies in ([valid, other], [other, valid]):
+                with self.subTest(overrides=overrides, copies=copies):
+                    extra = go(STRICT_BOARD()[:-1] + copies)[2]
+                    self.assertEqual(extra["ladders"], [])
+                    self.assertEqual(len(reasons(extra)), 2)
+                    self.assertTrue(all(r.startswith("DUPLICATE_RUNG") for r in reasons(extra)))
 
     def test_every_rejection_is_kept_with_a_reason_code(self):
         import re

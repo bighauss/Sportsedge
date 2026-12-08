@@ -1,4 +1,4 @@
-import copy, json, os, sys, tempfile, unittest
+import copy, hashlib, json, os, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runit_nfl as R
@@ -31,6 +31,31 @@ class Runner(unittest.TestCase):
         fd = [r for r in res["rows"] if r["reject_reason"].startswith("non_DK_book")]
         self.assertEqual(len(fd), 1)
         self.assertTrue(all(r["approved_stake_u"] == 0 for r in res["rows"]))
+
+    def test_rejected_duplicate_cannot_change_accepted_prices_or_holds(self):
+        board = copy.deepcopy(BOARD)
+        board["games"].append(game("NYJ", "BUF", -17.5, 65.5))
+        expected = [r for r in self.run_it()["rows"] if r.get("model_p") is not None]
+        result = R.run(board, BASE)
+        actual = [r for r in result["rows"] if r.get("model_p") is not None]
+        self.assertEqual(actual, expected)
+        rejected = [r for r in result["rows"] if r["reject_reason"] == "duplicate_offer"]
+        self.assertEqual(len(rejected), 12)
+        self.assertEqual(result["ledger_summary"]["attempted_rows"], 37)
+
+    def test_cli_retains_missing_team_and_keeps_valid_game(self):
+        board = copy.deepcopy(BOARD)
+        del board["games"][1]["home"]
+        with tempfile.TemporaryDirectory() as d:
+            b, p, out = Path(d, "board.json"), Path(d, "proj.json"), Path(d, "out")
+            b.write_text(json.dumps(board))
+            p.write_text(json.dumps(BASE))
+            R.main(["--board", str(b), "--projections", str(p), "--asof-utc",
+                    "2026-11-29T17:00:00Z", "--out", str(out)])
+            rows = [json.loads(line) for line in (out / "ledger.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 15)
+        self.assertEqual(sum(r.get("model_p") is not None for r in rows), 13)
+        self.assertEqual(sum(r["reject_reason"] == "missing_input:home" for r in rows), 1)
 
     def test_forecast_independent_of_market_prices(self):
         a = self.run_it()["forecast_audit"]["final"]
@@ -116,6 +141,25 @@ class Runner(unittest.TestCase):
                     and r["selection"].startswith("NYJ"))
         self.assertAlmostEqual(a["model_p"] + away["model_p"] + a["p_push"], 1.0, places=9)
 
+    def test_r2_reprice_precedes_ledger_qualification(self):
+        g = game("NYJ", "BUF", -3, 45.5)
+        g["sp_h"] = 150
+        base = {"NYJ@BUF": {"away_pts": 21.0, "home_pts": 21.0, "ratings_half_present": True}}
+        board = {"games": [g]}
+        pick = lambda res: next(r for r in res["rows"] if r["selection"] == "BUF -3")
+        legacy = pick(R.run(board, base, config={"pricing": "V3_NORMAL"}))
+        self.assertTrue(legacy["qualifies"])
+        result = R.run(board, base)
+        row = pick(result)
+        self.assertLess(row["raw_ev"], R.L.EV_MIN)
+        self.assertFalse(row["qualifies"])
+        self.assertFalse(row["on_image"])
+        self.assertEqual(row["status"], "below_2pct")
+        p = row["p_push"]
+        bw = R.L.BLEND_MODEL * row["model_p"] + (1 - R.L.BLEND_MODEL) * row["market_p"] * (1 - p)
+        self.assertAlmostEqual(row["blended_ev"], bw * R.L.dec(row["odds"]) - 1 + p)
+        self.assertGreaterEqual(result["ledger_summary"]["status_counts"]["below_2pct"], 1)
+
     def test_r2_history_provider(self):
         import csv
         hdr = ["game_id", "season", "game_type", "week", "gameday", "gametime", "away_team", "away_score",
@@ -146,6 +190,8 @@ class Runner(unittest.TestCase):
             R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
             m = json.loads((out / "manifest.json").read_text())
             self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py"})
+            self.assertEqual(m["inputs_sha256"]["r2_distribution"],
+                             hashlib.sha256((R.HERE / "game_model_r2" / "dist.json").read_bytes()).hexdigest())
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):

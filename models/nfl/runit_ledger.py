@@ -253,12 +253,14 @@ def team_abbr(name, abbr):
     return None
 
 
-def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
+def build_ledger(games, props, projections, abbr, legacy_note_rounding=True, *, reprice_game=None):
     """games: list of dicts with GAME_FIELDS; props: list of dicts with PROP_FIELDS;
     projections: {'AWAY@HOME': (away_pts, home_pts)}; abbr: nickname->abbr map.
     Returns (rows, summary). len(rows) == 12*well_formed_games + malformed_games + len(props):
     a well-formed game that is rejected (duplicate, no projection, pricing error) keeps
-    one rejected row per known original offer; only a malformed input collapses to one row."""
+    one rejected row per known original offer; only a malformed input collapses to one row.
+    Optional reprice_game updates that quote's priced rows before qualification;
+    the default preserves the frozen v3 path."""
     rows, proj, mtot = [], {}, {}
     seen_games, rejected_offer_rows, malformed_games = set(), 0, 0
     for i, g in enumerate(games):
@@ -276,6 +278,8 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
         if not reason:
             try:
                 built = game_rows(g, projections[gm], legacy_note_rounding)
+                if reprice_game is not None:
+                    reprice_game(built, g, projections[gm])
             except (ArithmeticError, ValueError, TypeError) as exc:
                 reason = f"pricing_error:{type(exc).__name__}"
         if reason and well_formed:
@@ -293,6 +297,8 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             continue
         seen_games.add(gm)
         proj[gm], mtot[gm] = projections[gm], g["total"]
+        for r in built:
+            r["input_index"] = i
         rows.extend(built)
     seen_props = set()
     for i, x in enumerate(props):

@@ -1,6 +1,7 @@
 """Scenario reproducibility red-team: all tests synthetic, PAPER / 0u."""
 from dataclasses import replace
 from datetime import timedelta
+from tempfile import TemporaryDirectory
 import unittest
 
 from sportsedge.markets.test_allmarkets_research import D,H,S,mk,quote,batch
@@ -10,6 +11,7 @@ from sportsedge.markets.projection_distribution import (
     DistributionInput, PlayerMoment, generate_score_scenarios,
 )
 from sportsedge.markets.run_it_research import MarketCandidate, run_research_board
+from sportsedge.odds.storage import EvidenceChain
 
 
 def projection(home=24.0):
@@ -90,6 +92,25 @@ class ScenarioLineageTests(unittest.TestCase):
                          s.scenario_spec_sha256)
         self.assertEqual(result["official_counted"],0)
         self.assertEqual(result["approved_stake_u"],0)
+
+    def test_distinct_width_specs_can_be_logged_at_the_same_decision_cutoff(self):
+        m=mk(settlement="REGULATION")
+        opp=mk(selection="AWAY",line="3.5",settlement="REGULATION")
+        candidates=(MarketCandidate(m,quote(m),quote(opp,receipt="r2",
+                                                    quote_id="q2"),{"sport":"NFL"}),)
+        a,b=simulate(),simulate(dist=dispersion(20.0))
+        with TemporaryDirectory() as directory:
+            chain=EvidenceChain(directory)
+            first=run_research_board(a,candidates,D,chain=chain)
+            second=run_research_board(b,candidates,D,chain=chain)
+            self.assertNotEqual(first["rows"][0]["decision_id"],
+                                second["rows"][0]["decision_id"])
+            self.assertEqual(chain.verify()[0],4)
+            for result in (first,second):
+                self.assertEqual(result["official_counted"],0)
+                self.assertEqual(result["approved_stake_u"],0)
+            with self.assertRaisesRegex(ValueError,"DECISION_ID_REUSED"):
+                run_research_board(a,candidates,D,chain=chain)
 
     def test_old_direct_batch_has_no_fake_generator_attestation(self):
         s=batch()

@@ -39,10 +39,16 @@ def deterministic_decision_id(
     asof_utc: datetime,
     batch: SimulationBatch,
 ) -> str:
-    identity=json.dumps({
+    fields={
         "market":market.identity(),"asof":_time(asof_utc).isoformat(),
         "model":batch.model_sha256,"features":batch.feature_sha256,
-    },sort_keys=True,separators=(",",":")).encode("utf-8")
+    }
+    # Model and feature hashes alone do not identify a simulation: widths,
+    # period shares, player moments, sample size and seed can all vary.
+    # Keep legacy IDs for batches without a recorded scenario spec.
+    if batch.scenario_spec_sha256 is not None:
+        fields["scenario_spec"]=batch.scenario_spec_sha256
+    identity=json.dumps(fields,sort_keys=True,separators=(",",":")).encode("utf-8")
     return "RESEARCH_"+sha256(identity).hexdigest()
 
 
