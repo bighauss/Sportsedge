@@ -40,6 +40,17 @@ TRANSITIONS_2 = (
 )
 TRANSITION_2 = Path(__file__).with_name('code_identity_transitions_20261128.json')
 
+# CBB-only successor to round 2 (owner decision 2026-12-05, #57 c7437919847): re-pin CBB at the #630 display-only bytes.
+# (sport, path, old_blob, new_blob, introducing_commit, pr, functions that must be byte-identical)
+CBB_TRANSITION = (
+    ('CBB', 'models/cbb/sportsedge_cbb_model.py',
+     '8bbe83b7a17d184b3521094b40e00be66ba0f852',
+     '40a05593e621965b2ac3b2cbcecbf771933d35a5',
+     'dfb7fb6873d9dfde26a6f56e69487ef4c0dc0867', 630, ('project_game',)),
+)
+CBB_TRANSITION_PATH = Path(__file__).with_name('code_identity_transitions_20261205_cbb.json')
+CBB_OWNER_RECORD = 'https://github.com/bighauss/Sportsedge/issues/57#issuecomment-7437919847'
+
 def checked_manifest(legacy: dict, transition: dict, raw_legacy: bytes) -> dict:
     """Authorize exactly three reviewed research-code identities, in memory only."""
     if git_blob_digest(raw_legacy) != LEGACY_MANIFEST_BLOB:
@@ -102,6 +113,65 @@ def checked_round2(candidate: dict, transition2: dict) -> dict:
     return out
 
 
+def checked_cbb_transition(candidate: dict, record: dict) -> dict:
+    """Apply exactly the owner-approved CBB identity on top of round 2."""
+    expected = {
+        'schema': 'sportsedge-code-identity-transitions-v1',
+        'original_baseline_commit': BASELINE_COMMIT,
+        'original_manifest_git_blob_sha1': LEGACY_MANIFEST_BLOB,
+        'prior_transition': TRANSITION_2.name,
+        'owner_decision': 'VERSIONED_RESEARCH_CANDIDATES_ONLY',
+        'owner_decision_record': CBB_OWNER_RECORD,
+        'frozen_engine_v5_unchanged': True,
+        'official_counted': 0,
+        'approved_stake_u': 0,
+        'candidates': [
+            {'sport': sport, 'path': path, 'original_git_blob_sha1': old,
+             'approved_candidate_git_blob_sha1': new, 'first_introducing_commit': commit,
+             'change_pr': pr, 'unchanged_functions_required': list(fns)}
+            for sport, path, old, new, commit, pr, fns in CBB_TRANSITION
+        ],
+    }
+    if (record != expected or record.get('frozen_engine_v5_unchanged') is not True
+            or type(record.get('official_counted')) is not int
+            or type(record.get('approved_stake_u')) is not int):
+        raise FreezeViolation('UNAUTHORIZED_CBB_CODE_TRANSITION')
+    out = copy.deepcopy(candidate)
+    for sport, path, old, new, commit, pr, fns in CBB_TRANSITION:
+        src = out.get('sports', {}).get(sport, {}).get('sources', {})
+        if src.get(path) != old:
+            raise FreezeViolation('CBB_TRANSITION_PREDECESSOR_MISMATCH:' + sport)
+        src[path] = new
+    return out
+
+
+def _function_sources(text: str) -> dict:
+    import ast
+    tree = ast.parse(text)
+    return {n.name: ast.get_source_segment(text, n) for n in tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+
+
+def _check_cbb_transition(repo: Path) -> None:
+    for sport, path, old, new, commit, pr, fns in CBB_TRANSITION:
+        introduced = _git(repo, 'show', commit + ':' + path)
+        if git_blob_digest(introduced) != new:
+            raise FreezeViolation('INTRODUCING_COMMIT_BYTES_MISMATCH_CBB:' + sport)
+        _git(repo, 'merge-base', '--is-ancestor', commit, 'HEAD')
+        parents = _git(repo, 'rev-list', '--parents', '-n', '1', commit).decode('ascii').split()
+        if len(parents) < 2 or parents[0] != commit or new == old:
+            raise FreezeViolation('INTRODUCING_COMMIT_PARENTS_UNVERIFIABLE_CBB:' + sport)
+        after = _function_sources(introduced.decode('utf-8'))
+        for parent in parents[1:]:
+            before_bytes = _git(repo, 'show', parent + ':' + path)
+            if git_blob_digest(before_bytes) != old:
+                raise FreezeViolation('NOT_FIRST_INTRODUCING_COMMIT_CBB:' + sport)
+            before = _function_sources(before_bytes.decode('utf-8'))
+            for fn in fns:
+                if fn not in before or before.get(fn) != after.get(fn):
+                    raise FreezeViolation('PRICING_FUNCTION_CHANGED_CBB:' + sport + ':' + fn)
+
+
 def apply_approved_transitions(manifest: dict) -> dict:
     """In-memory, report-only view: replace a pin only where it equals the exact approved
     predecessor blob. Used by the whole-repo report; CI provenance stays in run()."""
@@ -111,7 +181,15 @@ def apply_approved_transitions(manifest: dict) -> dict:
             src = out.get('sports', {}).get(sport, {}).get('sources', {})
             if src.get(path) == old:
                 src[path] = new
-    return out
+    return checked_cbb_transition(out, _load_cbb_transition())
+
+
+def _load_cbb_transition() -> dict:
+    try:
+        return json.loads(CBB_TRANSITION_PATH.read_bytes(), object_pairs_hook=unique_pairs,
+                          parse_constant=reject_constant)
+    except (OSError, ValueError) as exc:
+        raise FreezeViolation('INVALID_CBB_TRANSITION_RECORD') from exc
 
 
 def _git(repo: Path, *args: str) -> bytes:
@@ -170,15 +248,17 @@ def run(repo: Path = ROOT, legacy_path: Path = LEGACY, transition_path: Path = T
     transition = json.loads(transition_path.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     transition2 = json.loads(TRANSITION_2.read_bytes(), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
     candidate = checked_round2(checked_manifest(legacy, transition, raw), transition2)
+    candidate = checked_cbb_transition(candidate, _load_cbb_transition())
     check_provenance(repo)
     _check_round2(repo)
+    _check_cbb_transition(repo)
     report = verify(candidate, repo)
     return {**report, 'status': 'VERSIONED_CODE_IDENTITY_ONLY_PAPER_0U',
             'legacy_manifest_unchanged': True,
             'candidate_changes': [
                 {'sport': sport, 'original_git_blob_sha1': old,
                  'candidate_git_blob_sha1': new, 'introducing_commit': commit}
-                for sport, path, old, new, commit, pr in (*TRANSITIONS, *TRANSITIONS_2)
+                for sport, path, old, new, commit, *_ in (*TRANSITIONS, *TRANSITIONS_2, *CBB_TRANSITION)
             ],
             'source_authenticated': False, 'model_release_certified': False}
 

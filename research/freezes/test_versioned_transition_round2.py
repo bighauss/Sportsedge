@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from verify_code_freezes import FreezeViolation
-from verify_versioned_transition import (
+from verify_versioned_transition import (CBB_TRANSITION,
     LEGACY, TRANSITION, TRANSITION_2, TRANSITIONS, TRANSITIONS_2,
     apply_approved_transitions, checked_manifest, checked_round2, run,
 )
@@ -66,7 +66,7 @@ class Round2(unittest.TestCase):
                 self.skipTest("shallow clone: provenance needs full history (CI uses fetch-depth 0)")
             raise
         self.assertEqual(r["status"], "VERSIONED_CODE_IDENTITY_ONLY_PAPER_0U")
-        self.assertEqual(len(r["candidate_changes"]), len(TRANSITIONS) + len(TRANSITIONS_2))
+        self.assertEqual(len(r["candidate_changes"]), len(TRANSITIONS) + len(TRANSITIONS_2) + len(CBB_TRANSITION))
 
 
 if __name__ == "__main__":
