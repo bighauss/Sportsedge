@@ -220,7 +220,10 @@ def settle(selection, event, players=None):
     if not isinstance(selection, dict) or not isinstance(event, dict):
         raise SettlementInputError("SELECTION_AND_EVENT_MUST_BE_OBJECTS")
     snap = json.loads(json.dumps(selection, default=str))
-    sha = _digest(snap)
+    try:
+        sha = _digest(snap)
+    except ValueError:   # NaN / inf in the selection: reject as input, never a bare ValueError
+        raise SettlementInputError("NONFINITE_VALUE_IN_SELECTION") from None
     if event.get("sport") not in SPORT_PERIODS:
         raise SettlementInputError("UNSUPPORTED_SPORT")
     if selection.get("sport") != event["sport"]:
