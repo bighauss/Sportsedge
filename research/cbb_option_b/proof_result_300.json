@@ -1,0 +1,9 @@
+{
+ "slates": 300,
+ "rows": 561,
+ "dropped": 5355,
+ "csv_numeric_identical": 300,
+ "blob_630": "40a05593e621965b2ac3b2cbcecbf771933d35a5",
+ "blob_frozen": "8bbe83b7a17d184b3521094b40e00be66ba0f852",
+ "verdict": "BIT_IDENTICAL"
+}
