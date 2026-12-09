@@ -3,6 +3,11 @@
 Fixture rows are copied verbatim from the real ESPN summary for event 401906786
 (UGA @ DUKE, 2026-12-08), fetched 2026-12-09 from site.api.espn.com
 (summary sha256 d9935604913c8a937f0927fc42ad5aac52e8174ef93d8b465a45c505201d67e5).
+Hash note (2026-12-09, not a data change): the whole ESPN summary body is volatile;
+re-fetches hashed 6f5f8488... and fde4f151123b609c1b843f1280fa01e282ab141d733ec6baf66b22755f06de0c
+with identical team objects. The original hash above is preserved. The stable pin is the
+canonical team-object hash (id, abbreviation, displayName, shortDisplayName, location;
+sorted by id, compact sorted JSON) = 662a48d7c16769b2d8a5a04c6890f19df9ca82da8c8df3c6af8123177a2ae3af.
 Real ESPN key order differs from the #673 synthetic fixture (points is 2nd, not last)."""
 import unittest
 
