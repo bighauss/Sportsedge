@@ -19,9 +19,9 @@ FINALS = [{"id": 1, "homeTeam": "Michigan", "awayTeam": "UCLA", "completed": Tru
           {"id": 2, "homeTeam": "Tennessee", "awayTeam": "LSU", "completed": False, "homePoints": None, "awayPoints": None}]
 PLAYERS = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 77, "stat": "41"}]}]}]}]}]
 
-def seed(d):
+def seed(d, rows=ROWS):
     p = os.path.join(d, "priv", "ledger.jsonl")
-    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": ROWS}, now=NOW - dt.timedelta(hours=30))
+    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": rows}, now=NOW - dt.timedelta(hours=30))
     return p
 
 class Grade(unittest.TestCase):
@@ -56,6 +56,21 @@ class Grade(unittest.TestCase):
             rep = G.evaluate(p)
             self.assertEqual(rep["all_decided"]["n"], 6); self.assertEqual(rep["all_decided"]["wins"], 6)
             self.assertIn("p_market", rep["all_decided"]["brier"])
+
+    def test_forward_mid_favourite_ml_tag_survives_grading(self):
+        rows = [dict(r) for r in ROWS]
+        rows[2].update(market_home_ml_p=0.65, mid_favourite_ml_band=True)
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d, rows)
+            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            grades = [e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"]
+            ml = next(e for e in grades if e["market"] == "ML")
+            self.assertEqual((ml["market_home_ml_p"], ml["mid_favourite_ml_band"]), (0.65, True))
+            self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 1)
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 0)
 
     def test_losses_kept_and_tamper_refused(self):
         with tempfile.TemporaryDirectory() as d:

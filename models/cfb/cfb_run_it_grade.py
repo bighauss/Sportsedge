@@ -113,7 +113,8 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
                 "result": res, "ungraded_reason": why, "paper_units_1u": units,
                 "final": {"home": gs[0]["homeTeam"], "away": gs[0]["awayTeam"],
                           "home_points": gs[0].get("homePoints"), "away_points": gs[0].get("awayPoints")},
-                "source_receipts": receipts}, now=now)
+                "source_receipts": receipts,
+                **{k: r[k] for k in ("market_home_ml_p", "mid_favourite_ml_band") if k in r}}, now=now)
             census["graded" if res else "ungraded:" + why] += 1
     return dict(census)
 
@@ -136,6 +137,7 @@ def evaluate(ledger_path):
     return {"label": "PAPER_0U_GRADED_RESULTS", "graded_rows": len(g), "pushes": sum(e["result"] == "P" for e in g),
             "ungraded": dict(Counter(e["ungraded_reason"] for e in g if e["result"] is None)),
             "all_decided": block(dec_), "by_market": {k: block(v) for k, v in sorted(fam.items())},
+            "forward_mid_favourite_ml": block([e for e in dec_ if e["market"] == "ML" and e.get("mid_favourite_ml_band") is True]),
             "note": "Brier/log loss compare the frozen probabilities with the same-time market probability on the "
                     "plays the card selected; lower is better. Selection bias: only +EV-flagged rows are graded."}
 
