@@ -18,10 +18,10 @@ def _espn_count(raw, made_att=False):
         return None
     if made_att:
         parts = s.split("-")
-        if len(parts) != 2 or not all(p.isdigit() for p in parts) or int(parts[0]) > int(parts[1]):
+        if len(parts) != 2 or not all(p.isascii() and p.isdigit() for p in parts) or int(parts[0]) > int(parts[1]):
             raise SettlementInputError("BAD_ESPN_MADE_ATTEMPTED:" + s)
         return int(parts[0])
-    if not s.isdigit():
+    if not (s.isascii() and s.isdigit()):   # isdigit() accepts e.g. U+00B2; int() then raises bare ValueError
         raise SettlementInputError("BAD_ESPN_STAT:" + s)
     return int(s)
 
