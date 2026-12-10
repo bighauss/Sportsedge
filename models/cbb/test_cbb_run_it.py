@@ -525,6 +525,85 @@ class EVReporting(unittest.TestCase):
             for token in ("Estimated EV delivery","Captured UTC","95/5","100/0","BLOCKED_NO_EXTERNAL_CONSENSUS","approved bets: 0"):
                 self.assertIn(token,md)
             self.assertEqual(json.dumps(card,sort_keys=True),before)
+    def test_moneyline_weight_grid_uses_independent_probability_once(self):
+        from cbbd_native_score_model import ev_per_unit
+        with tempfile.TemporaryDirectory() as d:
+            card, _, extra = run(d)
+            rows = R.ev_report_rows(card, extra)
+            market_by_game = {game["game_id"]: market for game in card["rows"]
+                              for market in game["markets"]
+                              if market["market"] == "moneyline" and market["status"] == "PRICED_PAPER"}
+            self.assertTrue(market_by_game)
+            anchored_differs = False
+            for row in (r for r in rows if r["market"] == "moneyline"):
+                market = market_by_game[row["game_id"]]
+                side = row["side"]
+                raw = market["independent_model_prob"][side]
+                quote = market["market_novig_prob"][side]
+                self.assertAlmostEqual(row["market_blind_ev"], ev_per_unit(raw, 0, row["price"]))
+                # main's fields keep main's values (owner: preserve downstream compatibility)
+                self.assertAlmostEqual(row["independent_ev"], market["paper_ev_per_1u_at_price"][side])
+                self.assertAlmostEqual(row["grid"][-1], row["independent_ev"])
+                for w, value in zip(R.PR.CANDIDATE_BLEND_WEIGHTS, row["market_blind_grid"]):
+                    self.assertAlmostEqual(value, ev_per_unit(w * raw + (1 - w) * quote, 0, row["price"]))
+                blend = market["blend"]
+                w = blend["weight_model"]
+                priced = market["model_prob"][side]          # card blend stays on main's (anchored) basis
+                self.assertAlmostEqual(blend["prob"][side], w * priced + (1 - w) * quote)
+                anchored_differs |= abs(raw - market["model_prob"][side]) > 1e-6
+            self.assertTrue(anchored_differs)
+
+    def test_legacy_anchored_moneyline_withholds_missing_independent_lineage(self):
+        from copy import deepcopy
+        with tempfile.TemporaryDirectory() as d:
+            card, names, extra = run(d)
+            legacy = deepcopy(card)
+            for game in legacy["rows"]:
+                for market in game["markets"]:
+                    if market["market"] == "moneyline":
+                        market.pop("independent_model_prob", None)
+                        market.pop("independent_paper_ev_per_1u_at_price", None)
+            rows = [r for r in R.ev_report_rows(legacy, extra) if r["market"] == "moneyline"]
+            self.assertTrue(rows)
+            for row in rows:
+                self.assertIsNone(row["market_blind_ev"])
+                self.assertEqual(row["market_blind_grid"], [None] * len(R.PR.CANDIDATE_BLEND_WEIGHTS))
+                self.assertIsNotNone(row["independent_ev"])          # main's value is unaffected
+            self.assertIn("MARKET_ANCHORED", "\n".join(R.render_ev_report(legacy, names, extra)))
+
+    def test_report_rows_and_ranking_equal_main(self):
+        # #617 split: every field main emitted keeps main's value and order; the diagnostic is additive.
+        main_keys = {"game_id", "market", "line", "side", "price", "captured_utc", "book", "independent_ev", "grid",
+                     "ev_basis", "state", "guard", "external_consensus", "approved_stake_u"}
+        with tempfile.TemporaryDirectory() as d:
+            card, names, extra = run(d)
+            rows = R.ev_report_rows(card, extra)
+            self.assertEqual(set(rows[0]) - main_keys, {"market_blind_ev", "market_blind_grid"})
+            self.assertEqual([r["independent_ev"] for r in rows], sorted((r["independent_ev"] for r in rows), reverse=True))
+            for r in rows:
+                self.assertIn(r["state"], ("ESTIMATED_POSITIVE_WITHHELD", "NO_POSITIVE_INDEPENDENT_EV"))
+                if r["ev_basis"] == "MODEL_INDEPENDENT":
+                    self.assertEqual(r["market_blind_grid"], r["grid"])
+            md = R.render(card, names, extra)
+            self.assertIn("### Diagnostic: market-blind model probability", md)
+            self.assertIn("| p model | p no-vig |", md)
+
+    def test_anchor_numbers_equal_main_fixed_scale(self):
+        # #617 split: provenance only. The anchor keeps main's fixed 7.8-point logistic scale for every sd_margin.
+        import math
+        from statistics import NormalDist
+        p = {"home": .67, "away": .33, "push": 0.0}
+        q = {"home": .55, "away": .45}
+        sides = ("home", "away")
+        self.assertEqual(R.PR.ML_LOGIT_SCALE_PTS, 7.8)
+        for sd in (8.0, 12.5, 25.0):
+            with self.subTest(sd=sd):
+                got = R.PR.market_anchored_ml(p, q, sides, R.PR.make_config(sd_margin=sd))
+                gap = (NormalDist().inv_cdf(.67) - NormalDist().inv_cdf(.55)) * sd
+                main = 1 / (1 + math.exp(-(math.log(.55 / .45) + gap / 7.8)))
+                self.assertAlmostEqual(got["home"], main, places=12)
+                self.assertAlmostEqual(got["away"], 1 - main, places=12)
+
     def test_ladder_push_and_blowout_preserved(self):
         from cbbd_native_score_model import ev_per_unit
         m=dict(game_id="99",kind="alt_spread",line=-20,sides=("home","away"),

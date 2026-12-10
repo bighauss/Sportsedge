@@ -549,7 +549,7 @@ def ev_report_rows(card, extra):
     from cbbd_native_score_model import ev_per_unit
     import math
     rows = []
-    def append(gid, market, line, side, price, pm, push, mk, ev, captured, book, excluded):
+    def append(gid, market, line, side, price, pm, push, mk, ev, captured, book, excluded, blind="SAME"):
         grid = [ev_per_unit(PR.blend(pm, mk, w, push=push), push, price)
                 for w in PR.CANDIDATE_BLEND_WEIGHTS]
         if not math.isclose(grid[-1], ev, rel_tol=1e-10, abs_tol=1e-12):
@@ -560,6 +560,13 @@ def ev_report_rows(card, extra):
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
                          external_consensus="BLOCKED_NO_EXTERNAL_CONSENSUS", approved_stake_u=0))
+        # #617 diagnostic (additive): the same nine weights on the market-blind probability. For
+        # MODEL_INDEPENDENT sides it equals `grid`; for anchored moneyline it is withheld (None) on old
+        # cards that never stored the pre-anchor probability.
+        bp = pm if blind == "SAME" else blind
+        rows[-1].update(market_blind_ev=None if bp is None else ev_per_unit(bp, push, price),
+                        market_blind_grid=[None if bp is None else ev_per_unit(PR.blend(bp, mk, w, push=push), push, price)
+                                           for w in PR.CANDIDATE_BLEND_WEIGHTS])
     for r in card["rows"]:
         for m in r["markets"]:
             if m["status"] != "PRICED_PAPER":
@@ -571,7 +578,8 @@ def ev_report_rows(card, extra):
                     line = -line
                 append(r["game_id"], m["market"], line, side, q["price_a"] if i == 0 else q["price_b"],
                        m["model_prob"][side], m["model_prob"]["push"], m["market_novig_prob"][side],
-                       m["paper_ev_per_1u_at_price"][side], q["captured_utc"], q["book"], m.get("blowout_excluded"))
+                       m["paper_ev_per_1u_at_price"][side], q["captured_utc"], q["book"], m.get("blowout_excluded"),
+                       (m.get("independent_model_prob") or {}).get(side) if m["market"] in EV_BASIS else "SAME")
     for m in extra.get("ladders", []):
         for i, side in enumerate(m["sides"]):
             line = -m["line"] if m["kind"] == "alt_spread" and side == "away" else m["line"]
@@ -621,6 +629,26 @@ def render_ev_report(card, names, extra):
     return o + [""]
 
 
+def render_market_blind_grid(card, names, extra):
+    """#617 diagnostic table, separate from the EV report above (which is unchanged from main)."""
+    rows = [r for r in ev_report_rows(card, extra) if r["ev_basis"] != "MODEL_INDEPENDENT"]
+    if not rows:
+        return []
+    def pct(v):
+        return "—" if v is None else f"{100*v:+.2f}%"
+    o = ["### Diagnostic: market-blind model probability on the nine weights (anchored sides only)", "",
+         "Same rows and order as above. Uses the model probability BEFORE the moneyline market anchor; "
+         "— = an older card without that stored probability. Diagnostic only; not pricing, not a ranking.", "",
+         "| Game | Market | Side | Price | Market-blind EV | "
+         + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " |",
+         "|---|---|---|---:|---:|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS)]
+    for r in rows:
+        a, h, _ = names.get(r["game_id"], ("?", "?", None))
+        o.append(f"| {a} @ {h} | {r['market']} | {r['side']} | {r['price']:+d} | {pct(r['market_blind_ev'])} | "
+                 + " | ".join(pct(v) for v in r["market_blind_grid"]) + " |")
+    return o + [""]
+
+
 def render(card, names, extra):
     o = ["# SportsEdge CBB RUN IT card", "",
          f"**PAPER / 0u — research only.** status {card['status']} · model {card['model_version']} "
@@ -633,6 +661,7 @@ def render(card, names, extra):
         o += [f"**Repeat diagnostic:** {report['already_frozen']} games retain their original ledger freeze; "
               f"{report['newly_frozen']} newly frozen. Current projections are not replacement records.", ""]
     o += render_ev_report(card, names, extra)
+    o += render_market_blind_grid(card, names, extra)
     cx = card.get("context") or {}
     if cx:
         h, sd = cx.get("hca") or {}, cx.get("sd") or {}
