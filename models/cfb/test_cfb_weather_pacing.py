@@ -77,5 +77,16 @@ class ForecastRange(unittest.TestCase):
         self.assertEqual(R.WEATHER_FORECAST_DAYS, 16)
 
 
+class LeadTimeShown(unittest.TestCase):
+    def test_card_weather_column_shows_lead(self):
+        doc = {"card": {"eligibility": {"state": "RESEARCH_ONLY", "approved_stake_u": 0, "reasons": []},
+                        "run_utc": "2026-12-12T19:00:00+00:00", "lines_captured": "x", "rows": [],
+                        "withheld": [], "receipts": []},
+               "model_projections": {"model_file_sha256": "0" * 64, "games": [{"game": "A @ B", "kickoff_ct": "1:00 PM CT", "pts_home": 30.0,
+                                      "pts_away": 20.0, "margin": 10.0, "total": 50.0, "plays": 70.0,
+                                      "weather": "none", "weather_lead_d": 6.4, "notes": []}]}}
+        self.assertIn("none (forecast lead 6.4 d)", R.render(doc))
+
+
 if __name__ == "__main__":
     unittest.main()

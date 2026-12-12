@@ -237,10 +237,42 @@ def capture_cfbd(season, key, fetch=http_bytes, include_postseason=False):
             raise Fail("CFBD_advanced_BLOCKED:ValueError")
     return out, raw, receipts
 
+# Open-meteo's maximum range. Long-lead forecasts are weak, so each priced game's card note
+# states the forecast lead time; a rerun nearer kickoff replaces it.
+WEATHER_FORECAST_DAYS = 16
+# Requests were sent back to back and open-meteo answered 429 / connection reset (Dec 12 bowl
+# run: 27 of 37 games withheld). Space them, and retry ONCE on 429/5xx/timeout/reset only.
+WEATHER_MIN_GAP_S, WEATHER_RETRY_SLEEP_S = 1.5, 10
+_weather_last = [None]
+
+
 def weather_url(lat, lon):
     return "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "hourly": "wind_speed_10m,precipitation,snowfall",
-        "wind_speed_unit": "mph", "timezone": "UTC", "forecast_days": 3})
+        "wind_speed_unit": "mph", "timezone": "UTC", "forecast_days": WEATHER_FORECAST_DAYS})
+
+
+def weather_bytes(url, fetch=None, sleep=None, clock=None):
+    """Paced weather GET. A second failure raises, and the caller withholds the game."""
+    import time
+    fetch, sleep, clock = fetch or http_bytes, sleep or time.sleep, clock or time.monotonic
+
+    def call():
+        if _weather_last[0] is not None:
+            wait = WEATHER_MIN_GAP_S - (clock() - _weather_last[0])
+            if wait > 0:
+                sleep(wait)
+        try:
+            return fetch(url)
+        finally:
+            _weather_last[0] = clock()
+    try:
+        return call()
+    except Exception as e:
+        if not _retryable(e):
+            raise
+        sleep(WEATHER_RETRY_SLEEP_S)
+        return call()
 
 def weather_values(d, kickoff_utc):
     """Translate only captured forecast fields; original response bytes are archived by main."""
@@ -444,11 +476,14 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             except Exception as e:
                 withheld.append((label, f"weather forecast unavailable ({e})")); continue
             ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open"}
+            weather_lead_d = (ko - now_utc).total_seconds() / 86400
         line = dict(L, homeTeam=H, awayTeam=A)
         try:
             pj = M.run_game(g, ctx)
         except Exception as e:
             withheld.append((label, f"model error: {e}")); continue
+        if not dome:   # kept out of notes: notes must equal the frozen model's (parity test)
+            pj["weather_lead_d"] = round(weather_lead_d, 1)
         if "injuries" not in intake:
             pj["notes"].append("injuries: none supplied")
         else:
@@ -525,7 +560,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
     raw = [{"game": f"{p['away']} @ {p['home']}", "cfbd_game_id": p["game"]["id"], "kickoff_utc": p["kickoff_utc"],
             "kickoff_ct": p["kickoff_ct"], "pts_home": p["pts_home"], "pts_away": p["pts_away"],
             "margin": p["margin"], "total": p["total"], "plays": p["plays"], "ratings_pts": p["ratings_pts"],
-            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"], "notes": p["notes"]}
+            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"],
+            "weather_lead_d": p.get("weather_lead_d"), "notes": p["notes"]}
            for p in projs]
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
     rows = []
@@ -565,6 +601,10 @@ def _chal(r):
     v = r.get("challenger_ev_blend")
     return "-" if v is None else f"{v*100:+.1f}%"
 
+def _lead(g):
+    return "" if g.get("weather_lead_d") is None else " (forecast lead %.1f d)" % g["weather_lead_d"]
+
+
 def render(doc):
     c, raw = doc["card"], doc["model_projections"]
     run = dt.datetime.fromisoformat(c["run_utc"]).astimezone(CT)
@@ -577,7 +617,7 @@ def render(doc):
          "|---|---|---|---|---|---|---|---|---|"]
     for g in raw["games"]:
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
-                 f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
+                 f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']}{_lead(g)} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
           "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
           "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
@@ -692,7 +732,7 @@ def main(argv=None):
                 if source in raw:
                     raise Fail("DUPLICATE_WEATHER_GAME_ID")
                 # Store original bytes before parsing; a malformed source still has a receipt.
-                body = http_bytes(weather_url(lat, lon))
+                body = weather_bytes(weather_url(lat, lon))
                 raw[source] = body
                 receipts.append({"source": source, "provider": "open-meteo.com",
                                  "game_id": game_id, "bytes": len(body), "sha256": sha256(body),
