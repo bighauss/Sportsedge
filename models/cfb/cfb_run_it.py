@@ -34,6 +34,57 @@ APPLY_OWNER_PRICE_SCOPE = True   # only the paper-card parity tests turn this of
 NO_PROPS_REASON = "OWNER_RULE_NO_CFB_PROPS: player props are not priced"
 
 
+# Main-quote admission, same rules as CBB main_quote_sanity (models/cbb/cbb_run_it.py): an intake
+# price that is not valid American odds, or a pair with an impossible no-vig sum, is withheld with
+# a named reason before the frozen pricer sees it (a 0 used to crash the whole run, -50 was priced).
+MAX_ABS_PRICE = 5000
+OVERROUND_RANGE = (-0.005, 0.25)
+QUOTE_PAIRS = (("ML", "homeMoneyline", "awayMoneyline"), ("Spread", "spreadHomeOdds", "spreadAwayOdds"),
+               ("Total", "overOdds", "underOdds"), ("{H} TT", "homeTTOver", "homeTTUnder"),
+               ("{A} TT", "awayTTOver", "awayTTUnder"), ("1H Total", "h1Over", "h1Under"),
+               ("1H Spread", "h1HomeOdds", "h1AwayOdds"))
+
+
+def _american(v):
+    if isinstance(v, bool) or v is None:
+        raise ValueError
+    if isinstance(v, float):
+        if v != int(v):
+            raise ValueError
+        v = int(v)
+    a = int(str(v).strip())
+    if abs(a) < 100:
+        raise ValueError
+    return a
+
+
+def quote_sanity(pa, pb):
+    """Reason code if this two-sided quote must not be priced, else None. Never looks at the model."""
+    try:
+        a, b = _american(pa), _american(pb)
+    except (TypeError, ValueError):
+        return "INVALID_PRICE: quote price not valid American odds"
+    if abs(a) > MAX_ABS_PRICE or abs(b) > MAX_ABS_PRICE:
+        return "IMPLAUSIBLE_PRICE_MAGNITUDE: implausible quote price magnitude"
+    over = M.imp(a) + M.imp(b) - 1
+    if not OVERROUND_RANGE[0] <= over <= OVERROUND_RANGE[1]:
+        return f"NOVIG_SUM_OUT_OF_RANGE: quote overround {over:.3f}"
+    return None
+
+
+def admit_quotes(line, label):
+    """Copy of line with refused quotes blanked (the pricer skips them), plus named withholds."""
+    out, refused = dict(line), []
+    for market, ka, kb in QUOTE_PAIRS:
+        if line.get(ka) is None or line.get(kb) is None:
+            continue
+        why = quote_sanity(line[ka], line[kb])
+        if why:
+            out[ka] = out[kb] = None
+            refused.append((label, f"{market.format(H=line['homeTeam'], A=line['awayTeam'])}: {why}"))
+    return out, refused
+
+
 def apply_owner_price_scope(rows):
     """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope."""
     groups = {}
@@ -498,6 +549,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         if any(OS.excluded(t) for t in (L["awayTeam"], L["homeTeam"], A, H)):
             # owner rule is "not priced": the game is projected but no row is priced
             withheld.append((label, OS.EXCLUSION_REASON)); continue
+        line, bad_quotes = admit_quotes(line, label)
+        withheld += bad_quotes
         game_rows, scope_refused = (apply_owner_price_scope(M.price_game(pj, line)) if APPLY_OWNER_PRICE_SCOPE
                                     else (M.price_game(pj, line), []))
         rows += game_rows; withheld += scope_refused
