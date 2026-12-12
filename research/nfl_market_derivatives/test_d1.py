@@ -93,3 +93,13 @@ def test_forward_gate(tmp_path, monkeypatch):
     rec.write_text(json.dumps({"capture_file_sha256": "0" * 64}))
     with pytest.raises(SystemExit, match="CAPTURE_SHA256_MISMATCH"):
         D.forward(a)
+
+
+def test_capture_time_from_props_file_format():
+    t = D.row_capture_utc({"capture_time_ct": "11:45 AM"}, "2026-12-13")
+    assert t == dt.datetime(2026, 12, 13, 17, 45, tzinfo=dt.timezone.utc)
+    assert D.row_capture_utc({"capture_utc": "2026-12-13T17:45:30Z", "capture_time_ct": "11:45 AM"}, "2026-12-13")
+    with pytest.raises(ValueError, match="CONTRADICTORY"):
+        D.row_capture_utc({"capture_utc": "2026-12-13T19:00:00Z", "capture_time_ct": "11:45 AM"}, "2026-12-13")
+    with pytest.raises(ValueError):
+        D.row_capture_utc({}, "2026-12-13")

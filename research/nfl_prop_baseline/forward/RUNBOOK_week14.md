@@ -44,14 +44,17 @@ S=/tmp/claude-0/s/559198753695/scratchpad. Drive folder 12uMlp8ALLRk_pC2YalTuVJH
      - has its own receipt.json, built as in step 1.
      If neither exists, record `N3_NO_FAMILIES_IN_CAPTURE` and skip. Never use a file from another window, and never backfill.
    - n3_props.py and PREREG_n3_props.md must hash to their c5384120 versions. Never edit them; a failure means record it and stop N3.
-4c. **Run the D1 shadow challenger** for team totals and alt spreads (research/nfl_market_derivatives/PREREG_d1.md, frozen at 840fb516).
-   - **Input:** the newest meta-muse-ai `nfl_lines_<date>*` capture created inside the window, with its own receipt.json built as in step 1.
+4c. **Run the D1 shadow challenger** for team totals and alt spreads (research/nfl_market_derivatives/PREREG_d1.md, frozen at 840fb516 + amendment A1).
+   - **Input** (PREREG_d1.md amendment A1):
+     1. the newest meta-muse-ai `nfl_lines_<date>*` capture created inside the window that holds Alt Spread, Alt Total or Team Total / Alt Team Total rows plus main Spread and Total, with its own receipt.json built as in step 1;
+     2. otherwise the window's N2 props capture from step 1, if it holds those rows.
+     - Never use a file from another window.
    - **Run:**
      ```
      python3 -I $S/wt/nflb/research/nfl_market_derivatives/d1.py forward --games nflv/games.csv --capture LINES_CAPTURE --receipt LINES_RECEIPT --out-local $S/fwd/<dir>/d1_LOCAL_with_prices.json --out-public $S/wt/nflb/research/nfl_market_derivatives/forward/<yyyymmdd>_<window>_d1_public.json
      ```
    - Commit the public JSON alone and push before kickoff.
-   - If there is no lines capture, record `D1_NO_LINES_CAPTURE`.
+   - If neither file holds those rows, record `D1_NO_LINES_CAPTURE`.
    - `TRAIN_FINGERPRINT_MISMATCH` means record it and stop D1. Never edit d1.py.
 5. **Optional, only with time left before the deadline:** the frozen L1 and MC1 steps exactly as in earlier windows. If skipped, record L1_SKIPPED_TIME / MC1_SKIPPED_TIME.
 6. **Log:** append one line to $S/fwd/week14_log.txt with window, capture id, ENROLLED / NOT counts, N2-R paired and low-line counts, N3 PRICED_SHADOW / NOT_PRICED counts, D1 PRICED_SHADOW / NOT_COUNTED counts, commit SHAs and push times.

@@ -232,7 +232,7 @@ def price_capture(M, rows):
                                main_home_spread=h, main_total=T, p_d1=p, p_push=push, bandwidth=bw,
                                p_market=novig(r["over_price"], r["under_price"]),
                                over_price=r["over_price"], under_price=r["under_price"],
-                               capture_utc=r.get("capture_utc")))
+                               capture_utc=r.get("capture_utc"), capture_time_ct=r.get("capture_time_ct")))
     return priced, refused
 
 
@@ -325,6 +325,29 @@ def kickoffs(games_csv, season):
     return out
 
 
+CT = ZoneInfo("America/Chicago")
+
+
+def row_capture_utc(r, capture_date):
+    """capture_utc if the file has it (lines files); else capture_time_ct on the receipt's capture date (props
+    files, same rule as the frozen N2 gate). Both present: they must agree to the minute."""
+    ct = None
+    if (r.get("capture_time_ct") or "").strip():
+        hh, mm = r["capture_time_ct"].split()[0].split(":"); ap = r["capture_time_ct"].split()[1].upper()
+        if ap not in ("AM", "PM"):
+            raise ValueError("BAD_CAPTURE_TIME")
+        d = dt.date.fromisoformat(capture_date)
+        ct = dt.datetime(d.year, d.month, d.day, int(hh) % 12 + 12 * (ap == "PM"), int(mm), tzinfo=CT).astimezone(dt.timezone.utc)
+    if (r.get("capture_utc") or "").strip():
+        iso = aware(r["capture_utc"])
+        if ct is not None and abs((iso - ct).total_seconds()) >= 60:
+            raise ValueError("CONTRADICTORY_CAPTURE_TIMES")
+        return iso
+    if ct is None:
+        raise ValueError("NO_CAPTURE_TIME")
+    return ct
+
+
 def forward(a, clock=lambda: dt.datetime.now(dt.timezone.utc)):
     """Shadow record for one receipted DK lines capture. clock is injectable for mechanics tests only."""
     receipt = json.loads(Path(a.receipt).read_text())
@@ -347,8 +370,8 @@ def forward(a, clock=lambda: dt.datetime.now(dt.timezone.utc)):
         if len(k) != 1:
             why.append("NO_UNIQUE_SCHEDULED_GAME")
         try:
-            cu = aware(r["capture_utc"])
-        except (TypeError, ValueError):
+            cu = row_capture_utc(r, receipt["capture_date"])
+        except (TypeError, ValueError, KeyError, IndexError):
             cu = None; why.append("BAD_OR_MISSING_CAPTURE_UTC")
         if cu is not None:
             if not cu > FREEZE_UTC:

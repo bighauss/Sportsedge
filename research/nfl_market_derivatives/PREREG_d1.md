@@ -80,3 +80,16 @@ All rungs of one game share a single outcome, so 4–5 games say nothing about a
 - Using closing lines from after the capture.
 
 A FAILED result retires D1 as frozen.
+
+## Amendment A1 (Dec 12, 2026, before any counted row)
+
+The supervisor reported that the alternate-line rungs will be carried in the N2 props window files, which have no `capture_utc` column.
+
+**Code change:** row capture time is now `capture_utc` when present; otherwise it is `capture_time_ct` on the receipt's capture date, the same rule as the frozen N2 gate. If both are present they must agree to the minute (`CONTRADICTORY_CAPTURE_TIMES`).
+
+**Input rule (runbook 4c):**
+1. Use the newest meta-muse-ai `nfl_lines_<date>*` file created inside the window that holds alt or team-total rows plus main Spread and Total.
+2. Otherwise use the window's N2 props capture (runbook step 1) if it holds them.
+3. Never use a file from another window.
+
+No model constant, bandwidth or test rule changed.
