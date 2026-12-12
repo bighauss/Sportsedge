@@ -30,6 +30,15 @@ class CfbOwnerScope(unittest.TestCase):
         self.assertEqual([r["odds"] for r in kept], [150, -170])
         self.assertEqual([why.split(": ")[:2] for _, why in refused], [["Michigan TT", "OWNER_MAX_PRICE"]])
 
+    def test_excluded_team_game_withheld_with_reason(self):
+        import copy
+        intake = copy.deepcopy(INTAKE)
+        intake["lines"] = [dict(L) for L in intake["lines"]]
+        intake["lines"][0]["awayTeam"] = "Northwestern"
+        card, projs, wh, _ = go(intake)
+        self.assertIn(("Northwestern @ " + INTAKE["lines"][0]["homeTeam"], R.OS.EXCLUSION_REASON), wh)
+        self.assertFalse([r for r in card if "Northwestern" in r.get("game", "")])
+
     def test_defaults(self):
         self.assertFalse(R.PRICE_CFB_PROPS)
         self.assertTrue(R.APPLY_OWNER_PRICE_SCOPE)

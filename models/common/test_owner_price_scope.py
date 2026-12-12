@@ -19,5 +19,16 @@ class OwnerScope(unittest.TestCase):
         self.assertIsNone(S.refusal([None, "x"], moneyline=True))
 
 
+class OwnerExclusions(unittest.TestCase):
+    def test_tennessee_and_illinois_college_teams_excluded(self):
+        for t in ("Tennessee", "Tennessee Volunteers", "Illinois", "Northwestern", "Northern Illinois",
+                  "Illinois State", "Loyola Chicago", "  northern illinois "):
+            self.assertTrue(S.excluded(t), t)
+
+    def test_other_teams_not_excluded(self):
+        for t in ("East Tennessee State", "Tennessee State", "Middle Tennessee", "Indiana", "Northwestern State", None, ""):
+            self.assertFalse(S.excluded(t), t)
+
+
 if __name__ == "__main__":
     unittest.main()
