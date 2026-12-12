@@ -1,0 +1,69 @@
+{
+ "holdout_seasons": [
+  2023,
+  2024
+ ],
+ "forecast_range": "[2.5,15)",
+ "results": {
+  "4.5": {
+   "frozen": {
+    "brier": 0.2873,
+    "logloss": 0.9119
+   },
+   "challenger_finebins": {
+    "brier": 0.2303,
+    "logloss": 0.6523
+   },
+   "n": 3780,
+   "base_rate": 0.431
+  },
+  "6.5": {
+   "frozen": {
+    "brier": 0.2606,
+    "logloss": 0.8392
+   },
+   "challenger_finebins": {
+    "brier": 0.2203,
+    "logloss": 0.6303
+   },
+   "n": 3780,
+   "base_rate": 0.3767
+  },
+  "9.5": {
+   "frozen": {
+    "brier": 0.2241,
+    "logloss": 0.7394
+   },
+   "challenger_finebins": {
+    "brier": 0.1997,
+    "logloss": 0.5852
+   },
+   "n": 3780,
+   "base_rate": 0.3034
+  },
+  "12.5": {
+   "frozen": {
+    "brier": 0.1918,
+    "logloss": 0.6495
+   },
+   "challenger_finebins": {
+    "brier": 0.1776,
+    "logloss": 0.5358
+   },
+   "n": 3780,
+   "base_rate": 0.2495
+  },
+  "14.5": {
+   "frozen": {
+    "brier": 0.1715,
+    "logloss": 0.5909
+   },
+   "challenger_finebins": {
+    "brier": 0.1614,
+    "logloss": 0.4982
+   },
+   "n": 3780,
+   "base_rate": 0.2161
+  }
+ }
+}
