@@ -485,8 +485,15 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
     ptable, vol = player_table(cap), team_volume(cap["team_stats"])
     rows, projs, withheld, meta = [], [], [], {}
+    # a game listed twice in the intake (same or conflicting quotes) is withheld whole, never priced twice
+    pair = lambda L: (resolve(L["awayTeam"]) or L["awayTeam"], resolve(L["homeTeam"]) or L["homeTeam"])
+    n_lines = {}
+    for L in intake["lines"]:
+        n_lines[pair(L)] = n_lines.get(pair(L), 0) + 1
     for L in intake["lines"]:
         label = f"{L['awayTeam']} @ {L['homeTeam']}"
+        if n_lines[pair(L)] > 1:
+            withheld.append((label, f"DUPLICATE_INTAKE_GAME: {n_lines[pair(L)]} intake lines for one game")); continue
         A, H = resolve(L["awayTeam"]), resolve(L["homeTeam"])
         if not A or not H:
             withheld.append((label, "team not in CFBD FBS advanced stats (FCS or unmatched name)")); continue
