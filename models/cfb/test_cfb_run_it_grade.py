@@ -44,6 +44,13 @@ class Grade(unittest.TestCase):
                     self.assertEqual(retry["graded"], 6)
                     self.assertEqual(retry["already_graded"], 1)
 
+    def test_ml_pick_matching_neither_team_is_not_graded(self):
+        row = dict(ROWS[2], pick="Ucla")  # not the exact CFBD home or away name
+        self.assertEqual(G.result(row, FINALS[0], {}), (None, "PICK_TEAM_UNMATCHED"))
+        for pick, want in (("UCLA", "W"), ("Michigan", "L")):
+            with self.subTest(pick=pick):
+                self.assertEqual(G.result(dict(ROWS[2], pick=pick), FINALS[0], {}), (want, None))
+
     def test_results_and_pending(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)

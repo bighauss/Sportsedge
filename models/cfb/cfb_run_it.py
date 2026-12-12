@@ -24,6 +24,29 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import owner_price_scope as OS  # noqa: E402
+
+# Owner scope (relayed Dec 12 2026): CFB player props are not priced; MLs only -179..+199;
+# no play longer than +250. Only the prop-mechanics tests opt back in to props.
+PRICE_CFB_PROPS = False
+APPLY_OWNER_PRICE_SCOPE = True   # only the paper-card parity tests turn this off
+NO_PROPS_REASON = "OWNER_RULE_NO_CFB_PROPS: player props are not priced"
+
+
+def apply_owner_price_scope(rows):
+    """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope."""
+    groups = {}
+    for r in rows:
+        groups.setdefault((r.get("gameId"), r.get("market")), []).append(r)
+    kept, refused = [], []
+    for (_, market), rs in groups.items():
+        why = OS.refusal([r.get("odds") for r in rs], moneyline=market in ("ML", "1H ML"))
+        if why:
+            refused.append((rs[0].get("game"), f"{market}: {why}"))
+        else:
+            kept += rs
+    return kept, refused
 
 CT = ZoneInfo("America/Chicago")
 # Frozen model file must match the reviewed research engine.
@@ -131,12 +154,36 @@ def _advanced_by_conference(fetch, q, season, key, raw, receipts):
     return merged
 
 
-def capture_cfbd(season, key, fetch=http_bytes):
+def merge_postseason(regular, post):
+    """Regular + postseason game lists for a bowl-season run.
+
+    CFBD numbers postseason games week 1, and the frozen model fades its preseason talent/returning
+    prior by week (gone by week 6), so a bowl passed through as week 1 would reapply most of that prior.
+    Each postseason game is passed on as week = last regular week + 1 (prior fully faded); CFBD's own
+    week is kept as cfbd_week. A postseason id that is also a regular-season id fails closed.
+    """
+    if not isinstance(post, list) or any(not isinstance(g, dict) for g in post):
+        raise Fail("CFBD_games_postseason_BLOCKED:ValueError")
+    last = max((int(g.get("week") or 0) for g in regular), default=0)
+    ids = {g.get("id") for g in regular}
+    out = list(regular)
+    for g in post:
+        if g.get("id") in ids:
+            raise Fail("CFBD_POSTSEASON_ID_COLLIDES_WITH_REGULAR")
+        out.append(dict(g, cfbd_week=g.get("week"), week=last + 1))
+    return out
+
+
+def capture_cfbd(season, key, fetch=http_bytes, include_postseason=False):
     """Returns (parsed capture, raw bytes by source, receipts). Raw bytes are kept for the
     private archive; receipts (sha256, bytes, observed time) are public."""
+    # include_postseason (opt-in, bowl season): also fetch seasonType=postseason games; the default
+    # regular-season request is unchanged. Merged by merge_postseason().
     q = lambda p, **kw: f"{CFBD}{p}?" + urllib.parse.urlencode(kw)
     eps = {
         "games": q("/games", year=season, seasonType="regular", classification="fbs"),
+        **({"games_postseason": q("/games", year=season, seasonType="postseason", classification="fbs")}
+           if include_postseason else {}),
         "advanced": q("/stats/season/advanced", year=season, excludeGarbageTime="true"),
         "team_stats": q("/stats/season", year=season),
         "talent": q("/talent", year=season),
@@ -179,6 +226,8 @@ def capture_cfbd(season, key, fetch=http_bytes):
         raw[name] = b
         receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
                          "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+    if include_postseason:
+        out["games"] = merge_postseason(out["games"], out.pop("games_postseason"))
     if "advanced__ACC" in raw:
         # Split capture must cover the whole FBS league CFBD itself lists, or league means
         # would silently come from a partial league (e.g. an unrecognized conference code).
@@ -188,10 +237,42 @@ def capture_cfbd(season, key, fetch=http_bytes):
             raise Fail("CFBD_advanced_BLOCKED:ValueError")
     return out, raw, receipts
 
+# Open-meteo's maximum range. Long-lead forecasts are weak, so each priced game's card note
+# states the forecast lead time; a rerun nearer kickoff replaces it.
+WEATHER_FORECAST_DAYS = 16
+# Requests were sent back to back and open-meteo answered 429 / connection reset (Dec 12 bowl
+# run: 27 of 37 games withheld). Space them, and retry ONCE on 429/5xx/timeout/reset only.
+WEATHER_MIN_GAP_S, WEATHER_RETRY_SLEEP_S = 1.5, 10
+_weather_last = [None]
+
+
 def weather_url(lat, lon):
     return "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "hourly": "wind_speed_10m,precipitation,snowfall",
-        "wind_speed_unit": "mph", "timezone": "UTC", "forecast_days": 3})
+        "wind_speed_unit": "mph", "timezone": "UTC", "forecast_days": WEATHER_FORECAST_DAYS})
+
+
+def weather_bytes(url, fetch=None, sleep=None, clock=None):
+    """Paced weather GET. A second failure raises, and the caller withholds the game."""
+    import time
+    fetch, sleep, clock = fetch or http_bytes, sleep or time.sleep, clock or time.monotonic
+
+    def call():
+        if _weather_last[0] is not None:
+            wait = WEATHER_MIN_GAP_S - (clock() - _weather_last[0])
+            if wait > 0:
+                sleep(wait)
+        try:
+            return fetch(url)
+        finally:
+            _weather_last[0] = clock()
+    try:
+        return call()
+    except Exception as e:
+        if not _retryable(e):
+            raise
+        sleep(WEATHER_RETRY_SLEEP_S)
+        return call()
 
 def weather_values(d, kickoff_utc):
     """Translate only captured forecast fields; original response bytes are archived by main."""
@@ -395,11 +476,14 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             except Exception as e:
                 withheld.append((label, f"weather forecast unavailable ({e})")); continue
             ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open"}
+            weather_lead_d = (ko - now_utc).total_seconds() / 86400
         line = dict(L, homeTeam=H, awayTeam=A)
         try:
             pj = M.run_game(g, ctx)
         except Exception as e:
             withheld.append((label, f"model error: {e}")); continue
+        if not dome:   # kept out of notes: notes must equal the frozen model's (parity test)
+            pj["weather_lead_d"] = round(weather_lead_d, 1)
         if "injuries" not in intake:
             pj["notes"].append("injuries: none supplied")
         else:
@@ -411,12 +495,19 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                                        f"{'applied ' + r['role'] if r['applied'] else 'listed only'} [{r['source']}]")
         pj["kickoff_ct"] = f"{ko.astimezone(CT):%-I:%M %p} CT"; pj["kickoff_utc"] = ko.isoformat()
         projs.append(pj)
-        rows += M.price_game(pj, line)
+        if any(OS.excluded(t) for t in (L["awayTeam"], L["homeTeam"], A, H)):
+            # owner rule is "not priced": the game is projected but no row is priced
+            withheld.append((label, OS.EXCLUSION_REASON)); continue
+        game_rows, scope_refused = (apply_owner_price_scope(M.price_game(pj, line)) if APPLY_OWNER_PRICE_SCOPE
+                                    else (M.price_game(pj, line), []))
+        rows += game_rows; withheld += scope_refused
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # one-sided milestone props
         for p in intake.get("props", []):
             if resolve(p["away"]) != A or resolve(p["home"]) != H: continue
+            if not PRICE_CFB_PROPS:
+                withheld.append((label, f"{NO_PROPS_REASON}: {p['player']} {p['market']}")); continue
             hit = match_player(p["player"], (A, H), ptable, p.get("truncated", False))
             if not hit:
                 withheld.append((label, f"prop {p['player']} {p['market']}: player identity not unique in CFBD")); continue
@@ -472,7 +563,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
     raw = [{"game": f"{p['away']} @ {p['home']}", "cfbd_game_id": p["game"]["id"], "kickoff_utc": p["kickoff_utc"],
             "kickoff_ct": p["kickoff_ct"], "pts_home": p["pts_home"], "pts_away": p["pts_away"],
             "margin": p["margin"], "total": p["total"], "plays": p["plays"], "ratings_pts": p["ratings_pts"],
-            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"], "notes": p["notes"]}
+            "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"],
+            "weather_lead_d": p.get("weather_lead_d"), "notes": p["notes"]}
            for p in projs]
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
     rows = []
@@ -512,6 +604,10 @@ def _chal(r):
     v = r.get("challenger_ev_blend")
     return "-" if v is None else f"{v*100:+.1f}%"
 
+def _lead(g):
+    return "" if g.get("weather_lead_d") is None else " (forecast lead %.1f d)" % g["weather_lead_d"]
+
+
 def render(doc):
     c, raw = doc["card"], doc["model_projections"]
     run = dt.datetime.fromisoformat(c["run_utc"]).astimezone(CT)
@@ -524,7 +620,7 @@ def render(doc):
          "|---|---|---|---|---|---|---|---|---|"]
     for g in raw["games"]:
         o.append(f"| {g['game']} | {g['kickoff_ct']} | {g['pts_home']:.1f} | {g['pts_away']:.1f} | {g['margin']:+.1f} | "
-                 f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']} | {'; '.join(g['notes']) or 'none'} |")
+                 f"{g['total']:.1f} | {g['plays']:.1f} | {g['weather']}{_lead(g)} | {'; '.join(g['notes']) or 'none'} |")
     o += ["", "## Ranked by blended EV", "",
           "_Confidence tiers (stars / FIRE) are hidden: unvalidated EV-blend thresholds (#57 P1). Internal JSON fields are research-only._", "",
           "| # | Tier | Game | Market | Pick | Odds | Proj | p model | p mkt | p blend | EV raw | EV blend | Challenger EV blend | EV basis |",
@@ -592,6 +688,8 @@ def main(argv=None):
     a.add_argument("--ledger", metavar="PATH", help="alias of --freeze-ledger (run after --recheck)")
     a.add_argument("--fixture", help="offline CFBD capture JSON (tests only)")
     a.add_argument("--now", help="ISO UTC override (tests only)")
+    a.add_argument("--include-postseason", action="store_true",
+                   help="bowl season: also fetch CFBD postseason games (default: regular season only)")
     x = a.parse_args(argv)
     now = dt.datetime.fromisoformat(x.now) if x.now else dt.datetime.now(dt.timezone.utc)
     lp = x.freeze_ledger or x.ledger
@@ -614,6 +712,9 @@ def main(argv=None):
     intake_raw = open(x.intake, "rb").read()
     intake = json.loads(intake_raw)
     try:
+        if x.include_postseason and not x.injuries:
+            # Bowl opt-outs move lines and no free injury feed exists (cfb_injury_intake): fail closed.
+            raise Fail("BOWL_OPT_OUT_FILE_REQUIRED: --include-postseason needs --injuries with opt-outs as OUT")
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
             raw = {"fixture": open(x.fixture, "rb").read()}
@@ -623,7 +724,7 @@ def main(argv=None):
             key = os.environ.get("CFBD_API_KEY")
             if not key: raise Fail("CFBD_API_KEY_ABSENT")
             if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
-            cap, raw, receipts = capture_cfbd(x.season, key)
+            cap, raw, receipts = capture_cfbd(x.season, key, include_postseason=x.include_postseason)
             # The exact operator intake is part of the evidence, not merely a displayed timestamp.
             raw["operator_lines"] = intake_raw
             receipts.append({"source": "operator_lines", "provider": "operator_supplied",
@@ -634,7 +735,7 @@ def main(argv=None):
                 if source in raw:
                     raise Fail("DUPLICATE_WEATHER_GAME_ID")
                 # Store original bytes before parsing; a malformed source still has a receipt.
-                body = http_bytes(weather_url(lat, lon))
+                body = weather_bytes(weather_url(lat, lon))
                 raw[source] = body
                 receipts.append({"source": source, "provider": "open-meteo.com",
                                  "game_id": game_id, "bytes": len(body), "sha256": sha256(body),

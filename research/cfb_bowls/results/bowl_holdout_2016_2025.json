@@ -1,0 +1,102 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "phase": "holdout",
+ "games": 568,
+ "dropped": {
+  "OWNER_PRICING_EXCLUSION": 38,
+  "NO_RESOLVABLE_LINE": 33
+ },
+ "spread_books": {
+  "PINNACLE": 331,
+  "null": 2,
+  "Bovada": 89,
+  "consensus": 13,
+  "DraftKings": 89,
+  "ESPN Bet": 18,
+  "Draft Kings": 26
+ },
+ "per_season": {
+  "2006": 13,
+  "2007": 12,
+  "2008": 13,
+  "2009": 14,
+  "2010": 12,
+  "2011": 23,
+  "2012": 30,
+  "2013": 32,
+  "2014": 36,
+  "2015": 38,
+  "2016": 37,
+  "2017": 37,
+  "2019": 36,
+  "2020": 25,
+  "2021": 37,
+  "2022": 40,
+  "2023": 40,
+  "2024": 44,
+  "2025": 49
+ },
+ "cells": {
+  "dog_all": {
+   "n": 339,
+   "cover": 0.4985,
+   "lower": 0.4473,
+   "roi_at_minus110": -0.0483
+  },
+  "fav_all": {
+   "n": 339,
+   "cover": 0.5015,
+   "lower": 0.4413,
+   "roi_at_minus110": -0.0426
+  },
+  "dog_7plus": {
+   "n": 137,
+   "cover": 0.5036,
+   "lower": 0.4236,
+   "roi_at_minus110": -0.0385
+  },
+  "dog_under7": {
+   "n": 202,
+   "cover": 0.495,
+   "lower": 0.4066,
+   "roi_at_minus110": -0.0549
+  },
+  "fav_14plus": {
+   "n": 23,
+   "cover": 0.5217,
+   "lower": 0.3548,
+   "roi_at_minus110": -0.004
+  },
+  "dog_14plus": {
+   "n": 23,
+   "cover": 0.4783,
+   "lower": 0.1538,
+   "roi_at_minus110": -0.087
+  },
+  "over_all": {
+   "n": 342,
+   "cover": 0.5088,
+   "lower": 0.4683,
+   "roi_at_minus110": -0.0287
+  },
+  "under_all": {
+   "n": 342,
+   "cover": 0.4912,
+   "lower": 0.4417,
+   "roi_at_minus110": -0.0622
+  },
+  "under_total_60plus": {
+   "n": 86,
+   "cover": 0.5349,
+   "lower": 0.4478,
+   "roi_at_minus110": 0.0211
+  },
+  "under_total_below50": {
+   "n": 99,
+   "cover": 0.3838,
+   "lower": 0.234,
+   "roi_at_minus110": -0.2672
+  }
+ },
+ "verdicts": {}
+}

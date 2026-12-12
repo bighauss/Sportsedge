@@ -61,6 +61,14 @@ def runner_inputs(history=False):
     wx = lambda *_: {"windSpeed": 9.0, "precipitation_type": "none", "isForecast": True}  # noqa: E731
     return cap, intake, wx
 
+def setUpModule():
+    # Parity with the paper-card contract is checked before the owner delivery filter.
+    R.APPLY_OWNER_PRICE_SCOPE = False
+
+
+def tearDownModule():
+    R.APPLY_OWNER_PRICE_SCOPE = True
+
 
 class Parity(unittest.TestCase):
     def setUp(self):

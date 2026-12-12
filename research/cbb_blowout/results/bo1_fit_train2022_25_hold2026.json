@@ -1,0 +1,119 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NOT_ADOPTED",
+ "cut": 15.0,
+ "train": [
+  2022,
+  2023,
+  2024,
+  2025
+ ],
+ "hold": [
+  2026
+ ],
+ "fit": {
+  "n": 1132,
+  "delta": 6.294,
+  "tau": -6.367
+ },
+ "inputs": {
+  "2022": "c889b5bb2d2a0185813d3060da6c29032f8caf5735a6872428e4de22cd8eafe1",
+  "2023": "a7f18fcb8060e7f3cd041f1d103f8c69bc4ddadfd6c094d44ef23ac8339f878a",
+  "2024": "81e86dc2e7cbd658b1c2ada8484a71bb244c04c6528eeb50f8e5aac2d9568a87",
+  "2025": "0cd8b69ca41034b6ee6cfb22600785cb9b1b2bf4a714a89ee6722d9e59442562",
+  "2026": "0065b7733efe9402d184adca56e1c5ac72c5d7865ecce3fea7aa924cb5a64d24"
+ },
+ "per_season": {
+  "2022": {
+   "n": 179,
+   "delta": 8.566,
+   "tau": -8.703,
+   "eval_with_train_fit": {
+    "n": 179,
+    "margin_rmse_raw": 15.332,
+    "margin_rmse_bo1": 12.917,
+    "total_rmse_raw": 18.715,
+    "total_rmse_bo1": 16.732,
+    "fav_bias_raw": 8.566,
+    "total_bias_raw": -8.703
+   }
+  },
+  "2023": {
+   "n": 231,
+   "delta": 5.451,
+   "tau": -7.035,
+   "eval_with_train_fit": {
+    "n": 231,
+    "margin_rmse_raw": 13.737,
+    "margin_rmse_bo1": 12.637,
+    "total_rmse_raw": 18.069,
+    "total_rmse_bo1": 16.657,
+    "fav_bias_raw": 5.451,
+    "total_bias_raw": -7.035
+   }
+  },
+  "2024": {
+   "n": 322,
+   "delta": 6.55,
+   "tau": -5.422,
+   "eval_with_train_fit": {
+    "n": 322,
+    "margin_rmse_raw": 13.676,
+    "margin_rmse_bo1": 12.009,
+    "total_rmse_raw": 17.627,
+    "total_rmse_bo1": 16.799,
+    "fav_bias_raw": 6.55,
+    "total_bias_raw": -5.422
+   }
+  },
+  "2025": {
+   "n": 400,
+   "delta": 5.559,
+   "tau": -5.695,
+   "eval_with_train_fit": {
+    "n": 400,
+    "margin_rmse_raw": 14.097,
+    "margin_rmse_bo1": 12.975,
+    "total_rmse_raw": 16.449,
+    "total_rmse_bo1": 15.447,
+    "fav_bias_raw": 5.559,
+    "total_bias_raw": -5.695
+   }
+  },
+  "2026": {
+   "n": 595,
+   "delta": 3.942,
+   "tau": 0.31,
+   "eval_with_train_fit": {
+    "n": 595,
+    "margin_rmse_raw": 13.433,
+    "margin_rmse_bo1": 13.055,
+    "total_rmse_raw": 16.969,
+    "total_rmse_bo1": 18.233,
+    "fav_bias_raw": 3.942,
+    "total_bias_raw": 0.31
+   }
+  }
+ },
+ "conference_nov_dec_control": {
+  "2022": {
+   "n": 3,
+   "fav_bias": 2.777
+  },
+  "2023": {
+   "n": 11,
+   "fav_bias": -0.582
+  },
+  "2024": {
+   "n": 7,
+   "fav_bias": -2.343
+  },
+  "2025": {
+   "n": 12,
+   "fav_bias": -3.463
+  },
+  "2026": {
+   "n": 23,
+   "fav_bias": 3.403
+  }
+ }
+}
