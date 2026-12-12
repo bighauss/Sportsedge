@@ -1,7 +1,7 @@
 """NFL board guard: same quote rules as the CFB runner fix (PAPER / 0u).
 
-|price| >= 100 was already enforced. Added: |price| <= 5000 and, for a two-sided quote, a no-vig sum
-inside -0.005..0.25 (the CBB/CFB OVERROUND_RANGE); both apply to two-sided quotes only. A failing row is excluded with a named reason,
+|price| >= 100 was already enforced. Added: for a two-sided quote, a no-vig sum inside -0.005..0.25
+(the CBB/CFB OVERROUND_RANGE). No magnitude cap: real DK blowout lines exceed 5000. A failing row is excluded with a named reason,
 and the guarded runner then refuses the slate before frozen v5 sees it.
 """
 import csv, os, sys, tempfile, unittest
@@ -27,8 +27,9 @@ class PairSanity(unittest.TestCase):
         self.assertIn('NOVIG_SUM_OUT_OF_RANGE', self.reasons(price_a='+300', price_b='+300'))
         self.assertIn('NOVIG_SUM_OUT_OF_RANGE', self.reasons(price_a='-1000', price_b='-1000'))
 
-    def test_magnitude_named(self):
-        self.assertIn('IMPLAUSIBLE_PRICE_MAGNITUDE', self.reasons(market='ML', line='', price_a='+20000', price_b='-50000'))
+    def test_real_blowout_moneyline_not_refused(self):
+        # real DK CBB boards carry -100000/+5000; one exclusion blocks the slate, so no magnitude cap here
+        self.assertEqual(self.reasons(market='ML', line='', price_a='-100000', price_b='+5000'), [])
 
     def test_one_sided_ladder_unaffected_by_pair_rule(self):
         self.assertEqual(self.reasons(market='HOME_TT', line='27.5', price_a='+450', price_b=''), [])
@@ -37,6 +38,13 @@ class PairSanity(unittest.TestCase):
         # PGA outrights are one-sided and legitimately longer than +5000
         self.assertEqual(self.reasons(sport='PGA', home='Scheffler', away='', market='WIN', line='',
                                       price_a='+15000', price_b=''), [])
+
+    def test_non_complementary_two_price_rows_unaffected(self):
+        # BOTH_TEAM_TOTAL carries two separate yes-prices, not two sides of one market
+        self.assertEqual(self.reasons(sport='CBB', market='BOTH_TEAM_TOTAL', line='70.5', price_a='-1000', price_b='+5500'), [])
+
+    def test_period_markets_checked(self):
+        self.assertIn('NOVIG_SUM_OUT_OF_RANGE', self.reasons(market='1H_TOTAL', line='21.5', price_a='+300', price_b='+300'))
 
     def test_existing_rule_kept(self):
         self.assertIn('PRICE_A_INVALID', self.reasons(price_a='-50'))

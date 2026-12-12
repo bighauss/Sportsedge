@@ -39,6 +39,27 @@ def real_price(x):
     return abs(int(x)) >= 100
 
 
+OVERROUND_RANGE = (-0.005, 0.25)     # no-vig sum outside this is a bad pair, not a price
+
+
+def _implied(a):
+    a = int(a)
+    return 100 / (a + 100) if a > 0 else -a / (-a + 100)
+
+
+TWO_WAY = {'ML','SPREAD','TOTAL','HOME_TT','AWAY_TT','OT','BTTS'}   # price_a/price_b are the two sides
+
+
+def pair_problems(pa, pb, base='ML'):
+    """No-vig sum rule shared with the CBB/CFB runners, two-sided quotes only. No magnitude cap here:
+    one excluded row blocks the whole slate, and real DK blowout lines (-100000/+5000) exist."""
+    if base not in TWO_WAY or not (pa and pb and real_price(pa) and real_price(pb)):
+        return []
+    a, b = int(pa), int(pb)
+    over = _implied(a) + _implied(b) - 1
+    return [] if OVERROUND_RANGE[0] <= over <= OVERROUND_RANGE[1] else ['NOVIG_SUM_OUT_OF_RANGE']
+
+
 def market_base(m):
     for pre in PERIOD_PREFIXES:
         if m.startswith(pre):
@@ -62,6 +83,7 @@ def validate_row(r):
     if not real_price(r['price_a']):bad.append('PRICE_A_INVALID')
     if not real_price(r['price_b']):bad.append('PRICE_B_INVALID')
     if not r['price_a'] and not r['price_b'] and base!='SCHEDULED':bad.append('NO_OFFER')
+    bad.extend(pair_problems(r['price_a'],r['price_b'],base))
     for field in ('line','home_proj','away_proj','proj','home_score','away_score','remaining'):
         val=r[field]
         if val and number(val) is None: bad.append(field.upper()+'_NONFINITE_OR_MALFORMED')
