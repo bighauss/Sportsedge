@@ -54,7 +54,9 @@ class EspnCfbBox(unittest.TestCase):
     def test_qb_props_graded_and_negative_rush_yards(self):
         self.assertEqual(settle(sel("pass_yds", 280.5), EVENT, self.p).result, "W")
         self.assertEqual(settle(sel("completions", 22), EVENT, self.p).result, "P")
-        g = settle(sel("rush_yds", -0.5), EVENT, self.p)
+        # main (#686) refuses negative O/U lines (NEGATIVE_OU_LINE); the negative yardage
+        # VALUE still grades against a non-negative line.
+        g = settle(sel("rush_yds", 0.5), EVENT, self.p)
         self.assertEqual((g.result, g.graded_value), ("L", -4))
 
     def test_missing_category_is_ungraded_not_zero(self):
