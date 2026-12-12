@@ -38,10 +38,23 @@ S=/tmp/claude-0/s/559198753695/scratchpad. Drive folder 12uMlp8ALLRk_pC2YalTuVJH
    python3 -I $S/wt/nflb/research/nfl_prop_baseline/n3_props.py forward --stats-dir nflstats --p1 p1src/props_model.py --pricer p1src/empirical_ratio_pricer.py --games nflv/games.csv --players snaps/players.csv --capture CAPTURE --receipt RECEIPT --out-local $S/fwd/<dir>/n3_LOCAL_with_prices.json --out-public $S/wt/nflb/research/nfl_prop_baseline/forward/<yyyymmdd>_<window>_n3_public.json
    ```
    - Commit the public JSON alone and push before kickoff.
-   - If the capture holds none of the N3 families, record `N3_NO_FAMILIES_IN_CAPTURE` and skip. Never substitute another capture.
+   - **N3 capture rule** (fixed Dec 12, before any N3 data): use the window's N2 capture if it holds N3 family rows. Otherwise use the newest meta-muse-ai `nfl_props_<date>*` file that:
+     - was created inside the same window (the time bounds in the Windows table);
+     - holds N3 family rows;
+     - has its own receipt.json, built as in step 1.
+     If neither exists, record `N3_NO_FAMILIES_IN_CAPTURE` and skip. Never use a file from another window, and never backfill.
    - n3_props.py and PREREG_n3_props.md must hash to their c5384120 versions. Never edit them; a failure means record it and stop N3.
+4c. **Run the D1 shadow challenger** for team totals and alt spreads (research/nfl_market_derivatives/PREREG_d1.md, frozen at 840fb516).
+   - **Input:** the newest meta-muse-ai `nfl_lines_<date>*` capture created inside the window, with its own receipt.json built as in step 1.
+   - **Run:**
+     ```
+     python3 -I $S/wt/nflb/research/nfl_market_derivatives/d1.py forward --games nflv/games.csv --capture LINES_CAPTURE --receipt LINES_RECEIPT --out-local $S/fwd/<dir>/d1_LOCAL_with_prices.json --out-public $S/wt/nflb/research/nfl_market_derivatives/forward/<yyyymmdd>_<window>_d1_public.json
+     ```
+   - Commit the public JSON alone and push before kickoff.
+   - If there is no lines capture, record `D1_NO_LINES_CAPTURE`.
+   - `TRAIN_FINGERPRINT_MISMATCH` means record it and stop D1. Never edit d1.py.
 5. **Optional, only with time left before the deadline:** the frozen L1 and MC1 steps exactly as in earlier windows. If skipped, record L1_SKIPPED_TIME / MC1_SKIPPED_TIME.
-6. **Log:** append one line to $S/fwd/week14_log.txt with window, capture id, ENROLLED / NOT counts, N2-R paired and low-line counts, N3 PRICED_SHADOW / NOT_PRICED counts, commit SHAs and push times.
+6. **Log:** append one line to $S/fwd/week14_log.txt with window, capture id, ENROLLED / NOT counts, N2-R paired and low-line counts, N3 PRICED_SHADOW / NOT_PRICED counts, D1 PRICED_SHADOW / NOT_COUNTED counts, commit SHAs and push times.
    - Post a short window summary to issue #687 (successor to the capped #57). Never post to #57.
    - Muse's capture hash posts now land on #687. For comment-receipt checks, search #687 comments, not #57.
    - Nothing is a play. Raw captures and prices never go into the repo.
@@ -58,5 +71,5 @@ Rebuild, then run the window. Any input that doesn't reproduce makes the frozen-
    - `injuries/injuries_{2018..2026}.csv` and `depth_charts/depth_charts_{2025,2026}.csv` into $S/nflinj;
    - `players/players.csv` into $S/snaps.
 4. **$S/nflv/games.csv:** nflverse/nfldata `data/games.csv`. If raw.githubusercontent / github.com raw access is refused, attach nflverse/nfldata read-only with add_repo.
-5. **Check before enrolling:** run the N2, N2-R and N3 test suites; all must pass.
+5. **Check before enrolling:** run the N2, N2-R, N3 and D1 test suites; all must pass.
 6. Allow about 20 minutes. If the rebuild can't finish before the window's push deadline, record `WINDOW_MISSED_REBUILD` and never backfill.
