@@ -19,6 +19,17 @@ class CbbOwnerScope(unittest.TestCase):
                          [("A @ B", "ML", "OWNER_ML_BAND"), ("A @ B", "ML", "OWNER_ML_BAND"),
                           ("A @ B", "TT_HOME", "OWNER_MAX_PRICE")])
 
+    def test_excluded_teams_refused_every_market(self):
+        rows = [dict(row("SPREAD", -110, -110), away="Illinois"), dict(row("TOTAL", -110, -110), home="Tennessee"),
+                dict(row("1H_TOTAL", -110, -110), away="Loyola Chicago"), row("SPREAD", -110, -110),
+                dict(row("SPREAD", -110, -110), home="Tennessee State")]     # not on the owner list
+        kept, refused = R.apply_owner_price_scope(rows)
+        self.assertEqual([(r["away"], r["home"]) for r in kept], [("A", "B"), ("A", "Tennessee State")])
+        self.assertEqual([(g, m, why) for g, m, why in refused],
+                         [("Illinois @ B", "SPREAD", R.OS.EXCLUSION_REASON),
+                          ("A @ Tennessee", "TOTAL", R.OS.EXCLUSION_REASON),
+                          ("Loyola Chicago @ B", "1H_TOTAL", R.OS.EXCLUSION_REASON)])
+
     def test_default_is_apply(self):
         self.assertTrue(R.APPLY_OWNER_PRICE_SCOPE)
 
