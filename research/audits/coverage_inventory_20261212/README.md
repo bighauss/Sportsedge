@@ -37,7 +37,7 @@ Owner scope: FG and 1H spread, total and team total are priced. ML is priced onl
 | 1H Spread / Total / Team Total | 402 / 402 / 428 | priced (owner) | NO_MODEL in the card path | `board_quotes` refuses `UNSUPPORTED_PERIOD`; `cbb_shared_possessions.simulate` is SIM-RESEARCH | 1H is a **held item**; the 1H share of 0.474 is measured (n 1,941) |
 | 1H Moneyline | 396 | not in owner list | NO_MODEL | — | — |
 | Alt Spread / Alt Total / Alt TT | 3,168 / 3,168 / 1,696 | OUT_OF_SCOPE | refused `OWNER_RULE_NO_CBB_ALTS` (`2c036622`) | ladder code kept for its tests | — |
-| Player props (Points, Rebounds, Assists, Threes, combos) | ≈3,600 | OUT_OF_SCOPE | PROJ exists (task 10 props engine) | pricing stopped in the daily job | grading of pre-Dec-12 slates allowed |
+| Player props (Points, Rebounds, Assists, Threes, combos) | ≈3,230 | OUT_OF_SCOPE | PROJ exists (task 10 props engine) | pricing stopped in the daily job | grading of pre-Dec-12 slates allowed |
 
 ## CFB
 
@@ -53,7 +53,7 @@ Owner scope: the same as CBB. The frozen engine `sportsedge_cfb_model.py` (sha p
 | 1H Team Total | 0 captured | priced (owner) | NO_MODEL + NO_PRICE | — | DK offered none in these captures |
 | 1H Moneyline | 15 | not in owner list | NO_MODEL | — | — |
 | Alt Spread / Alt Total / Alt TT | 242 / 252 / 40 | OUT_OF_SCOPE | never priced (no alt path exists) | — | — |
-| Player props (yardage, TD scorer, attempts) | ≈570 | OUT_OF_SCOPE | refused `OWNER_RULE_NO_CFB_PROPS` (`e79ed5f2`) | prop code kept behind `PRICE_CFB_PROPS` | — |
+| Player props (yardage, TD scorer, attempts) | ≈590 | OUT_OF_SCOPE | refused `OWNER_RULE_NO_CFB_PROPS` (`e79ed5f2`) | prop code kept behind `PRICE_CFB_PROPS` | — |
 
 ## NFL
 
