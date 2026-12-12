@@ -37,7 +37,7 @@ The owner set the CBB process of 2026-12-12 as the standard for every sport. A s
 | 9 splits capture | yes (on main merge) | yes | yes | add in season | n/a |
 
 ## Rulings (2026-12-12, by the agent the owner delegated decisions to)
-- **CBB card of record from 2026-12-13: the repo engine** (`models/cbb/cbb_run_it.py`, CBBD ratings). The workspace Torvik lane engine (HCA 2.0819) is a **logged challenger only**: Rocky commits it to the repo frozen with sha256 receipts; until that commit lands, its numbers are labelled unverified. It never makes a card pick. PR-CAL-1 continues on the lane stream.
+- **CBB card of record from 2026-12-13: the repo engine** (`models/cbb/cbb_run_it.py`, CBBD ratings). The workspace Torvik lane engine (HCA 2.0819) is a **logged challenger only**, committed frozen in `research/cbb_lane_engine/` (10 files byte-for-byte; 27 DK-priced files, including the final card-of-record reprice code, pinned by hash only and kept in the private bundle). Its scripts do not run from the checkout (workspace paths, private inputs), so its outputs are frozen by hash, not re-verified by a re-run. It never makes a card pick. PR-CAL-1 continues on the lane stream.
 - **NFL props:** two-sided no-vig anchor goes to a forward measurement window (P2S-1), frozen runner unchanged.
 - CBB team totals: full-game `TT_HOME`/`TT_AWAY` rows are priced by the runner's ladder path when the board file carries them with verified over/under order, DK event ID and tip time; 1H team totals have no pricing path (`NO_MODEL`).
 
