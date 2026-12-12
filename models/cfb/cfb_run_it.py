@@ -338,6 +338,110 @@ def weather_values(d, kickoff_utc):
     ptype = "snow" if snow >= 0.5 else "heavy_rain" if rain >= 6 else "light" if rain >= 0.5 else "none"
     return {"windSpeed": round(wind, 1), "precipitation_type": ptype, "isForecast": True}
 
+# NWS fallback (api.weather.gov: public, no key, US venues). open-meteo's free quota is per IP and
+# shared cloud egress IPs exhaust it. The gridpoint series is read into the SAME fields, window and
+# thresholds as weather_values: wind = max at the 4 kickoff-window hours; precipitation/snowfall =
+# the 4 hours ending at kickoff+3h (open-meteo hourly sums cover the preceding hour), prorated from
+# NWS multi-hour blocks. Any window hour not covered by a series fails closed.
+NWS_HOST = "https://api.weather.gov/"
+NWS_UA = "sportsedge-paper-research (github.com/bighauss/Sportsedge)"
+KMH_PER_MPH = 1.609344
+
+
+def nws_points_url(lat, lon):
+    return f"{NWS_HOST}points/{float(lat):.4f},{float(lon):.4f}"
+
+
+def nws_bytes(url, timeout=60):
+    req = urllib.request.Request(url, headers={"Accept": "application/geo+json", "User-Agent": NWS_UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        if r.status != 200:
+            raise Fail(f"HTTP_{r.status}")
+        return r.read()
+
+
+def _iso_dur_h(d):
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?)?", d)
+    if not m or d in ("P", "PT"):
+        raise Fail("NWS_DURATION_UNPARSABLE:" + d)
+    return int(m.group(1) or 0) * 24 + int(m.group(2) or 0)
+
+
+def _nws_series(props, key, uom):
+    s = props.get(key) or {}
+    if s.get("uom") != uom:
+        raise Fail(f"NWS_UNIT_UNEXPECTED:{key}:{s.get('uom')}")
+    out = []
+    for v in s.get("values", []):
+        start, dur = v["validTime"].split("/")
+        t0 = dt.datetime.fromisoformat(start).astimezone(dt.timezone.utc)
+        h = _iso_dur_h(dur)
+        if v.get("value") is None or h <= 0:
+            continue
+        out.append((t0, t0 + dt.timedelta(hours=h), float(v["value"])))
+    return out
+
+
+def nws_values(d, kickoff_utc):
+    """NWS gridpoint JSON -> {windSpeed, precipitation_type, isForecast}, as weather_values."""
+    p = d["properties"]
+    k0 = kickoff_utc.astimezone(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    H = dt.timedelta(hours=1)
+    wind = _nws_series(p, "windSpeed", "wmoUnit:km_h-1")
+    winds = []
+    for k in range(4):
+        t = k0 + k * H
+        hit = [v for a, b, v in wind if a <= t < b]
+        if not hit:
+            raise Fail("FORECAST_HOUR_MISSING")
+        winds.append(hit[0] / KMH_PER_MPH)
+    lo, hi = k0 - H, k0 + 3 * H
+
+    def window_sum(key):
+        series, covered, total = _nws_series(p, key, "wmoUnit:mm"), dt.timedelta(0), 0.0
+        for a, b, v in series:
+            ov = min(b, hi) - max(a, lo)
+            if ov > dt.timedelta(0):
+                covered += ov; total += v * (ov / (b - a))
+        if covered < hi - lo:
+            raise Fail("FORECAST_HOUR_MISSING")
+        return total
+    rain, snow_cm = window_sum("quantitativePrecipitation"), window_sum("snowfallAmount") / 10
+    ptype = "snow" if snow_cm >= 0.5 else "heavy_rain" if rain >= 6 else "light" if rain >= 0.5 else "none"
+    return {"windSpeed": round(max(winds), 1), "precipitation_type": ptype, "isForecast": True}
+
+
+def live_weather(lat, lon, kickoff_utc, game_id, raw, receipts, om_get=None, nws_get=None):
+    """open-meteo first, NWS on failure. Original bytes and sha256 receipts are kept for every
+    response used; returns the weather fields plus "source". Raises Fail -> the game is withheld."""
+    om_get, nws_get = om_get or weather_bytes, nws_get or (lambda u: weather_bytes(u, fetch=nws_bytes))
+    source = f"weather_game_{game_id}"
+    if source in raw or source + "_nws_grid" in raw:
+        raise Fail("DUPLICATE_WEATHER_GAME_ID")
+
+    def keep(name, provider, body):
+        raw[name] = body
+        receipts.append({"source": name, "provider": provider, "game_id": game_id, "bytes": len(body),
+                         "sha256": sha256(body), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+    try:
+        body = om_get(weather_url(lat, lon))
+        keep(source, "open-meteo.com", body)       # stored before parsing: a bad source still has a receipt
+        return {**weather_values(json.loads(body), kickoff_utc), "source": "open-meteo.com"}
+    except Exception as om_err:
+        om_why = f"{type(om_err).__name__}: {om_err}"
+    try:
+        pts = nws_get(nws_points_url(lat, lon)); keep(source + "_nws_points", "api.weather.gov", pts)
+        url = json.loads(pts)["properties"]["forecastGridData"]
+        if not (isinstance(url, str) and url.startswith(NWS_HOST + "gridpoints/")):
+            raise Fail("NWS_GRID_URL_UNEXPECTED")
+        grid_b = nws_get(url); keep(source + "_nws_grid", "api.weather.gov", grid_b)
+        return {**nws_values(json.loads(grid_b), kickoff_utc), "source": "api.weather.gov"}
+    except Fail as e:
+        raise Fail(f"{e} (open-meteo: {om_why})") from None
+    except Exception as e:
+        raise Fail(f"NWS {type(e).__name__}: {e} (open-meteo: {om_why})") from None
+
+
 def fetch_weather(lat, lon, kickoff_utc, game_id=None, fetch=http_json):
     """Standalone weather helper; live runner wraps this with original-byte receipts."""
     return weather_values(fetch(weather_url(lat, lon)), kickoff_utc)
@@ -533,6 +637,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 w = weather_fetch(lat, lon, ko.astimezone(dt.timezone.utc), g["id"])
             except Exception as e:
                 withheld.append((label, f"weather forecast unavailable ({e})")); continue
+            w = dict(w); weather_source = w.pop("source", None)
             ctx["weather"][g["id"]] = {**w, "gameId": g["id"], "roof": "open"}
             weather_lead_d = (ko - now_utc).total_seconds() / 86400
         line = dict(L, homeTeam=H, awayTeam=A)
@@ -542,6 +647,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             withheld.append((label, f"model error: {e}")); continue
         if not dome:   # kept out of notes: notes must equal the frozen model's (parity test)
             pj["weather_lead_d"] = round(weather_lead_d, 1)
+            if weather_source:
+                pj["weather_source"] = weather_source
         if "injuries" not in intake:
             pj["notes"].append("injuries: none supplied")
         else:
@@ -624,7 +731,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts):
             "kickoff_ct": p["kickoff_ct"], "pts_home": p["pts_home"], "pts_away": p["pts_away"],
             "margin": p["margin"], "total": p["total"], "plays": p["plays"], "ratings_pts": p["ratings_pts"],
             "matchup_pts": p["matchup_pts"], "hfa": p["hfa"], "weather": p["weather"],
-            "weather_lead_d": p.get("weather_lead_d"), "notes": p["notes"]}
+            "weather_lead_d": p.get("weather_lead_d"), "weather_source": p.get("weather_source"),
+            "notes": p["notes"]}
            for p in projs]
     ko = {r["game"]: r["kickoff_utc"] for r in raw}
     rows = []
@@ -665,7 +773,10 @@ def _chal(r):
     return "-" if v is None else f"{v*100:+.1f}%"
 
 def _lead(g):
-    return "" if g.get("weather_lead_d") is None else " (forecast lead %.1f d)" % g["weather_lead_d"]
+    if g.get("weather_lead_d") is None:
+        return ""
+    src = ", NWS fallback" if g.get("weather_source") == "api.weather.gov" else ""
+    return " (forecast lead %.1f d%s)" % (g["weather_lead_d"], src)
 
 
 def render(doc):
@@ -791,16 +902,7 @@ def main(argv=None):
                              "bytes": len(intake_raw), "sha256": sha256(intake_raw),
                              "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
             def wf(lat, lon, kickoff_utc, game_id):
-                source = f"weather_game_{game_id}"
-                if source in raw:
-                    raise Fail("DUPLICATE_WEATHER_GAME_ID")
-                # Store original bytes before parsing; a malformed source still has a receipt.
-                body = weather_bytes(weather_url(lat, lon))
-                raw[source] = body
-                receipts.append({"source": source, "provider": "open-meteo.com",
-                                 "game_id": game_id, "bytes": len(body), "sha256": sha256(body),
-                                 "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
-                return weather_values(json.loads(body), kickoff_utc)
+                return live_weather(lat, lon, kickoff_utc, game_id, raw, receipts)
         if not x.fixture:
             now = dt.datetime.now(dt.timezone.utc)  # actual provider observation is after the pre-fetch clock
         injf = None
