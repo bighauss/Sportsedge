@@ -196,6 +196,14 @@ class CliFixture(unittest.TestCase):
                              ("CHALLENGER_CBB_R1A_PAPER_0U_NOT_CARD", 0.60, 0))
             self.assertIsInstance(r1["rows"], list)
             self.assertIn("CBB-R1a challenger", md)
+            cal = json.loads((Path(d) / "out" / "challenger_cal_r1.json").read_text())   # CAL-R1 private rows (encrypted bundle only)
+            self.assertEqual((cal["label"], cal["K"], cal["approved_stake_u"]), ("CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", 0.5, 0))
+            self.assertTrue(cal["rows"]); dk = [r for r in rec if r["source"] == "dk_board"][0]
+            for row in cal["rows"]:
+                self.assertEqual(row["capture_sha256"], str(dk["sha256"]).replace("sha256:", ""))
+                self.assertIn(row["family"], ("moneyline", "spread", "total", "team_total"))
+                self.assertTrue(0 < row["p_rep"] < 1)
+            self.assertNotIn("p_rep", md)
 
     def test_main_without_key_blocks(self):
         os.environ.pop("CBBD_API_KEY", None)

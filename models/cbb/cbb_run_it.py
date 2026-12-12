@@ -1124,6 +1124,18 @@ def main(argv=None):
                                        "historical_players": 0, "confirmed_activity": False, "approved_stake_u": 0}
     (out / "cbb_card.json").write_text(json.dumps(card, indent=1, sort_keys=True))
     (out / "receipts.json").write_text(json.dumps(receipts, indent=1))
+    from research.cbb_calibration import cal_r1 as CAL
+    cal_rows, cal_skipped = [], []
+    for ev in ev_report_rows(card, extra):
+        if ev["market"] not in CAL.FAMILY:
+            continue
+        try:
+            cal_rows.append(CAL.private_row(ev, sha(board_raw)))
+        except ValueError as exc:
+            cal_skipped.append([ev["game_id"], ev["market"], ev["side"], str(exc)])
+    (out / "challenger_cal_r1.json").write_text(json.dumps(   # private: p_rep + K reveal the DK price
+        {"label": "CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", "K": CAL.K, "approved_stake_u": 0,
+         "rows": cal_rows, "skipped": cal_skipped}, sort_keys=True, indent=1, allow_nan=False))
     (out / "challenger_cbb_r1.json").write_text(json.dumps(
         {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
          "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))

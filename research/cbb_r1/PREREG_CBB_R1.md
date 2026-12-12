@@ -40,3 +40,9 @@ The frozen CBB model, pricer and card are unchanged; R1a is a side-by-side chall
 - **Public rows:** identity, capture sha256, frozen and R1a model probabilities (pre-market-blend), outcome, and `private_row_sha256`.
 - **Private archive:** prices and DK no-vig.
 - Per-slate hashes are committed before any game on the slate finishes. Rows are never edited.
+
+## Addendum 1 (2026-12-12, before any window row): overtime check, from code reading
+This addendum doesn't change R1a's parameters.
+- **Why no overtime mean-shift:** the frozen CBBD-native model (`cbbd_native_score_model.py`, lines 18–19, 196–204) projects possessions from each team's average possessions per game, overtime games included, and scores them with points per possession. The *average* overtime contribution (about 6% of games × the extra possessions) is therefore already in the frozen means by construction. Adding the audit's mean shift would double-count it, so none is added.
+- **What stays open:** overtime's effect on the total's **tail shape**, as a mixture rather than a normal distribution. It's a low priority and would need its own registration.
+- This was a code reading, not a run: the CBBD API is unreachable from the build environment.
