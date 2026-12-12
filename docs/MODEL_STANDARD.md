@@ -33,11 +33,11 @@ The owner set the CBB process of 2026-12-12 as the standard for every sport. A s
 | 2 event-page verification | manual rule (Dec 12) | manual rule | manual rule | n/a | n/a |
 | 3 card rules in code | yes | yes | r5 guard | not built | n/a |
 | 4 design-screened challengers | R1a, CAL-R1 live; travel/scheme killed | #431 prereg | N2/N3/D1 in the owner's workspace, **not in repo** | none | none |
-| 5 two-source grading | **yes** (CBBD + ESPN, #692) | **single source (CFBD)** | **single source (ESPN)** | not built | n/a |
+| 5 two-source grading | **yes** (CBBD + ESPN, #692) | **yes** (CFBD + ESPN, #692; bowls now gradeable) | **single source (ESPN)** | not built | n/a |
 | 9 splits capture | yes (on main merge) | yes | yes | add in season | n/a |
 
 ## Order of work
-1. CFB two-source grading (bowls now).
+1. ~~CFB two-source grading~~ done (#692), along with the bowl season-type fix.
 2. NFL two-source grading (ESPN + nflverse).
 3. Bring the NFL workspace challengers into the repo, frozen (needs the owner's files).
 4. MLB quote sanity, card rules and grading before spring.
