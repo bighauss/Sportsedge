@@ -70,6 +70,10 @@ def espn_cfb_players(summary):
                 if a.get("didNotPlay") is True:
                     if any(k not in ("team", "participated") for k in rec):
                         raise SettlementInputError("DNP_WITH_STATS")
+                    # stats on the DNP row itself are contradictory too: never a silent VOID
+                    if any(ESPN_CFB_KEYS.get((cat, k)) and _values(k, raw) is not None
+                           for k, raw in zip(keys, a.get("stats") or [])):
+                        raise SettlementInputError("DNP_WITH_STATS")
                     rec["participated"] = False
                     continue
                 if rec["participated"] is False:
