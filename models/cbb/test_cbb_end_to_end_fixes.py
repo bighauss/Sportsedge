@@ -27,10 +27,12 @@ def setUpModule():
     # These tests check alt-ladder validation mechanics, so they opt in explicitly. The default
     # (owner rule, Dec 8 2026) refuses CBB alts; see test_cbb_no_alts_rule.py.
     R.PRICE_CBB_ALTS = True
+    R.APPLY_OWNER_PRICE_SCOPE = False   # this module tests the ladder validators themselves
 
 
 def tearDownModule():
     R.PRICE_CBB_ALTS = False
+    R.APPLY_OWNER_PRICE_SCOPE = True
 
 class IndependentReport(unittest.TestCase):
     def test_render_includes_every_game_and_independent_scores_without_odds(self):

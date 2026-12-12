@@ -24,6 +24,29 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import owner_price_scope as OS  # noqa: E402
+
+# Owner scope (relayed Dec 12 2026): CFB player props are not priced; MLs only -179..+199;
+# no play longer than +250. Only the prop-mechanics tests opt back in to props.
+PRICE_CFB_PROPS = False
+APPLY_OWNER_PRICE_SCOPE = True   # only the paper-card parity tests turn this off
+NO_PROPS_REASON = "OWNER_RULE_NO_CFB_PROPS: player props are not priced"
+
+
+def apply_owner_price_scope(rows):
+    """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope."""
+    groups = {}
+    for r in rows:
+        groups.setdefault((r.get("gameId"), r.get("market")), []).append(r)
+    kept, refused = [], []
+    for (_, market), rs in groups.items():
+        why = OS.refusal([r.get("odds") for r in rs], moneyline=market in ("ML", "1H ML"))
+        if why:
+            refused.append((rs[0].get("game"), f"{market}: {why}"))
+        else:
+            kept += rs
+    return kept, refused
 
 CT = ZoneInfo("America/Chicago")
 # Frozen model file must match the reviewed research engine.
@@ -411,12 +434,16 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                                        f"{'applied ' + r['role'] if r['applied'] else 'listed only'} [{r['source']}]")
         pj["kickoff_ct"] = f"{ko.astimezone(CT):%-I:%M %p} CT"; pj["kickoff_utc"] = ko.isoformat()
         projs.append(pj)
-        rows += M.price_game(pj, line)
+        game_rows, scope_refused = (apply_owner_price_scope(M.price_game(pj, line)) if APPLY_OWNER_PRICE_SCOPE
+                                    else (M.price_game(pj, line), []))
+        rows += game_rows; withheld += scope_refused
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # one-sided milestone props
         for p in intake.get("props", []):
             if resolve(p["away"]) != A or resolve(p["home"]) != H: continue
+            if not PRICE_CFB_PROPS:
+                withheld.append((label, f"{NO_PROPS_REASON}: {p['player']} {p['market']}")); continue
             hit = match_player(p["player"], (A, H), ptable, p.get("truncated", False))
             if not hit:
                 withheld.append((label, f"prop {p['player']} {p['market']}: player identity not unique in CFBD")); continue

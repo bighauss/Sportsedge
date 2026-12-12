@@ -1,5 +1,6 @@
 """Offline end-to-end test: fixture CFBD capture -> unmodified model -> card."""
 import json, os, subprocess, sys, tempfile, unittest, hashlib
+from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cfb_run_it as R
@@ -62,7 +63,8 @@ class T(unittest.TestCase):
             self.assertAlmostEqual(r["ev_blend"], r["p_blend"] * M.dec(r["odds"]) - 1)
 
     def test_fail_closed(self):
-        _, _, wh, _ = self.go()
+        with mock.patch.object(R, "PRICE_CFB_PROPS", True):   # prop identity gate is still exercised
+            _, _, wh, _ = self.go()
         reasons = " | ".join(f"{a}: {b}" for a, b in wh)
         self.assertIn("LSU @ Tenness ee: kicked off", reasons)
         self.assertIn("Wofford @ Ole Miss: team not in CFBD", reasons)
@@ -71,7 +73,8 @@ class T(unittest.TestCase):
             self.go(intake={k: v for k, v in INTAKE.items() if k != "injuries"})
 
     def test_prop_priced_from_usage_one_sided(self):
-        card, *_ = self.go(now="2026-11-21T15:00:00+00:00")
+        with mock.patch.object(R, "PRICE_CFB_PROPS", True):   # mechanics only; owner rule refuses props
+            card, *_ = self.go(now="2026-11-21T15:00:00+00:00")
         props = [r for r in card if r["market"].startswith("Prop")]
         self.assertTrue(all("Under" not in r["pick"] for r in props))
 
