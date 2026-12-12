@@ -5,7 +5,7 @@ ESPN football boxes list a player once per stat category (passing, rushing, rece
 MISSING (unknown), never filled with zero, so props needing it settle UNGRADED. TD
 scorer markets need rushing, receiving AND return TD fields; ESPN only lists return
 categories for returners, so those stay UNGRADED by design (fail closed)."""
-from sportsedge.grading.settlement import SettlementInputError
+from sportsedge.grading.settlement import SettlementInputError, settle
 
 # (category, ESPN key) -> settle() field. Key names are unverified against a hashed
 # real ESPN summary; unknown keys are ignored, so a renamed key yields UNGRADED, not 0.
@@ -70,6 +70,10 @@ def espn_cfb_players(summary):
                 if a.get("didNotPlay") is True:
                     if any(k not in ("team", "participated") for k in rec):
                         raise SettlementInputError("DNP_WITH_STATS")
+                    # stats on the DNP row itself are contradictory too: never a silent VOID
+                    if any(ESPN_CFB_KEYS.get((cat, k)) and _values(k, raw) is not None
+                           for k, raw in zip(keys, a.get("stats") or [])):
+                        raise SettlementInputError("DNP_WITH_STATS")
                     rec["participated"] = False
                     continue
                 if rec["participated"] is False:
@@ -88,3 +92,19 @@ def espn_cfb_players(summary):
                         rec[f] = v
                         rec["participated"] = True
     return out
+
+
+def settle_cfb_prop(selection, event, summary):
+    """Grade one CFB player prop from the ESPN summary of the selection's own game.
+
+    The summary must name its game (header.id) and it must equal selection['event_id'];
+    otherwise it is refused (fail closed), so one game's box can never grade another's prop."""
+    if not isinstance(selection, dict) or not isinstance(event, dict):
+        raise SettlementInputError("SELECTION_AND_EVENT_MUST_BE_OBJECTS")
+    hdr = summary.get("header") if isinstance(summary, dict) else None
+    hid = hdr.get("id") if isinstance(hdr, dict) else None
+    if hid in (None, ""):
+        raise SettlementInputError("SUMMARY_EVENT_ID_MISSING")
+    if str(hid) != str(selection.get("event_id")):
+        raise SettlementInputError("SUMMARY_EVENT_ID_MISMATCH")
+    return settle(selection, event, espn_cfb_players(summary))
