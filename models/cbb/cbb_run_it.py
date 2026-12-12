@@ -621,6 +621,34 @@ def ev_report_rows(card, extra):
     return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
 
 
+# Owner lane caps (Dec 12 2026, #687): among ranked positive-EV plays, at most 3 per game and one per
+# (game, cluster). Capped plays are listed with a named reason; the all-priced-sides table is unchanged.
+MAX_PLAYS_PER_GAME = 3
+
+
+def cbb_cluster(row):
+    side = row["side"]
+    if side in ("home", "away"):
+        return row["game_id"], f"SIDE|{side}"
+    return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
+
+
+def cbb_lane_caps(rows):
+    """rows best-first (ev_report_rows order). Returns (ranked positive plays, [(row, reason)])."""
+    ranked, capped, seen, per_game = [], [], set(), {}
+    for x in rows:
+        if x["independent_ev"] <= 0:
+            continue
+        c = cbb_cluster(x)
+        if c in seen:
+            capped.append((x, "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play")); continue
+        if per_game.get(x["game_id"], 0) >= MAX_PLAYS_PER_GAME:
+            capped.append((x, f"STACK_CAP_GAME: game already has {MAX_PLAYS_PER_GAME} ranked plays")); continue
+        seen.add(c); per_game[x["game_id"]] = per_game.get(x["game_id"], 0) + 1
+        ranked.append(x)
+    return ranked, capped
+
+
 def render_ev_report(card, names, extra):
     rows = ev_report_rows(card, extra)
     positive = sum(r["independent_ev"] > 0 for r in rows)
@@ -640,15 +668,19 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += [f"### Every positive model-EV estimate ({positive}; ranked by EV; not recommendations)", "",
+    o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
           "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
-    for r in [x for x in rows if x["independent_ev"] > 0]:
+    ranked, capped = cbb_lane_caps(rows)
+    for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
                  f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+    if capped:
+        o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
