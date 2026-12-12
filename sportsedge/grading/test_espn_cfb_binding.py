@@ -37,3 +37,18 @@ class CfbGameBinding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CfbDnpSameRowStats(unittest.TestCase):
+    def test_dnp_row_with_its_own_stats_refused(self):
+        from sportsedge.grading.espn_cfb_box import espn_cfb_players
+        from sportsedge.grading.test_settlement_espn_cfb import RUSH_K, ath
+        with self.assertRaises(SettlementInputError) as cm:
+            espn_cfb_players(summary(grp("rushing", RUSH_K, ath("9", ["4", "31", "7.8", "0", "12"], dnp=True))))
+        self.assertEqual(str(cm.exception), "DNP_WITH_STATS")
+
+    def test_dnp_row_with_blank_stats_is_void_input(self):
+        from sportsedge.grading.espn_cfb_box import espn_cfb_players
+        from sportsedge.grading.test_settlement_espn_cfb import RUSH_K, ath
+        p = espn_cfb_players(summary(grp("rushing", RUSH_K, ath("9", ["--"] * 5, dnp=True))))
+        self.assertIs(p["9"]["participated"], False)
