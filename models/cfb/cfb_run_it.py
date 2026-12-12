@@ -154,12 +154,36 @@ def _advanced_by_conference(fetch, q, season, key, raw, receipts):
     return merged
 
 
-def capture_cfbd(season, key, fetch=http_bytes):
+def merge_postseason(regular, post):
+    """Regular + postseason game lists for a bowl-season run.
+
+    CFBD numbers postseason games week 1, and the frozen model fades its preseason talent/returning
+    prior by week (gone by week 6), so a bowl passed through as week 1 would reapply most of that prior.
+    Each postseason game is passed on as week = last regular week + 1 (prior fully faded); CFBD's own
+    week is kept as cfbd_week. A postseason id that is also a regular-season id fails closed.
+    """
+    if not isinstance(post, list) or any(not isinstance(g, dict) for g in post):
+        raise Fail("CFBD_games_postseason_BLOCKED:ValueError")
+    last = max((int(g.get("week") or 0) for g in regular), default=0)
+    ids = {g.get("id") for g in regular}
+    out = list(regular)
+    for g in post:
+        if g.get("id") in ids:
+            raise Fail("CFBD_POSTSEASON_ID_COLLIDES_WITH_REGULAR")
+        out.append(dict(g, cfbd_week=g.get("week"), week=last + 1))
+    return out
+
+
+def capture_cfbd(season, key, fetch=http_bytes, include_postseason=False):
     """Returns (parsed capture, raw bytes by source, receipts). Raw bytes are kept for the
     private archive; receipts (sha256, bytes, observed time) are public."""
+    # include_postseason (opt-in, bowl season): also fetch seasonType=postseason games; the default
+    # regular-season request is unchanged. Merged by merge_postseason().
     q = lambda p, **kw: f"{CFBD}{p}?" + urllib.parse.urlencode(kw)
     eps = {
         "games": q("/games", year=season, seasonType="regular", classification="fbs"),
+        **({"games_postseason": q("/games", year=season, seasonType="postseason", classification="fbs")}
+           if include_postseason else {}),
         "advanced": q("/stats/season/advanced", year=season, excludeGarbageTime="true"),
         "team_stats": q("/stats/season", year=season),
         "talent": q("/talent", year=season),
@@ -202,6 +226,8 @@ def capture_cfbd(season, key, fetch=http_bytes):
         raw[name] = b
         receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
                          "sha256": sha256(b), "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+    if include_postseason:
+        out["games"] = merge_postseason(out["games"], out.pop("games_postseason"))
     if "advanced__ACC" in raw:
         # Split capture must cover the whole FBS league CFBD itself lists, or league means
         # would silently come from a partial league (e.g. an unrecognized conference code).
@@ -619,6 +645,8 @@ def main(argv=None):
     a.add_argument("--ledger", metavar="PATH", help="alias of --freeze-ledger (run after --recheck)")
     a.add_argument("--fixture", help="offline CFBD capture JSON (tests only)")
     a.add_argument("--now", help="ISO UTC override (tests only)")
+    a.add_argument("--include-postseason", action="store_true",
+                   help="bowl season: also fetch CFBD postseason games (default: regular season only)")
     x = a.parse_args(argv)
     now = dt.datetime.fromisoformat(x.now) if x.now else dt.datetime.now(dt.timezone.utc)
     lp = x.freeze_ledger or x.ledger
@@ -641,6 +669,9 @@ def main(argv=None):
     intake_raw = open(x.intake, "rb").read()
     intake = json.loads(intake_raw)
     try:
+        if x.include_postseason and not x.injuries:
+            # Bowl opt-outs move lines and no free injury feed exists (cfb_injury_intake): fail closed.
+            raise Fail("BOWL_OPT_OUT_FILE_REQUIRED: --include-postseason needs --injuries with opt-outs as OUT")
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
             raw = {"fixture": open(x.fixture, "rb").read()}
@@ -650,7 +681,7 @@ def main(argv=None):
             key = os.environ.get("CFBD_API_KEY")
             if not key: raise Fail("CFBD_API_KEY_ABSENT")
             if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
-            cap, raw, receipts = capture_cfbd(x.season, key)
+            cap, raw, receipts = capture_cfbd(x.season, key, include_postseason=x.include_postseason)
             # The exact operator intake is part of the evidence, not merely a displayed timestamp.
             raw["operator_lines"] = intake_raw
             receipts.append({"source": "operator_lines", "provider": "operator_supplied",
