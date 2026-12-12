@@ -33,8 +33,15 @@ S=/tmp/claude-0/s/559198753695/scratchpad. Drive folder 12uMlp8ALLRk_pC2YalTuVJH
    ```
    - Commit the public JSON alone and push before kickoff.
    - The code and preregistration must still hash to the committed versions: n2r_recyds.py and PREREG_n2r_recyds.md at 1df699aa. Never edit them. A failure means record it and stop N2-R; never fix it mid-window.
+4b. **Run the N3 shadow challenger** (PREREG_n3_props.md, frozen at c5384120). It covers Passing TDs, Pass Attempts, Completions, Rush + Rec Yards and Anytime TD, and runs on the same window capture and receipt. From $S:
+   ```
+   python3 -I $S/wt/nflb/research/nfl_prop_baseline/n3_props.py forward --stats-dir nflstats --p1 p1src/props_model.py --pricer p1src/empirical_ratio_pricer.py --games nflv/games.csv --players snaps/players.csv --capture CAPTURE --receipt RECEIPT --out-local $S/fwd/<dir>/n3_LOCAL_with_prices.json --out-public $S/wt/nflb/research/nfl_prop_baseline/forward/<yyyymmdd>_<window>_n3_public.json
+   ```
+   - Commit the public JSON alone and push before kickoff.
+   - If the capture holds none of the N3 families, record `N3_NO_FAMILIES_IN_CAPTURE` and skip. Never substitute another capture.
+   - n3_props.py and PREREG_n3_props.md must hash to their c5384120 versions. Never edit them; a failure means record it and stop N3.
 5. **Optional, only with time left before the deadline:** the frozen L1 and MC1 steps exactly as in earlier windows. If skipped, record L1_SKIPPED_TIME / MC1_SKIPPED_TIME.
-6. **Log:** append one line to $S/fwd/week14_log.txt with window, capture id, ENROLLED / NOT counts, N2-R paired and low-line counts, commit SHAs and push times.
+6. **Log:** append one line to $S/fwd/week14_log.txt with window, capture id, ENROLLED / NOT counts, N2-R paired and low-line counts, N3 PRICED_SHADOW / NOT_PRICED counts, commit SHAs and push times.
    - Post a short window summary to issue #687 (successor to the capped #57). Never post to #57.
    - Muse's capture hash posts now land on #687. For comment-receipt checks, search #687 comments, not #57.
    - Nothing is a play. Raw captures and prices never go into the repo.
@@ -51,5 +58,5 @@ Rebuild, then run the window. Any input that doesn't reproduce makes the frozen-
    - `injuries/injuries_{2018..2026}.csv` and `depth_charts/depth_charts_{2025,2026}.csv` into $S/nflinj;
    - `players/players.csv` into $S/snaps.
 4. **$S/nflv/games.csv:** nflverse/nfldata `data/games.csv`. If raw.githubusercontent / github.com raw access is refused, attach nflverse/nfldata read-only with add_repo.
-5. **Check before enrolling:** run the N2 and N2-R test suites; both must pass.
+5. **Check before enrolling:** run the N2, N2-R and N3 test suites; all must pass.
 6. Allow about 20 minutes. If the rebuild can't finish before the window's push deadline, record `WINDOW_MISSED_REBUILD` and never backfill.
