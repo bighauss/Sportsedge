@@ -7,7 +7,13 @@ A two-sided quote is refused whole when either side breaks a rule, because the n
 probability needs both sides. This fails closed: the in-band side of that quote is not priced
 either. Refused quotes are returned with a named reason, never dropped silently. Captures stay
 full-board; this filters only what is priced.
+
+* Owner exclusions: games involving Tennessee or any college team located in Illinois are not
+  priced (same list as the frozen CBB C1H / BO1 research copies). Withheld with a named reason.
 """
+import re
+import unicodedata
+
 ML_BAND = (-179, 199)        # inclusive American-odds band for priced moneylines
 MAX_PLAY_PRICE = 250         # no play longer than +250 in any market
 ML_REASON = "OWNER_ML_BAND: moneyline price outside -179..+199 is not priced"
@@ -29,3 +35,23 @@ def refusal(prices, *, moneyline):
     if any(p > MAX_PLAY_PRICE for p in ps):
         return MAX_REASON
     return None
+
+
+EXCLUSION_REASON = "OWNER_EXCLUSION: Tennessee and Illinois college teams are not priced"
+_EXCLUDED_NAMES = ("Tennessee", "Tennessee Volunteers", "Illinois", "Illinois Fighting Illini", "Illinois State",
+                   "Northern Illinois", "Southern Illinois", "SIU Edwardsville", "SIUE", "Eastern Illinois",
+                   "Western Illinois", "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul",
+                   "Northwestern", "Chicago State")
+
+
+def _norm(s):
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+_EXCLUDED = {_norm(x) for x in _EXCLUDED_NAMES}
+
+
+def excluded(team):
+    """True when the team name is an owner exclusion (exact normalized match, no fuzzy)."""
+    return bool(team) and _norm(team) in _EXCLUDED

@@ -495,6 +495,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                                        f"{'applied ' + r['role'] if r['applied'] else 'listed only'} [{r['source']}]")
         pj["kickoff_ct"] = f"{ko.astimezone(CT):%-I:%M %p} CT"; pj["kickoff_utc"] = ko.isoformat()
         projs.append(pj)
+        if any(OS.excluded(t) for t in (L["awayTeam"], L["homeTeam"], A, H)):
+            # owner rule is "not priced": the game is projected but no row is priced
+            withheld.append((label, OS.EXCLUSION_REASON)); continue
         game_rows, scope_refused = (apply_owner_price_scope(M.price_game(pj, line)) if APPLY_OWNER_PRICE_SCOPE
                                     else (M.price_game(pj, line), []))
         rows += game_rows; withheld += scope_refused
