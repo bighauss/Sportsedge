@@ -71,8 +71,8 @@ Inputs are point-in-time only:
 
 ## Files
 - `fit_bo1.py`: TRAIN/HOLD fit.
-- `bo1_forward.py`: per-date scorer; aggregates only are committed.
-- `test_bo1.py`: 3 synthetic checks; needs `TORVIK_FORWARD_DIR`.
+- `bo1_forward.py`: per-date scorer. The public output omits DK probabilities. A `*.LOCAL_with_market.json` twin keeps them for the bootstrap; it stays local and is never committed.
+- `test_bo1.py`: 4 synthetic checks; needs `TORVIK_FORWARD_DIR`.
 - `results/bo1_fit_train2022_25_hold2026.json`
 
 Raw Torvik and DK files stay local.

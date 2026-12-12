@@ -39,3 +39,9 @@ def test_fit_file_matches_constant():
     m = load()
     fit = json.loads((HERE / "results" / "bo1_fit_train2022_25_hold2026.json").read_text())["fit"]
     assert fit["delta"] == m.DELTA and fit["n"] == 1132
+
+
+
+def test_public_output_has_no_market_probabilities():
+    src = (HERE / "bo1_forward.py").read_text()
+    assert 'k != "p_dk"' in src and 'out.pop("_rows_local")' in src and "LOCAL_with_market" in src

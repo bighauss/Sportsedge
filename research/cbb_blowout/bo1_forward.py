@@ -98,10 +98,15 @@ def run(snapshot, receipt, morning, espn, receipt_log=None):
                 morning_sha256=hashlib.sha256(Path(morning).read_bytes()).hexdigest(),
                 espn_sha256=hashlib.sha256(Path(espn).read_bytes()).hexdigest(),
                 constants=dict(delta=DELTA, cut=CUT, sd_margin=SD_MARGIN), census=cen, n=len(rows), log_loss=agg,
-                rows=[{k: (round(v, 5) if isinstance(v, float) else v) for k, v in r.items() if k != "p_dk"} for r in rows])
+                rows=[{k: (round(v, 5) if isinstance(v, float) else v) for k, v in r.items() if k != "p_dk"} for r in rows],
+                _rows_local=rows)
 
 
 if __name__ == "__main__":
     out = run(*sys.argv[2:6], sys.argv[7] if len(sys.argv) > 7 else None)
+    rows_local = out.pop("_rows_local")
     Path(sys.argv[6]).write_text(json.dumps(out, indent=1) + "\n")
+    # LOCAL ONLY (never commit): per-row DK no-vig probabilities for the preregistered bootstrap
+    local = dict(out, rows=rows_local)
+    Path(sys.argv[6]).with_suffix(".LOCAL_with_market.json").write_text(json.dumps(local, indent=1) + "\n")
     print(json.dumps({k: v for k, v in out.items() if k != "rows"}, indent=1))
