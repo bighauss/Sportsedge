@@ -22,6 +22,16 @@ def go(board, **kw):
 def m_of(card, gid, market):
     return next(m for r in card["rows"] if r["game_id"] == gid for m in r["markets"] if m["market"] == market)
 
+
+def setUpModule():
+    # These tests check alt-ladder validation mechanics, so they opt in explicitly. The default
+    # (owner rule, Dec 8 2026) refuses CBB alts; see test_cbb_no_alts_rule.py.
+    R.PRICE_CBB_ALTS = True
+
+
+def tearDownModule():
+    R.PRICE_CBB_ALTS = False
+
 class IndependentReport(unittest.TestCase):
     def test_render_includes_every_game_and_independent_scores_without_odds(self):
         card, names, extra = go([])

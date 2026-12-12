@@ -517,9 +517,11 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                              ratings_body=ratings_body, ratings_receipt=ratings_receipt,
                              prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
                              input_sha256={"espn_scoreboard": espn_sha})
+    ladder_board, alts_refused = (aligned_board, []) if PRICE_CBB_ALTS else exclude_cbb_alts(aligned_board)
     ladders, ladders_skipped = PR.price_ladders(
-        aligned_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
+        ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
         totals_order=lambda b: _totals_order(b, totals_order_verified))
+    ladders_skipped = alts_refused + list(ladders_skipped)
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)
@@ -530,6 +532,22 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
              "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit}
     return card, names, extra
+
+NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
+ALT_MARKETS = ("ALT_SPREAD", "ALT_TOTAL")
+PRICE_CBB_ALTS = False   # owner rule: stays False. Only the alt-mechanics test module sets it True.
+
+
+def exclude_cbb_alts(board_rows):
+    """Split board rows: alternate spread/total rungs are refused (counted with a reason, never priced)."""
+    kept, refused = [], []
+    for b in board_rows:
+        if b.get("market") in ALT_MARKETS:
+            refused.append((f"{b.get('away')} @ {b.get('home')}", b["market"], NO_ALTS_REASON))
+        else:
+            kept.append(b)
+    return kept, refused
+
 
 def _best(m):
     ev = m["paper_ev_per_1u_at_price"]; side = max(ev, key=ev.get)
