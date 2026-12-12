@@ -65,3 +65,14 @@ Anything else is INCONCLUSIVE.
 - DK prices and original quote files stay in the private archive. Read C runs from that archive and publishes aggregates only.
 - Per-slate hashes are committed before any game on the slate finishes, and rows are never edited.
 - Any change to the frozen pricer, the alias map, K or the row universe restarts the window under a new registration.
+
+## Addendum 1 (2026-12-12, before any window row): `p_rep` privacy
+
+This addendum changes data handling only. K, the sensitivity values, the window, the reads, the floors and the seed are unchanged.
+
+- The Record section above listed `p_rep` in the public ledger. That is withdrawn. K is public, so `p_model` plus `p_rep` would let anyone back out the DK no-vig probability exactly.
+- What goes where:
+  - Public row: identity, `capture_sha256`, `p_model_win`, `p_push`, outcome, and `private_row_sha256`, a sha256 commitment to the private row.
+  - Private row (0600 archive): price, `p_dk`, `p_rep` and the K=0.3/0.7 sensitivity values.
+- Implementation: `research/cbb_calibration/cal_r1.py`, tested by `test_cal_r1.py`.
+- Reads A, B and C all run from the private archive and publish aggregates only.

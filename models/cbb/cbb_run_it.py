@@ -596,6 +596,7 @@ def ev_report_rows(card, extra):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
                          captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         model_prob=pm, push=push, market_novig=mk,
                          ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
