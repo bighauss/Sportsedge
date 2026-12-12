@@ -1,0 +1,120 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "edges": {
+  "passing_tds": [
+   0.0,
+   1.16,
+   1.394,
+   1.634,
+   1.938,
+   1000000000.0
+  ],
+  "attempts": [
+   0.0,
+   30.129,
+   32.672,
+   34.365,
+   36.611,
+   1000000000.0
+  ],
+  "completions": [
+   0.0,
+   19.025,
+   21.076,
+   22.484,
+   24.063,
+   1000000000.0
+  ],
+  "rush_rec_yards": [
+   0.0,
+   9.95,
+   15.361,
+   20.439,
+   26.049,
+   32.322,
+   39.693,
+   48.0,
+   59.082,
+   73.613,
+   1000000000.0
+  ],
+  "anytime_td": [
+   0.0,
+   0.028,
+   0.057,
+   0.098,
+   0.143,
+   0.19,
+   0.243,
+   0.307,
+   0.394,
+   0.543,
+   1000000000.0
+  ]
+ },
+ "table_sha256": "f0ddce7ac6cb681bd8a01723ab8d4ca8d7867847f9fd26a0b0386e2bdad1109f",
+ "train_n": {
+  "passing_tds": 2661,
+  "attempts": 2661,
+  "completions": 2661,
+  "anytime_td": 26460,
+  "rush_rec_yards": 23799
+ },
+ "holdout": {
+  "passing_tds": {
+   "n": 1278,
+   "line_rule": "floor(f)+0.5",
+   "brier": 0.23688,
+   "brier_ref": 0.25,
+   "logloss": 0.66637,
+   "logloss_ref": 0.69315,
+   "mean_p": 0.4362,
+   "hit": 0.4014,
+   "ref": "0.5"
+  },
+  "attempts": {
+   "n": 1278,
+   "line_rule": "floor(f)+0.5",
+   "brier": 0.24658,
+   "brier_ref": 0.25,
+   "logloss": 0.68629,
+   "logloss_ref": 0.69315,
+   "mean_p": 0.457,
+   "hit": 0.4358,
+   "ref": "0.5"
+  },
+  "completions": {
+   "n": 1278,
+   "line_rule": "floor(f)+0.5",
+   "brier": 0.24558,
+   "brier_ref": 0.25,
+   "logloss": 0.68429,
+   "logloss_ref": 0.69315,
+   "mean_p": 0.4501,
+   "hit": 0.4452,
+   "ref": "0.5"
+  },
+  "anytime_td": {
+   "n": 11718,
+   "line_rule": "0.5",
+   "brier": 0.13886,
+   "brier_ref": 0.15262,
+   "logloss": 0.44063,
+   "logloss_ref": 0.48333,
+   "mean_p": 0.1867,
+   "hit": 0.1877,
+   "ref": "TRAIN base rate"
+  },
+  "rush_rec_yards": {
+   "n": 10440,
+   "line_rule": "floor(f)+0.5",
+   "brier": 0.23167,
+   "brier_ref": 0.25,
+   "logloss": 0.65566,
+   "logloss_ref": 0.69315,
+   "mean_p": 0.3813,
+   "hit": 0.3772,
+   "ref": "0.5"
+  }
+ }
+}
