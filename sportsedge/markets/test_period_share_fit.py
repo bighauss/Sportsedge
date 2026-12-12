@@ -17,8 +17,14 @@ def ts(t):
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def noon_today():
+    return datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+
+
 def make_rows(sport="NFL", *, count=56, start=None):
-    start = start or datetime.now(timezone.utc).replace(microsecond=0)-timedelta(days=35)
+    # Anchored at 12:00 UTC: 8 games/day span 3.5 h, so a start after 20:30 UTC spilled into the next
+    # date and distinct_dates read 8, not 7 (the test failed every evening 20:30-24:00 UTC).
+    start = start or noon_today()-timedelta(days=35)
     keys = (tuple("I"+str(i) for i in range(1,10)) if sport=="MLB" else
             ("H1","H2") if sport=="CBB" else ("Q1","Q2","Q3","Q4"))
     rows=[]
@@ -50,7 +56,7 @@ def encode(rows):
 class PeriodShareTests(unittest.TestCase):
     def setUp(self):
         self.now=datetime.now(timezone.utc).replace(microsecond=0)
-        self.rows=make_rows(start=self.now-timedelta(days=35))
+        self.rows=make_rows(start=noon_today()-timedelta(days=35))
         self.cutoff=ts(self.now-timedelta(days=2))
 
     def fit(self, rows=None, *, sport="NFL"):

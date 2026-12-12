@@ -32,6 +32,7 @@ jobs:
         run: |
           python research/r5/nfl/test_family_passkill_r1.py
           python research/r5/nfl/test_nfl_daily_lane_r2.py
+          python research/r5/nfl/test_board_guard_pair_sanity.py
           python research/r5/cfb/test_cfb_event_completeness_r2.py
           python research/r5/cfb/test_cfb_event_completeness_r3_recovered.py
           python research/r5/cfb/test_cfb_event_completeness_r4.py

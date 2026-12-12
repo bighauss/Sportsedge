@@ -30,6 +30,7 @@ import cbb_pricing as PR                           # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
+import cbb_r1_challenger as R1                     # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -535,7 +536,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
-             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit}
+             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "challenger_r1": R1.reprice(card, ladders, cfg)}
     return card, names, extra
 
 NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
@@ -556,10 +558,14 @@ def exclude_cbb_alts(board_rows):
 
 
 def apply_owner_price_scope(board_rows):
-    """Owner scope: moneylines only in -179..+199; no price longer than +250. Refusals carry a reason."""
+    """Owner scope: moneylines only in -179..+199; no price longer than +250; games of excluded teams
+    (Tennessee, Illinois colleges; checked on every alias the matcher would accept) are not priced.
+    Refusals carry a reason."""
     kept, refused = [], []
     for b in board_rows:
-        why = OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML")
+        names = [c for t in (b.get("away"), b.get("home")) if t for c in cands(t, dated=True)]
+        why = (OS.EXCLUSION_REASON if any(OS.excluded(c) for c in names) else
+               OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML"))
         if why:
             refused.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), why))
         else:
@@ -592,6 +598,7 @@ def ev_report_rows(card, extra):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
                          captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         model_prob=pm, push=push, market_novig=mk,
                          ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
@@ -617,6 +624,34 @@ def ev_report_rows(card, extra):
     return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
 
 
+# Owner lane caps (Dec 12 2026, #687): among ranked positive-EV plays, at most 3 per game and one per
+# (game, cluster). Capped plays are listed with a named reason; the all-priced-sides table is unchanged.
+MAX_PLAYS_PER_GAME = 3
+
+
+def cbb_cluster(row):
+    side = row["side"]
+    if side in ("home", "away"):
+        return row["game_id"], f"SIDE|{side}"
+    return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
+
+
+def cbb_lane_caps(rows):
+    """rows best-first (ev_report_rows order). Returns (ranked positive plays, [(row, reason)])."""
+    ranked, capped, seen, per_game = [], [], set(), {}
+    for x in rows:
+        if x["independent_ev"] <= 0:
+            continue
+        c = cbb_cluster(x)
+        if c in seen:
+            capped.append((x, "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play")); continue
+        if per_game.get(x["game_id"], 0) >= MAX_PLAYS_PER_GAME:
+            capped.append((x, f"STACK_CAP_GAME: game already has {MAX_PLAYS_PER_GAME} ranked plays")); continue
+        seen.add(c); per_game[x["game_id"]] = per_game.get(x["game_id"], 0) + 1
+        ranked.append(x)
+    return ranked, capped
+
+
 def render_ev_report(card, names, extra):
     rows = ev_report_rows(card, extra)
     positive = sum(r["independent_ev"] > 0 for r in rows)
@@ -636,15 +671,19 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += [f"### Every positive model-EV estimate ({positive}; ranked by EV; not recommendations)", "",
+    o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
           "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
-    for r in [x for x in rows if x["independent_ev"] > 0]:
+    ranked, capped = cbb_lane_caps(rows)
+    for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
                  f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+    if capped:
+        o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
@@ -1085,6 +1124,21 @@ def main(argv=None):
                                        "historical_players": 0, "confirmed_activity": False, "approved_stake_u": 0}
     (out / "cbb_card.json").write_text(json.dumps(card, indent=1, sort_keys=True))
     (out / "receipts.json").write_text(json.dumps(receipts, indent=1))
+    from research.cbb_calibration import cal_r1 as CAL
+    cal_rows, cal_skipped = [], []
+    for ev in ev_report_rows(card, extra):
+        if ev["market"] not in CAL.FAMILY:
+            continue
+        try:
+            cal_rows.append(CAL.private_row(ev, sha(board_raw)))
+        except ValueError as exc:
+            cal_skipped.append([ev["game_id"], ev["market"], ev["side"], str(exc)])
+    (out / "challenger_cal_r1.json").write_text(json.dumps(   # private: p_rep + K reveal the DK price
+        {"label": "CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", "K": CAL.K, "approved_stake_u": 0,
+         "rows": cal_rows, "skipped": cal_skipped}, sort_keys=True, indent=1, allow_nan=False))
+    (out / "challenger_cbb_r1.json").write_text(json.dumps(
+        {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
+         "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))
     if x.factorial_sidecar:
         if x.fixture_dir or x.now:
             print("FACTORIAL_SIDECAR BLOCK_FIXTURE_OR_OVERRIDE", file=sys.stderr)
@@ -1095,7 +1149,10 @@ def main(argv=None):
                 print("FACTORIAL_SIDECAR", result["state"], result["forecasts_written"])
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 print("FACTORIAL_SIDECAR BLOCK_SOURCE_CONTRACT", type(exc).__name__, file=sys.stderr)
-    md = render(card, names, extra) + "\n## Source receipts\n\n" + "\n".join(
+    md = render(card, names, extra) + (
+        f"\n## CBB-R1a challenger (paper, 0u, NOT the card)\n\n{len(extra['challenger_r1'])} team-total rows repriced at "
+        f"team SD = total SD x {R1.TEAM_TOTAL_SD_FACTOR} in challenger_cbb_r1.json; preregistered forward test, "
+        "research/cbb_r1/PREREG_CBB_R1.md.\n") + "\n## Source receipts\n\n" + "\n".join(
         f"- {r['source']}: sha256 {str(r['sha256']).replace('sha256:', '')[:16]}…" for r in receipts) + "\n"
     (out / "cbb_card.md").write_text(md)
     _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger)
