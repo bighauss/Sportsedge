@@ -102,8 +102,12 @@ def _final_verified(row, source_hash, observation):
     return f, "FINAL_LOCALLY_OBSERVED_UNAUTHENTICATED"
 
 
-def reconcile(board, finals):
-    """Retain exactly one output for every original board input, no cherry-picking."""
+def reconcile(board, finals, second_source=None):
+    """Retain exactly one output for every original board input, no cherry-picking.
+
+    second_source: cbb_second_source.espn_events(...) list. When given, a CBBD final is graded only if
+    an independent ESPN completed game confirms the same home/away score; otherwise it is held.
+    """
     br, fr, freeze, observed = _container_checks(board, finals)
     raw_board_ids = [_canonical_id(x.get("game_id")) for x in br]
     duplicate_board = Counter(x for x in raw_board_ids if x is not None)
@@ -123,6 +127,7 @@ def reconcile(board, finals):
         status = "BLOCKED_ORIGINAL_ROW"
         reason = orig.get("reason", "ORIGINAL_BOARD_BLOCKED")
         final = None
+        confirmation = None
         if gid is None:
             status, reason = "INVALID_BOARD_EVENT_ID", "ORIGINAL_GAME_ID_MISSING_OR_NONCANONICAL"
         elif duplicate_board[gid] > 1:
@@ -155,11 +160,18 @@ def reconcile(board, finals):
                         except (Blocked, ValueError, KeyError, TypeError) as exc:
                             status, reason = "FINAL_IDENTITY_OR_CLOCK_BLOCKED", str(exc)
                         else:
-                            final = f
-                            status, reason = "MATCHED_EXACT_PRIVATE_RESEARCH", "LOCAL_CLOCK_NOT_PROVIDER_ATTESTED"
+                            if second_source is not None:
+                                import cbb_second_source as SS
+                                confirmation = list(SS.confirm(f["home_score"], f["away_score"], p["tip"], second_source))
+                            if confirmation and confirmation[0] != "SECOND_SOURCE_AGREES":
+                                status, reason = "SECOND_SOURCE_HOLD", confirmation[0]
+                            else:
+                                final = f
+                                status, reason = "MATCHED_EXACT_PRIVATE_RESEARCH", "LOCAL_CLOCK_NOT_PROVIDER_ATTESTED"
         # No synthetic market quote is inserted, even for scored rows.
         out.append({"prediction": orig, "final": final, "quote": None})
-        details.append({"input_index": idx, "game_id": gid, "join_status": status, "reason": reason})
+        details.append({"input_index": idx, "game_id": gid, "join_status": status, "reason": reason,
+                        "second_source": confirmation})
     summary = {
         "status": "CBB_STRICT_FINAL_JOIN_PAPER_0U_UNAUTHENTICATED",
         "official": False, "stake_u": 0,
@@ -172,7 +184,8 @@ def reconcile(board, finals):
         "unidentified_final_source_rows": orphan_invalid,
         "final_source_rows": len(fr),
         "rows": details,
-        "warnings": [
+        "second_source": "ESPN_SCOREBOARD" if second_source is not None else "NONE_SINGLE_SOURCE",
+        "warnings": ([] if second_source is not None else ["FINALS_SINGLE_SOURCE_NOT_CROSS_CHECKED"]) + [
             "THIS_LEDGER_IS_SCORES_ONLY_NOT_AN_ODDS_OR_EV_LEDGER",
             "ORIGINAL_PROVIDER_BYTES_AND_EXTERNAL_PUBLISH_TIMES_NOT_INDEPENDENTLY_ATTESTED",
             "FINAL_PUBLICATION_IS_CONSERVATIVE_LOCAL_OBSERVATION_ONLY",
@@ -276,7 +289,7 @@ def verify_provider_originals(finals, provider_raw, provider_manifest):
     return digest
 
 
-def run(board_path, final_path, *, provider_raw, provider_manifest, ledger_path, audit_path):
+def run(board_path, final_path, *, provider_raw, provider_manifest, ledger_path, audit_path, espn_scoreboards=()):
     if provider_raw is None or provider_manifest is None:
         raise Hold("ORIGINAL_CBBD_RAW_AND_MANIFEST_REQUIRED")
     src_paths = [safe_path(board_path), safe_path(final_path),
@@ -294,7 +307,13 @@ def run(board_path, final_path, *, provider_raw, provider_manifest, ledger_path,
     b, bsha = _load(src_paths[0])
     f, fsha = _load(src_paths[1])
     original_provider_sha = verify_provider_originals(f, src_paths[2], src_paths[3])
-    ledger, report = reconcile(b, f)
+    second, espn_shas = None, []
+    if espn_scoreboards:
+        import cbb_second_source as SS
+        raws = [safe_path(x).read_bytes() for x in espn_scoreboards]
+        second, espn_shas = SS.espn_events(raws), [hashlib.sha256(r).hexdigest() for r in raws]
+    ledger, report = reconcile(b, f, second_source=second)
+    report["espn_scoreboard_file_sha256"] = espn_shas
     report["original_frozen_board_file_sha256"] = bsha
     report["original_final_receipt_file_sha256"] = fsha
     report["original_provider_raw_file_sha256"] = original_provider_sha
@@ -320,11 +339,14 @@ def main(argv=None):
     p.add_argument("--provider-manifest", required=True)
     p.add_argument("--ledger", required=True)
     p.add_argument("--audit", required=True)
+    p.add_argument("--espn-scoreboard", action="append", default=[],
+                   help="original ESPN scoreboard JSON bytes for the graded dates (second-source confirmation)")
     args = p.parse_args(argv)
     print(json.dumps(run(args.frozen_board, args.finals,
                          provider_raw=args.provider_raw,
                          provider_manifest=args.provider_manifest,
-                         ledger_path=args.ledger, audit_path=args.audit),
+                         ledger_path=args.ledger, audit_path=args.audit,
+                         espn_scoreboards=args.espn_scoreboard),
                      sort_keys=True))
     return 0
 

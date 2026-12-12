@@ -371,3 +371,35 @@ class StrictCBBJoinTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecondSourceJoin(unittest.TestCase):
+    """CBBD final must be confirmed by an independent ESPN completed game before it can be graded."""
+    def espn(self, hs=75, as_=70, start=TIP):
+        import cbb_second_source as SS
+        return SS.espn_events([json.dumps({"events": [{"id": "901", "date": start, "competitions": [
+            {"status": {"type": {"completed": True}},
+             "competitors": [{"homeAway": "home", "score": str(hs)}, {"homeAway": "away", "score": str(as_)}]}]}]}).encode()])
+
+    def test_agreement_joins_and_records_second_source(self):
+        ledger, report = reconcile(board(), finals(), second_source=self.espn())
+        self.assertEqual(report["matched_rows"], 1)
+        self.assertEqual(report["rows"][0]["second_source"], ["SECOND_SOURCE_AGREES", "901"])
+        self.assertEqual(report["second_source"], "ESPN_SCOREBOARD")
+
+    def test_disagreement_holds_final_not_graded(self):
+        ledger, report = reconcile(board(), finals(), second_source=self.espn(75, 72))
+        self.assertIsNone(ledger[0]["final"])
+        self.assertEqual(report["matched_rows"], 0)
+        self.assertEqual((report["rows"][0]["join_status"], report["rows"][0]["reason"]),
+                         ("SECOND_SOURCE_HOLD", "SECOND_SOURCE_UNCONFIRMED"))
+
+    def test_reversed_holds(self):
+        ledger, report = reconcile(board(), finals(), second_source=self.espn(70, 75))
+        self.assertEqual(report["rows"][0]["reason"], "SECOND_SOURCE_HOME_AWAY_REVERSED")
+
+    def test_without_second_source_unchanged_but_flagged(self):
+        ledger, report = reconcile(board(), finals())
+        self.assertEqual(report["matched_rows"], 1)
+        self.assertEqual(report["second_source"], "NONE_SINGLE_SOURCE")
+        self.assertIn("FINALS_SINGLE_SOURCE_NOT_CROSS_CHECKED", report["warnings"])
