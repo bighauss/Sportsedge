@@ -158,8 +158,9 @@ class Parity(unittest.TestCase):
         # paper keeps every quote; runner keeps only blended +EV, non-contradicting rows.
         self.assertEqual(len(self.g401["quotes"]), 3)
         self.assertTrue(all(r["ev_blend"] > 0 for r in card))
-        self.assertEqual(sorted((r["market"], r["pick"]) for r in card),
-                         [("ML", "Alpha State"), ("Spread", "Alpha State -7")])
+        # owner lane caps (Dec 12): ML and spread on Alpha State share one cluster; the ML is withheld
+        self.assertEqual(sorted((r["market"], r["pick"]) for r in card), [("Spread", "Alpha State -7")])
+        self.assertIn("ML Alpha State: STACK_CAP_CLUSTER", " ".join(w for _, w in wh))
 
     # ---------------- gates
     def test_kickoff_check_uses_game_date_not_run_date(self):  # defect D2
