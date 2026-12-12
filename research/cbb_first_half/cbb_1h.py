@@ -52,6 +52,11 @@ DATES = sys.argv[5].split(",") if len(sys.argv) > 5 else [f"202612{d:02d}" for d
 OK = None
 if len(sys.argv) > 6:
     OK = {ln.split("\t")[0] for ln in open(sys.argv[6]) if "\tCOMMENT_RECEIPT_BEFORE_CUTOFF" in ln}
+# Standing pricing exclusions (amendment A1, before any counted row): Tennessee Volunteers; every college team
+# located in Illinois (which also covers Hawai'i @ Northern Illinois).
+EXCLUDED = {F.norm(x) for x in ("Tennessee", "Tennessee Volunteers", "Illinois", "Illinois Fighting Illini", "Illinois State",
+            "Northern Illinois", "Southern Illinois", "SIU Edwardsville", "SIUE", "Eastern Illinois", "Western Illinois",
+            "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul", "Northwestern", "Chicago State")}
 rows, cen = [], defaultdict(int)
 for d in DATES:
     name = f"cbb_lines_{d}_morning.csv"
@@ -87,6 +92,8 @@ for d in DATES:
         if len(set(ks)) != 1:
             continue
         q = g[ks[0]]; hm, aw = ks[0]
+        if (e["hn"] | e["an"]) & EXCLUDED:
+            cen["OWNER_PRICING_EXCLUSION"] += 1; continue
         if "fg_sp" not in q or "fg_t" not in q:
             cen["NO_FG_ANCHOR"] += 1; continue
         mu_m = SM * (-q["fg_sp"]); mu_t = STT * q["fg_t"]

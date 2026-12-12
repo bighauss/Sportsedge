@@ -36,7 +36,7 @@ These SDs are measured around a Torvik-based expectation, so they are conservati
 
 ## Exploratory evidence (not counted)
 
-`exploratory_dk_20261205_11.json`: 438 rows from 157 games on DK Dec 5–11 morning captures, graded with ESPN halves.
+`exploratory_dk_20261205_11.json`: 438 rows from 157 games on DK Dec 5–11 morning captures, graded with ESPN halves. After A1 exclusions the regenerated file shows 416 rows from 149 games: log loss 0.6920 vs 0.6930, interval [−0.0060, +0.0037]. The reading is unchanged.
 
 | Metric | Model | DK |
 |---|---:|---:|
@@ -75,3 +75,13 @@ These rows are excluded from scoring.
 - Using a closing line or any post-capture input.
 
 A FAILED result retires C1H as frozen.
+
+## Amendment A1 (Dec 12, 2026, before any counted row)
+
+`cbb_1h.py` now enforces the pricing exclusions listed above as `OWNER_PRICING_EXCLUSION`. "All Illinois college teams" is implemented as:
+
+- Illinois, Illinois State, Northern Illinois, Southern Illinois, SIUE;
+- Eastern Illinois, Western Illinois, UIC, Loyola Chicago;
+- Bradley, DePaul, Northwestern, Chicago State.
+
+Only Tennessee Volunteers is excluded among Tennessee teams. No constants changed.
