@@ -32,13 +32,13 @@ The owner set the CBB process of 2026-12-12 as the standard for every sport. A s
 | 2 quote sanity | yes | yes (#692) | pair checks (#692) | not built | n/a |
 | 2 event-page verification | manual rule (Dec 12) | manual rule | manual rule | n/a | n/a |
 | 3 card rules in code | yes | yes | r5 guard | not built | n/a |
-| 4 design-screened challengers | R1a, CAL-R1 live; travel/scheme killed | #431 prereg | N2/N3/D1 in the owner's workspace, **not in repo** | none | none |
+| 4 design-screened challengers | R1a, CAL-R1 live; travel/scheme killed | #431 prereg | N2-NGS, Exp1 workload, Lane A frozen in `research/nfl_challengers/` (#692); N3 and D1 code **not found anywhere**; workload validation uses closing spread (not point-in-time clean) | none | none |
 | 5 two-source grading | **yes** (CBBD + ESPN, #692) | **yes** (CFBD + ESPN, #692; bowls now gradeable) | **yes** (ESPN + nflverse `games.csv`, #692; the CLI exits 2 without nflverse) | not built | n/a |
 | 9 splits capture | yes (on main merge) | yes | yes | add in season | n/a |
 
 ## Order of work
 1. ~~CFB two-source grading~~ done (#692), along with the bowl season-type fix.
 2. ~~NFL two-source grading (ESPN + nflverse)~~ done (#692). Checked on MIN at NE, Dec 10 (ESPN 401873109): both show 10–9.
-3. Bring the NFL workspace challengers into the repo, frozen (needs the owner's files).
+3. ~~Bring the NFL workspace challengers into the repo, frozen~~ done (#692) from Rocky's bundle; N3/D1 code still missing; cross-check pullers in `research/crosscheck/` (Hasla H1 start condition met).
 4. MLB quote sanity, card rules and grading before spring.
 5. PGA stays `NO_DATA` until a free strokes-gained source exists.
