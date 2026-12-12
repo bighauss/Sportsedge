@@ -556,10 +556,14 @@ def exclude_cbb_alts(board_rows):
 
 
 def apply_owner_price_scope(board_rows):
-    """Owner scope: moneylines only in -179..+199; no price longer than +250. Refusals carry a reason."""
+    """Owner scope: moneylines only in -179..+199; no price longer than +250; games of excluded teams
+    (Tennessee, Illinois colleges; checked on every alias the matcher would accept) are not priced.
+    Refusals carry a reason."""
     kept, refused = [], []
     for b in board_rows:
-        why = OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML")
+        names = [c for t in (b.get("away"), b.get("home")) if t for c in cands(t, dated=True)]
+        why = (OS.EXCLUSION_REASON if any(OS.excluded(c) for c in names) else
+               OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML"))
         if why:
             refused.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), why))
         else:
