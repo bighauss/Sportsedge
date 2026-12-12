@@ -55,5 +55,30 @@ class CfbQuoteSanity(unittest.TestCase):
         self.assertTrue(R.quote_sanity(-10000, -110).startswith("IMPLAUSIBLE_PRICE_MAGNITUDE"))
 
 
+class CfbDuplicateIntakeGame(unittest.TestCase):
+    """A game listed twice in the intake (same or conflicting quotes) is withheld whole, never priced twice."""
+
+    def run_with(self, change):
+        intake = copy.deepcopy(INTAKE)
+        dup = copy.deepcopy(intake["lines"][0]); dup.update(change); intake["lines"].append(dup)
+        cap = fixture()
+        return R.run(intake, cap, dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00"), lambda *_: cap["_weather"])
+
+    def test_conflicting_duplicate_withheld(self):
+        card, projs, wh, _ = self.run_with({"spread": 4.5})
+        self.assertFalse(mich(card, "Total") + mich(card, "Spread"))
+        self.assertEqual([w for g, w in wh if w.startswith("DUPLICATE_INTAKE_GAME")],
+                         ["DUPLICATE_INTAKE_GAME: 2 intake lines for one game"] * 2)
+        self.assertNotIn("Michigan", [p["home"] for p in projs])
+
+    def test_identical_duplicate_also_withheld(self):
+        card, _, wh, _ = self.run_with({})
+        self.assertFalse([r for r in card if r["game"] == "UCLA @ Michigan"])
+
+    def test_other_games_unaffected(self):
+        _, _, wh, _ = self.run_with({"spread": 4.5})
+        self.assertIn(("LSU @ Tenness ee", R.OS.EXCLUSION_REASON), wh)
+
+
 if __name__ == "__main__":
     unittest.main()
