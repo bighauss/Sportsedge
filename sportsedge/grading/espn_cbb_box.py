@@ -29,7 +29,8 @@ def _espn_count(raw, made_att=False):
 def espn_cbb_players(summary):
     """ESPN CBB game summary JSON -> {athlete_id: box record} for settle().
 
-    didNotPlay=True is an explicit DNP -> participated False (settles VOID). A listed
+    didNotPlay=True with no stat values is an explicit DNP -> participated False (settles
+    VOID); didNotPlay=True with stat values raises DNP_WITH_STATS (contradictory). A listed
     player with no stat values is participation UNKNOWN (UNGRADED), never zero/loss.
     Players absent from the box are not included (UNGRADED: PLAYER_NOT_IN_BOX_SCORE)."""
     box = (summary or {}).get("boxscore") if isinstance(summary, dict) else None
@@ -49,6 +50,10 @@ def espn_cbb_players(summary):
                     raise SettlementInputError("DUPLICATE_PLAYER_ROW")
                 rec = {"team": team}
                 if a.get("didNotPlay") is True:
+                    # DNP plus real stat values is contradictory evidence: refuse, never VOID.
+                    if any(_espn_count(raw, made_att="-" in k) is not None
+                           for k, raw in zip(keys, a.get("stats") or []) if k in ESPN_CBB_KEYS):
+                        raise SettlementInputError("DNP_WITH_STATS")
                     rec["participated"] = False
                     out[pid] = rec
                     continue
@@ -180,7 +185,9 @@ def settle_cbb_prop(selection, event, summary):
         raise SettlementInputError("SELECTION_AND_EVENT_MUST_BE_OBJECTS")
     hdr = summary.get("header") if isinstance(summary, dict) else None
     hid = hdr.get("id") if isinstance(hdr, dict) else None
-    if hid not in (None, "") and str(hid) != str(selection.get("event_id")):
+    if hid in (None, ""):   # cannot prove this summary is the selection's game: fail closed
+        raise SettlementInputError("SUMMARY_EVENT_ID_MISSING")
+    if str(hid) != str(selection.get("event_id")):
         raise SettlementInputError("SUMMARY_EVENT_ID_MISMATCH")
     players = espn_cbb_players(summary)
     team = selection.get("team")
