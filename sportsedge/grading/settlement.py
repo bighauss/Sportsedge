@@ -367,6 +367,11 @@ def settle(selection, event, players=None):
 def nflverse_players(rows, season, week, team=None):
     """nflverse weekly rows -> {player_id: box record}. Players present in the weekly file
     recorded a stat; absence means UNKNOWN (not DNP), so they are simply not included."""
+    if isinstance(team, str):
+        # exact code match: substring test would let "LA" (Rams) through a "LAC" filter
+        if not team.strip():
+            raise SettlementInputError("TEAM_FILTER_EMPTY")
+        team = {team}
     out = {}
     for r in rows:
         if str(r.get("season")) != str(season) or str(r.get("week")) != str(week):
