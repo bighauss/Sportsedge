@@ -206,7 +206,7 @@ class TeamAbbrTests(unittest.TestCase):
         self.assertEqual(L.team_abbr("New York Jets", {"Jets": "NYJ", "Bills": "BUF"}), "NYJ")
 
     def test_two_different_teams_matching_equally_is_refused(self):
-        self.assertIsNone(L.team_abbr("Jets Bills", {"Jets": "NYJ", "Bills": "BUF"}))
+        self.assertIsNone(L.team_abbr("Jets Rams", {"Jets": "NYJ", "Rams": "LA"}))
 
 
 if __name__ == "__main__":

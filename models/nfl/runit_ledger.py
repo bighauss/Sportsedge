@@ -247,10 +247,14 @@ def _signal(x):
 
 
 def team_abbr(name, abbr):
-    for k, v in abbr.items():
-        if k in name:
-            return v
-    return None
+    """Longest key contained in name wins ('LAC' over 'LA'); a tie between
+    different teams is ambiguous and returns None (row becomes unknown_team)."""
+    hits = [(len(k), v) for k, v in abbr.items() if k in name]
+    if not hits:
+        return None
+    top = max(n for n, _ in hits)
+    found = {v for n, v in hits if n == top}
+    return found.pop() if len(found) == 1 else None
 
 
 def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
