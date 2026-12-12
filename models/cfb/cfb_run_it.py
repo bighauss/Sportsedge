@@ -85,6 +85,43 @@ def admit_quotes(line, label):
     return out, refused
 
 
+# Owner rulings Dec 12 2026 (#687). Lane caps: at most 3 ranked plays per game and one position per
+# (game, cluster); the cluster is the frozen model's own correlation signal. Bowl Overs: every Over
+# lean in a postseason game is BIAS_SUSPECT_431 (#431 totals bias; model +7.75 pts vs DK on the
+# Dec 12 bowl slate) and is not shipped as a ranked edge until a preregistered fix earns its way in.
+MAX_PLAYS_PER_GAME = 3
+BIAS_431_REASON = ("BIAS_SUSPECT_431: bowl Over lean; the model's totals run high vs DK (#431), "
+                   "so this is not an edge")
+
+
+def bowl_over_bias(card, bowl_ids):
+    kept, refused = [], []
+    for r in card:
+        if r.get("gameId") in bowl_ids and r.get("direction") == "over":
+            refused.append((r["game"], f"{r['market']} {r['pick']}: {BIAS_431_REASON}"))
+        else:
+            kept.append(r)
+    return kept, refused
+
+
+def lane_caps(card):
+    """card is ranked best-first. Re-ranks the kept rows; refused rows carry a named reason."""
+    kept, refused, seen, per_game = [], [], set(), {}
+    for r in card:
+        cluster = (r.get("gameId"), r.get("signal"))
+        if cluster in seen:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_CLUSTER: same game and cluster "
+                                       "as a higher-ranked play")); continue
+        if per_game.get(r.get("gameId"), 0) >= MAX_PLAYS_PER_GAME:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_GAME: game already has "
+                                       f"{MAX_PLAYS_PER_GAME} ranked plays")); continue
+        seen.add(cluster); per_game[r.get("gameId")] = per_game.get(r.get("gameId"), 0) + 1
+        kept.append(r)
+    for i, r in enumerate(kept, 1):
+        r["rank"] = i; r["stack_flag"] = ""      # one position per cluster: no stacks remain
+    return kept, refused
+
+
 def apply_owner_price_scope(rows):
     """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope."""
     groups = {}
@@ -588,7 +625,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         games_by_pair[k] = None if k in games_by_pair else g     # duplicate pair -> unusable
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
     ptable, vol = player_table(cap), team_volume(cap["team_stats"])
-    rows, projs, withheld, meta = [], [], [], {}
+    rows, projs, withheld, meta, bowl_ids = [], [], [], {}, set()
     # a game listed twice in the intake (same or conflicting quotes) is withheld whole, never priced twice
     pair = lambda L: (resolve(L["awayTeam"]) or L["awayTeam"], resolve(L["homeTeam"]) or L["homeTeam"])
     n_lines = {}
@@ -612,6 +649,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             withheld.append((label, why)); continue
         if L.get("cfbd_game_id") is not None and str(L["cfbd_game_id"]) != str(g["id"]):
             withheld.append((label, f"intake game id {L['cfbd_game_id']} != CFBD {g['id']}")); continue
+        if g.get("seasonType") == "postseason":
+            bowl_ids.add(g["id"])
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
         if L.get("kickoff_ct"):
             want = dt.datetime.combine(ko.astimezone(CT).date(),
@@ -695,7 +734,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                   po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
             rows[-1]["player_id"] = pid
             rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} (market-blind mean) / mkt-implied {mkt_mean:.1f} diagnostic only (one-sided, vig in mkt p)"
-    card = M.finalize(rows)
+    card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
+    card, capped = lane_caps(card)
+    withheld += bias_refused + capped
     return card, projs, withheld, ctx
 
 INJURY_MAX_AGE_H = 6
