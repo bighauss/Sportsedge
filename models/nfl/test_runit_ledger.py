@@ -194,5 +194,20 @@ class LegacyRoundingBoundaryTests(unittest.TestCase):
         self.assertEqual(s["filter_basis"], "v3_note_1dp")
 
 
+class TeamAbbrTests(unittest.TestCase):
+    """Dec 12 2026: substring matching let 'LA' capture 'LAC' (LAC@LV props fell to game_not_on_slate)."""
+
+    def test_longest_key_wins_whatever_the_dict_order(self):
+        abbr = {"LA": "LA", "LAC": "LAC", "LV": "LV"}
+        self.assertEqual(L.team_abbr("LAC", abbr), "LAC")
+        self.assertEqual(L.team_abbr("LA", abbr), "LA")
+
+    def test_nickname_substring_still_maps(self):
+        self.assertEqual(L.team_abbr("New York Jets", {"Jets": "NYJ", "Bills": "BUF"}), "NYJ")
+
+    def test_two_different_teams_matching_equally_is_refused(self):
+        self.assertIsNone(L.team_abbr("Jets Bills", {"Jets": "NYJ", "Bills": "BUF"}))
+
+
 if __name__ == "__main__":
     unittest.main()
