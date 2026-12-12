@@ -1,0 +1,60 @@
+{
+ "receiving_yards": {
+  "FB": {
+   "avg_intended_air_yards": 3.8900000000000006,
+   "avg_separation": 2.6036533198063476,
+   "avg_yac_above_expectation": -0.552977426266108,
+   "catch_percentage": 83.33333333333334
+  },
+  "RB": {
+   "avg_intended_air_yards": 0.5936666666666658,
+   "avg_separation": 4.702706987524333,
+   "avg_yac_above_expectation": -0.18440418961488247,
+   "catch_percentage": 60.0
+  },
+  "TE": {
+   "avg_intended_air_yards": 7.163214492280864,
+   "avg_separation": 3.3980207896925174,
+   "avg_yac_above_expectation": 0.3895634321913704,
+   "catch_percentage": 69.29234319819489
+  },
+  "WR": {
+   "avg_intended_air_yards": 10.957171149817416,
+   "avg_separation": 2.911134919031048,
+   "avg_yac_above_expectation": 0.49990357116427014,
+   "catch_percentage": 63.096921322703366
+  }
+ },
+ "receptions": {
+  "FB": {
+   "avg_intended_air_yards": 3.8900000000000006,
+   "avg_separation": 2.6036533198063476,
+   "avg_yac_above_expectation": -0.552977426266108,
+   "catch_percentage": 83.33333333333334
+  },
+  "RB": {
+   "avg_intended_air_yards": 0.5936666666666658,
+   "avg_separation": 4.702706987524333,
+   "avg_yac_above_expectation": -0.18440418961488247,
+   "catch_percentage": 60.0
+  },
+  "TE": {
+   "avg_intended_air_yards": 7.163214492280864,
+   "avg_separation": 3.3980207896925174,
+   "avg_yac_above_expectation": 0.3895634321913704,
+   "catch_percentage": 69.29234319819489
+  },
+  "WR": {
+   "avg_intended_air_yards": 10.957171149817416,
+   "avg_separation": 2.911134919031048,
+   "avg_yac_above_expectation": 0.49990357116427014,
+   "catch_percentage": 63.096921322703366
+  }
+ },
+ "rushing_yards": {
+  "RB": {
+   "percent_attempts_gte_eight_defenders": 21.76667066614367,
+   "rush_yards_over_expected_per_att": 0.13760935923074313
+  }
+ }
+}

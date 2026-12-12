@@ -1,0 +1,85 @@
+{
+ "status": "CONSTRUCTION_ONLY_NOT_VALIDATION",
+ "train_seasons": [
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "shrink_k": 4,
+ "note": "Deterministic re-run of fit_ngs.py feature stage + OLS (refit_feature_stage.py). Full-precision betas; fit_ngs.py and fit_result.json untouched.",
+ "receptions": {
+  "n": 75251,
+  "n_qualified": 13583,
+  "features": [
+   "avg_separation",
+   "avg_yac_above_expectation",
+   "avg_intended_air_yards",
+   "catch_percentage",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "avg_separation": 0.03130679770112662,
+   "avg_yac_above_expectation": 0.044951619362589616,
+   "avg_intended_air_yards": -0.005960659795939052,
+   "catch_percentage": -0.0035732003954581466,
+   "QUALIFIED_FLAG": 0.2028523624337067
+  },
+  "mean_resid_before": 0.007799423329771688,
+  "mean_resid_after": -0.008426362017157768,
+  "rmse_before": 1.1936204575317229,
+  "rmse_after": 1.192045629165224,
+  "f_mean": 1.0051077887392843,
+  "f_p10": 1.0,
+  "f_p90": 1.022393249465
+ },
+ "receiving_yards": {
+  "n": 74342,
+  "n_qualified": 13583,
+  "features": [
+   "avg_separation",
+   "avg_yac_above_expectation",
+   "avg_intended_air_yards",
+   "catch_percentage",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "avg_separation": -0.03742923721802995,
+   "avg_yac_above_expectation": -0.010104240091556289,
+   "avg_intended_air_yards": -0.024224006623058836,
+   "catch_percentage": -0.006452219508572369,
+   "QUALIFIED_FLAG": 0.8062775811982995
+  },
+  "mean_resid_before": 0.03946549618599236,
+  "mean_resid_after": -0.12862340392269897,
+  "rmse_before": 16.49700334820424,
+  "rmse_after": 16.478096113693955,
+  "f_mean": 1.0052879069080944,
+  "f_p10": 1.0,
+  "f_p90": 1.0246166965731651
+ },
+ "rushing_yards": {
+  "n": 64863,
+  "n_qualified": 5404,
+  "features": [
+   "rush_yards_over_expected_per_att",
+   "percent_attempts_gte_eight_defenders",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "rush_yards_over_expected_per_att": 0.011400090429246078,
+   "percent_attempts_gte_eight_defenders": -0.0003041882268661291,
+   "QUALIFIED_FLAG": 0.050055617598090775
+  },
+  "mean_resid_before": 0.2752007214279521,
+  "mean_resid_after": 0.10299876036265082,
+  "rmse_before": 11.388528893543887,
+  "rmse_after": 11.36887034678695,
+  "f_mean": 1.0037668903800339,
+  "f_p10": 1.0,
+  "f_p90": 1.0
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "n_pairs": 81,
+ "n_rec15": 28,
+ "n_flagged": 5,
+ "by_bucket": {
+  "<10": [
+   8,
+   3
+  ],
+  "10-20": [
+   17,
+   2
+  ],
+  "20+": [
+   3,
+   0
+  ]
+ },
+ "cond": {
+  "4.5": 0.9763,
+  "6.5": 0.9606,
+  "9.5": 0.9251,
+  "14.5": 0.8435,
+  "19.5": 0.7477,
+  "24.5": 0.6573
+ },
+ "flagged": [
+  {
+   "player": "Ameer Abdullah",
+   "game": "JAX Jaguars @ CHI Bears",
+   "rec_line": 1.5,
+   "p_rec": 0.1813,
+   "yds_line": 10.5,
+   "p_yds": 0.0293,
+   "p_yds_b": 0.0319,
+   "floor": 0.1677,
+   "flag": true
+  },
+  {
+   "player": "Jacory Croskey-Merritt",
+   "game": "WAS Commanders @ TEN Titans",
+   "rec_line": 1.5,
+   "p_rec": 0.2422,
+   "yds_line": 6.5,
+   "p_yds": 0.0472,
+   "p_yds_b": 0.0469,
+   "floor": 0.2327,
+   "flag": true
+  },
+  {
+   "player": "Keaton Mitchell",
+   "game": "LA Chargers @ TB Buccaneers",
+   "rec_line": 1.5,
+   "p_rec": 0.4612,
+   "yds_line": 7.5,
+   "p_yds": 0.051,
+   "p_yds_b": 0.0505,
+   "floor": 0.443,
+   "flag": true
+  },
+  {
+   "player": "Omarion Hampton",
+   "game": "LA Chargers @ TB Buccaneers",
+   "rec_line": 1.5,
+   "p_rec": 0.4611,
+   "yds_line": 9.5,
+   "p_yds": 0.0443,
+   "p_yds_b": 0.0442,
+   "floor": 0.4265,
+   "flag": true
+  },
+  {
+   "player": "Stephen Carlson",
+   "game": "JAX Jaguars @ CHI Bears",
+   "rec_line": 1.5,
+   "p_rec": 0.1344,
+   "yds_line": 11.5,
+   "p_yds": 0.034,
+   "p_yds_b": 0.038,
+   "floor": 0.1243,
+   "flag": true
+  }
+ ]
+}

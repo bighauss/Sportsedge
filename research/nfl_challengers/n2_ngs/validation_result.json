@@ -1,0 +1,8 @@
+{
+ "matched": 200,
+ "n_target": 200,
+ "p_b_within": 1.0,
+ "p_n2_within": 1.0,
+ "p_b_max": 0.0,
+ "p_n2_max": 0.0
+}
