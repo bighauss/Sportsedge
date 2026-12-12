@@ -30,6 +30,7 @@ import cbb_pricing as PR                           # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
+import cbb_r1_challenger as R1                     # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -535,7 +536,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
-             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit}
+             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "challenger_r1": R1.reprice(card, ladders, cfg)}
     return card, names, extra
 
 NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
@@ -1122,6 +1124,9 @@ def main(argv=None):
                                        "historical_players": 0, "confirmed_activity": False, "approved_stake_u": 0}
     (out / "cbb_card.json").write_text(json.dumps(card, indent=1, sort_keys=True))
     (out / "receipts.json").write_text(json.dumps(receipts, indent=1))
+    (out / "challenger_cbb_r1.json").write_text(json.dumps(
+        {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
+         "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))
     if x.factorial_sidecar:
         if x.fixture_dir or x.now:
             print("FACTORIAL_SIDECAR BLOCK_FIXTURE_OR_OVERRIDE", file=sys.stderr)
@@ -1132,7 +1137,10 @@ def main(argv=None):
                 print("FACTORIAL_SIDECAR", result["state"], result["forecasts_written"])
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 print("FACTORIAL_SIDECAR BLOCK_SOURCE_CONTRACT", type(exc).__name__, file=sys.stderr)
-    md = render(card, names, extra) + "\n## Source receipts\n\n" + "\n".join(
+    md = render(card, names, extra) + (
+        f"\n## CBB-R1a challenger (paper, 0u, NOT the card)\n\n{len(extra['challenger_r1'])} team-total rows repriced at "
+        f"team SD = total SD x {R1.TEAM_TOTAL_SD_FACTOR} in challenger_cbb_r1.json; preregistered forward test, "
+        "research/cbb_r1/PREREG_CBB_R1.md.\n") + "\n## Source receipts\n\n" + "\n".join(
         f"- {r['source']}: sha256 {str(r['sha256']).replace('sha256:', '')[:16]}…" for r in receipts) + "\n"
     (out / "cbb_card.md").write_text(md)
     _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger)

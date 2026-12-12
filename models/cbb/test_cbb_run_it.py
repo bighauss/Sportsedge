@@ -191,6 +191,11 @@ class CliFixture(unittest.TestCase):
                 if r["source"] != "dk_board":
                     self.assertIn(str(r["sha256"]).replace("sha256:", ""), archived)   # every receipt has archived bytes
             self.assertEqual(len(LG.read(str(Path(d) / "priv" / "ledger.jsonl"))), 1)
+            r1 = json.loads((Path(d) / "out" / "challenger_cbb_r1.json").read_text())   # CBB-R1a sidecar, never the card
+            self.assertEqual((r1["label"], r1["team_total_sd_factor"], r1["approved_stake_u"]),
+                             ("CHALLENGER_CBB_R1A_PAPER_0U_NOT_CARD", 0.60, 0))
+            self.assertIsInstance(r1["rows"], list)
+            self.assertIn("CBB-R1a challenger", md)
 
     def test_main_without_key_blocks(self):
         os.environ.pop("CBBD_API_KEY", None)
