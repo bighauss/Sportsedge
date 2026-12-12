@@ -1,6 +1,6 @@
 # CBB travel / rest challenger: KILLED at the design screen (2026-12-12). PAPER / 0u
 
-**Verdict: KILLED.** No forward window was opened: a full prior season shows no travel or rest signal beyond a pregame efficiency projection, so a forward test would spend its window on a null. Recorded in the coverage inventory as `NO_MODEL (travel: tested, killed)`.
+**Verdict: KILLED.** No forward window was opened: a full prior season shows no travel or rest signal beyond a pregame efficiency projection, so a forward test would spend its window on a null.
 
 ## What was tested
 - **Data:**
