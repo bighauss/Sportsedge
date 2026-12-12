@@ -1,0 +1,77 @@
+# PREREG: C1H, the CBB first-half spread, total and team-total challenger (shadow, forward only)
+
+Status: **PAPER / 0u / SHADOW, NOT ADOPTED.** This is research only. Nothing here is a validated play.
+
+**Owner go (relayed Dec 12, 2026):** CBB is priced for full game and first half, for spread, total and team total. First half was a held item. This go covers building and backtesting only, **not adoption**.
+
+**Freeze:** the commit that adds this file. Rows count only from the **Dec 13, 2026** slate onward.
+
+## Model (frozen: `cbb_1h.py` plus `fit_2025_26.json`)
+
+**Anchor:** DraftKings' own full-game main spread and total from the same morning capture. This is a derivative-market consistency model.
+
+| Market | Mean |
+|---|---|
+| 1H margin (home) | μm1 = s_m × (−home FG spread) |
+| 1H total | μt1 = s_t × FG total |
+| 1H team total | (μt1 ± μm1) / 2 |
+
+**Constants**, fitted on 2025–26 games before Jan 15, 2026 (n = 825), from Torvik pre-game projections joined to ESPN half linescores:
+
+| Constant | Value | What it is |
+|---|---:|---|
+| s_t | 0.4706 | 1H share of the FG total; matches the pooled 0.474 audit figure |
+| s_m | 0.5566 | 1H share of the expected FG margin |
+| SD 1H margin | 9.95 | |
+| SD 1H total | 10.24 | |
+| SD 1H team total | 7.167 | |
+
+Neither share is the 50% assumption.
+
+These SDs are measured around a Torvik-based expectation, so they are conservative (too wide) around a DK anchor.
+
+**Holdout** (n = 927, games from Jan 15, 2026): coverage at the TRAIN SD is 50.1% / 68.7% / 90.8% for the margin, against the normal's 50 / 68.3 / 90.
+
+**Pricing:** normal with a continuity correction; whole lines push and are renormalised. Market = DK 1H two-sided price, multiplicative no-vig. 1H moneyline is out of the owner's scope and is not priced. Alts and props are out of scope.
+
+## Exploratory evidence (not counted)
+
+`exploratory_dk_20261205_11.json`: 438 rows from 157 games on DK Dec 5–11 morning captures, graded with ESPN halves.
+
+| Metric | Model | DK |
+|---|---:|---:|
+| Log loss | 0.6929 | 0.6933 |
+| Brier | 0.2499 | 0.2501 |
+
+- 95% game-clustered interval for the log-loss difference: [−0.0056, +0.0045].
+- Mean |model − DK| = 1.7 percentage points.
+
+**Reading:** no edge is shown. DK's 1H lines are almost exactly what this derivation gives. The forward test asks whether any small, consistent gap survives.
+
+## Primary test (k = 1)
+
+**Population:** every DK morning capture `cbb_lines_YYYYMMDD_morning.csv` dated on or after Dec 13, 2026, whose hash comment receipt (meta-muse-ai, #687) was posted before the cutoff (`COMMENT_RECEIPT_BEFORE_CUTOFF`). That covers all two-sided 1H Spread, 1H Total and 1H Team Total rows with a main FG spread and total anchor, graded with ESPN half linescores. Pushes are excluded.
+
+**Pricing exclusions:**
+- Tennessee Volunteers;
+- Hawai'i @ Northern Illinois;
+- all Illinois college teams.
+
+These rows are excluded from scoring.
+
+**Metric:** mean log loss of C1H minus DK no-vig.
+
+**Inference:** game-clustered bootstrap, 2,000 reps, seed 20261213, two-sided α = 0.05. C1H passes only if the upper 97.5% bound is below 0. There is no clean incumbent: the live-lane 1H pricer is defect-flagged (1H margin SD 7.77 vs 10.38 realized). So DK is the bar, and the incumbent comparison is reported as secondary wherever its rows exist.
+
+**Stopping:** stop at 800 graded rows from at least 250 games, or on Mar 8, 2027, whichever comes first.
+
+**Futility:** at 400 rows, if the point estimate is worse than DK by more than 0.01, record FAILED.
+
+## Not allowed
+
+- Refitting the constants after the freeze.
+- Using any capture without a before-cutoff receipt.
+- Backfilling.
+- Using a closing line or any post-capture input.
+
+A FAILED result retires C1H as frozen.

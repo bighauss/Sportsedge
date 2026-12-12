@@ -1,0 +1,155 @@
+"""CBB 1H challenger (C1H) pricer + grader against DraftKings 1H lines. PAPER / 0u / SHADOW (PREREG_cbb_1h.md).
+
+Exploratory backtest (NOT counted): dates 20261205..20261211, no receipt filter.
+Forward (counted, after the freeze): dates on/after 20261213, and only captures whose hash comment receipt was
+posted before the cutoff (RECEIPT_LOG lines "name<TAB>comment_id<TAB>COMMENT_RECEIPT_BEFORE_CUTOFF").
+The prediction is a deterministic function of the frozen constants and the receipted morning capture; no
+post-capture input enters it.
+
+1H expectations are anchored on DK's own full-game main lines from the same morning capture:
+  mu_m1 = s_m * (home FG expected margin = -home spread),  mu_t1 = s_t * FG total,
+  1H team = (mu_t1 +/- mu_m1) / 2.  Normal with continuity (whole lines push) and fitted TRAIN SDs.
+Market = DK 1H two-sided price, multiplicative no-vig. Graded with ESPN half linescores.
+Raw captures are local; only aggregates are printed.
+
+  python3 -I cbb_1h.py FIT.json SCRATCH TORVIK_FORWARD_DIR OUT.json [YYYYMMDD,YYYYMMDD,...] [RECEIPT_LOG]
+"""
+import csv, glob, json, math, random, statistics as st, sys
+from collections import defaultdict
+sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402
+
+C = json.load(open(sys.argv[1])); S = sys.argv[2]
+SM, STT = C["s_m"], C["s_t"]; SD = dict(m=C["train"]["sd_m1"], t=C["train"]["sd_t1"], tt=C["train"]["sd_tt1"])
+Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def p_over(mu, sd, line):
+    if line == int(line):
+        return 1 - Phi((line + 0.5 - mu) / sd), Phi((line + 0.5 - mu) / sd) - Phi((line - 0.5 - mu) / sd)
+    return 1 - Phi((line - mu) / sd), 0.0
+
+
+def imp(o):
+    o = float(o); return 100 / (o + 100) if o > 0 else -o / (-o + 100)
+
+
+def halves(path):
+    out = []
+    for e in json.load(open(path))["events"]:
+        c = e["competitions"][0]
+        if not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
+            continue
+        side = {x["homeAway"]: x for x in c["competitors"]}
+        ls = {k: [float(l["value"]) for l in v.get("linescores", [])] for k, v in side.items()}
+        if any(len(v) < 2 for v in ls.values()):
+            continue
+        names = lambda x: {F.norm(x["team"].get(k, "")) for k in ("location", "shortDisplayName", "displayName")} - {""}
+        out.append(dict(id=e["id"], hn=names(side["home"]), an=names(side["away"]), h=ls["home"][0], a=ls["away"][0]))
+    return out
+
+
+DATES = sys.argv[5].split(",") if len(sys.argv) > 5 else [f"202612{d:02d}" for d in range(5, 12)]
+OK = None
+if len(sys.argv) > 6:
+    OK = {ln.split("\t")[0] for ln in open(sys.argv[6]) if "\tCOMMENT_RECEIPT_BEFORE_CUTOFF" in ln}
+rows, cen = [], defaultdict(int)
+for d in DATES:
+    name = f"cbb_lines_{d}_morning.csv"
+    mf = glob.glob(f"{S}/receipts/files/*/{name}")
+    if not mf:
+        cen["NO_MORNING_CAPTURE"] += 1; continue
+    if OK is not None and name not in OK:
+        cen["NO_COMMENT_RECEIPT_BEFORE_CUTOFF"] += 1; continue
+    g = defaultdict(dict)
+    for r in csv.DictReader(open(mf[0], encoding="utf-8-sig")):
+        if (r.get("player") or "").strip() or " @ " not in r["game"]:
+            continue
+        aw, hm = (F.norm(x.strip()) for x in r["game"].split(" @ ", 1))
+        m = r["market"].strip()
+        try:
+            line = float(r["line"])
+        except ValueError:
+            continue
+        k = (hm, aw); team = F.norm(r.get("team") or "")
+        if m == "Spread" and team == hm:
+            g[k].setdefault("fg_sp", line)
+        elif m == "Total":
+            g[k].setdefault("fg_t", line)
+        elif m in ("1H Spread", "1H Total", "1H Team Total"):
+            g[k].setdefault(m, []).append((team, line, r["over_price"], r["under_price"]))
+    espn = f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"
+    try:
+        games = halves(espn)
+    except FileNotFoundError:
+        cen["NO_ESPN_FINALS"] += 1; continue
+    for e in games:
+        ks = [(x, y) for x in e["hn"] for y in e["an"] if (x, y) in g]
+        if len(set(ks)) != 1:
+            continue
+        q = g[ks[0]]; hm, aw = ks[0]
+        if "fg_sp" not in q or "fg_t" not in q:
+            cen["NO_FG_ANCHOR"] += 1; continue
+        mu_m = SM * (-q["fg_sp"]); mu_t = STT * q["fg_t"]
+        for mk, quotes in q.items():
+            if not mk.startswith("1H"):
+                continue
+            for team, line, po, pu in quotes:
+                try:
+                    a, b = imp(po), imp(pu)
+                except ValueError:
+                    cen["ONE_SIDED"] += 1; continue
+                pm = a / (a + b)
+                if mk == "1H Total":
+                    p, push = p_over(mu_t, SD["t"], line); y = e["h"] + e["a"]; won = y > line
+                elif mk == "1H Spread":      # listed team covers: team margin + line > 0
+                    sgn = 1 if team == hm else -1 if team == aw else 0
+                    if not sgn:
+                        cen["SPREAD_TEAM_UNMATCHED"] += 1; continue
+                    p, push = p_over(-sgn * mu_m, SD["m"], line)    # P(-team_margin < line) = P(cover)
+                    p = 1 - p - push
+                    y = sgn * (e["h"] - e["a"]) + line; won = y > 0
+                    if y == 0:
+                        cen["PUSH"] += 1; continue
+                else:
+                    sgn = 1 if team == hm else -1 if team == aw else 0
+                    if not sgn:
+                        cen["TT_TEAM_UNMATCHED"] += 1; continue
+                    mu = (mu_t + sgn * mu_m) / 2; p, push = p_over(mu, SD["tt"], line)
+                    y = e["h"] if sgn == 1 else e["a"]; won = y > line
+                if mk != "1H Spread" and y == line:
+                    cen["PUSH"] += 1; continue
+                p = p / (1 - push) if push < 1 else p
+                rows.append(dict(game=f"{d}:{e['id']}", mk=mk, p=min(max(p, 1e-4), 1 - 1e-4), pm=pm, y=float(won)))
+                cen["GRADED"] += 1
+
+
+def ll(p, y): return -(y * math.log(p) + (1 - y) * math.log(1 - p))
+
+
+def agg(rs):
+    if not rs:
+        return dict(n=0, games=0)
+    return dict(n=len(rs), games=len({r["game"] for r in rs}), ll_model=round(st.fmean(ll(r["p"], r["y"]) for r in rs), 4),
+                ll_market=round(st.fmean(ll(r["pm"], r["y"]) for r in rs), 4),
+                brier_model=round(st.fmean((r["p"] - r["y"]) ** 2 for r in rs), 4),
+                brier_market=round(st.fmean((r["pm"] - r["y"]) ** 2 for r in rs), 4),
+                mean_abs_p_minus_market=round(st.fmean(abs(r["p"] - r["pm"]) for r in rs), 4))
+
+
+def boot(rs, reps=2000, seed=20261212):
+    if not rs:
+        return None
+    by = defaultdict(list)
+    for r in rs:
+        by[r["game"]].append(r)
+    ks = sorted(by); rng = random.Random(seed); d = []
+    for _ in range(reps):
+        pool = [r for k in (rng.choice(ks) for _ in ks) for r in by[k]]
+        d.append(st.fmean(ll(r["p"], r["y"]) - ll(r["pm"], r["y"]) for r in pool))
+    d.sort(); return [round(d[int(0.025 * reps)], 4), round(d[int(0.975 * reps) - 1], 4)]
+
+
+out = dict(status="EXPLORATORY_NOT_COUNTED_PAPER_0U" if OK is None else "FORWARD_SHADOW_PAPER_0U", dates=DATES, constants=dict(s_m=SM, s_t=STT, **{f"sd_{k}": v for k, v in SD.items()}),
+           census=dict(cen), all=agg(rows), ll_diff_model_minus_market_95ci=boot(rows),
+           by_market={m: agg([r for r in rows if r["mk"] == m]) for m in sorted({r["mk"] for r in rows})})
+json.dump(out, open(sys.argv[4], "w"), indent=1); print(json.dumps(out, indent=1))

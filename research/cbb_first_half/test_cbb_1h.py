@@ -1,0 +1,50 @@
+"""Synthetic end-to-end check of the CBB 1H grader (no live provider data). Needs the Torvik forward module
+(research/torvik_pace_forward/forward.py, branch claude/torvik-pace-forward-20261205): set TORVIK_FORWARD_DIR."""
+import csv, json, os, subprocess, sys
+from pathlib import Path
+import pytest
+
+HERE = Path(__file__).resolve().parent
+FDIR = os.environ.get("TORVIK_FORWARD_DIR", "")
+pytestmark = pytest.mark.skipif(not (Path(FDIR) / "forward.py").exists(), reason="TORVIK_FORWARD_DIR not set")
+
+
+def team(loc, score, h1):
+    return {"team": {"location": loc, "shortDisplayName": loc, "displayName": loc}, "score": str(score),
+            "linescores": [{"value": h1}, {"value": score - h1}]}
+
+
+def run(tmp, rows, h1h, h1a, receipt=None):
+    cap = tmp / "receipts" / "files" / "x"; cap.mkdir(parents=True)
+    with open(cap / "cbb_lines_20990101_morning.csv", "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"])
+        w.writerows(rows)
+    (tmp / "espn").mkdir()
+    ev = {"id": "1", "competitions": [{"status": {"type": {"state": "post", "completed": True}},
+          "competitors": [dict(team("Alpha", 80, h1h), homeAway="home"), dict(team("Beta", 70, h1a), homeAway="away")]}]}
+    (tmp / "espn" / "cbb_2099-01-01_final.json").write_text(json.dumps({"events": [ev]}))
+    fit = tmp / "fit.json"; fit.write_text(json.dumps({"s_m": 0.5, "s_t": 0.5, "train": {"sd_m1": 10, "sd_t1": 10, "sd_tt1": 7}}))
+    args = [sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), "20990101"]
+    if receipt is not None:
+        (tmp / "log").write_text(receipt); args.append(str(tmp / "log"))
+    subprocess.run(args, check=True, capture_output=True)
+    return json.loads((tmp / "o.json").read_text())
+
+
+MAIN = [["", "Alpha", "Beta @ Alpha", "Spread", "-10", "-110", "-110", "09:00 AM"],
+        ["", "", "Beta @ Alpha", "Total", "150", "-110", "-110", "09:00 AM"]]
+
+
+def test_spread_sign_and_total(tmp_path):
+    rows = MAIN + [["", "Alpha", "Beta @ Alpha", "1H Spread", "-4.5", "-110", "-110", "09:00 AM"],
+                   ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+    o = run(tmp_path, rows, 40, 33)        # Alpha leads 1H by 7: covers -4.5; 1H total 73 > 70.5
+    assert o["census"]["GRADED"] == 2
+    assert o["by_market"]["1H Spread"]["ll_model"] < o["by_market"]["1H Spread"]["ll_market"]  # model p(cover) > 0.5
+    assert o["status"] == "EXPLORATORY_NOT_COUNTED_PAPER_0U"   # no receipt log: never counted
+
+
+def test_receipt_filter(tmp_path):
+    rows = MAIN + [["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+    o = run(tmp_path, rows, 40, 33, receipt="cbb_lines_20990101_morning.csv\t1\tPOSTED_NOT_BEFORE_CUTOFF\n")
+    assert o["census"] == {"NO_COMMENT_RECEIPT_BEFORE_CUTOFF": 1} and o["status"] == "FORWARD_SHADOW_PAPER_0U"

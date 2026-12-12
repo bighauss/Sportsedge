@@ -1,0 +1,65 @@
+{
+ "status": "EXPLORATORY_NOT_COUNTED_PAPER_0U",
+ "dates": [
+  "20261205",
+  "20261206",
+  "20261207",
+  "20261208",
+  "20261209",
+  "20261210",
+  "20261211"
+ ],
+ "constants": {
+  "s_m": 0.5566,
+  "s_t": 0.4706,
+  "sd_m": 9.95,
+  "sd_t": 10.24,
+  "sd_tt": 7.167
+ },
+ "census": {
+  "GRADED": 438,
+  "NO_FG_ANCHOR": 74
+ },
+ "all": {
+  "n": 438,
+  "games": 157,
+  "ll_model": 0.6929,
+  "ll_market": 0.6933,
+  "brier_model": 0.2499,
+  "brier_market": 0.2501,
+  "mean_abs_p_minus_market": 0.0171
+ },
+ "ll_diff_model_minus_market_95ci": [
+  -0.0056,
+  0.0045
+ ],
+ "by_market": {
+  "1H Spread": {
+   "n": 157,
+   "games": 157,
+   "ll_model": 0.6907,
+   "ll_market": 0.6924,
+   "brier_model": 0.2488,
+   "brier_market": 0.2496,
+   "mean_abs_p_minus_market": 0.0132
+  },
+  "1H Team Total": {
+   "n": 124,
+   "games": 62,
+   "ll_model": 0.6953,
+   "ll_market": 0.6965,
+   "brier_model": 0.2511,
+   "brier_market": 0.2517,
+   "mean_abs_p_minus_market": 0.0187
+  },
+  "1H Total": {
+   "n": 157,
+   "games": 157,
+   "ll_model": 0.6932,
+   "ll_market": 0.6918,
+   "brier_model": 0.2501,
+   "brier_market": 0.2493,
+   "mean_abs_p_minus_market": 0.0197
+  }
+ }
+}
