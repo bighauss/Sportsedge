@@ -76,6 +76,8 @@ for d in DATES:
         except ValueError:
             continue
         k = (hm, aw); team = F.norm(r.get("team") or "")
+        if not team and m in ("Spread", "1H Spread"):   # A2: blank team = HOME line (DK capture convention)
+            team = hm
         if m == "Spread" and team == hm:
             g[k].setdefault("fg_sp", line)
         elif m == "Total":

@@ -48,3 +48,13 @@ def test_receipt_filter(tmp_path):
     rows = MAIN + [["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
     o = run(tmp_path, rows, 40, 33, receipt="cbb_lines_20990101_morning.csv\t1\tPOSTED_NOT_BEFORE_CUTOFF\n")
     assert o["census"] == {"NO_COMMENT_RECEIPT_BEFORE_CUTOFF": 1} and o["status"] == "FORWARD_SHADOW_PAPER_0U"
+
+
+def test_blank_team_spread_is_home_line(tmp_path):
+    """A2: DK captures on some days leave `team` blank on Spread/1H Spread; the line is the HOME line."""
+    rows = [["", "", "Beta @ Alpha", "Spread", "-10", "-110", "-110", "09:00 AM"],
+            ["", "", "Beta @ Alpha", "Total", "150", "-110", "-110", "09:00 AM"],
+            ["", "", "Beta @ Alpha", "1H Spread", "-4.5", "-110", "-110", "09:00 AM"]]
+    o = run(tmp_path, rows, 40, 33)
+    assert o["census"].get("NO_FG_ANCHOR", 0) == 0 and o["census"]["GRADED"] == 1
+    assert o["by_market"]["1H Spread"]["ll_model"] < o["by_market"]["1H Spread"]["ll_market"]  # home -4.5 cover favoured

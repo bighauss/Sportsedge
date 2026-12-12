@@ -36,7 +36,7 @@ These SDs are measured around a Torvik-based expectation, so they are conservati
 
 ## Exploratory evidence (not counted)
 
-`exploratory_dk_20261205_11.json`: 438 rows from 157 games on DK Dec 5–11 morning captures, graded with ESPN halves. After A1 exclusions the regenerated file shows 416 rows from 149 games: log loss 0.6920 vs 0.6930, interval [−0.0060, +0.0037]. The reading is unchanged.
+`exploratory_dk_20261205_11.json`: 438 rows from 157 games on DK Dec 5–11 morning captures, graded with ESPN halves. After A1 exclusions the regenerated file shows 416 rows from 149 games: log loss 0.6920 vs 0.6930, interval [−0.0060, +0.0037]. The reading is unchanged. After A2 (blank-team spread rows read as home), see below: 626 rows from 213 games.
 
 | Metric | Model | DK |
 |---|---:|---:|
@@ -85,3 +85,21 @@ A FAILED result retires C1H as frozen.
 - Bradley, DePaul, Northwestern, Chicago State.
 
 Only Tennessee Volunteers is excluded among Tennessee teams. No constants changed.
+
+## Amendment A2 (Dec 12, 2026, before any counted row)
+
+Some DK capture days leave the `team` column blank on Spread and 1H Spread rows. These days are Dec 9–11, part of Dec 5, and possibly later.
+
+Before this amendment, those games failed as `NO_FG_ANCHOR` (full game) or `SPREAD_TEAM_UNMATCHED` (1H). As a result, forward counting on such days would have been empty.
+
+`cbb_1h.py` now reads a blank team on these two markets as the home line, which is the DK capture convention. This was checked on all morning captures from Dec 4 to 11:
+- the moneyline favourite agrees with the blank-team spread sign in 154 of 155 games (the exception is near a pick'em);
+- the sign of each blank 1H spread matches the full-game spread in every game.
+
+No constants or model logic changed. The new test `test_blank_team_spread_is_home_line` fails on the A1 code and passes on A2.
+
+The exploratory file was regenerated, and it is still not counted:
+- 626 rows from 213 games;
+- log loss 0.6909 vs DK no-vig 0.6930;
+- 95% interval [−0.0062, +0.0020];
+- the interval includes zero, so there is still no edge.
