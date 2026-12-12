@@ -496,6 +496,22 @@ def board_coverage(board_rows):
             for (p, m, s), n in sorted(census.items())]
 
 
+# Owner pricing scope for CBB (2026-12-12): full-game and 1H spread, total, team totals, ML.
+SCOPE_FAMILIES = tuple((p, m) for p in ("FG", "1H") for m in ("SPREAD", "TOTAL", "ML", "TT_HOME", "TT_AWAY"))
+
+
+def missing_families(board_rows):
+    """In-scope (period, market) families with no CBB row on the board: reported NOT_SUPPLIED,
+    so an absent family is named instead of vanishing from the census. Report only."""
+    seen = set()
+    for b in board_rows:
+        if b.get("sport") != "CBB":
+            continue
+        period = "FG" if PR.full_game_period(b) else b.get("period")
+        seen.add((period, b.get("market")))
+    return [f for f in SCOPE_FAMILIES if f not in seen]
+
+
 def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ratings_receipt,
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
           totals_order_verified=False, config=None, diagnostic_repeat=False):
@@ -536,7 +552,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
-             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "board_coverage": board_coverage(board_rows),
+             "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
              "challenger_r1": R1.reprice(card, ladders, cfg)}
     return card, names, extra
 
@@ -841,6 +858,7 @@ def render(card, names, extra):
     for c in extra.get("board_coverage", []):
         clean = lambda v: str(v).replace("|", "/").replace("\\n", " ").replace("\\r", " ")
         o.append(f"| {clean(c['period'])} | {clean(c['market'])} | {c['state']} | {c['rows']} |")
+    o += [f"| {p} | {m} | NOT_SUPPLIED | 0 |" for p, m in extra.get("missing_families", [])]
     o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. Side-dependent rows are not realigned.", "", "## Withheld", ""]
     o += [f"- {g} {mk}: ladder row skipped ({why})" for g, mk, why in extra.get("ladders_skipped", [])]
     for r in card["rows"]:
