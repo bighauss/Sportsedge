@@ -6,6 +6,7 @@ import re
 
 from sportsedge.markets.allmarkets_research import Market
 from sportsedge.validation import espn_final_evidence as espn, paper_grade_batch as batch, paper_ledger as ledger
+from sportsedge.validation import nflverse_second_source as second
 
 SCHEMA = 'sportsedge-nfl-v3-frozen-csv-v1'
 HEADER = 'game,market,selection,odds,model_p,raw_ev,blended_ev,note,status'.split(',')
@@ -53,8 +54,11 @@ def _final(root, game, spec, kickoff, asof):
 
 
 def grade(root, plan, asof):
-    if set(plan) != {'schema', 'csv', 'games'} or not isinstance(plan['games'], dict):
+    if set(plan) - {'nflverse_games'} != {'schema', 'csv', 'games'} or not isinstance(plan['games'], dict):
         raise ledger.Blocked('INVALID_CSV_MANIFEST')
+    table = None
+    if 'nflverse_games' in plan:
+        table, second_captured = second.load(root, plan['nflverse_games'], asof)
     raw, observed, digest = ledger.source_bytes(root, plan['csv'])
     if observed > asof:
         raise ledger.Blocked('FUTURE_CSV_CAPTURE')
@@ -101,9 +105,17 @@ def grade(root, plan, asof):
             if game not in finals:
                 finals[game] = _final(root, game, spec, kickoff, asof)
             final = finals[game]
-            detail['status'] = ledger._settle_final(final, market) if final is not None else 'PENDING_FINAL'
+            verdict = None
+            if final is not None and table is not None:
+                verdict = (second.confirm(final, table) if second_captured > kickoff
+                           else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
+            if verdict not in (None, 'SECOND_SOURCE_AGREES'):
+                detail['status'] = verdict
+            else:
+                detail['status'] = ledger._settle_final(final, market) if final is not None else 'PENDING_FINAL'
         except batch.BAD_INPUT:
             detail['status'] = 'FINAL_OR_SETTLEMENT_BLOCKED'
     return dict(csv_sha256=digest, candidate_rows=sum(statuses.values()), candidate_statuses=dict(statuses),
                 manifest_entries=len(details), results=dict(Counter(d['status'] for d in details)),
+                second_source=second.LABEL if table is not None else 'NOT_SUPPLIED',
                 official_counted=0, approved_stake_u=0), details

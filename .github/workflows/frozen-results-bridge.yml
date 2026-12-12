@@ -24,4 +24,4 @@ jobs:
       - name: Run named offline grading tests
         run: |
           git rev-parse HEAD
-          python -m unittest -v sportsedge.validation.test_espn_paper_grade_bridge sportsedge.validation.test_espn_final_evidence sportsedge.validation.test_paper_grade_batch
+          python -m unittest -v sportsedge.validation.test_espn_paper_grade_bridge sportsedge.validation.test_espn_final_evidence sportsedge.validation.test_paper_grade_batch sportsedge.validation.test_nflverse_second_source
