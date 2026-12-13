@@ -10,9 +10,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import urllib.parse
 
-import cbb_run_it as C
+from models.cbb import cbb_run_it as C
+from models.cbb import cbbd_prospective_capture as CAP
 from sportsedge.validation import daily_ratings_capture as DR
-import cbbd_prospective_capture as CAP
 
 SCHEMA = "SPORTSEDGE_CBBD_PRIVATE_SOURCE_V1"
 NAMES = ("ratings", "season_games", "day_games", "team_boxes", "espn")

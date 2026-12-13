@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from unittest.mock import patch
-from cbb_private_source_run import pack,unpack,price,sha,checked_time
+from tools.cbb_private_source_run import pack,unpack,price,sha,checked_time
 
 class SplitSource(unittest.TestCase):
     def setUp(self):
@@ -25,7 +25,7 @@ class SplitSource(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"IDENTITY"):unpack(json.dumps(j),self.t,self.s)
         with self.assertRaisesRegex(ValueError,"DUPLICATE"):unpack(b'{"kind":1,"kind":2}',self.t,self.s)
     def test_private_board_calls_canonical_build_without_ledger_or_network(self):
-        with tempfile.TemporaryDirectory() as name,patch("cbb_private_source_run.datetime") as clock,patch("cbb_private_source_run.C.build",return_value=(1,2,3)) as build,patch("cbb_private_source_run.C.render",return_value="PRIVATE") as render,patch("cbb_private_source_run.C.capture_raw", side_effect=AssertionError("network")),patch("cbb_private_source_run.CAP.capture_games", side_effect=AssertionError("network")):
+        with tempfile.TemporaryDirectory() as name,patch("tools.cbb_private_source_run.datetime") as clock,patch("tools.cbb_private_source_run.C.build",return_value=(1,2,3)) as build,patch("tools.cbb_private_source_run.C.render",return_value="PRIVATE") as render,patch("tools.cbb_private_source_run.C.capture_raw", side_effect=AssertionError("network")),patch("tools.cbb_private_source_run.CAP.capture_games", side_effect=AssertionError("network")):
             clock.now.return_value=self.t
             p=Path(name);b=p/"board.csv";b.write_text("sport,market\nCBB,TOTAL\n")
             self.assertEqual(price(pack(self.s,self.a),p,self.s,b,self.t.isoformat()),"PRIVATE")
@@ -33,8 +33,8 @@ class SplitSource(unittest.TestCase):
             self.assertIsNone(build.call_args.kwargs["ledger_path"])
             render.assert_called_once_with(1,2,3)
     def test_simulated_hosted_capture_never_receives_board(self):
-        from cbb_private_source_run import capture
-        with tempfile.TemporaryDirectory() as name,patch("cbb_private_source_run.datetime",wraps=datetime) as clock,patch.dict("cbb_private_source_run.os.environ",{"CBBD_API_KEY":"not-live-synthetic-key"}),patch("cbb_private_source_run.DR.capture") as ratings,patch("cbb_private_source_run.CAP.capture_games") as games,patch("cbb_private_source_run.C.capture_raw") as rest:
+        from tools.cbb_private_source_run import capture
+        with tempfile.TemporaryDirectory() as name,patch("tools.cbb_private_source_run.datetime",wraps=datetime) as clock,patch.dict("tools.cbb_private_source_run.os.environ",{"CBBD_API_KEY":"not-live-synthetic-key"}),patch("tools.cbb_private_source_run.DR.capture") as ratings,patch("tools.cbb_private_source_run.CAP.capture_games") as games,patch("tools.cbb_private_source_run.C.capture_raw") as rest:
             root=Path(name)/"capture"; clock.now.return_value=self.t
             def rx(p,src):
                 p.mkdir();(p/"ratings.json").write_bytes(b"[]")
