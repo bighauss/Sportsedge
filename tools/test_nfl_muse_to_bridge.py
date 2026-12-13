@@ -207,6 +207,36 @@ class Convert(unittest.TestCase):
         self.assertEqual(counts["props_kept"], 0)
         self.assertEqual([r["reason"] for r in exc], ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
 
+    def test_first_half_markets_use_half_scores_not_full_game(self):
+        rows = [cap("1H Spread", "-2.5"), cap("1H Total", "13.5"), cap("1H ML", "", "-120", "+105"),
+                cap("Total", "13.5")]
+        g, p, ina, skipped = C.convert(rows, [])
+        self.assertEqual((len(g), p, skipped), (4, [], {}))
+        req = C.requests(g, p, ina, request_id="nfl-half", captured_utc="2026-12-13T16:24:00Z",
+                         week=14, hold_teams="")[0]
+        text, excluded, counts = B.normalize_nfl(req["games_csv"], req.get("props_csv", ""), req["captured_utc"],
+                                                datetime(2026, 12, 13, 16, 30, tzinfo=timezone.utc))
+        self.assertEqual((excluded, counts["games_kept"]), ([], 4))
+        board = list(csv.DictReader(io.StringIO(json.loads(text)["games_csv"])))
+        self.assertEqual([(r["market"], r["period"], r["original_market"]) for r in board],
+                         [("spread", "1H", "1H Spread"), ("total", "1H", "1H Total"),
+                          ("moneyline", "1H", "1H ML"), ("total", "FG", "Total")])
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_drive_sim"))
+        import d2_board as D2
+        outcome = D2.D.blank_outcome()
+        outcome["pts"] = [[7, 0, 0, 0, 0], [0, 0, 14, 14, 0]]
+        priced, rejected = D2.price_board(board, lambda *_: [outcome])
+        self.assertEqual(rejected, [])
+        self.assertEqual([r["p_a"] for r in priced], [1., 0., 1., 1.])
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_experimental_card"))
+        import render as R
+        sides, rejected = R.game_rows({"rows": priced})
+        self.assertEqual(rejected, {})
+        self.assertEqual(len(sides), 8)
+        self.assertEqual([r["original_market"] for r in sides], [r["market"] for r in rows for _ in range(2)])
+        self.assertIn("1H Spread", sides[0]["what"])
+        self.assertIn("+2.5 away", sides[1]["what"])
+
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])
         self.assertEqual((g, skipped), ([], {"SPREAD_NO_MAIN_LINE": 1}))

@@ -83,6 +83,12 @@ def convert(cap_rows, inactive_rows):
             games.append([home, away, "total", "FG", "home", line, o, u, "", mk])
         elif mk == "Moneyline":
             games.append([home, away, "moneyline", "FG", "home", "", o, u, "", mk])
+        elif mk in ("1H Spread", "1H Total", "1H ML"):
+            # Muse uses the same home-first / over-first quote orientation as
+            # the full-game equivalents. Never substitute a full-game period.
+            kind = {"1H Spread": "spread", "1H Total": "total", "1H ML": "moneyline"}[mk]
+            games.append([home, away, kind, "1H", "home",
+                          "" if kind == "moneyline" else line.lstrip("+"), o, u, "", mk])
         elif mk in ("Team Total", "Alt Team Total"):
             t = code(r.get("team"))
             if t not in (home, away):
