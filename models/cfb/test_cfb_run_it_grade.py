@@ -19,9 +19,9 @@ FINALS = [{"id": 1, "homeTeam": "Michigan", "awayTeam": "UCLA", "completed": Tru
           {"id": 2, "homeTeam": "Tennessee", "awayTeam": "LSU", "completed": False, "homePoints": None, "awayPoints": None}]
 PLAYERS = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 77, "stat": "41"}]}]}]}]}]
 
-def seed(d):
+def seed(d, rows=ROWS):
     p = os.path.join(d, "priv", "ledger.jsonl")
-    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": ROWS}, now=NOW - dt.timedelta(hours=30))
+    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": rows}, now=NOW - dt.timedelta(hours=30))
     return p
 
 class Grade(unittest.TestCase):
@@ -50,6 +50,39 @@ class Grade(unittest.TestCase):
         for pick, want in (("UCLA", "W"), ("Michigan", "L")):
             with self.subTest(pick=pick):
                 self.assertEqual(G.result(dict(ROWS[2], pick=pick), FINALS[0], {}), (want, None))
+
+    def test_frozen_line_must_match_displayed_selection(self):
+        cases = [
+            (dict(ROWS[0], pick="UCLA -14"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[0], market="1H Spread", pick="UCLA +3.5"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[1], pick="Under 33.5"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[3], pick="Under 9.5"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[4], pick="Anthony Woods Over 45.5"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[5], pick="Under 16.5"), "PICK_LINE_MISMATCH"),
+            (dict(ROWS[0], pick="UCLA NaN"), "PICK_LINE_UNPARSED"),
+            (dict(ROWS[0], pick="UCLA"), "PICK_LINE_UNPARSED"),
+            (dict(ROWS[1], line=float("nan")), "FROZEN_LINE_INVALID"),
+            (dict(ROWS[1], line=True), "FROZEN_LINE_INVALID"),
+            (dict(ROWS[4], line=None), "FROZEN_LINE_INVALID"),
+        ]
+        for row, reason in cases:
+            with self.subTest(market=row["market"], pick=row["pick"], reason=reason):
+                self.assertEqual(G.result(row, FINALS[0], G.player_stats(PLAYERS)), (None, reason))
+
+    def test_equivalent_line_formats_preserve_push(self):
+        self.assertEqual(G.result(dict(ROWS[1], pick="Under 34.00", line="34"), FINALS[0], {}), ("P", None))
+        self.assertEqual(G.result(dict(ROWS[0], pick="Michigan +14.0", line=14), FINALS[0], {}), ("P", None))
+
+    def test_bad_frozen_line_does_not_stop_other_rows_or_enter_returns(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows = [dict(ROWS[0], pick="UCLA -34.5"), ROWS[1]]
+            path = seed(d, rows)
+            counts = G.grade(path, FINALS, PLAYERS, [], now=NOW)
+            self.assertEqual(counts, {"ungraded:PICK_LINE_MISMATCH": 1, "graded": 1})
+            grades = [e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"]
+            self.assertEqual([e["result"] for e in grades], [None, "W"])
+            self.assertIsNone(grades[0]["paper_units_1u"])
+            self.assertEqual(G.evaluate(path)["all_decided"]["n"], 1)
 
     def test_results_and_pending(self):
         with tempfile.TemporaryDirectory() as d:

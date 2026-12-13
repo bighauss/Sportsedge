@@ -10,6 +10,7 @@ those sources is recorded UNGRADED with a reason, never guessed.
 from __future__ import annotations
 import argparse, json, math, os, re, sys
 from collections import Counter, defaultdict
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import mean
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,12 +36,31 @@ def player_stats(players_payload):
                         out.setdefault((gid, str(a.get("id"))), {})[f"{cat.get('name')}.{typ.get('name')}"] = v
     return out
 
-_SIDE = re.compile(r"(?:^|\s)(Over|Under)\s+-?\d+(?:\.\d+)?\s*$")
+_LINE = r"[+-]?[0-9]+(?:\.[0-9]+)?"
+_SIDE = re.compile(rf"(?:^|\s)(Over|Under)\s+({_LINE})\s*$")
+_SPREAD = re.compile(rf"(.+?)\s+({_LINE})\s*$")
 
-def _ou(pick, value, line):
+def _matching_line(displayed, frozen):
+    """Require the frozen line and selection to name the same exact rung."""
+    if type(frozen) not in (str, int, float):
+        return None, "FROZEN_LINE_INVALID"
+    try:
+        exact = Decimal(str(frozen))
+        line = float(exact)
+    except (InvalidOperation, ValueError, OverflowError):
+        return None, "FROZEN_LINE_INVALID"
+    if not math.isfinite(line):
+        return None, "FROZEN_LINE_INVALID"
+    if Decimal(displayed) != exact:
+        return None, "PICK_LINE_MISMATCH"
+    return line, None
+
+def _ou(pick, value, frozen_line):
     """(result, reason). Side is the trailing 'Over|Under <line>' token only."""
-    mt = _SIDE.search(pick or "")
+    mt = _SIDE.search(pick) if isinstance(pick, str) else None
     if not mt: return None, "PICK_SIDE_UNPARSED"
+    line, why = _matching_line(mt.group(2), frozen_line)
+    if why: return None, why
     if value == line: return "P", None
     return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
@@ -58,20 +78,24 @@ def result(row, g, pstats):
             hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
             if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
             hp, ap = sum(hl[:2]), sum(al[:2])
-        team, line = pick.rsplit(" ", 1); line = float(line)
+        mt = _SPREAD.fullmatch(pick) if isinstance(pick, str) else None
+        if not mt: return None, "PICK_LINE_UNPARSED"
+        team, displayed = mt.groups()
+        line, why = _matching_line(displayed, row.get("line"))
+        if why: return None, why
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
-    if m == "Total": return _ou(pick, hp + ap, float(row["line"]))
+    if m == "Total": return _ou(pick, hp + ap, row.get("line"))
     if m == "1H Total":
         hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
         if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
-        return _ou(pick, sum(hl[:2]) + sum(al[:2]), float(row["line"]))
+        return _ou(pick, sum(hl[:2]) + sum(al[:2]), row.get("line"))
     if m.endswith(" TT"):
         team = m[:-3]
         pts = hp if team == H else ap if team == A else None
         if pts is None: return None, "TT_TEAM_UNMATCHED"
-        return _ou(pick, pts, float(row["line"]))
+        return _ou(pick, pts, row.get("line"))
     if m.startswith("Prop "):
         mk = m[5:]; pid = row.get("player_id")
         if not pid: return None, "PROP_NO_PROVIDER_ID"
@@ -80,7 +104,7 @@ def result(row, g, pstats):
         cat, typ = STAT.get(mk, (None, None))
         v = st.get(f"{cat}.{typ}")
         if v is None: return None, "PROP_STAT_MISSING"
-        return _ou(pick, v, float(row["line"]))
+        return _ou(pick, v, row.get("line"))
     return None, "MARKET_UNSUPPORTED"
 
 SEASON_TYPES = ("regular", "postseason")
