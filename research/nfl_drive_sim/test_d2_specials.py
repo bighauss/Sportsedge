@@ -32,3 +32,16 @@ def test_halftime_fulltime_and_both_halves():
 
 def test_exact_score():
     assert D.price(S, "exact_score", home=17, away=10)["yes"] == 0.5
+
+
+def test_touchdown_counts_ou():
+    s = [{**o([7, 0, 0, 0], [0, 0, 0, 0]), "tds": [1, 0], "opp_tds": [0, 0]},
+         {**o([14, 0, 0, 0], [7, 0, 0, 0]), "tds": [2, 1], "opp_tds": [0, 1]}]
+    assert D.price(s, "team_touchdowns", side="home", line=1.5) == {"over": 0.5, "under": 0.5, "push": 0.0}
+    assert D.price(s, "team_touchdowns", side="game", line=1.5)["over"] == 0.5
+    assert D.price(s, "defensive_touchdowns", side="game", line=0.5)["over"] == 0.5
+
+
+def test_sim_counts_touchdowns():
+    o2 = D.blank_outcome()
+    assert o2["tds"] == [0, 0] and o2["opp_tds"] == [0, 0]

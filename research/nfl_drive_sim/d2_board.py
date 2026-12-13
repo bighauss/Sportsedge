@@ -34,7 +34,7 @@ SELECTION = ("winning_margin", "three_way", "odd_even", "highest_scoring_half", 
              "overtime", "reach_x", "race_to", "halftime_fulltime", "both_halves", "exact_score",
              "first_score_team", "first_score_method")
 STAT_OU = ("team_yards", "team_pass_yards", "team_rush_yards", "turnovers", "fg_made", "longest_fg",
-           "punts", "first_downs")
+           "punts", "first_downs", "team_touchdowns", "defensive_touchdowns")
 ONE_SIDED_VIG = 1.045   # same basis as models/nfl/runit_ledger.py
 TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
 
