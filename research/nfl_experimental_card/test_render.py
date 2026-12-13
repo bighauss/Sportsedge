@@ -70,3 +70,14 @@ def test_hold_teams_fails_closed_on_unnormalised_or_missing_team():
     ranked = md.split("### Withheld")[0]
     assert "A Over" not in ranked and "N Over" not in ranked and "Z Over" in ranked
     assert "QB change not modelled (NO): 4 sides" in md
+
+def test_special_row_labels_preserve_side_and_line():
+    base = {"home": "KC", "away": "LV", "market": "team_yards", "period": "FG",
+            "side": "home", "line": "280", "selection": "over", "params": "",
+            "p_a": 0.6, "p_b": 0.4, "market_a": 0.55, "ev_a": 0.1,
+            "ev_b": None, "price_a": "-120", "price_b": ""}
+    rows, _ = R.game_rows({"rows": [base, {**base, "side": "away", "line": "281.5"}]})
+    labels = [r["what"] for r in rows]
+    assert "home" in labels[0] and "280" in labels[0]
+    assert "away" in labels[1] and "281.5" in labels[1]
+    assert labels[0] != labels[1]
