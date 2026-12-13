@@ -1,8 +1,10 @@
 """Synthetic U1 capture -> CSV -> experimental renderer contract; no genuine DK quotes."""
 import csv
+import json
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from io import StringIO
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -66,3 +68,46 @@ def test_prices_do_not_change_projection():
     keys = ("u1_mean", "p_over", "p_under", "p_push")
     assert all(p["status"] == "PROJECTED" for p in projected)
     assert len({tuple(p[k] for k in keys) for p in projected}) == 1
+
+
+def test_private_warehouse_refresh_cli_end_to_end():
+    # One synthetic historical season with a prior week and target-week leakage probe.
+    U = C.U
+    fields = ["player_id", "player_display_name", "position", "team", "season",
+              "week", "season_type", "game_id", *U.SRC.values()]
+    buf = StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fields)
+    writer.writeheader()
+    for week in (1, 2):
+        shared = {"team": "KC", "season": 2019, "week": week, "season_type": "REG",
+                  "game_id": f"2019_{week}_EXAMPLE"}
+        writer.writerow(dict(shared, player_id="q", player_display_name="Example QB",
+                             position="QB", attempts=30))
+        writer.writerow(dict(shared, player_id="p", player_display_name="Example Player",
+                             position="WR", targets=8 if week == 1 else 99, receptions=5))
+    pbp = ("game_id,posteam,yardline_100,rush_attempt,pass_attempt,"
+           "rusher_player_id,receiver_player_id\n")
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        wh = root / "wh"
+        observed = "2019-09-01T00:00:00Z"
+        freeze = "2019-09-02T00:00:00Z"
+        U.WH.capture("stats_player_week_2019", buf.getvalue().encode(), observed,
+                     "https://example.invalid/stats.csv", wh)
+        U.WH.capture("pbp_2019", pbp.encode(), observed, "https://example.invalid/pbp.csv", wh)
+        board = root / "board.csv"
+        board.write_text("player,team,market,line,book,over_price,under_price\n"
+                         "Example Player,KC,Receptions,4.5,DK,-110,+105\n")
+        params = root / "params.json"
+        params.write_text(json.dumps(U.DEFAULT))
+        output = root / "u1.csv"
+        assert C.main(["--wh", str(wh), "--season", "2019", "--week", "2",
+                       "--freeze-utc", freeze, "--lines", str(board),
+                       "--params", str(params), "--out", str(output)]) == 0
+        with output.open() as handle:
+            projected = list(csv.DictReader(handle))
+        assert len(projected) == 1 and projected[0]["status"] == "PROJECTED"
+        assert abs(float(projected[0]["tgt_share"]) - 8 / 30) < 0.0001
+        assert output.stat().st_mode & 0o077 == 0
+        rendered, skipped = R.prop_rows(projected)
+        assert not skipped and [r["price"] for r in rendered] == ["-110", "+105"]
