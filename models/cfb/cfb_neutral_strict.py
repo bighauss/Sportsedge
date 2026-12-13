@@ -29,6 +29,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sportsedge_cfb_model as M
 
 STRICT_VERSION = "cfb-neutral-strict-v2-props-market-blind"
+
+# #671 HOLD (fail closed): raw project_prop means were found 8-17% low (Grok, #57) and
+# no train-period location calibration exists yet, so the strict card prices NO props.
+# price_props_market_blind stays available for research; flip only with a calibration.
+PROPS_ENABLED = False
+PROPS_WITHHELD_REASON = "PROPS_NO_MODEL:uncalibrated_project_prop_means"
 BASE_MODEL_BLOB_SHA = "a07f4cd429e344e8ee0d131bdfa8e1ef7a91da20"
 WITHHOLD_REASON = "CFBD neutralSite missing or not boolean"
 HFA_ZERO_REASON = "VENUE_HFA_ZERO_UNSUPPORTED_BY_PINNED_MODEL"
@@ -103,7 +109,11 @@ def run_card_strict(inputs, out_dir="."):
         L = lines.get((pj["home"], pj["away"]))
         if L:
             rows += M.price_game(pj, L)
-        rows += price_props_market_blind(pj, ctx, props)
+        game_props = [p for p in props if p.get("gameId") == pj["game"]["id"]]
+        if game_props and not PROPS_ENABLED:
+            withheld.append((pj["game"]["id"], PROPS_WITHHELD_REASON))
+        elif game_props:
+            rows += price_props_market_blind(pj, ctx, props)
     card = M.finalize(rows)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "cfb_card.csv"), "w", newline="") as f:
