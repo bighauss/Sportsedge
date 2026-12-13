@@ -153,7 +153,14 @@ def _selection_row(r, sims_for, cache, priced, skipped):
         skipped.append({**_id(r), "reason": sims})
         return
     if r["market"] in STAT_OU:   # team-stat over/under: selection over|under, side home|away|game
-        kw = {"period": "FG", "side": r.get("side") or "game", "line": float(r["line"])}
+        try:
+            line = float(r["line"])
+            if not math.isfinite(line):
+                raise ValueError(line)
+        except (KeyError, TypeError, ValueError):
+            skipped.append({**_id(r), "reason": "LINE_INVALID"})
+            return
+        kw = {"period": "FG", "side": r.get("side") or "game", "line": line}
         out = D.price(sims, r["market"], **kw)
         if "status" in out:
             skipped.append({**_id(r), "reason": out["reason"]})
