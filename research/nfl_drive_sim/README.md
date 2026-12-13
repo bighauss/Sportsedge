@@ -103,3 +103,14 @@ Prices DK game/period/team rows (spread, moneyline, total, team_total; FG/REG/1H
 board CSV: `home,away,market,period,side,line,price_a,price_b`. The engine is fit on warehouse games
 final before `--freeze-utc`. Output is private JSON labelled `PAPER_0U_D2_EXPERIMENTAL`, for the
 experimental section only. Neutral sites are not flagged (regular season). Other markets → NO_MODEL.
+
+## Recalibration, Dec 13 2026 (`recal_train.py`, `recal_holdout.py`)
+
+The owner's Week 14 test showed totals running high (mean P(over) .59) and favourites being faded. Two parameters
+were fit on **train seasons 2021-2024 only**; no DK line was used:
+- `shrink_m` 200 → 70, chosen so the margin calibration slope is about 1.
+- new `clock_scale` 1.065, which scales drive elapsed time so the mean total bias is about 0.
+
+Holdout 2025-26 (464 games): win log loss .6548 → .6452, margin slope 1.42 → 1.13, MAE 10.31 → 10.19.
+Total bias went from +1.39 to −1.37. QB and injury information is still not modelled. The experimental card
+withholds rows whose model and DK probabilities differ by more than 0.15.
