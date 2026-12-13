@@ -13,9 +13,9 @@ edge against DK is made or possible**. Design mirrors U1 (`research/nfl_usage_pr
 - `cbb_props.py`: as-of loading (`load(dir, freeze_utc)` uses only files observed before the freeze
   whose bytes match their receipt; conflicting duplicate team boxes are dropped), walk-forward engine,
   NB distributions, joint double/triple-double simulation, owner exclusions. Stdlib only.
-- `fit_eval.py`: fits on season 2025 (2024-25), evaluates 2026 (2025-26) and 2027 (2026-27 to date),
+- `cp1_fit_eval.py`: fits on season 2025 (2024-25), evaluates 2026 (2025-26) and 2027 (2026-27 to date),
   writes `params.json` and `holdout_report.json` (aggregates only, no player rows or names).
-- `cli.py`: CSV in (`player,team,market,line`, optional `opponent`; other columns, prices included,
+- `cp1_cli.py`: CSV in (`player,team,market,line`, optional `opponent`; other columns, prices included,
   pass through unread), CSV out with `cp1_mean, p_over, p_under, p_push, proj_minutes, proj_pace` and a
   `status` per row (`PROJECTED`, `OWNER_EXCLUDED`, `NO_MODEL: ...`, `NO_PLAYER`, `AMBIGUOUS_PLAYER`,
   `NO_DATA: ...`, `BAD_LINE`). Output is written 0600.
@@ -23,8 +23,8 @@ edge against DK is made or possible**. Design mirrors U1 (`research/nfl_usage_pr
 
 ```
 python research/cbb_player_props/capture.py --season 2027 --start 2026-11-01 --end 2026-12-13 --out DIR
-python research/cbb_player_props/fit_eval.py --data DIR --freeze-utc T --params-out P --report-out R
-python research/cbb_player_props/cli.py --data DIR --cutoff-utc TIP_CUTOFF --freeze-utc T --lines in.csv --out out.csv
+python research/cbb_player_props/cp1_fit_eval.py --data DIR --freeze-utc T --params-out P --report-out R
+python research/cbb_player_props/cp1_cli.py --data DIR --cutoff-utc TIP_CUTOFF --freeze-utc T --lines in.csv --out out.csv
 ```
 
 ## Model

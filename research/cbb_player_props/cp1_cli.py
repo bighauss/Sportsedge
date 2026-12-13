@@ -1,6 +1,6 @@
 """CP1 projections for one CBB slate. PAPER / 0u / NOT_ON_CARD.
 
-python research/cbb_player_props/cli.py --data CAPTURE_DIR --cutoff-utc 2026-12-13T15:00:00Z \
+python research/cbb_player_props/cp1_cli.py --data CAPTURE_DIR --cutoff-utc 2026-12-13T15:00:00Z \
     --freeze-utc 2026-12-13T15:00:00Z --lines lines.csv --out out.csv [--params params.json]
 
 --lines: CSV with at least player,team,market,line (optional opponent; any other column, prices

@@ -1,6 +1,6 @@
 """Fit CP1 on season 2025 (2024-25), evaluate on 2026 (2025-26) and 2027 (2026-27 to date).
 
-python research/cbb_player_props/fit_eval.py --data CAPTURE_DIR --freeze-utc 2026-12-13T18:00:00Z \
+python research/cbb_player_props/cp1_fit_eval.py --data CAPTURE_DIR --freeze-utc 2026-12-13T18:00:00Z \
     --params-out research/cbb_player_props/params.json --report-out research/cbb_player_props/holdout_report.json
 
 Writes aggregate numbers only (no player rows, no names). PAPER / 0u.

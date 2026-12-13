@@ -9,8 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cbb_props as C  # noqa: E402
-import cli as CLI  # noqa: E402
-import fit_eval as F  # noqa: E402
+import cp1_cli as CLI  # noqa: E402
+import cp1_fit_eval as F  # noqa: E402
 
 P = copy.deepcopy(C.DEFAULT)
 P["sims"] = 2000
