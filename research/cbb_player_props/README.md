@@ -1,7 +1,6 @@
-# CP1: CBB player prop challenger. PAPER / 0u, not on any card, research only
+# CP1: CBB player prop challenger. PAPER / 0u, experimental, unvalidated
 
-Roadmap step 4. The owner has excluded CBB player props from pricing. This directory prices nothing
-for a card and changes no frozen file (`research/freezes/code_identity_transitions_*.json` paths are
+Roadmap step 4. Owner ruling Dec 13 2026: CBB player props are priced (experimental section). This directory changes no frozen file (`research/freezes/code_identity_transitions_*.json` paths are
 untouched; `models/cbb/` is untouched). The repo holds no DraftKings CBB prop history, so **no claim of
 edge against DK is made or possible**. Design mirrors U1 (`research/nfl_usage_props/`).
 
@@ -87,5 +86,5 @@ Read honestly:
   in the repo either (`NO_PRICE`).
 - **Stopping rule:** one read at >= 500 graded rows from >= 5 slate days and >= 40 games; no peeking.
 - **Verdict:** CI wholly below 0 = SUPPORTED (a proposal only; owner word and RISK_POLICY gates A-E
-  required, and the owner's CBB prop exclusion stands); wholly above 0 = KILLED; else INCONCLUSIVE.
+  required); wholly above 0 = KILLED; else INCONCLUSIVE.
 - PAPER / 0u throughout. No CLV.
