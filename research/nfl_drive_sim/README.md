@@ -96,3 +96,10 @@ player props. Period-level yards, turnovers and FGs are also not covered.
 ## Tests
     python -m pytest -q research/nfl_drive_sim
 These are synthetic fixtures only: no real data, no prices.
+
+## Board pricer (`d2_board.py`)
+
+Prices DK game/period/team rows (spread, moneyline, total, team_total; FG/REG/1H/2H/Q1-Q4) from a
+board CSV: `home,away,market,period,side,line,price_a,price_b`. The engine is fit on warehouse games
+final before `--freeze-utc`. Output is private JSON labelled `PAPER_0U_D2_EXPERIMENTAL`, for the
+experimental section only. Neutral sites are not flagged (regular season). Other markets → NO_MODEL.
