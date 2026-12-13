@@ -61,7 +61,9 @@ def game_rows(d2):
     for r in d2.get("rows", []):
         if r.get("selection") is not None:
             extra = f" ({r['params']})" if r.get("params") else ""
-            base = f"{r['away']}@{r['home']} {r['period']} {r['market']} {r['selection']}{extra}"
+            side = f" {r['side']}" if r.get("side") else ""
+            line = f" {r['line']}" if r.get("line") not in (None, "") else ""
+            base = f"{r['away']}@{r['home']} {r['period']} {r['market']}{side} {r['selection']}{line}{extra}"
             out.append({"what": base, "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
                         "price": r["price_a"], "teams": {r["home"], r["away"]}})
             continue
