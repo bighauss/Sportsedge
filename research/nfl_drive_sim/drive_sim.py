@@ -163,14 +163,18 @@ def actual_outcome(game):
 def blank_outcome():
     return {"pts": [[0] * 5, [0] * 5], "pass_yds": [0, 0], "rush_yds": [0, 0], "first_downs": [0, 0],
             "turnovers": [0, 0], "fga": [0, 0], "fgm": [0, 0], "fg_long": [0, 0], "punts": [0, 0],
-            "path": [], "first": None, "ot": False, "tds": [0, 0], "opp_tds": [0, 0]}
+            "path": [], "first": None, "ot": False, "tds": [0, 0], "opp_tds": [0, 0], "first_td": None}
 
 
 def _count_tds(o, k, off_pts, def_pts):
     """TDs credited to the scoring team; opp_tds = defensive/return TDs (scored by the non-offense)."""
     if off_pts >= 6:
         o["tds"][k] += 1
+        if o["first_td"] is None:
+            o["first_td"] = k
     if def_pts >= 6:
+        if o["first_td"] is None:
+            o["first_td"] = 1 - k
         o["tds"][1 - k] += 1
         o["opp_tds"][1 - k] += 1
 
@@ -554,6 +558,9 @@ def price(sims, market, **kw):
         return {w: c[w] / n for w in ("home", "away", "neither")}
     if market == "first_score_team":
         c = Counter(("home", "away")[o["first"][0]] if o["first"] else "none" for o in sims)
+        return {w: c[w] / n for w in ("home", "away", "none")}
+    if market == "first_td_team":
+        c = Counter(("home", "away")[o["first_td"]] if o.get("first_td") is not None else "none" for o in sims)
         return {w: c[w] / n for w in ("home", "away", "none")}
     if market == "first_score_method":
         c = Counter(o["first"][1] if o["first"] else "none" for o in sims)
