@@ -15,6 +15,12 @@ from pathlib import Path
 ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
 GAP = 0.15  # larger model/market gaps are usually missing QB/injury/role information
 LABEL = "EXPERIMENTAL / UNVALIDATED / PAPER 0u"
+TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
+
+
+def team_code(t):
+    t = str(t or "").strip().upper()
+    return TEAM_ALIAS.get(t, t)
 
 
 def dec(a):
@@ -80,8 +86,9 @@ def render(u1, d2, top=40, hold_teams=()):
     pr, ps = prop_rows(u1)
     gr, gs = game_rows(d2)
     allr = sorted(pr + gr, key=lambda x: -x["ev"])
-    hold = set(hold_teams)
-    qb = [r for r in allr if r["teams"] & hold]
+    hold = {team_code(t) for t in hold_teams}
+    # fail closed: a row whose team is missing cannot be cleared of a held QB change
+    qb = [r for r in allr if hold and ({team_code(t) for t in r["teams"]} & (hold | {""}))]
     held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
     rows = [r for r in allr if r not in held and r not in qb]
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
