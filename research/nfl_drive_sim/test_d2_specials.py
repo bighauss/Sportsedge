@@ -45,3 +45,10 @@ def test_touchdown_counts_ou():
 def test_sim_counts_touchdowns():
     o2 = D.blank_outcome()
     assert o2["tds"] == [0, 0] and o2["opp_tds"] == [0, 0]
+
+
+def test_first_td_team():
+    s = [{**o([7, 0, 0, 0], [0, 0, 0, 0]), "first_td": 0}, {**o([0, 0, 0, 3], [7, 0, 0, 0]), "first_td": 1},
+         {**o([3, 0, 0, 0], [0, 0, 0, 0]), "first_td": None}, {**o([7, 0, 0, 0], [0, 0, 0, 0]), "first_td": 0}]
+    assert D.price(s, "first_td_team") == {"home": 0.5, "away": 0.25, "none": 0.25}
+    assert D.blank_outcome()["first_td"] is None

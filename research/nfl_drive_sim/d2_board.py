@@ -30,7 +30,7 @@ SUPPORTED = ("spread", "moneyline", "total", "team_total")
 # Selection markets: board row carries `selection` (a key of D.price's result) and optional
 # `params` "k=v;k=v" (numbers). price_a = DK price of that selection; price_b = its complement if
 # DK offers one, else blank (one-sided: no-vig reference = implied / ONE_SIDED_VIG).
-SELECTION = ("winning_margin", "three_way", "odd_even", "highest_scoring_half", "highest_scoring_quarter",
+SELECTION = ("first_td_team", "winning_margin", "three_way", "odd_even", "highest_scoring_half", "highest_scoring_quarter",
              "overtime", "reach_x", "race_to", "halftime_fulltime", "both_halves", "exact_score",
              "first_score_team", "first_score_method")
 STAT_OU = ("team_yards", "team_pass_yards", "team_rush_yards", "turnovers", "fg_made", "longest_fg",
@@ -40,7 +40,7 @@ TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC",
 
 
 # A second quote on a multiway market is not necessarily the exact complement.
-MULTIWAY = ("three_way", "highest_scoring_half", "highest_scoring_quarter",
+MULTIWAY = ("first_td_team", "three_way", "highest_scoring_half", "highest_scoring_quarter",
             "race_to", "halftime_fulltime", "first_score_team", "first_score_method")
 
 
