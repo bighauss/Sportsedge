@@ -63,3 +63,20 @@ def test_q4_includes_ot_per_dk_rule():
     o = {"pts": [[0, 0, 0, 7, 3], [0, 0, 0, 7, 0]]}
     assert D.period_points(o, 0, "Q4") == 10
     assert D.period_points(o, 0, "Q4", ot_in_2h=False) == 7
+
+
+def test_bad_board_rows_skip_without_contaminating_valid_rows():
+    cases = [
+        (row(market="spread", line="-3", price_a="nan"), "PRICE_INVALID"),
+        (row(market="spread", line="-3", price_b="inf"), "PRICE_INVALID"),
+        (row(market="spread", line="-3", price_a="+110.5"), "PRICE_INVALID"),
+        (row(market="spread", line="nan"), "LINE_INVALID"),
+        (row(market="total", line="inf"), "LINE_INVALID"),
+        (row(market="spread", line=""), "LINE_INVALID"),
+        (row(market="moneyline", side=""), "SIDE_INVALID"),
+        (row(market="team_total", line="20.5", side="game"), "SIDE_INVALID"),
+    ]
+    for bad, reason in cases:
+        priced, skipped = run([bad, row(market="moneyline")])
+        assert len(priced) == 1 and len(skipped) == 1, bad
+        assert skipped[0]["reason"] == reason, bad

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -30,16 +31,24 @@ SUPPORTED = ("spread", "moneyline", "total", "team_total")
 
 def dec(a):
     a = float(a)
-    if -100 < a < 100:
+    if not math.isfinite(a) or not a.is_integer() or -100 < a < 100:
         raise ValueError(a)
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
 
 def _probs(sims, r):
-    m, per, side = r["market"], (r.get("period") or "FG"), (r.get("side") or "home")
+    m, per, side = r["market"], (r.get("period") or "FG"), r.get("side")
+    if m != "total" and side not in ("home", "away"):
+        return None, "SIDE_INVALID"
     kw = {"period": per, "side": "game" if m == "total" else side}
     if m != "moneyline":
-        kw["line"] = float(r["line"])
+        try:
+            line = float(r["line"])
+            if not math.isfinite(line):
+                raise ValueError(line)
+        except (KeyError, TypeError, ValueError):
+            return None, "LINE_INVALID"
+        kw["line"] = line
     out = D.price(sims, m, **kw)
     if "status" in out:
         return None, out["reason"]
