@@ -293,6 +293,15 @@ def _identity(espn_report, statsapi, crosswalk):
         return "IDENTITY_CROSSWALK_MISMATCH"
     if espn_report.get("source_original_sha256") == statsapi["source_original_sha256"]:
         return "SOURCES_NOT_INDEPENDENT"
+    # Identical clubs can play multiple games on the same day. A crosswalk
+    # cannot establish that two differently timed contests are the same event.
+    try:
+        espn_start = time_utc(espn_report.get("kickoff_utc"))
+        mlb_start = time_utc(statsapi.get("start_utc"))
+    except (Blocked, TypeError):
+        return "SOURCE_START_INVALID"
+    if espn_start != mlb_start:
+        return "SOURCE_START_MISMATCH"
     return None
 
 
