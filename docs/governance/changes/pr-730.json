@@ -53,6 +53,11 @@
   },
   "release_claims": {
     "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
-    "production_ratio": null
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
   }
 }
