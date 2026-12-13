@@ -72,3 +72,36 @@ def test_odds_and_rule_gap_has_no_return():
         american_to_decimal(50)
     with pytest.raises(ValueError):
         settle_outright(is_winner=True, playoff_held=False, tied_first=2).net_return(5.0)
+
+
+@pytest.mark.parametrize("flags", [
+    {"started": None, "made_cut": False},
+    {"started": 1, "made_cut": True},
+    {"started": True, "made_cut": None},
+    {"started": True, "made_cut": "false"},
+])
+def test_make_cut_does_not_settle_from_missing_or_nonboolean_evidence(flags):
+    with pytest.raises(ValueError):
+        settle_make_cut(**flags)
+
+
+@pytest.mark.parametrize("flags", [
+    {"inside_paid_places": "false"},
+    {"inside_paid_places": True, "inc_ties": "false"},
+    {"inside_paid_places": True, "tied_at_cutoff": 1, "paid_slots_left": 0},
+    {"inside_paid_places": True, "tied_at_cutoff": 0, "paid_slots_left": 0, "inc_ties": True},
+    {"inside_paid_places": True, "tied_at_cutoff": 2, "paid_slots_left": 3, "inc_ties": True},
+])
+def test_top_x_does_not_bypass_validation_in_shortcut_branches(flags):
+    with pytest.raises(ValueError):
+        settle_top_x(**flags)
+
+
+@pytest.mark.parametrize("flags", [
+    {"is_winner": True, "playoff_held": False, "tied_first": 0},
+    {"is_winner": "false", "playoff_held": True, "tied_first": 2},
+    {"is_winner": True, "playoff_held": "false", "tied_first": 2},
+])
+def test_outright_rejects_invalid_winner_evidence(flags):
+    with pytest.raises(ValueError):
+        settle_outright(**flags)
