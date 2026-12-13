@@ -122,7 +122,7 @@ def prepare(parts, now):
             text, excl, counts = B.normalize_cbb(full["board_csv"], full["captured_utc"], now)
         elif full["sport"] == "NFL":
             text, excl, counts = B.normalize_nfl(full["games_csv"], full.get("props_csv", ""),
-                                                 full["captured_utc"], now)
+                                                 full["captured_utc"], now, full.get("inactive_players", []))
         else:
             text, excl, counts = B.normalize_cfb(full["lines_json"], full["captured_utc"], now)
     except B.BridgeError as e:

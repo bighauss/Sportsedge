@@ -412,6 +412,19 @@ class Nfl(unittest.TestCase):
         self.assertEqual(full["props_csv"].count("player,team"), 1)
         self.assertIn("B,DET", full["props_csv"])
 
+    def test_inactive_players_excluded_with_name_normalization(self):
+        p = NFL_P + "\nChris Godwin,TB,anytime td,0.5,+500,-900\nMike Evans,TB,rec yds,60.5,-110,-110"
+        text, excl, counts = B.normalize_nfl(NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106", p,
+                                             "2026-11-28T17:30:00Z", NOW, inactive=["Chris Godwin Jr.|TB"])
+        self.assertEqual(counts["props_kept"], 1)
+        self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE"])
+
+    def test_inactive_field_parsed(self):
+        r = B.parse_comment(nfl_block(inactive_players=["Chris Godwin Jr.|TB"]))
+        self.assertEqual(r["inactive_players"], ["Chris Godwin Jr.|TB"])
+        with self.assertRaisesRegex(B.BridgeError, "REQUEST_INACTIVE"):
+            B.parse_comment(nfl_block(inactive_players="Chris Godwin"))
+
     def test_season_for_nfl(self):
         self.assertEqual(B.season_for("NFL", "2027-01-10T18:00:00Z"), 2026)
 
