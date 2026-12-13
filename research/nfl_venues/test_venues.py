@@ -34,6 +34,9 @@ class TestVenues(unittest.TestCase):
             v = venues.get(r["team"])
             self.assertEqual(v["stadium_id"], r["stadium_id"])
             self.assertEqual(v["roof"], r["roof"])
+            self.assertAlmostEqual(v["lat"], float(r["lat"]), places=6)
+            self.assertAlmostEqual(v["lon"], float(r["lon"]), places=6)
+        self.assertEqual({r["team"] for r in rows}, set(venues.load()))
         with self.assertRaises(KeyError) as cm:
             venues.get_for_game("GB", neutral_site=True)
         self.assertIn("NEUTRAL_SITE_UNMAPPED", str(cm.exception))
