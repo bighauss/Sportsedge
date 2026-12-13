@@ -14,6 +14,9 @@ Neutral games skip the venue hfa check because the pinned model sets hfa to 0.0 
 A versioned challenger that preserves legitimate zero-HFA venues is a separate follow-up.
 
 Identity transition: pinned model blob unchanged; new entry point STRICT_VERSION.
+v2 (#57 P0 independent projections): props are priced by price_props_market_blind, whose
+mean is the model projection only (the pinned price_props blends 30% DK-implied mean).
+Game-line pricing is unchanged.
 PAPER / 0u / NON_COUNTED. Not a validation claim.
 """
 import csv
@@ -25,7 +28,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sportsedge_cfb_model as M
 
-STRICT_VERSION = "cfb-neutral-strict-v1"
+STRICT_VERSION = "cfb-neutral-strict-v2-props-market-blind"
 BASE_MODEL_BLOB_SHA = "a07f4cd429e344e8ee0d131bdfa8e1ef7a91da20"
 WITHHOLD_REASON = "CFBD neutralSite missing or not boolean"
 HFA_ZERO_REASON = "VENUE_HFA_ZERO_UNSUPPORTED_BY_PINNED_MODEL"
@@ -100,7 +103,7 @@ def run_card_strict(inputs, out_dir="."):
         L = lines.get((pj["home"], pj["away"]))
         if L:
             rows += M.price_game(pj, L)
-        rows += M.price_props(pj, ctx, props)
+        rows += price_props_market_blind(pj, ctx, props)
     card = M.finalize(rows)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "cfb_card.csv"), "w", newline="") as f:
@@ -115,6 +118,33 @@ def run_card_strict(inputs, out_dir="."):
         w.writerow(["gameId", "reason"])
         w.writerows(withheld)
     return card, projs, withheld
+
+
+def price_props_market_blind(proj, ctx, prop_rows):
+    """P0 independent projections (#57). Same as the pinned M.price_props EXCEPT the
+    forecast mean is the model's own projection; the pinned pricer blends 30% of the
+    DK no-vig implied mean into it (PROP_MODEL_W). The market mean is kept only as a
+    comparison diagnostic in 'why'; p_market is still recorded for EV/comparison."""
+    rows = []
+    usage = {(u["player"], u["market"]): u for u in ctx["usage"]}
+    for p in prop_rows:
+        if p.get("gameId") != proj["game"]["id"]: continue
+        u = usage.get((p["player"], p["market"]))
+        if not u: continue
+        mm, why = M.project_prop(u, proj, ctx)
+        sd_f = M.PROP_SD_FRAC.get(p["market"], 0.45)
+        no, nu = M.novig(p["overOdds"], p["underOdds"])
+        sd_line = max(1.0, sd_f * float(p["line"]))
+        mkt_mean = float(p["line"]) + sd_line * M.N.inv_cdf(min(max(no, 1e-4), 1 - 1e-4))
+        mean = mm
+        po = M.pgt(mean, float(p["line"]), max(1.0, sd_f * mean))
+        M.bet(rows, proj, f"Prop {p['market']}", f"{p['player']} Over {p['line']}", p["line"], p["overOdds"],
+              po, no, "over", f"{proj['game']['id']}|PTS|UP", mean)
+        M.bet(rows, proj, f"Prop {p['market']}", f"{p['player']} Under {p['line']}", p["line"], p["underOdds"],
+              1 - po, nu, "under", f"{proj['game']['id']}|PTS|DOWN", mean)
+        rows[-1]["why"] = rows[-2]["why"] = (f"{u['team']}: {why}; model {mm:.1f} (market-blind mean) / "
+                                             f"mkt-implied {mkt_mean:.1f} diagnostic only")
+    return rows
 
 
 if __name__ == "__main__":
