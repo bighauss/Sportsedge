@@ -20,7 +20,16 @@ def _load(bundle, source, freeze):
     clock = utc(receipt.get("observed_utc", receipt.get("pulled_at_utc")), "source_clock")
     if not timedelta(0) <= freeze - clock <= timedelta(hours=24):
         raise ValueError("SOURCE_CLOCK_NOT_PREGAME")
-    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
+    try:
+        names = reader.fieldnames or []
+        if len(names) != len(set(names)) or any(not name for name in names):
+            raise ValueError("INVALID_SOURCE_CSV")
+        rows = list(reader)
+    except csv.Error as exc:
+        raise ValueError("INVALID_SOURCE_CSV") from exc
+    if any(None in row or None in row.values() for row in rows):
+        raise ValueError("INVALID_SOURCE_CSV")
     if not rows:
         raise ValueError("SOURCE_ROWS_REQUIRED")
     return rows
@@ -58,12 +67,12 @@ def compare(card, torvik, hasla, crosswalk):
         for name, seen in zip(names, names_seen):
             seen.add(name)
     rows = []
-    counts = Counter(r["game_id"] for r in card["rows"])
+    counts = Counter(canonical_id(r.get("game_id")) for r in card["rows"])
     for game in card["rows"]:
-        gid = game["game_id"]
+        gid = canonical_id(game.get("game_id"))
         r = {"game_id": gid, "status": "NO_EXACT_PEER_COVERAGE"}
         rows.append(r)
-        if not canonical_id(gid) or counts[gid] != 1:
+        if not gid or counts[gid] != 1:
             r["status"] = "AMBIGUOUS_GAME_ID"
             continue
         if type(game.get("neutral")) is not bool:

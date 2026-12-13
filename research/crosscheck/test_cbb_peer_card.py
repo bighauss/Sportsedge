@@ -60,3 +60,17 @@ class PeerCard(unittest.TestCase):
         self.assertEqual(report["rows"][0]["status"], "OBSERVED_PREGAME_COMPARISON_ONLY")
         self.assertEqual(len(report["rows"]), len(card["rows"]))
         self.assertEqual(card, before)
+
+    def test_same_canonical_game_id_with_different_json_types_refuses_both(self):
+        card, *inputs = self.fixture()
+        card["rows"].append(dict(card["rows"][0], game_id=91))
+        report = compare(card, *inputs)
+        self.assertEqual(report["coverage"], {"AMBIGUOUS_GAME_ID": 2})
+        self.assertTrue(all("canonical_margin" not in row for row in report["rows"]))
+
+    def test_duplicate_csv_header_cannot_overwrite_rating(self):
+        card, _, hasla, mapping = self.fixture()
+        ambiguous = peer("torvik", "team,adjoe,adjoe,adjde,adjt\n"
+                         "Alpha,110,130,100,70\nBeta,100,100,100,70\n")
+        with self.assertRaisesRegex(ValueError, "INVALID_SOURCE_CSV"):
+            compare(card, ambiguous, hasla, mapping)
