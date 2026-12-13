@@ -15,6 +15,7 @@ No request text ever reaches a shell: subprocess gets argument lists only.
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
 import re
@@ -258,6 +259,53 @@ def cfbd_preflight(key, get=_http_get):
     return None, info
 
 
+NFL_CODE_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX"}
+
+
+def nfl_drop_started(games_csv, props_csv, schedule, now):
+    """Drop games that started (or are not on the schedule) and props of teams in them.
+
+    schedule rows are nflverse schedules (gameday + gametime in US Eastern)."""
+    from zoneinfo import ZoneInfo
+    import csv as _csv
+    import io as _io
+    et = ZoneInfo("America/New_York")
+    ko = {}
+    for r in schedule:
+        try:
+            t = datetime.strptime(f"{r['gameday']} {r['gametime']}", "%Y-%m-%d %H:%M").replace(tzinfo=et)
+        except (KeyError, ValueError):
+            continue
+        ko[(r["home_team"], r["away_team"])] = t
+    al = lambda c: NFL_CODE_ALIAS.get(c, c)  # noqa: E731
+    excl, started_teams, out = [], set(), _io.StringIO()
+    w = _csv.writer(out, lineterminator="\n")
+    rows = list(_csv.reader(_io.StringIO(games_csv)))
+    w.writerow(rows[0])
+    for r in rows[1:]:
+        if not r:
+            continue
+        key = (al(r[0]), al(r[1]))
+        t = [v for (h, a), v in ko.items() if (h, a) == key and v.date() >= (now - timedelta(days=6)).date()]
+        if not t:
+            excl.append({"board": "games_csv", "reason": "GAME_NOT_ON_SCHEDULE"}); started_teams |= set(key); continue
+        if now >= t[0]:
+            excl.append({"board": "games_csv", "reason": "GAME_STARTED"}); started_teams |= set(key); continue
+        w.writerow(r)
+    pout = _io.StringIO()
+    if props_csv:
+        pw = _csv.writer(pout, lineterminator="\n")
+        prow = list(_csv.reader(_io.StringIO(props_csv)))
+        pw.writerow(prow[0])
+        for r in prow[1:]:
+            if not r:
+                continue
+            if al(r[1]) in started_teams:
+                excl.append({"board": "props_csv", "reason": "PROP_GAME_STARTED"}); continue
+            pw.writerow(r)
+    return out.getvalue(), pout.getvalue(), excl
+
+
 def run_model(acc, workdir, repo):
     """Run the unmodified runner. Returns (card_markdown | None, block_codes)."""
     env = dict(os.environ)
@@ -292,6 +340,7 @@ def run_model(acc, workdir, repo):
         # Freeze = after the warehouse refresh (point-in-time loaders ignore data captured after the
         # freeze). Still pregame: the bridge refuses started games before launch.
         freeze = "@FREEZE@"
+        cmds.append(["@NFL_KICKOFF@", str(wh), str(games), str(props)])
         cmds += [
                 [sys.executable, "research/nfl_drive_sim/d2_board.py", "--wh", str(wh), "--board", str(games),
                  "--freeze-utc", freeze, "--season", season, "--sims", "5000", "--out", str(d2)]]
@@ -320,6 +369,20 @@ def run_model(acc, workdir, repo):
         card_path = out / "cfb_card.md"
     err_all = ""
     for cmd in cmds:
+        if cmd[0] == "@NFL_KICKOFF@":  # after the warehouse refresh, before any model runs
+            sched = sorted((Path(cmd[1]) / "schedules").glob("*.csv"))
+            if not sched:
+                return None, ["BLOCK_NFL_SCHEDULE_MISSING"]
+            gp, pp = Path(cmd[2]), Path(cmd[3])
+            g2, p2, ex = nfl_drop_started(gp.read_text(), pp.read_text() if pp.exists() else "",
+                                          list(csv.DictReader(open(sched[-1]))), datetime.now(timezone.utc))
+            acc["exclusions"].extend(ex)
+            if g2.count("\n") <= 1:
+                return None, ["BLOCK_NFL_ALL_GAMES_STARTED"]
+            gp.write_text(g2)
+            if pp.exists():
+                pp.write_text(p2)
+            continue
         if "@FREEZE@" in cmd:
             stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             cmd = [stamp if c == "@FREEZE@" else c for c in cmd]

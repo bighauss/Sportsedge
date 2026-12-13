@@ -429,6 +429,31 @@ class Nfl(unittest.TestCase):
         self.assertEqual(B.season_for("NFL", "2027-01-10T18:00:00Z"), 2026)
 
 
+class NflKickoff(unittest.TestCase):
+    SCHED = [{"game_type": "REG", "gameday": "2026-12-13", "gametime": "13:00", "home_team": "BAL", "away_team": "TB"},
+             {"game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
+
+    def test_started_and_unscheduled_games_dropped_with_props(self):
+        g = NFL_G + "\nBAL,TB,total,FG,home,43.5,-110,-110\nSF,LA,total,FG,home,46.5,-110,-110\nGB,BUF,total,FG,home,51.5,-110,-110\n"
+        p = NFL_P + "\nMike Evans,TB,rec yds,60.5,-110,-110\nPuka Nacua,LA,rec yds,80.5,-110,-110\n"
+        now = datetime(2026, 12, 13, 18, 30, tzinfo=timezone.utc)  # 1:30 PM ET: TB@BAL started, LA@SF not
+        g2, p2, excl = M.nfl_drop_started(g, p, self.SCHED, now)
+        self.assertNotIn("BAL,TB", g2)
+        self.assertNotIn("GB,BUF", g2)
+        self.assertIn("SF,LA", g2)
+        self.assertNotIn("Mike Evans", p2)
+        self.assertIn("Puka Nacua", p2)
+        self.assertEqual(sorted(e["reason"] for e in excl),
+                         ["GAME_NOT_ON_SCHEDULE", "GAME_STARTED", "PROP_GAME_STARTED"])
+
+    def test_alias_codes_match_schedule(self):
+        sched = [{"game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
+        g2, _, excl = M.nfl_drop_started(NFL_G + "\nSF,LAR,total,FG,home,46.5,-110,-110\n", "", sched,
+                                         datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc))
+        self.assertIn("SF,LAR", g2)
+        self.assertEqual(excl, [])
+
+
 class Queue(unittest.TestCase):
     def bot(self, body, at="2026-11-28T17:50:00Z"):
         return cmt(body, M.BOT, at)

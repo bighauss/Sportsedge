@@ -53,7 +53,8 @@ RUN IT CBB
     --week 14 --hold-teams NO,MIA --request-id nfl-YYYY-MM-DD-x --out-dir DIR` writes ready comments
     `DIR/request_part_N.md` covering every captured market (spreads, totals, ML, team totals, alt lines, props)
     and the inactive list; it prints counts and skip reasons only. Post each part as its own comment.
-    Known gap: NFL rows carry no kickoff time, so only post games that have not started.
+    Started games are refused at run time against the nflverse schedule (GAME_STARTED, PROP_GAME_STARTED;
+    games not on the schedule: GAME_NOT_ON_SCHEDULE; nothing left: BLOCK_NFL_ALL_GAMES_STARTED).
   - By hand from a Muse capture CSV: map `Passing Yards`→`pass yds`, `Receiving Yards`→`rec yds`, `Rushing Yards`→`rush yds`,
     `Rush + Rec Yards`→`rush+rec yds`, `Passing TDs`→`pass tds`, `Pass Attempts`→`pass attempts`,
     `Completions`→`pass completions`, `Anytime TD`→`anytime td`; `over_price/under_price`→`price_over/price_under`.
