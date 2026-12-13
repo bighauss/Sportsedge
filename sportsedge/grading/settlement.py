@@ -318,7 +318,10 @@ def settle(selection, event, players=None):
     if not isinstance(selection, dict) or not isinstance(event, dict):
         raise SettlementInputError("SELECTION_AND_EVENT_MUST_BE_OBJECTS")
     snap = json.loads(json.dumps(selection, default=str))
-    sha = _digest(snap)
+    try:
+        sha = _digest(snap)
+    except ValueError:   # NaN / inf in the selection: reject as input, never a bare ValueError
+        raise SettlementInputError("NONFINITE_VALUE_IN_SELECTION") from None
     if event.get("sport") not in SPORT_PERIODS:
         raise SettlementInputError("UNSUPPORTED_SPORT")
     if selection.get("sport") != event["sport"]:
@@ -364,6 +367,11 @@ def settle(selection, event, players=None):
 def nflverse_players(rows, season, week, team=None):
     """nflverse weekly rows -> {player_id: box record}. Players present in the weekly file
     recorded a stat; absence means UNKNOWN (not DNP), so they are simply not included."""
+    if isinstance(team, str):
+        # exact code match: substring test would let "LA" (Rams) through a "LAC" filter
+        if not team.strip():
+            raise SettlementInputError("TEAM_FILTER_EMPTY")
+        team = {team}
     out = {}
     for r in rows:
         if str(r.get("season")) != str(season) or str(r.get("week")) != str(week):
