@@ -513,6 +513,8 @@ NFL_HOLD = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")
 NFL_GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
 NFL_PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_under"]
 NFL_TEAM = re.compile(r"[A-Z]{2,3}")
+NFL_WORKLOAD_MARKETS = {"rec yds", "receptions", "rush+rec yds", "anytime td", "pass yds", "pass tds",
+                        "pass attempts", "pass completions", "receiving yards", "passing yards", "passing tds"}
 NFL_INACTIVE = re.compile(r"[^|\n]{2,60}\|[A-Z]{2,3}")  # "Player Name|TEAM" (official inactive list)
 
 
@@ -532,6 +534,12 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     Returns (json text {games_csv, props_csv}, exclusions, counts)."""
     _check_capture(captured_utc, now)
     out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
+    # Teams whose inactive player had a DK prop: his workload is not redistributed by U1, so
+    # teammates' receiving/passing props are held rather than priced on stale usage.
+    held_teams = set()
+    for r in list(csv.DictReader(io.StringIO(props_csv or "")))[:]:
+        if (player_key(r.get("player", "")), (r.get("team") or "").strip()) in out_keys:
+            held_teams.add(r["team"].strip())
     excl, out = [], {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
         rows = list(csv.reader(io.StringIO(text or "")))
@@ -566,6 +574,8 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
                     reason = "PROP_IDENTITY"
                 elif (player_key(d["player"]), d["team"]) in out_keys:
                     reason = "PROP_PLAYER_INACTIVE"
+                elif d["team"] in held_teams and d.get("market", "").lower() in NFL_WORKLOAD_MARKETS:
+                    reason = "PROP_TEAMMATE_OF_INACTIVE_HELD"
                 elif not finite_number(d.get("line")):
                     reason = "PROP_LINE"
                 elif not american_ok(d.get("price_over", "")) or (

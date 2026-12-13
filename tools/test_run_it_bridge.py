@@ -416,8 +416,18 @@ class Nfl(unittest.TestCase):
         p = NFL_P + "\nChris Godwin,TB,anytime td,0.5,+500,-900\nMike Evans,TB,rec yds,60.5,-110,-110"
         text, excl, counts = B.normalize_nfl(NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106", p,
                                              "2026-11-28T17:30:00Z", NOW, inactive=["Chris Godwin Jr.|TB"])
-        self.assertEqual(counts["props_kept"], 1)
-        self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE"])
+        self.assertEqual(counts["props_kept"], 0)  # Evans (TB rec yds) held: teammate of an inactive prop player
+        self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+
+    def test_teammates_of_inactive_prop_player_held(self):
+        p = (NFL_P + "\nChris Godwin,TB,rec yds,50.5,-110,-110\nMike Evans,TB,rec yds,60.5,-110,-110"
+             "\nBucky Irving,TB,rush yds,70.5,-110,-110\nMark Andrews,BAL,rec yds,40.5,-110,-110")
+        _, excl, counts = B.normalize_nfl(NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110", p,
+                                          "2026-11-28T17:30:00Z", NOW,
+                                          inactive=["Chris Godwin Jr.|TB", "Some Lineman|BAL"])
+        # Evans held (receiving family, inactive teammate had props); Irving rush kept; BAL lineman had no props
+        self.assertEqual(sorted(reasons(excl)), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+        self.assertEqual(counts["props_kept"], 2)
 
     def test_inactive_field_parsed(self):
         r = B.parse_comment(nfl_block(inactive_players=["Chris Godwin Jr.|TB"]))

@@ -49,8 +49,9 @@ class Convert(unittest.TestCase):
         st, acc = M.prepare([(None, r) for r in parsed], now)
         self.assertEqual(st, "ok")
         self.assertEqual(acc["counts"]["games_kept"], 6)
-        self.assertEqual(acc["counts"]["props_kept"], 200)  # 200 Evans rows kept, 200 Godwin rows excluded
+        self.assertEqual(acc["counts"]["props_kept"], 0)  # 200 Evans rows held as Godwin teammates
         self.assertEqual(sum(e["reason"] == "PROP_PLAYER_INACTIVE" for e in acc["exclusions"]), 200)
+        self.assertEqual(sum(e["reason"] == "PROP_TEAMMATE_OF_INACTIVE_HELD" for e in acc["exclusions"]), 200)
         self.assertEqual(full["props_csv"].count("player,team"), 1)
 
 
