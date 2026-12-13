@@ -91,3 +91,18 @@ except the .4 bin (pred .449, obs .375, n 496). Read honestly:
 ## Research pricing correction: integer yard lines
 
 Positive yards are bucketed to the nearest positive integer (a positive draw below 1.5 yards becomes 1). For a positive integer line `n`, the push mass is `F(n)-F(n-1)`; the adjacent half-lines share that same discrete CDF. A one-sided `n+` rung includes the push mass. The fitted atom represents all nonpositive yards, not an identified zero-versus-negative split: at lines at or below zero this pricer returns `NO_MODEL: SIGNED_YARD_TAIL`, until a signed tail is fitted using pregame-available training data. Nonfinite lines are rejected. The checked-in parameter/holdout artifacts are the pre-correction continuous distribution; the discretization is a structural research change, not a recalibration or a claim of improved holdout accuracy. It requires a fresh point-in-time rerun before any model promotion. PAPER / 0u.
+
+### Shared opportunity pool (research only)
+
+`opportunity_pool.allocate` uses the same weighted prior team-game denominator for
+everyone's passing attempts, targets and carries. It retains an unassigned residual
+and does not use quotes. Confirmed inactive non-QB volume can move only to verified
+same-role peers with historical support; unknown/unsupported roles, unresolved
+source totals and QB replacements fail closed. This helper is not wired into U1
+pricing. It neither proves a starter change nor adjusts the frozen models.
+
+Before any card integration require a verified pregame availability snapshot,
+fixture and GSIS binding, a coherent role model, D2 opportunity budgets, no-leakage
+walk-forward evaluation, and explicit forward comparison against the current
+baseline. Conserving volume alone does not establish better predictions. Red-zone
+shares and downstream passing/receiving/TD conservation need separate tests.
