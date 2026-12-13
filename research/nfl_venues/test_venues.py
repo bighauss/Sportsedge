@@ -25,5 +25,10 @@ class TestVenues(unittest.TestCase):
         self.assertEqual(venues.get("LAC")["stadium_id"], venues.get("LA")["stadium_id"])
         self.assertEqual(venues.get("NYG")["stadium_id"], venues.get("NYJ")["stadium_id"])
 
+    def test_neutral_raises(self):
+        with self.assertRaises(KeyError) as cm:
+            venues.get_for_game("GB", neutral_site=True)
+        self.assertIn("NEUTRAL_SITE_UNMAPPED", str(cm.exception))
+
 if __name__ == "__main__":
     unittest.main()

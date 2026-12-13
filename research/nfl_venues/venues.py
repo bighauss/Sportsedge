@@ -2,7 +2,7 @@
 
 Keyed by nflverse team codes (LA for Rams). Shared stadiums share one stadium_id.
 Retractable roofs are unknown pregame — weather must treat them as unknown, not open.
-Fail-closed: get(team) raises on unknown codes.
+Fail-closed: get(team) raises on unknown codes. get_for_game raises on neutral sites.
 """
 import csv
 
@@ -20,7 +20,7 @@ VENUES = {
     "DET": {"stadium_id": "ford", "roof": "fixed", "lat": 42.3400, "lon": -83.0456},
     "GB":  {"stadium_id": "lambeau", "roof": "open", "lat": 44.5013, "lon": -88.0622},
     "HOU": {"stadium_id": "nrg", "roof": "retractable", "lat": 29.6847, "lon": -95.4107},
-    "IND": {"stadium_id": "lucas", "roof": "fixed", "lat": 39.7601, "lon": -86.1639},
+    "IND": {"stadium_id": "lucas", "roof": "retractable", "lat": 39.7601, "lon": -86.1639},
     "JAX": {"stadium_id": "everbank", "roof": "open", "lat": 30.3239, "lon": -81.6373},
     "KC":  {"stadium_id": "arrowhead", "roof": "open", "lat": 39.0489, "lon": -94.4839},
     "LV":  {"stadium_id": "allegiant", "roof": "fixed", "lat": 36.0909, "lon": -115.1833},
@@ -48,6 +48,11 @@ def get(team):
     if code not in VENUES:
         raise KeyError(f"UNKNOWN_TEAM:{team}")
     return VENUES[code]
+
+def get_for_game(home, neutral_site=False):
+    if neutral_site:
+        raise KeyError("NEUTRAL_SITE_UNMAPPED")
+    return get(home)
 
 def load():
     return VENUES
