@@ -54,3 +54,11 @@ def test_selection_rows_render_one_sided():
                     "ev_a": 0.1, "ev_b": None, "price_a": "-120", "price_b": ""}], "skipped": []}
     rows, _ = R.game_rows(d2)
     assert len(rows) == 1 and "race_to home (points=10)" in rows[0]["what"]
+
+
+def test_hold_teams_withholds_game_and_prop_rows():
+    u1 = [{**U1[0], "team": "KC"}, {**U1[0], "player": "Z", "team": "DEN"}]
+    md = R.render(u1, D2, hold_teams=["KC"])
+    ranked = md.split("### Withheld")[0]
+    assert "LV@KC" not in ranked and "A Over" not in ranked and "Z Over" in ranked
+    assert "QB change not modelled (KC): 4 sides" in md
