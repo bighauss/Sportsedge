@@ -11,6 +11,10 @@ Usage: python -m sportsedge.markets.slate_orchestrator PRIVATE_SLATE.json
 
 Required source manifests and quote receipts follow sportsedge.markets.cli.
 Private outputs must be kept outside the public GitHub source checkout.
+NFL straight-market pricing requires both matching private freeze_week rows in
+nfl_qb_feeds (game_id must match slate event_id; kickoff, team and side must
+match the projection). Missing/uncertain feeds or unverified replacement
+projections hold only the affected event. Source receipts are unverified.
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ import re
 import sys
 
 from .cli import (
-    run_from_manifest, _iso, _unique_json_keys,
+    run_from_manifest, _market, _iso, _unique_json_keys,
     _deny_nonfinite_json, MAX_MANIFEST_BYTES
 )
 from .allmarkets_research import SPORTS, PERIODS
@@ -62,7 +66,7 @@ FAMILIES = {
 }
 ALLOWED_ROOT = frozenset({
     "schema", "slate_id", "slate_date_ct", "sports",
-    "expected_events", "event_inputs", "projection_evidence",
+    "expected_events", "event_inputs", "projection_evidence", "nfl_qb_feeds",
 })
 EXPECTED_KEYS = frozenset({"sport", "event_id", "start_utc"})
 INPUT_KEYS = frozenset({"sport", "event_id", "manifest"})
@@ -191,11 +195,94 @@ def _simple_reason(exc):
     return "EVENT_INPUT_CONTRACT_INVALID"
 
 
+def _qb_reasons(key, start, data, feeds, when):
+    """Consume private freeze_week rows, re-resolve starters, not caller flags.
+
+    Receipt shape/timing checks do not authenticate original source bytes.
+    Replacement scenarios need a QB-adjusted projection; hold rather than
+    apply an unverified delta.
+    """
+    from models.nfl.qb_injury_feed import resolve_qb
+
+    rows = feeds.get(key[1], [])
+    if not rows:
+        return ["QB_FEED_MISSING"]
+    if (len(rows) != 2 or any(r.get("side") not in ("home","away") for r in rows)
+            or rows[0]["side"] == rows[1]["side"]):
+        return ["QB_FEED_SIDE_MISSING_OR_DUPLICATE"]
+    if "projection" in data:
+        teams = {side: data["projection"].get(side+"_id") for side in ("home", "away")}
+    else:
+        forecast = data["projection_ref"].get("forecast")
+        if not isinstance(forecast, dict):
+            return ["QB_FEED_IDENTITY_MISMATCH"]
+        teams = {side: forecast.get(side) for side in ("home", "away")}
+    reasons = []
+    for row in rows:
+        try:
+            if (not teams[row["side"]] or row["team"] != teams[row["side"]]
+                    or _iso(row["kickoff_utc"]) != start):
+                reasons.append("QB_FEED_IDENTITY_MISMATCH")
+                continue
+            asof = _iso(row["asof_utc"])
+            if asof > when or asof >= start:
+                reasons.append("QB_FEED_CLOCK_INVALID")
+                continue
+            sources = row["sources"]
+            if (not isinstance(sources, dict)
+                    or not {"depth", "rosters", "schedule"} <= sources.keys()
+                    or not {"official", "injuries"} & sources.keys()):
+                reasons.append("QB_FEED_SOURCE_MISSING")
+                continue
+            if any(not isinstance(r, dict)
+                   or not re.fullmatch(r"[0-9a-f]{64}", r.get("sha256", ""))
+                   or _iso(r["retrieved_at"]) > asof for r in sources.values()):
+                reasons.append("QB_FEED_SOURCE_RECEIPT_INVALID")
+                continue
+            players = row["players"]
+            if not isinstance(players, list):
+                raise ValueError("QB_FEED_PLAYERS_INVALID")
+            qbs = [p for p in players if p["position"] == "QB"]
+            if any(type(q["rank"]) is not int or q["rank"] < 1
+                   or type(q["roster_match"]) is not bool
+                   or not isinstance(q["player_id"], str) or not q["player_id"]
+                   or q["status"] not in {"UNREPORTED","OUT","DOUBTFUL",
+                                           "QUESTIONABLE","CONFLICT"}
+                   for q in qbs):
+                raise ValueError("QB_FEED_PLAYERS_INVALID")
+            if qbs and min(q["rank"] for q in qbs) != 1:
+                raise ValueError("QB_FEED_PLAYERS_INVALID")
+            if len({q["player_id"] for q in qbs}) != len(qbs):
+                raise ValueError("QB_FEED_PLAYERS_INVALID")
+            expected, _, _, flag = resolve_qb(qbs)
+            if expected is None:
+                reasons.append(flag)
+            elif flag != "STARTER_EXPECTED":
+                reasons.extend([flag, "QB_ADJUSTED_PROJECTION_NOT_VERIFIED"])
+            elif row.get("qb_flag") != flag or row.get("expected_qb") != expected:
+                reasons.append("QB_FEED_RESOLVER_MISMATCH")
+        except (KeyError, TypeError, ValueError, AttributeError):
+            reasons.append("QB_FEED_INVALID")
+    return list(dict.fromkeys(reasons))
+
+
+def _qb_held_row(item, reasons):
+    return {
+        "market": _market(item["market"]).identity(),
+        "research_state": "BLOCK", "research_reasons": reasons,
+        "guard_state": "BLOCK", "guard_reasons": reasons,
+        "v21_status": "NOT_RUN_QB_HOLD",
+        "raw_ev_unverified": None, "blended_ev_unverified": None,
+        "official_counted": 0, "approved_stake_u": 0, "card": None,
+    }
+
+
 def run_slate(manifest, *, now=None, bestbook_report=None, bestbook_event_map=None, weather_triplets=None):
     if not isinstance(manifest, dict):
         raise ValueError("INVALID_SLATE_FIELDS:root")
-    _exact({k:v for k,v in manifest.items() if k!="projection_evidence"},
-           ALLOWED_ROOT-{"projection_evidence"}, "root")
+    optional={"projection_evidence","nfl_qb_feeds"}
+    _exact({k:v for k,v in manifest.items() if k not in optional},
+           ALLOWED_ROOT-optional, "root")
     if manifest["schema"] != SCHEMA:
         raise ValueError("UNSUPPORTED_SLATE_SCHEMA")
     slate_id=manifest["slate_id"]
@@ -228,6 +315,15 @@ def run_slate(manifest, *, now=None, bestbook_report=None, bestbook_event_map=No
         if start.astimezone(CENTRAL).date()!=day:
             raise ValueError("EVENT_START_NOT_ON_CENTRAL_SLATE_DATE")
         registry[key]=start
+    feeds={}
+    qb_rows=manifest.get("nfl_qb_feeds", [])
+    if not isinstance(qb_rows,list) or len(qb_rows)>1000:
+        raise ValueError("INVALID_NFL_QB_FEED_LIST")
+    for row in qb_rows:
+        if (not isinstance(row,dict) or not isinstance(row.get("game_id"),str)
+                or ("NFL",row["game_id"]) not in registry):
+            raise ValueError("QB_FEED_EVENT_NOT_REGISTERED")
+        feeds.setdefault(row["game_id"],[]).append(row)
     inputs={}
     for row in supplied:
         _exact(row, INPUT_KEYS, "event_input")
@@ -255,7 +351,7 @@ def run_slate(manifest, *, now=None, bestbook_report=None, bestbook_event_map=No
             "no_capture":0,"no_market_rows":0,"sgp_only_games":0,
             "sgp_inventory_rows":0,"after_start":0,"priced_research":0,
             "blocked_research":0,"model_input_failures":0,
-            "schedule_only_unpriced_events":0}
+            "schedule_only_unpriced_events":0,"qb_held_games":0}
     for key,start in sorted(registry.items(),key=lambda x:(x[1],x[0])):
         sport,event_id=key
         present=parsed.get(key,Counter())
@@ -312,6 +408,16 @@ def run_slate(manifest, *, now=None, bestbook_report=None, bestbook_event_map=No
                         research_blocked=len(rows),
                     )
                     totals["sgp_only_games"]+=1
+                    totals["blocked_research"]+=len(rows)
+                    events.append(event_out)
+                    continue
+                reasons=_qb_reasons(key,start,inputs[key],feeds,when) if sport=="NFL" else []
+                if reasons:
+                    rows=[_sgp_unpriced_row(key) if item["market"]["kind"]=="SGP"
+                          else _qb_held_row(item,reasons) for item in submitted]
+                    event_out.update(status="BLOCK",reasons=reasons,research_rows=rows,
+                                     research_candidates=len(rows),research_blocked=len(rows))
+                    totals["qb_held_games"]+=1
                     totals["blocked_research"]+=len(rows)
                     events.append(event_out)
                     continue
