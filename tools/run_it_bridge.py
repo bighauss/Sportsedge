@@ -27,7 +27,7 @@ SCHEMA = "sportsedge-run-it-v1"
 FENCE = re.compile(r"```sportsedge-run-it[ \t]*\r?\n(.*?)\r?\n```", re.S)
 REQUEST_ID = re.compile(r"[a-z0-9][a-z0-9-]{2,63}")
 STAMP = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
-SPORTS = {"CBB", "CFB"}  # NFL: no hosted runner on main yet -> explicit BLOCK
+SPORTS = {"CBB", "CFB", "NFL"}
 SOURCES = {"screenshot", "muse", "pdf"}
 MAX_AGE = timedelta(hours=6)      # capture age at request time
 SKEW = timedelta(minutes=5)       # tolerated clock skew for "future" stamps
@@ -153,8 +153,6 @@ def parse_comment(body):
     sport = req.get("sport")
     if not isinstance(sport, str):
         raise BridgeError("REQUEST_SPORT")
-    if sport == "NFL":
-        raise BridgeError("BLOCK_NFL_RUNNER_NOT_ON_MAIN")
     if sport not in SPORTS:
         raise BridgeError("REQUEST_SPORT")
     if not isinstance(req.get("capture_source"), str) or req["capture_source"] not in SOURCES:
@@ -163,6 +161,21 @@ def parse_comment(body):
     part, parts = req.get("part", 1), req.get("parts", 1)
     if type(part) is not int or type(parts) is not int or not 1 <= part <= parts <= 20:
         raise BridgeError("REQUEST_PARTS")
+    if sport == "NFL":
+        allowed = {"schema", "request_id", "sport", "capture_source", "captured_utc",
+                   "part", "parts", "week", "hold_teams", "games_csv", "props_csv"}
+        if set(req) - allowed:
+            raise BridgeError("REQUEST_UNKNOWN_FIELD")
+        if type(req.get("week")) is not int or not 1 <= req["week"] <= 22:
+            raise BridgeError("REQUEST_WEEK")
+        if not isinstance(req.get("hold_teams", ""), str) or not NFL_HOLD.fullmatch(req.get("hold_teams", "")):
+            raise BridgeError("REQUEST_HOLD_TEAMS")
+        for k in ("games_csv", "props_csv"):
+            if not isinstance(req.get(k, ""), str):
+                raise BridgeError("REQUEST_PAYLOAD_TYPE")
+        if part == 1 and not req.get("games_csv"):
+            raise BridgeError("REQUEST_PAYLOAD_MISSING")
+        return req
     payload_key = "board_csv" if sport == "CBB" else "lines_json"
     allowed = {"schema", "request_id", "sport", "capture_source", "captured_utc",
                "part", "parts", payload_key}
@@ -195,6 +208,19 @@ def assemble(parts_in):
     if set(by_part) != set(range(1, n + 1)):
         return None
     ordered = [by_part[i] for i in range(1, n + 1)]
+    if first["sport"] == "NFL":
+        out = dict(first, part=1, parts=1)
+        for k in ("games_csv", "props_csv"):
+            lines, hdr = [], None
+            for p in ordered:
+                for ln in (p.get(k) or "").strip("\n").splitlines():
+                    if hdr is None:
+                        hdr = ln
+                    elif ln == hdr:
+                        continue
+                    lines.append(ln)
+            out[k] = "\n".join(lines)
+        return out
     if first["sport"] == "CBB":
         text = "\n".join(p["board_csv"].strip("\n") for p in ordered)
         return dict(first, part=1, parts=1, board_csv=text)
@@ -477,6 +503,67 @@ def normalize_cfb(lines_json, captured_utc, now):
     return json.dumps(doc, sort_keys=True, indent=1), excluded, {
         "rows_in": len(lines_json["lines"]), "rows_kept": len(good),
         "rows_excluded": len(excluded), "props_in": len(props_in), "props_kept": len(props)}
+
+
+NFL_HOLD = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")
+NFL_GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
+NFL_PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_under"]
+NFL_TEAM = re.compile(r"[A-Z]{2,3}")
+
+
+def normalize_nfl(games_csv, props_csv, captured_utc, now):
+    """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
+
+    games: home,away,market,period,side,line,price_a,price_b[,selection,params] (d2_board format;
+    price_b may be blank only for multiway selections). props: U1 lines format; price_under blank = one-sided.
+    Returns (json text {games_csv, props_csv}, exclusions, counts)."""
+    _check_capture(captured_utc, now)
+    excl, out = [], {}
+    for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
+        rows = list(csv.reader(io.StringIO(text or "")))
+        if not rows:
+            if key == "games_csv":
+                raise BridgeError("NFL_GAMES_HEADER")
+            out[key] = ""
+            continue
+        hdr = [h.strip() for h in rows[0]]
+        if hdr[:len(header)] != header:
+            raise BridgeError("NFL_GAMES_HEADER" if key == "games_csv" else "NFL_PROPS_HEADER")
+        kept = [",".join(hdr)]
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+        w.writerow(hdr)
+        for i, r in enumerate(rows[1:], 2):
+            if not any(c.strip() for c in r):
+                continue
+            d = dict(zip(hdr, (c.strip() for c in r)))
+            if key == "games_csv":
+                reason = None
+                if not (NFL_TEAM.fullmatch(d.get("home", "")) and NFL_TEAM.fullmatch(d.get("away", ""))):
+                    reason = "GAME_IDENTITY"
+                elif not finite_number(d.get("line")) and d.get("market") != "moneyline":
+                    reason = "GAME_LINE"
+                elif not american_ok(d.get("price_a", "")) or not (
+                        american_ok(d.get("price_b", "")) or (not d.get("price_b") and d.get("selection"))):
+                    reason = "GAME_PRICE"
+            else:
+                reason = None
+                if not d.get("player") or not NFL_TEAM.fullmatch(d.get("team", "")) or not d.get("market"):
+                    reason = "PROP_IDENTITY"
+                elif not finite_number(d.get("line")):
+                    reason = "PROP_LINE"
+                elif not american_ok(d.get("price_over", "")) or (
+                        d.get("price_under") and not american_ok(d["price_under"])):
+                    reason = "PROP_PRICE"
+            if reason:
+                excl.append({"row": i, "board": key, "reason": reason})
+                continue
+            w.writerow(r)
+        out[key] = buf.getvalue()
+    counts = {"games_kept": max(out["games_csv"].count("\n") - 1, 0),
+              "props_kept": max(out["props_csv"].count("\n") - 1, 0) if out["props_csv"] else 0,
+              "excluded": len(excl)}
+    return json.dumps(out, sort_keys=True), excl, counts
 
 
 def season_for(sport, captured_utc):
