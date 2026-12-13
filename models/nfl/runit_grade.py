@@ -1,6 +1,7 @@
 """Grade runit_nfl cards with the repo's two-source NFL grader (ESPN summary + nflverse games.csv). PAPER / 0u.
 
-Streams: experimental (experimental_card.json), validated (card_rank) and leans (second_opinion_rank).
+Streams: experimental (experimental_card.json), validated (card_rank), leans (second_opinion_rank),
+and d2 (private d2.json; all priced sides, not a ranked card).
 `prepare` exports one stream to the frozen-CSV format that sportsedge.validation.nfl_frozen_csv grades,
 copies the original ESPN summaries and games.csv into a private folder (0700/0600) with sha256 and capture
 times, and writes plan.json. Grade it with `python -m sportsedge.validation.espn_paper_grade_bridge plan.json`
@@ -18,6 +19,7 @@ import os
 import shutil
 import sys
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -26,13 +28,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from sportsedge.validation import nfl_frozen_csv as F   # noqa: E402
 
-STREAMS = ("experimental", "validated", "leans")
+STREAMS = ("experimental", "validated", "leans", "d2")
 ESPN_TO_CARD = {"WSH": "WAS", "LAR": "LA"}
 ET = ZoneInfo("America/New_York")
 
 
 def _rows(run_dir, stream):
     run_dir = Path(run_dir)
+    if stream == "d2":
+        return d2_rows(json.loads((run_dir / "d2.json").read_text()))
     if stream == "experimental":
         plays = json.loads((run_dir / "experimental_card.json").read_text())["plays"]
         return sorted(plays, key=lambda r: r["experimental_rank"])
@@ -41,6 +45,51 @@ def _rows(run_dir, stream):
     key = "card_rank" if stream == "validated" else "second_opinion_rank"
     rows = [json.loads(l) for l in (run_dir / "ledger.jsonl").read_text().splitlines() if l.strip()]
     return sorted((r for r in rows if r.get(key) is not None), key=lambda r: r[key])
+
+
+# Capture labels remain distinct from the canonical simulation family.
+D2_MARKETS = {"Spread": "spread", "Alt Spread": "spread", "Total": "total",
+              "Alt Total": "total", "Moneyline": "moneyline", "Team Total": "team_total",
+              "Alt Team Total": "team_total", "Anytime TD": "defensive_touchdowns"}
+
+
+def d2_rows(doc):
+    """All priced D2 sides, not a singles card. Unmapped labels remain ungradable."""
+    out = []
+    for r in doc["rows"]:
+        game = f"{r['away']}@{r['home']}"
+        captured_label = r.get("original_market")
+        original = captured_label or "UNKNOWN_ORIGINAL_MARKET"
+        kind = D2_MARKETS.get(original)
+        side = r.get("side")
+        line = r.get("line")
+        if kind != r.get("market") or r.get("period") != "FG":
+            original = "UNKNOWN_ORIGINAL_MARKET"
+            kind = None
+        team = r.get(side) if side in ("home", "away") else None
+        opponent = r["away"] if side == "home" else r["home"]
+        selections = None
+        if kind == "spread" and team:
+            selections = (f"{team} {line}", f"{opponent} {format(-Decimal(str(line)), 'f')}")
+        elif kind == "moneyline" and team:
+            selections = (f"{team} ML", f"{opponent} ML")
+        elif kind == "total":
+            selections = (f"Over {line}", f"Under {line}")
+        elif kind == "team_total" and team:
+            selections = (f"{team} Over {line}", f"{team} Under {line}")
+        elif kind == "defensive_touchdowns" and team:
+            selections = (f"{team} D/ST Anytime TD", "")
+        else:
+            selections = ("", "")
+        for i, k in enumerate(("a", "b")):
+            if r.get(f"price_{k}") in ("", None) or r.get(f"ev_{k}") is None:
+                continue
+            out.append(dict(game=game, market=original, selection=selections[i],
+                            odds=int(Decimal(str(r[f"price_{k}"]))), model_p=r[f"p_{k}"],
+                            raw_ev=r[f"ev_{k}"], blended_ev=None,
+                            note="D2 PAPER/0u; " + ("PARLAY/SGP ONLY" if original.startswith("Alt ") else "experimental")
+                            + (f"; original label: {captured_label}" if original == "UNKNOWN_ORIGINAL_MARKET" else "")))
+    return out
 
 
 def export_csv(run_dir, stream):
@@ -83,7 +132,8 @@ def prepare(run_dir, stream, games_csv, espn_summaries, out_dir):
     run_dir, out = Path(run_dir), Path(out_dir)
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     os.chmod(out, 0o700)
-    asof = json.loads((run_dir / "manifest.json").read_text())["asof_utc"]
+    asof = (json.loads((run_dir / "d2.json").read_text())["freeze_utc"] if stream == "d2"
+            else json.loads((run_dir / "manifest.json").read_text())["asof_utc"])
     raw, rows = export_csv(run_dir, stream)
     plan = {"schema": F.SCHEMA, "csv": _private(out, f"card_{stream}.csv", raw, asof)}
     graw = Path(games_csv[0]).read_bytes()

@@ -69,10 +69,10 @@ NFL,touchdown,Last touchdown,no,NO_MODEL,,
 NFL,touchdown,Multiple touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,touchdown,First team touchdown,no,NO_MODEL,,
 NFL,touchdown,Touchdown in a specified half or quarter,no,NO_MODEL,,
-NFL,touchdown,Defensive/special teams touchdown,no,NO_MODEL,,
+NFL,touchdown,Defensive/special teams touchdown,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,touchdown,Touchdown scorer and game result combinations,no,NO_MODEL,,
-NFL,touchdown,Total touchdowns,no,NO_MODEL,,
-NFL,touchdown,Team touchdowns,no,NO_MODEL,,
+NFL,touchdown,Total touchdowns,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,touchdown,Team touchdowns,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,touchdown,"Passing, rushing and receiving touchdown specials",no,NO_MODEL,,
 NFL,defensive props,Sacks,no,NO_MODEL,,
 NFL,defensive props,Solo tackles,no,NO_MODEL,,

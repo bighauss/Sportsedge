@@ -183,7 +183,9 @@ STATE = {
     ("team, drive and play", "Team rushing yards"), ("team, drive and play", "First scoring team"),
     ("team, drive and play", "First scoring method"), ("team, drive and play", "First downs"),
     ("team, drive and play", "Turnovers"), ("kicking and special teams", "Field goals made"),
-    ("kicking and special teams", "Longest field goal"), ("kicking and special teams", "Punts"))},
+    ("kicking and special teams", "Longest field goal"), ("kicking and special teams", "Punts"),
+    ("touchdown", "Total touchdowns"), ("touchdown", "Team touchdowns"),
+    ("touchdown", "Defensive/special teams touchdown"))},
  **{("NFL", sec, f): ("PARLAY_ONLY", D2, ALT) for sec, f in (
     ("game", "Alternate spreads"), ("game", "Alternate game totals"), ("game", "Alternate team totals"),
     ("period (halves, quarters)", "Alternate spread"), ("period (halves, quarters)", "Alternate total"),
