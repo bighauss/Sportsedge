@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from decimal import Decimal
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def team_code(t):
 
 def dec(a):
     a = float(a)
-    if -100 < a < 100:
+    if not math.isfinite(a) or not a.is_integer() or abs(a) < 100:
         raise ValueError(a)
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
@@ -40,6 +41,15 @@ def prop_rows(u1):
             continue
         try:
             po, pu = float(r["p_over"]), float(r["p_under"])
+            pp = float(r.get("p_push") or 0)
+            if not all(math.isfinite(p) and 0 <= p <= 1 for p in (po, pu, pp)):
+                raise ValueError("invalid probability")
+            if abs(po + pu + pp - 1) > 0.00002:
+                raise ValueError("probability mass")
+        except (KeyError, ValueError, TypeError):
+            skipped["PROBABILITY_INVALID"] = skipped.get("PROBABILITY_INVALID", 0) + 1
+            continue
+        try:
             do = dec(r["price_over"])
             du = dec(r["price_under"]) if str(r.get("price_under") or "").strip() else None
         except (KeyError, ValueError, TypeError):
@@ -48,7 +58,7 @@ def prop_rows(u1):
         original = r.get("original_market")
         label = original or r["market"]
         if du is None:   # one-sided DK rung "k+" = at least k (owner: priced); vig basis as runit_ledger
-            p = po + float(r.get("p_push") or 0)
+            p = po + pp
             out.append({"original_market": original, "what": f"{r['player']} {r['line']}+ {label} (1-sided)", "model": "U1",
                         "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
             continue
@@ -61,8 +71,29 @@ def prop_rows(u1):
 
 
 def game_rows(d2):
-    out = []
+    out, skipped = [], {}
     for r in d2.get("rows", []):
+        try:
+            probs = [r["p_a"], r["p_b"], r["p_push"], r["market_a"]]
+            if not all(isinstance(p, (int, float)) and not isinstance(p, bool)
+                       and math.isfinite(p) and 0 <= p <= 1 for p in probs):
+                raise ValueError("invalid probability")
+            if abs(sum(probs[:3]) - 1) > 0.00016:
+                raise ValueError("probability mass")
+            if not math.isfinite(r["ev_a"]):
+                raise ValueError("invalid EV")
+            if r.get("selection") is None and not math.isfinite(r["ev_b"]):
+                raise ValueError("invalid EV")
+        except (KeyError, ValueError, TypeError):
+            skipped["PROBABILITY_INVALID"] = skipped.get("PROBABILITY_INVALID", 0) + 1
+            continue
+        try:
+            dec(r["price_a"])
+            if r.get("selection") is None or str(r.get("price_b") or "").strip():
+                dec(r["price_b"])
+        except (KeyError, ValueError, TypeError):
+            skipped["PRICE_INVALID"] = skipped.get("PRICE_INVALID", 0) + 1
+            continue
         period = r.get("period") or "FG"
         original = r.get("original_market")
         parlay_only = original in ALT_MARKETS
@@ -92,7 +123,6 @@ def game_rows(d2):
             what = f"{base} {line} {s}" if line != "" else f"{base} {s}"
             out.append({**meta, "what": what, "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
                         "teams": {r["home"], r["away"]}})
-    skipped = {}
     for s in d2.get("skipped", []):
         k = s["reason"].split(":")[0]
         skipped[k] = skipped.get(k, 0) + 1
