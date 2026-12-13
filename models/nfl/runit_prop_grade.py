@@ -28,6 +28,7 @@ STATS = {  # frozen-runner market name -> (nflverse columns, ESPN stat keys); va
     "Rush+Rec Yds": (("rushing_yards", "receiving_yards"), ("RUSH_YDS", "REC_YDS")),
 }
 SEL = re.compile(r"^(.+) (\d+)\+ (.+)$")
+INT_STAT = re.compile(r"[+-]?[0-9]{1,12}(?:\.0{1,6})?")
 
 
 def _espn_players(raw, game, captured):
@@ -47,7 +48,7 @@ def _espn_players(raw, game, captured):
 
 def _stat_lookup(table, games, nflverse_captured, espn, espn_cache, game_key, name, nv_cols, espn_keys):
     """(value, None) when nflverse and ESPN agree on the summed stat; (None, hold reason) otherwise.
-    nv_cols entries are tuples of accepted column names (first present wins)."""
+    nv_cols entries are tuples of aliases; populated aliases must agree exactly."""
     g = games.get(game_key)
     if g is None:
         return None, "GAME_NOT_IN_PLAN"
@@ -58,13 +59,24 @@ def _stat_lookup(table, games, nflverse_captured, espn, espn_cache, game_key, na
         return None, "PLAYER_NOT_IN_NFLVERSE"
     if len(hits) > 1:
         return None, "PLAYER_NAME_AMBIGUOUS"
-    try:
-        nv = 0
-        for alts in nv_cols:
-            col = next(c for c in alts if c in hits[0] and hits[0][c] not in (None, ""))
-            nv += int(float(hits[0][col]))
-    except (StopIteration, TypeError, ValueError, OverflowError):
-        return None, "NFLVERSE_STAT_MISSING"
+    nv = 0
+    for alts in nv_cols:
+        values = set()
+        for col in alts:
+            raw = str(hits[0].get(col) or "").strip()
+            if not raw:
+                continue
+            if not INT_STAT.fullmatch(raw):
+                return None, "NFLVERSE_STAT_INVALID"
+            val = int(raw.split(".", 1)[0])
+            if val < 0 and not col.endswith("_yards"):
+                return None, "NFLVERSE_STAT_INVALID"
+            values.add(val)
+        if not values:
+            return None, "NFLVERSE_STAT_MISSING"
+        if len(values) != 1:
+            return None, "NFLVERSE_STAT_ALIAS_CONFLICT"
+        nv += values.pop()
     eid = g["event_id"]
     if eid not in espn_cache:
         if eid not in espn:

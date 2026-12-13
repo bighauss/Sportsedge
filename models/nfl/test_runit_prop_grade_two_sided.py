@@ -71,6 +71,22 @@ class TwoSided(unittest.TestCase):
         nv = NV.replace(b",passing_interceptions,", b",other_col,")
         self.assertEqual(self.go([row("Jared Goff", "Interceptions", "0.5")], nv=nv), ["NFLVERSE_STAT_MISSING"])
 
+    def test_fractional_source_count_never_truncates_into_a_push(self):
+        nv = NV.replace(b",290,2,1,", b",290.5,2,1,")
+        self.assertEqual(self.go([row("Jared Goff", "Pass Yds", 290)], nv=nv),
+                         ["NFLVERSE_STAT_INVALID"])
+
+    def test_integral_decimal_source_remains_gradeable(self):
+        nv = NV.replace(b",290,2,1,", b",290.0,2,1,")
+        self.assertEqual(self.go([row("Jared Goff", "Pass Yds", 290)], nv=nv), ["PUSH"])
+
+    def test_conflicting_interception_aliases_hold_before_settlement(self):
+        base = NV.splitlines()
+        both = b"\n".join([base[0] + b",interceptions", base[1] + b",2",
+                           *(line + b",0" for line in base[2:])]) + b"\n"
+        self.assertEqual(self.go([row("Jared Goff", "Interceptions", 1)], nv=both),
+                         ["NFLVERSE_STAT_ALIAS_CONFLICT"])
+
     def test_legacy_interceptions_column_name_accepted(self):
         nv = NV.replace(b",passing_interceptions,", b",interceptions,")
         self.assertEqual(self.go([row("Jared Goff", "Interceptions", "0.5")], nv=nv), ["OVER"])
