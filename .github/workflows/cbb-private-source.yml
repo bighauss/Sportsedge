@@ -1,0 +1,67 @@
+name: CBB source for private local pricing (PAPER)
+on:
+  workflow_dispatch:
+    inputs:
+      season:
+        required: true
+        type: number
+      recipient_certificate_b64:
+        description: "One-use public recipient certificate (not a secret, no quotes)"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: cbb-private-source-capture
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate one-use public certificate
+        env:
+          CERT_B64: ${{ inputs.recipient_certificate_b64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python - <<'PY'
+          import base64,os,pathlib,re
+          v=os.environ["CERT_B64"]
+          if len(v)>8192: raise SystemExit("PUBLIC_CERT_SIZE")
+          try: cert=base64.b64decode(v,validate=True)
+          except Exception: raise SystemExit("PUBLIC_CERT_ENCODING")
+          if not re.fullmatch(br"-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\r?\n?", cert):
+              raise SystemExit("PUBLIC_CERT_FORMAT")
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"public-cert.pem").write_bytes(cert)
+          PY
+          openssl x509 -in "$RUNNER_TEMP/public-cert.pem" -noout -checkend 60 >/dev/null 2>&1
+          openssl x509 -in "$RUNNER_TEMP/public-cert.pem" -noout -text | grep -F 'Public Key Algorithm: rsaEncryption' >/dev/null
+          bits=$(openssl x509 -in "$RUNNER_TEMP/public-cert.pem" -noout -pubkey | openssl pkey -pubin -noout -text | sed -n '1s/.*(\([0-9][0-9]*\) bit).*/\1/p')
+          test "${bits:-0}" -ge 3072
+      - name: Collect CBBD and seal source bytes, never consume the DraftKings board
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+          CBB_SEASON: ${{ inputs.season }}
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/models/cbb
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f -- "$RUNNER_TEMP/cbb-source.json"' EXIT
+          python tools/cbb_private_source_run.py capture --season "$CBB_SEASON" --root "$RUNNER_TEMP/cbb-sources" --out "$RUNNER_TEMP/cbb-source.json"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/cbb-source.json" -outform DER -out "$RUNNER_TEMP/cbb-source.cms" "$RUNNER_TEMP/public-cert.pem"
+          sha256sum "$RUNNER_TEMP/cbb-source.cms" | cut -d' ' -f1
+      - name: Upload ciphertext only
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbb-source-sealed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cbb-source.cms
+          retention-days: 1
+          if-no-files-found: error

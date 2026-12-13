@@ -1,0 +1,147 @@
+"""Private CBBD source handoff. Never send the DraftKings board to Actions."""
+import argparse
+import base64
+import csv
+import hashlib
+import io
+import json
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import urllib.parse
+
+import cbb_run_it as C
+from sportsedge.validation import daily_ratings_capture as DR
+import cbbd_prospective_capture as CAP
+
+SCHEMA = "SPORTSEDGE_CBBD_PRIVATE_SOURCE_V1"
+NAMES = ("ratings", "season_games", "day_games", "team_boxes", "espn")
+MAX_BYTES = 64 * 1024 * 1024
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def unique(pairs):
+    result = {}
+    for k, v in pairs:
+        if k in result:
+            raise ValueError("DUPLICATE_JSON_FIELDS")
+        result[k] = v
+    return result
+
+def checked_time(raw):
+    t = C.parse_z(raw)
+    if t.utcoffset() != timedelta(0):
+        raise ValueError("NOT_UTC")
+    return t
+
+def digest_field(receipt):
+    return str(receipt.get("sha256", "")).removeprefix("sha256:")
+
+def pack(season, captured):
+    out = {}
+    if set(captured) != set(NAMES):
+        raise ValueError("SOURCE_SET")
+    for name, (data, rec) in captured.items():
+        if digest_field(rec) != sha(data):
+            raise ValueError("SOURCE_HASH")
+        out[name] = {"receipt": rec, "b64": base64.b64encode(data).decode("ascii")}
+    return json.dumps({"kind": SCHEMA, "season": season, "sources": out}, sort_keys=True).encode()
+
+def capture(root, season):
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(C.CT).date()
+    if season != today.year + (today.month >= 7):
+        raise ValueError("SEASON_MISMATCH")
+    key = os.environ["CBBD_API_KEY"]
+    if not key:
+        raise ValueError("CBBD_KEY_ABSENT")
+    root.mkdir(mode=0o700, parents=True, exist_ok=False)
+    rc = DR.capture(root / "ratings", [DR.cbbd_source(season)])
+    rec, = rc["receipts"]
+    if rec["state"] != "CAPTURED":
+        raise ValueError("CBBD_RATINGS_NOT_CAPTURED")
+    inputs = {"ratings": ((root / "ratings" / rec["file"]).read_bytes(), rec)}
+    start = datetime.combine(today, datetime.min.time(), C.CT).astimezone(timezone.utc)
+    dm = CAP.capture_games(season=season, start_utc=C.utcz(start),end_utc=C.utcz(start + timedelta(days=1)),private_dir=root / "today",key=key)
+    inputs["day_games"] = (Path(dm["raw_path"]).read_bytes(),
+      {"sha256":dm["sha256"],"observed_utc":dm["observed_utc"],"source":"cbbd_games_day"})
+    query = {"season":season,"startDateRange":f"{season - 1}-11-01T00:00:00Z"}
+    requests = [
+      ("season_games", "cbbd_games_season", CAP.BASE, query | {"endDateRange":C.utcz(start)},key),
+      ("team_boxes", "cbbd_games_teams", C.BOX_URL, query | {"endDateRange":C.utcz(now)},key),
+      ("espn", "espn_scoreboard", C.ESPN_URL, {"dates":today.strftime("%Y%m%d"),"groups":50,"limit":500},None),
+    ]
+    for name, src, url, params, secret in requests:
+        _, r = C.capture_raw(src, url+"?"+urllib.parse.urlencode(params),root,secret)
+        inputs[name] = ((root / f"{src}.raw.json").read_bytes(),r)
+    return pack(season,inputs)
+
+def unpack(raw, utc, expected_season):
+    if len(raw)>MAX_BYTES:
+        raise ValueError("BUNDLE_SIZE")
+    doc = json.loads(raw,object_pairs_hook=unique)
+    if doc["kind"] != SCHEMA or doc["season"] != expected_season or set(doc["sources"]) != set(NAMES):
+        raise ValueError("SOURCE_SET_OR_SEASON")
+    out={}
+    allowed_src={"ratings":"cbbd_ratings_adjusted","season_games":"cbbd_games_season","day_games":"cbbd_games_day","team_boxes":"cbbd_games_teams","espn":"espn_scoreboard"}
+    for name, item in doc["sources"].items():
+        rec=item["receipt"]
+        if rec["source"]!=allowed_src[name]:
+            raise ValueError("SOURCE_IDENTITY")
+        observed=checked_time(rec["observed_utc"])
+        if not timedelta(0)<=utc-observed<=timedelta(hours=3) or observed.astimezone(C.CT).date()!=utc.astimezone(C.CT).date():
+            raise ValueError("SOURCE_CLOCK")
+        blob=base64.b64decode(item["b64"],validate=True)
+        if digest_field(rec)!=sha(blob) or ("bytes" in rec and rec["bytes"]!=len(blob)):
+            raise ValueError("SOURCE_HASH")
+        out[name]=(blob,rec)
+    return out
+
+def price(raw, work, season, board_path, board_at):
+    utc=datetime.now(timezone.utc)
+    if checked_time(board_at) > utc:
+        raise ValueError("BOARD_CLOCK")
+    source=unpack(raw,utc,season)
+    games={str(g["id"]):g for g in json.loads(source["season_games"][0])}
+    games.update({str(g["id"]):g for g in json.loads(source["day_games"][0])})
+    espn,er=source["espn"]
+    ratings,rr=source["ratings"]
+    obs=min(checked_time(source["season_games"][1]["observed_utc"]),checked_time(source["team_boxes"][1]["observed_utc"]))
+    with board_path.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    card,names,extra=C.build(work=work/"work",season=season,now_utc=utc,games=list(games.values()),
+      boxes=json.loads(source["team_boxes"][0]),observed_utc=C.utcz(obs),ratings_body=ratings,ratings_receipt=rr,
+      espn=json.loads(espn),espn_sha=er["sha256"],espn_captured=er["observed_utc"],board_rows=rows,
+      board_captured_utc=board_at,ledger_path=None,totals_order_verified=False)
+    return C.render(card,names,extra)
+
+def main():
+    p=argparse.ArgumentParser()
+    sub=p.add_subparsers(dest="mode",required=True)
+    r=sub.add_parser("capture");r.add_argument("--root",type=Path,required=True);r.add_argument("--out",type=Path,required=True)
+    r=sub.add_parser("price")
+    for n in ("bundle","board","out"):r.add_argument("--"+n,type=Path,required=True)
+    r.add_argument("--board-at",required=True);r.add_argument("--bundle-sha256",required=True)
+    for r in sub.choices.values():r.add_argument("--season",type=int,required=True)
+    a=p.parse_args()
+    os.umask(0o077)
+    try:
+        if a.mode=="capture":
+            with a.out.open("xb") as f:f.write(capture(a.root,a.season))
+        else:
+            raw=a.bundle.read_bytes()
+            if sha(raw)!=a.bundle_sha256:
+                raise ValueError("BUNDLE_RECEIPT_HASH")
+            a.out.mkdir(mode=0o700,parents=True,exist_ok=False)
+            md=price(raw,a.out,a.season,a.board,a.board_at)
+            (a.out/"cbb_card.md").write_text(md,encoding="utf-8")
+    except Exception as e:
+        # Neither provider/error bodies nor board content may enter hosted logs.
+        print("BLOCKED",type(e).__name__)
+        return 2
+    print("CBBD_DATA_CAPTURED" if a.mode=="capture" else "PRIVATE_PAPER_CARD_WRITTEN")
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())

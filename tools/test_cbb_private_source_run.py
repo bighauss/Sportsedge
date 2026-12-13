@@ -1,0 +1,54 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime,timezone,timedelta
+from pathlib import Path
+from unittest.mock import patch
+from cbb_private_source_run import pack,unpack,price,sha,checked_time
+
+class SplitSource(unittest.TestCase):
+    def setUp(self):
+        self.t=datetime(2026,12,13,22,0,tzinfo=timezone.utc)
+        self.s=2027
+        names={"ratings":"cbbd_ratings_adjusted","season_games":"cbbd_games_season","day_games":"cbbd_games_day","team_boxes":"cbbd_games_teams","espn":"espn_scoreboard"}
+        self.a={k:(b"[]",{"source":v,"observed_utc":self.t.isoformat(),"bytes":2,"sha256":sha(b"[]")}) for k,v in names.items()}
+    def test_round_trip(self):
+        self.assertEqual(unpack(pack(self.s,self.a),self.t,self.s),self.a)
+    def test_tampered_hash(self):
+        j=json.loads(pack(self.s,self.a));j["sources"]["ratings"]["b64"]="e30="
+        with self.assertRaisesRegex(ValueError,"SOURCE_HASH"):unpack(json.dumps(j), self.t,self.s)
+    def test_age_season_future(self):
+        for t,s in [(self.t+timedelta(hours=4),self.s),(self.t-timedelta(seconds=1),self.s),(self.t,self.s+1)]:
+            with self.subTest(t=t,s=s),self.assertRaises(ValueError):unpack(pack(self.s,self.a),t,s)
+    def test_role_and_duplicate(self):
+        j=json.loads(pack(self.s,self.a));j["sources"]["ratings"]["receipt"]["source"]="espn_scoreboard"
+        with self.assertRaisesRegex(ValueError,"IDENTITY"):unpack(json.dumps(j),self.t,self.s)
+        with self.assertRaisesRegex(ValueError,"DUPLICATE"):unpack(b'{"kind":1,"kind":2}',self.t,self.s)
+    def test_private_board_calls_canonical_build_without_ledger_or_network(self):
+        with tempfile.TemporaryDirectory() as name,patch("cbb_private_source_run.datetime") as clock,patch("cbb_private_source_run.C.build",return_value=(1,2,3)) as build,patch("cbb_private_source_run.C.render",return_value="PRIVATE") as render,patch("cbb_private_source_run.C.capture_raw", side_effect=AssertionError("network")),patch("cbb_private_source_run.CAP.capture_games", side_effect=AssertionError("network")):
+            clock.now.return_value=self.t
+            p=Path(name);b=p/"board.csv";b.write_text("sport,market\nCBB,TOTAL\n")
+            self.assertEqual(price(pack(self.s,self.a),p,self.s,b,self.t.isoformat()),"PRIVATE")
+            self.assertEqual(build.call_args.kwargs["board_rows"],[{"sport":"CBB","market":"TOTAL"}])
+            self.assertIsNone(build.call_args.kwargs["ledger_path"])
+            render.assert_called_once_with(1,2,3)
+    def test_simulated_hosted_capture_never_receives_board(self):
+        from cbb_private_source_run import capture
+        with tempfile.TemporaryDirectory() as name,patch("cbb_private_source_run.datetime",wraps=datetime) as clock,patch.dict("cbb_private_source_run.os.environ",{"CBBD_API_KEY":"not-live-synthetic-key"}),patch("cbb_private_source_run.DR.capture") as ratings,patch("cbb_private_source_run.CAP.capture_games") as games,patch("cbb_private_source_run.C.capture_raw") as rest:
+            root=Path(name)/"capture"; clock.now.return_value=self.t
+            def rx(p,src):
+                p.mkdir();(p/"ratings.json").write_bytes(b"[]")
+                return {"receipts":[self.a["ratings"][1]|{"file":"ratings.json","state":"CAPTURED"}]}
+            def gx(**kwargs):
+                q=root/"day.json";q.write_bytes(b"[]")
+                return {"raw_path":str(q),"sha256":sha(b"[]"),"observed_utc":self.t.isoformat()}
+            def others(src,url,root,key):
+                (root/f"{src}.raw.json").write_bytes(b"[]")
+                self.assertEqual(key is None,src=="espn_scoreboard")
+                return [],next(rec for _,rec in self.a.values() if rec["source"]==src)
+            ratings.side_effect=rx;games.side_effect=gx;rest.side_effect=others
+            self.assertEqual(set(unpack(capture(root,self.s),self.t,self.s)),set(self.a))
+            self.assertEqual(rest.call_count,3)
+
+if __name__=="__main__":
+    unittest.main()
