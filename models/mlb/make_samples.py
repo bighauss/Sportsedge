@@ -4,6 +4,7 @@ Run: python3 make_samples.py  -> sample_inputs/*.csv
 Nothing here is real data. It only exercises code paths.
 """
 import csv, os, random
+from decimal import Decimal, ROUND_FLOOR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "sample_inputs")
@@ -48,6 +49,13 @@ def main():
                 xwoba_vs_L=round(rnd.uniform(.280, .390), 3), xwoba_vs_R=round(rnd.uniform(.280, .390), 3),
                 pa_vs_L=int(pa * .3), pa_vs_R=int(pa * .7),
                 **{f"xwoba_{p}": round(rnd.uniform(.270, .400), 3) for p in PITCHES}))
+            # These are synthetic inputs; the HR bonus cannot exceed the
+            # whole ISO-derived extra-base budget when converted AB -> PA.
+            # Preserve the seeded generator stream and only fix impossible rows.
+            b = batters[-1]
+            cap = (Decimal(str(b["iso"])) * Decimal("0.917") / 3).quantize(
+                Decimal("0.001"), rounding=ROUND_FLOOR)
+            b["hr_per_pa"] = min(b["hr_per_pa"], float(cap))
             lineups.append(dict(game_id="G1" if t in ("AAA", "BBB") else "G2", team=t, slot=slot, player_id=pid))
         bullpen.append(dict(team=t, ip=round(rnd.uniform(420, 520), 1), xfip=round(rnd.uniform(3.6, 4.6), 2),
                             k_bb_percent=round(rnd.uniform(12, 19), 1), pitches_last3=rnd.choice([60, 95, 140])))

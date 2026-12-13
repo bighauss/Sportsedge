@@ -1,6 +1,12 @@
 """Synthetic regression tests for same-draw MLB player/inning research."""
 import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from models.mlb import shared_inning_sim as sim
 
@@ -35,6 +41,25 @@ class SharedInningTests(unittest.TestCase):
         # the separate capped-extras test verifies unresolved settlement blocking.
         cls.samples = sim.simulate("SYNTH",profiles(),draws=160,seed=2026,max_innings=18)
         assert cls.samples["unresolved_extra_innings"] == 0
+
+    def test_generated_example_passes_documented_cli(self):
+        from models.mlb import make_samples
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(make_samples, "OUT", directory):
+                make_samples.main()
+            result = subprocess.run(
+                [sys.executable, "-m", "models.mlb.shared_inning_run", directory,
+                 "--draws", "128", "--summary"],
+                cwd=Path(__file__).resolve().parents[2],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["simulated_games"], 2)
+        self.assertEqual(summary["attempted_offer_sides"], 120)
+        self.assertEqual(sum(summary["offer_status_census"].values()), 120)
+        self.assertEqual(summary["approved_stake_u"], 0)
 
     def test_seed_and_hash_determinism(self):
         a=sim.simulate("SYNTH",profiles(),draws=30,seed=77)
