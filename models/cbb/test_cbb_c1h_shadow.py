@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1]))
 import cbb_c1h_shadow as C
 import test_cbb_run_it as T
 import cbbd_paper_synthetic as S
+import cbb_run_it as R
 
 Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
@@ -24,7 +25,7 @@ def board(**kw):
     return [row("SPREAD", "-10", "-110", "-110", **kw), row("TOTAL", "150", "-110", "-110", **kw),
             row("SPREAD", "-5.5", "-105", "-115", "1H", **kw), row("TOTAL", "70.5", "-110", "-110", "1H", **kw),
             row("TT_HOME", "38.5", "-120", "-100", "1H", **kw), row("TT_AWAY", "32.5", "-110", "-110", "1H", **kw),
-            row("SPREAD", "-5", "-110", "-110", "1H", **kw)]
+            row("SPREAD", "-5", "-110", "-110", "1H", **kw), row("ML", "", "-200", "+165", "1H", **kw)]
 
 
 def ok(_):
@@ -79,8 +80,21 @@ class Pricing(unittest.TestCase):
         r = self.by[("SPREAD", -5.5)]
         a, b = 105 / 205, 115 / 215
         self.assertAlmostEqual(r["market_a"], a / (a + b), places=12)
-        self.assertTrue(all(x["status"] == "SHADOW_C1H_NOT_CARD" for x in self.rows))
-        self.assertEqual(len(self.rows), 5)
+        self.assertTrue(all(x["status"] == "C1H_ON_CARD_UNVALIDATED" for x in self.rows))
+        self.assertEqual(len(self.rows), 6)
+
+
+class Moneyline(unittest.TestCase):
+    def test_1h_moneyline_is_win_mass_with_tie_pushed(self):
+        rows, _ = C.price(board(), totals_order=ok)
+        r = next(x for x in rows if x["market"] == "ML")
+        mu, sd = 0.5566 * 10, 9.95
+        self.assertIsNone(r["line"])
+        self.assertAlmostEqual(r["p_a"], 1 - Phi((0.5 - mu) / sd), places=12)
+        self.assertAlmostEqual(r["p_push"], Phi((0.5 - mu) / sd) - Phi((-0.5 - mu) / sd), places=12)
+        self.assertAlmostEqual(r["p_b"], Phi((-0.5 - mu) / sd), places=12)
+        self.assertEqual(r["tie_rule"], "TIE_PUSH_ASSUMED")
+        self.assertAlmostEqual(r["ev_b"], r["p_b"] * 2.65 + r["p_push"] - 1, places=12)
 
 
 class Refusals(unittest.TestCase):
@@ -88,11 +102,11 @@ class Refusals(unittest.TestCase):
         return sorted(s["reason"] for s in C.price(b, totals_order=order)[1])
 
     def test_no_fg_anchor(self):
-        self.assertEqual(self.reasons(board()[2:]), ["NO_FG_ANCHOR"] * 5)
+        self.assertEqual(self.reasons(board()[2:]), ["NO_FG_ANCHOR"] * 6)
 
     def test_unverified_totals_order_refuses_over_under_markets_only(self):
         rows, skipped = C.price(board(), totals_order=lambda _: None)
-        self.assertEqual(sorted(r["market"] for r in rows), ["SPREAD", "SPREAD"])
+        self.assertEqual(sorted(r["market"] for r in rows), ["ML", "SPREAD", "SPREAD"])
         self.assertEqual([s["reason"] for s in skipped], ["TOTALS_ORDER_UNVERIFIED"] * 3)
 
     def test_swapped_totals_order_is_honoured(self):
@@ -100,8 +114,8 @@ class Refusals(unittest.TestCase):
         swapped = {r["market"]: r for r in C.price(b, totals_order=lambda x: "swap")[0]}
         self.assertAlmostEqual(swapped["TOTAL"]["price_over"], 110)
 
-    def test_1h_moneyline_and_bad_prices_are_named_not_dropped(self):
-        b = board()[:2] + [row("ML", "", "-150", "+130", "1H"), row("TOTAL", "70.5", "abc", "-110", "1H")]
+    def test_unscoped_1h_markets_and_bad_prices_are_named_not_dropped(self):
+        b = board()[:2] + [row("ALT_SPREAD", "-7.5", "+150", "-180", "1H"), row("TOTAL", "70.5", "abc", "-110", "1H")]
         self.assertEqual(self.reasons(b), ["NO_MODEL_C1H_SCOPE", "PRICE_INVALID"])
 
     def test_input_is_not_mutated(self):
@@ -113,7 +127,7 @@ class Refusals(unittest.TestCase):
 class RunnerIntegration(unittest.TestCase):
     def test_card_of_record_is_identical_with_and_without_1h_rows(self):
         fg = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP), row("TOTAL", "147.5", "-110", "-110", tip_utc=S.TIP)]
-        h1 = [row("SPREAD", "-3", "-110", "-110", "1H", tip_utc=S.TIP), row("TOTAL", "69.5", "-110", "-110", "1H", tip_utc=S.TIP)]
+        h1 = [row("SPREAD", "-3", "-110", "-110", "1H", tip_utc=S.TIP), row("TOTAL", "64.5", "-110", "-110", "1H", tip_utc=S.TIP)]
         with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
             card1, n1, x1 = T.run(d1, board_rows=fg, totals_order_verified=True)
             card2, n2, x2 = T.run(d2, board_rows=fg + h1, totals_order_verified=True)
@@ -121,11 +135,28 @@ class RunnerIntegration(unittest.TestCase):
         self.assertEqual(x1["c1h_shadow"]["rows"], [])
         self.assertEqual(sorted(r["market"] for r in x2["c1h_shadow"]["rows"]), ["SPREAD", "TOTAL"])
         self.assertEqual(x2["c1h_shadow"]["fit_sha256"], C.FIT_SHA256)
-        import cbb_run_it as R
+        gid = card2["rows"][0]["game_id"]
+        self.assertTrue(all(r["game_id"] == gid for r in x2["c1h_shadow"]["rows"]))
+        ev = R.ev_report_rows(card2, x2)
+        h1 = [r for r in ev if r["market"].startswith("1h_")]
+        self.assertEqual(sorted({r["market"] for r in h1}), ["1h_spread", "1h_total"])
+        self.assertTrue(all(r["ev_basis"] == "DK_FG_LINE_ANCHORED" for r in h1))
+        self.assertEqual(len(h1), 4)
         md2, md1 = R.render(card2, n2, x2), R.render(card1, n1, x1)
-        self.assertIn("## First half: C1H challenger (SHADOW, not card; PAPER / 0u)", md2)
-        self.assertIn("| Synthetic 2 @ Synthetic 1 | 1H TOTAL | +69.5 |", md2)
-        self.assertNotIn("C1H challenger", md1)
+        self.assertIn("## First half detail: C1H (on card, unvalidated; PAPER / 0u)", md2)
+        self.assertIn("| Synthetic 2 @ Synthetic 1 | 1H TOTAL | +64.5 |", md2)
+        self.assertNotIn("C1H", md1)
+        self.assertIn("1h_total", md2.split("### All priced sides")[0])
+
+    def test_screenshot_board_1h_rows_find_their_bound_fg_anchor(self):
+        import test_cbb_screenshot_bindings as SB
+        h1 = [row(m, l, "-110", "-110", "1H", tip_utc=S.TIP, source="screenshot")
+              for m, l in (("SPREAD", "-3"), ("TOTAL", "64.5"), ("ML", ""))]
+        with tempfile.TemporaryDirectory() as d:
+            _, _, x = T.run(d, board_rows=SB.game() + h1, totals_order_verified=True)
+        self.assertEqual(x["screenshot_bindings"][0]["status"], "BOUND")
+        self.assertEqual(sorted(r["market"] for r in x["c1h_shadow"]["rows"]), ["ML", "SPREAD", "TOTAL"])
+        self.assertEqual(x["c1h_shadow"]["skipped"], [])
 
 
 if __name__ == "__main__":

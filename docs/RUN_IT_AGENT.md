@@ -21,9 +21,17 @@ Board CSV header: `sport,home,away,period,market,line,price_a,price_b`.
 
 Rules:
 - Full-game rows have `period=FG`. First-half rows use `period=1H` with the same columns (SPREAD = home 1H line).
-- 1H SPREAD/TOTAL/TT rows are priced by the frozen C1H challenger in a separate **SHADOW, not card** section (`models/cbb/cbb_c1h_shadow.py`; prereg `research/cbb_first_half/PREREG_cbb_1h.md`). They need the same game's FG main spread and total on the board (`NO_FG_ANCHOR` otherwise). 1H moneyline is `NO_MODEL_C1H_SCOPE`. The card of record stays full-game only.
+- 1H SPREAD, TOTAL, TT and ML rows are priced by the frozen C1H model (`models/cbb/cbb_c1h_shadow.py`; prereg `research/cbb_first_half/PREREG_cbb_1h.md`, amendment A3). By owner ruling (Dec 13) they are **on the card**, ranked with the full-game plays under the same lane caps and labeled unvalidated.
+  - 1H ML: `price_a` = home, `price_b` = away, blank line. A tied half is assumed to push.
+  - They need the same game's FG main spread and total on the board (`NO_FG_ANCHOR` otherwise).
+  - Any other 1H market is `NO_MODEL_C1H_SCOPE`.
 - Use CBBD's full team names where DK abbreviates (e.g. `Cal State Northridge` for CSUN). Never use a fuzzy match.
-- Team totals need a DK event ID (`dk_event_id`). Screenshots don't show one, so team totals from screenshots stay `EVENT_ID_REQUIRED`.
+- **Screenshot boards (the usual input when Muse is out):** screenshots show no DK event ID.
+  1. Add columns `tip_utc` (CT tip + 6h) and `source=screenshot` to every row.
+  2. Each game gets an audited `SCREENSHOT-` key, never presented as a DK ID. The key is given only when the game has exactly one FG SPREAD, TOTAL, TT_HOME and TT_AWAY, and the team totals agree with the spread and total within 2 points. That is what lets team totals price.
+  3. 1H rows are tied to the same game by name and tip time.
+  4. Every game that doesn't bind is listed on the card with its reason (`NOT_BOUND:MISSING_TT_AWAY`, `TT_INCONSISTENT`, ...).
+  5. Keep the screenshot file, record its capture time (from the screenshot clock) as `--board-captured-utc`, and record the board CSV's sha256 in the report.
 
 ```
 CBBD_API_KEY=<key, or "proxy-injected" in the cloud env> python models/cbb/cbb_run_it.py \

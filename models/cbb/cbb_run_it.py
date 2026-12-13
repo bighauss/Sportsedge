@@ -684,7 +684,22 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
     # so it reads the bound board before neutral realignment, after the owner price scope.
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
-    c1h_rows, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
+    c1h_why = {}
+    for b in c1h_board:
+        is_1h = b.get("period") == "1H"
+        is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
+        if b.get("sport") == "CBB" and (is_1h or is_anchor):
+            g, why = _match(s, b.get("home"), b.get("away"), b)
+            if g:
+                b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
+            elif is_1h:
+                c1h_why[(b.get("away"), b.get("home"))] = why
+    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_rows = [r for r in c1h_all if r.get("game_id")]
+    c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
+                     "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
+                    for r in c1h_all if not r.get("game_id")]
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)
@@ -742,6 +757,8 @@ def _best(m):
 # Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
 # market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
 EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
+               "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
 
 def ev_report_rows(card, extra):
@@ -783,6 +800,17 @@ def ev_report_rows(card, extra):
             append(m["game_id"], m["kind"], line, side, m["price"][i], m["model_prob"][i],
                    m["push"], m["market_novig"][i], m["paper_ev"][i], m["captured_utc"],
                    "DraftKings (board)", m["blowout_excluded"])
+    # First half (C1H): on the card by owner ruling Dec 13 2026; UNVALIDATED, anchored on DK's FG lines.
+    for m in (extra.get("c1h_shadow") or {}).get("rows", []):
+        for i, side in enumerate(m["sides"]):
+            line = m["line"]
+            if line is not None and m["market"] == "SPREAD" and side == "away":
+                line = -line
+            price = m["price_" + side]
+            append(m["game_id"], C1H_MARKETS[m["market"]], line, side, int(price) if price == int(price) else price,
+                   m["p_a"] if i == 0 else m["p_b"], m["p_push"], m["market_a"] if i == 0 else 1 - m["market_a"],
+                   m["ev_a"] if i == 0 else m["ev_b"], m["captured_utc"], "DraftKings (board)", False)
+            rows[-1]["ev_basis"] = "DK_FG_LINE_ANCHORED"
     return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
 
 
@@ -997,17 +1025,18 @@ def render(card, names, extra):
                      f"{L['model_prob'][i]:.3f} | {L['paper_ev'][i]*100:+.1f}% | {L['blend_ev'][i]*100:+.1f}% |")
     c1h = extra.get("c1h_shadow") or {}
     if c1h.get("rows") or c1h.get("skipped"):
-        o += ["", "## First half: C1H challenger (SHADOW, not card; PAPER / 0u)", "",
+        o += ["", "## First half detail: C1H (on card, unvalidated; PAPER / 0u)", "",
               "Frozen C1H (research/cbb_first_half, PREREG_cbb_1h.md): 1H mean = fitted share of DK's own FG main "
-              "spread/total; fitted SDs. Exploratory DK check showed no edge; forward test counts receipted morning "
-              "captures from Dec 13. These rows are not plays.", "",
+              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and ranked with the same lane caps. "
+              "UNVALIDATED: the Dec 5-11 exploratory DK check showed no edge; the forward test starts Dec 13. "
+              "1H moneyline assumes a tied half pushes.", "",
               "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
         for r in sorted(c1h.get("rows", []), key=lambda r: -max(r["ev_a"], r["ev_b"])):
-            sa, sb_ = ("home", "away") if r["market"] == "SPREAD" else ("over", "under")
+            sa, sb_ = r["sides"]
             i = r["ev_a"] >= r["ev_b"]
             side, pr = (sa, r["price_" + sa]) if i else (sb_, r["price_" + sb_])
             pm, pmk = (r["p_a"], r["market_a"]) if i else (r["p_b"], 1 - r["market_a"])
-            o.append(f"| {r['game']} | 1H {r['market']} | {r['line']:+g} | {side} | {pr:+.0f} | {pm:.3f} | {pmk:.3f} | "
+            o.append(f"| {r['game']} | 1H {r['market']} | {'—' if r['line'] is None else format(r['line'], '+g')} | {side} | {pr:+.0f} | {pm:.3f} | {pmk:.3f} | "
                      f"{max(r['ev_a'], r['ev_b'])*100:+.1f}% |")
         for k in sorted({x["reason"] for x in c1h.get("skipped", [])}):
             o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
@@ -1263,7 +1292,7 @@ def main(argv=None):
                 brec, erec, *([srec] if not x.fixture_dir else []), {"source": "dk_board", "bytes": len(board_raw), "sha256": sha(board_raw),
                              "observed_utc": x.board_captured_utc}]
     out = Path(x.out); out.mkdir(parents=True, exist_ok=True)
-    (out / "c1h_shadow.json").write_text(json.dumps({"label": "PAPER_0U_SHADOW_NOT_CARD", **extra["c1h_shadow"]},
+    (out / "c1h_shadow.json").write_text(json.dumps({"label": "PAPER_0U_C1H_ON_CARD_UNVALIDATED", **extra["c1h_shadow"]},
                                                     sort_keys=True, indent=1, allow_nan=False))
     if half_source is not None:
         from cbbd_half_evidence import fit_full_to_first_half, project_first_halves
