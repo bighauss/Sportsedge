@@ -20,9 +20,11 @@ import io
 import json
 import math
 import re
+import sys
 import unicodedata
 from decimal import Decimal
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 SCHEMA = "sportsedge-run-it-v1"
 FENCE = re.compile(r"```sportsedge-run-it[ \t]*\r?\n(.*?)\r?\n```", re.S)
@@ -513,8 +515,8 @@ NFL_HOLD = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")
 NFL_GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
 NFL_PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_under"]
 NFL_TEAM = re.compile(r"[A-Z]{2,3}")
-NFL_WORKLOAD_MARKETS = {"rec yds", "receptions", "rush+rec yds", "anytime td", "pass yds", "pass tds",
-                        "pass attempts", "pass completions", "receiving yards", "passing yards", "passing tds"}
+NFL_WORKLOAD_MARKETS = {"rec_yds", "receptions", "rush_rec_yds", "anytime_td", "pass_yds",
+                        "pass_tds", "pass_att", "pass_cmp"}
 NFL_INACTIVE = re.compile(r"[^|\n]{2,60}\|[A-Z]{2,3}")  # "Player Name|TEAM" (official inactive list)
 
 
@@ -533,13 +535,20 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     price_b may be blank only for multiway selections). props: U1 lines format; price_under blank = one-sided.
     Returns (json text {games_csv, props_csv}, exclusions, counts)."""
     _check_capture(captured_utc, now)
-    out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
-    # Teams whose inactive player had a DK prop: his workload is not redistributed by U1, so
-    # teammates' receiving/passing props are held rather than priced on stale usage.
-    held_teams = set()
-    for r in list(csv.DictReader(io.StringIO(props_csv or "")))[:]:
-        if (player_key(r.get("player", "")), (r.get("team") or "").strip()) in out_keys:
-            held_teams.add(r["team"].strip())
+    if inactive:
+        # The bridge also runs from a standalone script path. Resolve the
+        # repo's U1 module only on this NFL path (it uses the stdlib).
+        root = str(Path(__file__).resolve().parents[1])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from research.nfl_usage_props.usage_props import TEAM_ALIAS, market_of
+
+        def inactive_key(player, team):
+            return player_key(player), TEAM_ALIAS.get(team, team)
+
+        out_keys = {inactive_key(*x.split("|", 1)) for x in inactive}
+    else:
+        out_keys = set()
     excl, out = [], {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
         rows = list(csv.reader(io.StringIO(text or "")))
@@ -549,16 +558,21 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
             out[key] = ""
             continue
         hdr = [h.strip() for h in rows[0]]
-        if hdr[:len(header)] != header:
+        if hdr[:len(header)] != header or (key == "props_csv" and len(hdr) != len(set(hdr))):
             raise BridgeError("NFL_GAMES_HEADER" if key == "games_csv" else "NFL_PROPS_HEADER")
-        kept = [",".join(hdr)]
+        parsed = [(i, r, dict(zip(hdr, (c.strip() for c in r))))
+                  for i, r in enumerate(rows[1:], 2) if any(c.strip() for c in r)]
+        # Compute the team hold from the same normalized rows as the inactive exclusion.
+        held_teams = set()
+        if key == "props_csv" and out_keys:
+            for _, _, d in parsed:
+                pid = inactive_key(d.get("player", ""), d.get("team", ""))
+                if pid in out_keys:
+                    held_teams.add(pid[1])
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         w.writerow(hdr)
-        for i, r in enumerate(rows[1:], 2):
-            if not any(c.strip() for c in r):
-                continue
-            d = dict(zip(hdr, (c.strip() for c in r)))
+        for i, r, d in parsed:
             if key == "games_csv":
                 reason = None
                 if not (NFL_TEAM.fullmatch(d.get("home", "")) and NFL_TEAM.fullmatch(d.get("away", ""))):
@@ -572,9 +586,10 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
                 reason = None
                 if not d.get("player") or not NFL_TEAM.fullmatch(d.get("team", "")) or not d.get("market"):
                     reason = "PROP_IDENTITY"
-                elif (player_key(d["player"]), d["team"]) in out_keys:
+                elif out_keys and inactive_key(d["player"], d["team"]) in out_keys:
                     reason = "PROP_PLAYER_INACTIVE"
-                elif d["team"] in held_teams and d.get("market", "").lower() in NFL_WORKLOAD_MARKETS:
+                elif held_teams and TEAM_ALIAS.get(d["team"], d["team"]) in held_teams and (
+                        market_of(d["market"]) in NFL_WORKLOAD_MARKETS):
                     reason = "PROP_TEAMMATE_OF_INACTIVE_HELD"
                 elif not finite_number(d.get("line")):
                     reason = "PROP_LINE"

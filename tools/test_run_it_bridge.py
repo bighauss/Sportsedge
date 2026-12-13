@@ -429,6 +429,47 @@ class Nfl(unittest.TestCase):
         self.assertEqual(sorted(reasons(excl)), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
         self.assertEqual(counts["props_kept"], 2)
 
+    def test_workload_hold_uses_normalized_props_header(self):
+        hdr = " , ".join(B.NFL_PROPS_HEADER)
+        p = hdr + "\nAbsent Test,TB,rec yds,10.5,-110,-110\nActive Test,TB,rec yds,10.5,-110,-110"
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        _, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW,
+                                          inactive=["Absent Test|TB"])
+        self.assertEqual(counts["props_kept"], 0)
+        self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+
+    def test_workload_hold_covers_u1_aliases_and_canonical_keys(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        markets = ("rec_yds", "rush_rec_yds", "rushing + receiving yards", "rush + rec yds",
+                   "pass_att", "passing attempts", "pass_cmp", "passing completions",
+                   "pass_tds", "passing touchdowns", "pass_yds", "anytime_td",
+                   "anytime touchdown", "anytime TD scorer", "receptions")
+        for market in markets:
+            with self.subTest(market=market):
+                p = (NFL_P + "\nAbsent Test,TB,rec yds,10.5,-110,-110"
+                     f"\nActive Test,TB,{market},10.5,-110,-110"
+                     "\nActive Test,TB,rushing yards,10.5,-110,-110")
+                _, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW,
+                                                  inactive=["Absent Test|TB"])
+                self.assertEqual(counts["props_kept"], 1)
+                self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+
+    def test_workload_hold_remains_within_canonical_team(self):
+        g = NFL_G + "\nBAL,LA,spread,FG,home,-2.5,-110,-110"
+        p = (NFL_P + "\nAbsent Test,LAR,rec yds,10.5,-110,-110"
+             "\nActive Test,LA,rec yds,10.5,-110,-110"
+             "\nActive Test,BAL,rec yds,10.5,-110,-110")
+        _, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW,
+                                          inactive=["Absent Test|LA"])
+        self.assertEqual(counts["props_kept"], 1)
+        self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+
+    def test_workload_hold_rejects_duplicate_normalized_props_header(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        p = NFL_P + ", player " + "\nAbsent Test,TB,rec yds,10.5,-110,-110,Other Test"
+        with self.assertRaisesRegex(B.BridgeError, "^NFL_PROPS_HEADER$"):
+            B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW, inactive=["Absent Test|TB"])
+
     def test_inactive_field_parsed(self):
         r = B.parse_comment(nfl_block(inactive_players=["Chris Godwin Jr.|TB"]))
         self.assertEqual(r["inactive_players"], ["Chris Godwin Jr.|TB"])
