@@ -59,7 +59,9 @@ def prop_rows(u1):
         label = original or r["market"]
         if du is None:   # one-sided DK rung "k+" = at least k (owner: priced); vig basis as runit_ledger
             p = po + pp
-            out.append({"original_market": original, "what": f"{r['player']} {r['line']}+ {label} (1-sided)", "model": "U1",
+            what = (f"{r['player']} {label} (1-sided)" if original in ("2+ TDs", "2+ Touchdowns") and r.get("line") == "2"
+                    else f"{r['player']} {r['line']}+ {label} (1-sided)")
+            out.append({"original_market": original, "what": what, "model": "U1",
                         "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
             continue
         nv = (1 / do) / (1 / do + 1 / du)

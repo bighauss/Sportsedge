@@ -100,6 +100,16 @@ def convert(cap_rows, inactive_rows):
                 skip("DST_QUOTE"); continue
             games.append([home, away, "defensive_touchdowns", "FG",
                           "home" if t == home else "away", "0.5", o, "", "over", mk])
+        elif mk in ("2+ TDs", "2+ Touchdowns"):
+            t = code(r.get("team"))
+            player = (r.get("player") or "").strip()
+            if not player or player.endswith(" D/ST") or t not in (home, away):
+                skip("TD2_IDENTITY"); continue
+            # Binary 2+ scorer quote: equivalent capture thresholds are 2 or
+            # over 1.5. Normalize to integer rung for the one-sided renderer.
+            if line not in ("", "1.5", "2", "2.0") or not o or u:
+                skip("TD2_QUOTE"); continue
+            props.append([player, t, "2+ tds", "2", o, "", mk])
         elif mk in PROPS:
             t = code(r.get("team"))
             if not r.get("player", "").strip() or t not in (home, away):

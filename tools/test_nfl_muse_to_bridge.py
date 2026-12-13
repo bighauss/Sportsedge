@@ -163,6 +163,50 @@ class Convert(unittest.TestCase):
         self.assertEqual([r["reason"] for r in excluded], ["PROP_PLAYER_INACTIVE", *["PROP_TEAMMATE_OF_INACTIVE_HELD"]*2])
         self.assertEqual(list(csv.DictReader(io.StringIO(json.loads(text)["props_csv"])))[0]["team"], "TB")
 
+    def test_two_plus_touchdowns_one_sided_threshold_and_label(self):
+        rows = [cap("Total", "44.5"), *[cap(label, line, "+500", "", team="BAL", player=f"Example {i}")
+                 for i, (label, line) in enumerate((("2+ TDs", ""), ("2+ Touchdowns", "2"), ("2+ TDs", "1.5")))],
+                cap("2+ TDs", "3", "+500", "", team="BAL", player="Wrong Threshold"),
+                cap("2+ TDs", "2", "+500", "-700", team="BAL", player="Wrong Quote"),
+                cap("2+ TDs", "2", "+500", "", team="BAL", player="BAL D/ST")]
+        g, p, ina, skipped = C.convert(rows, [])
+        self.assertEqual((len(p), skipped), (3, {"TD2_QUOTE": 2, "TD2_IDENTITY": 1}))
+        req = C.requests(g, p, ina, request_id="nfl-td2", captured_utc="2026-12-13T16:24:00Z", week=14, hold_teams="")[0]
+        text, exc, counts = B.normalize_nfl(req["games_csv"], req["props_csv"], req["captured_utc"],
+                                            datetime(2026, 12, 13, 16, 30, tzinfo=timezone.utc))
+        self.assertEqual((exc, counts["props_kept"]), ([], 3))
+        board = list(csv.DictReader(io.StringIO(json.loads(text)["props_csv"])))
+        self.assertEqual([r["line"] for r in board], ["2"] * 3)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_usage_props"))
+        import cli as U1
+        class Projection:
+            meta = {str(i): {"name": f"Example {i}", "team": "BAL"} for i in range(3)}
+            def project(self, pid, team):
+                return {"rtd": .5, "ctd": .5}, {}
+        priced = U1.price_rows(Projection(), board, U1.U.DEFAULT)
+        expect, _ = U1.U.prob_over("td_2plus", {"rtd": .5, "ctd": .5}, 1.5, U1.U.DEFAULT)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_experimental_card"))
+        import render as R
+        sides, rejected = R.prop_rows(priced)
+        self.assertEqual(rejected, {})
+        self.assertEqual(len(sides), 3)
+        for s, r in zip(sides, priced):
+            self.assertAlmostEqual(s["p"], expect, places=4)
+            self.assertEqual(s["what"], f"{r['player']} {r['original_market']} (1-sided)")
+            self.assertEqual(s["price"], "+500")
+        # Existing model doesn't cover all scorer events, so don't invent a grade.
+        from models.nfl import runit_prop_grade as G
+        self.assertEqual(G.grade_two_sided([dict(r, game="TB@BAL") for r in priced], {}, b"", "", {}),
+                         ["NO_GRADER:td_2plus"] * 3)
+        # An officially inactive teammate continues to hold this usage-dependent family.
+        rows = [cap("Total", "44.5"), cap("Receptions", "2.5", team="BAL", player="Inactive Player"), rows[1]]
+        g, p, ina, _ = C.convert(rows, [{"player": "Inactive Player", "team": "BAL"}])
+        req = C.requests(g, p, ina, request_id="nfl-td2-hold", captured_utc="2026-12-13T16:24:00Z", week=14, hold_teams="")[0]
+        _, exc, counts = B.normalize_nfl(req["games_csv"], req["props_csv"], req["captured_utc"],
+                                         datetime(2026, 12, 13, 16, 30, tzinfo=timezone.utc), ina)
+        self.assertEqual(counts["props_kept"], 0)
+        self.assertEqual([r["reason"] for r in exc], ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
+
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])
         self.assertEqual((g, skipped), ([], {"SPREAD_NO_MAIN_LINE": 1}))
