@@ -14,7 +14,8 @@ GradeRecord. It never guesses:
   * TD scorer markets require ALL TD categories (rushing, receiving, return) present --
     a missing category is UNGRADED, never a silent zero;
   * player did not participate (DNP / inactive) -> VOID, never a loss;
-  * a player missing from the box score -> UNGRADED (unknown is not zero).
+  * a player missing from the box score -> UNGRADED (unknown is not zero);
+  * player O/U stats must be whole numbers, non-negative except yardage; else raise.
 
 Period conventions (DraftKings US football/basketball):
   FG includes overtime; H2 includes overtime; Q4 and H1/Q1-Q3 exclude it.
@@ -38,6 +39,7 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "rush_rec_yds": ("rushing_yards", "receiving_yards"),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
+YARD_FIELDS = ("passing_yards", "rushing_yards", "receiving_yards")
 TD_MARKETS = {"anytime_td": 1, "td_2plus": 2, "td_3plus": 3}
 # TDs that count for scorer markets: rushing, receiving and return TDs; never passing TDs.
 TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds")
@@ -104,7 +106,22 @@ def _profit(result, price):
     return -1.0 if result == "L" else 0.0
 
 
+def _check_line_step(line):
+    # US books post whole or half-point lines; a quarter/odd line (e.g. -2.25) is an
+    # Asian split or a data error and must not be graded as a single W/L.
+    doubled = line * 2
+    # |line| beyond ~8.99e307 doubles to infinity; int(inf) would crash grading with
+    # an OverflowError instead of refusing the line. Fail closed on the same code.
+    if not math.isfinite(doubled) or doubled != int(doubled):
+        raise SettlementInputError("LINE_NOT_HALF_POINT_STEP")
+
+
 def _ou(side, value, line):
+    _check_line_step(line)
+    if line < 0:
+        # Counts (points, yards, receptions) are never negative: a negative O/U line is a
+        # sign/column error and "Over -0.5" would always grade W. Fail closed.
+        raise SettlementInputError("NEGATIVE_OU_LINE")
     if side not in ("over", "under"):
         raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
     if value == line:
@@ -143,6 +160,8 @@ def _game_result(sel, ev):
     m, period, side = sel["market"], sel.get("period", "FG"), sel.get("side")
     if period not in PERIODS:
         raise SettlementInputError("UNKNOWN_PERIOD")
+    if period not in ("FG", "H1", "H2") and period not in SPORT_PERIODS[ev["sport"]]:
+        raise SettlementInputError("PERIOD_NOT_PLAYED_IN_SPORT")   # before data availability
     hp, ap = period_points(ev, "home", period), period_points(ev, "away", period)
     if hp is None or ap is None:
         return None, "PERIOD_SCORES_UNAVAILABLE", None
@@ -161,6 +180,7 @@ def _game_result(sel, ev):
     if m == "spread":
         if side not in ("home", "away"):
             raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+        _check_line_step(line)
         mg = (hp - ap) if side == "home" else (ap - hp)
         v = mg + line
         return ("P" if v == 0 else "W" if v > 0 else "L"), None, mg
@@ -175,8 +195,22 @@ def _game_result(sel, ev):
     raise SettlementInputError("UNSUPPORTED_MARKET")
 
 
+def _check_player_shape(sel):
+    """Refuse a malformed player selection before box-score availability,
+    participation, or (from settle) event status."""
+    m, side = sel.get("market"), sel.get("side")
+    if m in TD_MARKETS and side not in ("yes", "no"):
+        raise SettlementInputError("SIDE_MUST_BE_YES_OR_NO")
+    if m in PLAYER_OU and side not in ("over", "under"):
+        raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+    if m in PLAYER_OU and _num(sel.get("line")) is None:
+        raise SettlementInputError("LINE_REQUIRED")
+
+
 def _player_result(sel, ev, players):
     m, side = sel["market"], sel.get("side")
+    # Selection shape is validated before box-score availability / participation.
+    _check_player_shape(sel)
     if sel.get("period", "FG") != "FG":
         return None, "PLAYER_PERIOD_PROPS_UNSUPPORTED", None
     pid = sel.get("player_id")
@@ -187,13 +221,17 @@ def _player_result(sel, ev, players):
     rec = players.get(pid)
     if rec is None:
         return None, "PLAYER_NOT_IN_BOX_SCORE", None
+    team = sel.get("team")
+    if team is not None:
+        # Verify identity before any VOID/grade; a box with no team cannot confirm it.
+        if rec.get("team") is None:
+            return None, "PLAYER_TEAM_UNVERIFIED", None
+        if team != rec.get("team"):
+            raise SettlementInputError("PLAYER_TEAM_MISMATCH")
     if rec.get("participated") is False:
         return "VOID", "PLAYER_DID_NOT_PARTICIPATE", None
     if rec.get("participated") is not True:
         return None, "PARTICIPATION_UNKNOWN", None
-    team = sel.get("team")
-    if team is not None and rec.get("team") is not None and team != rec.get("team"):
-        raise SettlementInputError("PLAYER_TEAM_MISMATCH")
     if m in TD_MARKETS:
         if any(rec.get(k) in (None, "") for k in TD_FIELDS):
             return None, "TD_FIELDS_INCOMPLETE", None
@@ -205,14 +243,74 @@ def _player_result(sel, ev, players):
     cols = PLAYER_OU.get(m)
     if cols is None:
         raise SettlementInputError("UNSUPPORTED_MARKET")
-    vals = [_num(rec.get(c)) for c in cols]
+    raw = [rec.get(c) for c in cols]
+    if any(isinstance(r, bool) for r in raw):
+        raise SettlementInputError("BAD_PLAYER_STAT")
+    vals = [_num(r) for r in raw]
     if any(v is None for v in vals):
         return None, "PLAYER_STAT_MISSING", None
+    for c, x in zip(cols, vals):
+        # Box-score stats are whole numbers; only yardage may be negative.
+        if not x.is_integer() or (x < 0 and c not in YARD_FIELDS):
+            raise SettlementInputError("BAD_PLAYER_STAT:" + c)
     line = _num(sel.get("line"))
     if line is None:
         raise SettlementInputError("LINE_REQUIRED")
     v = sum(vals)
     return _ou(side, v, line), None, v
+
+
+def _check_game_shape(sel):
+    """Refuse a malformed game selection before score availability or event status."""
+    m, side = sel.get("market"), sel.get("side")
+    if m not in ("moneyline", "spread", "total", "team_total"):
+        raise SettlementInputError("UNSUPPORTED_MARKET")
+    if m == "moneyline":
+        if sel.get("ways", 2) != 2:
+            raise SettlementInputError("ONLY_TWO_WAY_MONEYLINE_SUPPORTED")
+        if side not in ("home", "away"):
+            raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+        return
+    if _num(sel.get("line")) is None:
+        raise SettlementInputError("LINE_REQUIRED")
+    if m == "spread" and side not in ("home", "away"):
+        raise SettlementInputError("SIDE_MUST_BE_HOME_OR_AWAY")
+    if m in ("total", "team_total") and side not in ("over", "under"):
+        raise SettlementInputError("SIDE_MUST_BE_OVER_OR_UNDER")
+    if m == "team_total" and sel.get("team") not in ("home", "away"):
+        raise SettlementInputError("TEAM_MUST_BE_HOME_OR_AWAY")
+
+
+def _check_period_sport(sel, ev):
+    """A period the sport does not play is malformed wherever it appears; refuse it
+    before event status so it can never fall through to VOID/UNGRADED. Mirrors the
+    backstop check inside _game_result, which still runs on the grading path."""
+    period = sel.get("period", "FG")
+    if period not in PERIODS:
+        raise SettlementInputError("UNKNOWN_PERIOD")
+    if period not in ("FG", "H1", "H2") and period not in SPORT_PERIODS[ev["sport"]]:
+        raise SettlementInputError("PERIOD_NOT_PLAYED_IN_SPORT")
+
+
+def _team_key(v):
+    return " ".join(v.split()).casefold() if isinstance(v, str) and v.strip() else None
+
+
+def _check_orientation(sel, ev):
+    """If the selection names home/away teams, the event must name the same teams in the
+    same orientation; a reversed card would otherwise grade side=home on the wrong team."""
+    sh, sa = _team_key(sel.get("home_team")), _team_key(sel.get("away_team"))
+    if sh is None and sa is None:
+        return
+    if sh is None or sa is None:
+        raise SettlementInputError("SELECTION_TEAMS_INCOMPLETE")
+    eh, ea = _team_key(ev.get("home_team")), _team_key(ev.get("away_team"))
+    if eh is None or ea is None:
+        raise SettlementInputError("EVENT_TEAMS_REQUIRED")
+    if (sh, sa) == (ea, eh):
+        raise SettlementInputError("HOME_AWAY_ORIENTATION_REVERSED")
+    if (sh, sa) != (eh, ea):
+        raise SettlementInputError("TEAM_IDENTITY_MISMATCH")
 
 
 def settle(selection, event, players=None):
@@ -231,7 +329,15 @@ def settle(selection, event, players=None):
             raise SettlementInputError(who + "_EVENT_ID_REQUIRED")
     if selection["event_id"] != event["event_id"]:
         raise SettlementInputError("EVENT_ID_MISMATCH")
+    _check_orientation(selection, event)
     price = _american(selection.get("price"))
+    # Shape is validated before event status: a malformed selection must be refused,
+    # never settled VOID/UNGRADED by fall-through on a cancelled/reviewed event.
+    if selection.get("market") in PLAYER_OU or selection.get("market") in TD_MARKETS:
+        _check_player_shape(selection)
+    else:
+        _check_game_shape(selection)
+        _check_period_sport(selection, event)
     status = str(event.get("status") or "").lower()
     if status in VOID_STATUSES:
         res, why, val = "VOID", "EVENT_" + status.upper(), None
@@ -273,7 +379,9 @@ def nflverse_players(rows, season, week, team=None):
         for k in ("passing_yards", "passing_tds", "attempts", "completions", "rushing_yards",
                   "carries", "receiving_yards", "receptions", "rushing_tds", "receiving_tds",
                   "special_teams_tds"):
-            if r.get(k) not in (None, ""):   # NA in the CSV stays absent (unknown, not zero)
-                rec[k] = r[k]
+            v = r.get(k)
+            # NA in the CSV stays absent (unknown, not zero)
+            if v is not None and str(v).strip().upper() not in ("", "NA", "N/A"):
+                rec[k] = v
         out[pid] = rec
     return out
