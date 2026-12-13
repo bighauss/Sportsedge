@@ -104,6 +104,15 @@ board CSV: `home,away,market,period,side,line,price_a,price_b`. The engine is fi
 final before `--freeze-utc`. Output is private JSON labelled `PAPER_0U_D2_EXPERIMENTAL`, for the
 experimental section only. Neutral sites are not flagged (regular season). Other markets → NO_MODEL.
 
+Special-market board rows also carry `selection` and optional `params` (`k=v;k=v`). Use explicit
+`side=home|away` for winning margin, three-way and both-halves markets; team-stat rows require
+`side=home|away|game`, `selection=over|under`, and `period=FG`. Full-game-only specials do not
+price other periods. The only recognized parameter sets are winning margin `lo;hi`, race-to
+`points`, reach-X `points;mode` (either/both), exact score `home;away`, and both halves `mode`
+(win/cover; cover also requires `h1_line;h2_line`). Multiway selection rows must leave `price_b`
+blank: another runner is not necessarily the complement. Existing one-sided heuristic reference
+is not a verified no-vig market probability. These are input identity checks, not release gates.
+
 ## Recalibration, Dec 13 2026 (`recal_train.py`, `recal_holdout.py`)
 
 The owner's Week 14 test showed totals running high (mean P(over) .59) and favourites being faded. Two parameters
