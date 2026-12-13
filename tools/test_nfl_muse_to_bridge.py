@@ -32,9 +32,9 @@ class Convert(unittest.TestCase):
         g, p, ina, skipped = C.convert(ROWS, INACT)
         self.assertEqual(len(g) + len(p) + sum(skipped.values()), len(ROWS))
         self.assertEqual(skipped, {"UNSUPPORTED_MARKET:Longest Reception": 1, "PROP_IDENTITY": 1})
-        self.assertIn(["BAL", "TB", "spread", "FG", "home", "-2.5", "-108", "-111", ""], g)
-        self.assertIn(["BAL", "TB", "spread", "FG", "home", "3.5", "+180", "-230", ""], g)
-        self.assertIn(["BAL", "TB", "team_total", "FG", "away", "17.5", "+200", "-260", ""], g)
+        self.assertIn(["BAL", "TB", "spread", "FG", "home", "-2.5", "-108", "-111", "", "Spread"], g)
+        self.assertIn(["BAL", "TB", "spread", "FG", "home", "3.5", "+180", "-230", "", "Alt Spread"], g)
+        self.assertIn(["BAL", "TB", "team_total", "FG", "away", "17.5", "+200", "-260", "", "Alt Team Total"], g)
         self.assertEqual(ina, ["Chris Godwin Jr.|TB"])
 
     def test_dst_anytime_routes_to_d2_and_retains_quote_through_bridge(self):
@@ -80,6 +80,43 @@ class Convert(unittest.TestCase):
         g, p, _, skipped = C.convert(rows, [])
         self.assertEqual((g, p), ([], []))
         self.assertEqual(skipped, {"DST_IDENTITY": 2, "DST_QUOTE": 2})
+
+    def test_original_dk_market_survives_converter_price_render_and_grade(self):
+        rows = [cap("Spread", "-2.5"), cap("Alt Spread", "+3.5"),
+                cap("Alt Total", "43.5"), cap("Alt Team Total", "17.5", team="TB"),
+                cap("Anytime TD", "0.5", "+500", "", team="BAL", player="BAL D/ST")]
+        g, p, ina, skipped = C.convert(rows, [])
+        self.assertEqual(skipped, {})
+        raw = C.requests(g, p, ina, request_id="nfl-label-test",
+                         captured_utc="2026-12-13T16:24:00Z", week=14, hold_teams="")[0]
+        board = list(csv.DictReader(io.StringIO(raw["games_csv"])))
+        self.assertEqual([r.get("original_market") for r in board], [r["market"] for r in rows])
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_drive_sim"))
+        import d2_board as D2
+        outcome = D2.D.blank_outcome()
+        outcome["pts"] = [[7, 7, 7, 7, 0], [7, 0, 0, 0, 0]]
+        other = D2.D.blank_outcome()
+        other["pts"] = [[7, 0, 0, 0, 0], [14, 14, 7, 7, 0]]
+        priced, rejected = D2.price_board(board, lambda *_: [outcome, other])
+        self.assertEqual(rejected, [])
+        self.assertEqual([r.get("original_market") for r in priced], [r["market"] for r in rows])
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_experimental_card"))
+        import render as R
+        sides, _ = R.game_rows({"rows": priced})
+        alt = [r for r in sides if r.get("parlay_only")]
+        self.assertEqual(len(alt), 6)
+        self.assertEqual({r["original_market"] for r in alt}, {"Alt Spread", "Alt Total", "Alt Team Total"})
+        md = R.render([], {"rows": priced})
+        self.assertIn("Parlay/SGP only", md)
+        self.assertNotIn("Alt Spread", md.split("### Parlay/SGP only")[0])
+        self.assertTrue(any("Alt Spread" in r["what"] and "-3.5 away" in r["what"] for r in alt))
+        self.assertTrue(any("Spread 2.5 away" in r["what"] for r in sides if not r["parlay_only"]))
+        from models.nfl import runit_grade as G
+        grade_rows = G.d2_rows({"rows": priced})
+        self.assertEqual([r["market"] for r in grade_rows], ["Spread"]*2 + ["Alt Spread"]*2 +
+                         ["Alt Total"]*2 + ["Alt Team Total"]*2 + ["Anytime TD"])
+        self.assertEqual([r["selection"] for r in grade_rows[2:4]], ["BAL 3.5", "TB -3.5"])
+        self.assertEqual(grade_rows[-1]["selection"], "BAL D/ST Anytime TD")
 
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])

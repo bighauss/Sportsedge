@@ -248,6 +248,8 @@ def _selection_row(r, sims_for, cache, priced, skipped):
 
 def _id(r):
     keys = ("home", "away", "market", "period", "side", "line")
+    if "original_market" in r:
+        keys += ("original_market",)
     if r.get("market") in SELECTION or r.get("market") in STAT_OU:
         keys += ("selection", "params")
     return {k: r.get(k) for k in keys}
