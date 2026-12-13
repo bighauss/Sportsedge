@@ -681,25 +681,27 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
         ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
         totals_order=lambda b: _totals_order(b, totals_order_verified))
     ladders_skipped = alts_refused + list(ladders_skipped)
-    # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
-    # so it reads the bound board before neutral realignment, after the owner price scope.
-    c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
-    c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
-    c1h_why = {}
-    for b in c1h_board:
+    # Keep the original board orientation needed by the frozen C1H model, but
+    # only admit a pregame 1H quote or full-game anchor from the matched fixture.
+    c1h_source = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
+    c1h_board, c1h_refused = [], []
+    for b in c1h_source:
         is_1h = b.get("period") == "1H"
         is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
-        if b.get("sport") == "CBB" and (is_1h or is_anchor):
-            g, why = _match(s, b.get("home"), b.get("away"), b)
-            if g:
-                b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
-            elif is_1h:
-                c1h_why[(b.get("away"), b.get("home"))] = why
-    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
-    c1h_rows = [r for r in c1h_all if r.get("game_id")]
-    c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
-                     "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
-                    for r in c1h_all if not r.get("game_id")]
+        if b.get("sport") != "CBB" or not (is_1h or is_anchor):
+            continue
+        g, why = _match(s, b.get("home"), b.get("away"), b)
+        captured = str(b.get("captured_utc") or board_captured_utc)
+        reason = (PR.quote_clock_reason(captured, g["tipoff_utc"], parse_z(freeze), cfg)
+                  if g else "NO_SLATE_MATCH: " + str(why))
+        if reason:
+            c1h_refused.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                                "period": "1H" if is_1h else "FG", "line": b.get("line"), "reason": reason})
+            continue
+        c1h_board.append(dict(b, game_id=g["game_id"], period="FG" if is_anchor else "1H",
+                              captured_utc=captured))
+    c1h_rows, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_skipped = c1h_refused + c1h_skipped
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)

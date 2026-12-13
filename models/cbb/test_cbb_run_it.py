@@ -73,6 +73,33 @@ class EndToEnd(unittest.TestCase):
             self.assertIn("PAPER / 0u", md); self.assertIn("5:00 PM", md)            # 23:00Z -> 5:00 PM CT
             self.assertEqual((card["official_counted"], card["approved_stake_u"]), (0, 0))
 
+    def test_c1h_quote_requires_a_fresh_pregame_clock(self):
+        quote = dict(BOARD[1], period="1H", line="64.5")
+        for stamp, reason in [
+                ("bad-time", "CAPTURE_TIME_INVALID"),
+                ("2026-11-21T15:00:01Z", "CAPTURED_AFTER_FREEZE"),
+                ("2026-11-21T23:00:00Z", "CAPTURED_AFTER_TIP"),
+                ("2026-11-19T14:30:00Z", "STALE_QUOTE")]:
+            with self.subTest(stamp=stamp), tempfile.TemporaryDirectory() as d:
+                card, names, extra = run(d, board_rows=BOARD[:2]+[dict(quote, captured_utc=stamp)],
+                                         totals_order_verified=True)
+                result = extra["c1h_shadow"]
+                self.assertFalse(result["rows"])
+                self.assertTrue(any(r["reason"].startswith(reason) for r in result["skipped"]))
+        with tempfile.TemporaryDirectory() as d:
+            _, _, extra = run(d, board_rows=BOARD[:2]+[quote], totals_order_verified=True)
+            self.assertEqual(len(extra["c1h_shadow"]["rows"]), 1)
+
+    def test_c1h_rejects_a_posttip_full_game_anchor(self):
+        quote = dict(BOARD[1], period="1H", line="64.5")
+        invalid_anchor = dict(BOARD[1], captured_utc="2026-11-21T23:30:00Z")
+        with tempfile.TemporaryDirectory() as d:
+            _, _, extra = run(d, board_rows=[BOARD[0], invalid_anchor, quote], totals_order_verified=True)
+            self.assertFalse(extra["c1h_shadow"]["rows"])
+            reasons = [r["reason"] for r in extra["c1h_shadow"]["skipped"]]
+            self.assertTrue(any(x.startswith("CAPTURED_AFTER_TIP") for x in reasons))
+            self.assertIn("NO_FG_ANCHOR", reasons)
+
     def test_withholding_reasons(self):
         with tempfile.TemporaryDirectory() as d:
             card, names, extra = run(d)

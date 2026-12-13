@@ -192,6 +192,22 @@ def _main_ref(card, gid):
     return ref
 
 
+def quote_clock_reason(captured_utc, tipoff_utc, freeze, cfg):
+    """Common age and pregame check for a quote attached to a known fixture."""
+    try:
+        cap = NM.utc(str(captured_utc), "captured_utc")
+        tip = NM.utc(tipoff_utc, "tipoff_utc")
+    except NM.Pass:
+        return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+    if cap >= tip:
+        return "CAPTURED_AFTER_TIP: quote not pregame"
+    if cap > freeze:
+        return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
+    if (freeze - cap).total_seconds() > cfg["max_quote_age_hours"] * 3600:
+        return f"STALE_QUOTE: older than {cfg['max_quote_age_hours']:g}h at freeze"
+    return None
+
+
 def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
                   totals_order=None, event_id=None):
     """Price alt spread/total and team-total rungs for PROJECTED games. Returns (rows, rejected).
@@ -210,17 +226,6 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
     event_id = event_id or (lambda b: None)
     skipped = []
 
-    def stamp_reason(b, g):
-        try:
-            cap = NM.utc(str(b.get("captured_utc") or captured_utc), "captured_utc")
-            tip = NM.utc(g["tipoff_utc"], "tipoff_utc")
-        except NM.Pass:
-            return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
-        if cap >= tip: return "CAPTURED_AFTER_TIP: quote not pregame"
-        if cap > freeze: return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
-        if (freeze - cap).total_seconds() > cfg["max_quote_age_hours"] * 3600:
-            return f"STALE_QUOTE: older than {cfg['max_quote_age_hours']:g}h at freeze"
-        return None
     # pass 1: match every relevant board row (main + ladder) to build the event <-> game binding
     cand = []
     for b in board_rows:
@@ -259,7 +264,7 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
         if (e and (len(ev_games[e]) > 1 or len(game_evs[g["game_id"]]) > 1)) or (
                 not e and game_evs.get(g["game_id"])):
             skip("EVENT_BINDING_CONFLICT: DK event id conflict or missing for this game"); continue
-        bad_stamp = stamp_reason(b, g)
+        bad_stamp = quote_clock_reason(b.get("captured_utc") or captured_utc, g["tipoff_utc"], freeze, cfg)
         if bad_stamp: skip(bad_stamp); continue
         p = proj.get(g["game_id"])
         if p is None: skip("GAME_NOT_PROJECTED: game passed or not projected"); continue
