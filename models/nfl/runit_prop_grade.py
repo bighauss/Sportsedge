@@ -9,6 +9,7 @@ appears in some category but not in the one asked for counts as 0 there.
 import csv
 import io
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -44,6 +45,49 @@ def _espn_players(raw, game, captured):
     return {n: [stats.get(p, {}) for p in sorted(ids)] for n, ids in names.items()}
 
 
+def _stat_lookup(table, games, nflverse_captured, espn, espn_cache, game_key, name, nv_cols, espn_keys):
+    """(value, None) when nflverse and ESPN agree on the summed stat; (None, hold reason) otherwise.
+    nv_cols entries are tuples of accepted column names (first present wins)."""
+    g = games.get(game_key)
+    if g is None:
+        return None, "GAME_NOT_IN_PLAN"
+    if not L.time_utc(nflverse_captured) > L.time_utc(g["kickoff_utc"]):
+        return None, "NFLVERSE_CAPTURED_BEFORE_KICKOFF"
+    hits = [t for t in table if t.get("game_id") == g["nflverse_game_id"] and t.get("player_display_name") == name]
+    if not hits:
+        return None, "PLAYER_NOT_IN_NFLVERSE"
+    if len(hits) > 1:
+        return None, "PLAYER_NAME_AMBIGUOUS"
+    try:
+        nv = 0
+        for alts in nv_cols:
+            col = next(c for c in alts if c in hits[0] and hits[0][c] not in (None, ""))
+            nv += int(float(hits[0][col]))
+    except (StopIteration, TypeError, ValueError, OverflowError):
+        return None, "NFLVERSE_STAT_MISSING"
+    eid = g["event_id"]
+    if eid not in espn_cache:
+        if eid not in espn:
+            espn_cache[eid] = "ESPN_SUMMARY_MISSING"
+        else:
+            try:
+                espn_cache[eid] = _espn_players(espn[eid][0], g, espn[eid][1])
+            except E.Reject as exc:
+                espn_cache[eid] = "ESPN_FINAL_REJECTED:" + str(exc)
+    players = espn_cache[eid]
+    if isinstance(players, str):
+        return None, players
+    recs = players.get(name)
+    if not recs:
+        return None, "PLAYER_NOT_IN_ESPN_BOX"
+    if len(recs) > 1:
+        return None, "PLAYER_NAME_AMBIGUOUS"
+    es = sum(recs[0].get(key, 0) for key in espn_keys)
+    if es != nv:
+        return None, "SECOND_SOURCE_STAT_MISMATCH"
+    return nv, None
+
+
 def grade(rows, games, nflverse_raw, nflverse_captured, espn):
     """rows: runit prop rows; games: {'AWAY@HOME': {event_id, home_id, away_id, kickoff_utc, nflverse_game_id}};
     espn: {event_id: (summary bytes, captured_utc)}. Returns one status per row: W, L or a hold reason."""
@@ -54,40 +98,64 @@ def grade(rows, games, nflverse_raw, nflverse_captured, espn):
         if not m or m.group(3) != r.get("market") or r.get("market") not in STATS:
             out.append("SELECTION_UNPARSEABLE"); continue
         name, k = m.group(1), int(m.group(2))
-        g = games.get(r.get("game"))
-        if g is None:
-            out.append("GAME_NOT_IN_PLAN"); continue
-        if not L.time_utc(nflverse_captured) > L.time_utc(g["kickoff_utc"]):
-            out.append("NFLVERSE_CAPTURED_BEFORE_KICKOFF"); continue
         nv_cols, espn_keys = STATS[r["market"]]
-        hits = [t for t in table if t.get("game_id") == g["nflverse_game_id"] and t.get("player_display_name") == name]
-        if not hits:
-            out.append("PLAYER_NOT_IN_NFLVERSE"); continue
-        if len(hits) > 1:
-            out.append("PLAYER_NAME_AMBIGUOUS"); continue
+        val, hold = _stat_lookup(table, games, nflverse_captured, espn, espn_cache, r.get("game"), name,
+                                 tuple((c,) for c in nv_cols), espn_keys)
+        out.append(hold if hold else ("W" if val >= k else "L"))
+    return out
+
+
+# Two-sided rows (P2S-1 capture / U1 forward test): market name -> U1 market key -> stat sources.
+_U1 = Path(__file__).resolve().parents[2] / "research" / "nfl_usage_props"
+_INT = ("passing_interceptions", "interceptions")
+TWO_SIDED_STATS = {  # U1 market -> (nflverse column alternatives per summand, ESPN keys)
+    "pass_yds": ((("passing_yards",),), ("PASS_YDS",)),
+    "pass_tds": ((("passing_tds",),), ("PASS_TDS",)),
+    "pass_att": ((("attempts",),), ("PASS_ATT",)),
+    "pass_cmp": ((("completions",),), ("COMPLETIONS",)),
+    "pass_int": ((_INT,), ("INTERCEPTIONS",)),
+    "rush_yds": ((("rushing_yards",),), ("RUSH_YDS",)),
+    "rush_att": ((("carries",),), ("RUSH_ATT",)),
+    "rush_tds": ((("rushing_tds",),), ("RUSH_TDS",)),
+    "rec_yds": ((("receiving_yards",),), ("REC_YDS",)),
+    "receptions": ((("receptions",),), ("RECEPTIONS",)),
+    "rec_tds": ((("receiving_tds",),), ("REC_TDS",)),
+    "rush_rec_yds": ((("rushing_yards",), ("receiving_yards",)), ("RUSH_YDS", "REC_YDS")),
+    "pass_rush_yds": ((("passing_yards",), ("rushing_yards",)), ("PASS_YDS", "RUSH_YDS")),
+}
+# anytime/2+ TD settle on any TD the player scores (returns, fumble recoveries); longest plays need pbp.
+NO_GRADER = ("anytime_td", "td_2plus", "longest_rush", "longest_reception")
+
+
+def _u1_market(name):
+    if str(_U1) not in sys.path:
+        sys.path.insert(0, str(_U1))
+    import usage_props   # noqa: E402  (stdlib-only U1 module; its alias table is the shared vocabulary)
+    return usage_props.market_of(name)
+
+
+def grade_two_sided(rows, games, nflverse_raw, nflverse_captured, espn):
+    """rows: {player, game ('AWAY@HOME'), market (P2S-1/U1 name), line}. Returns per row OVER, UNDER, PUSH
+    (stat exactly equal to an integer line) or a hold reason. Same two-source rule as grade()."""
+    table = list(csv.DictReader(io.StringIO(nflverse_raw.decode("utf-8-sig"))))
+    espn_cache, out = {}, []
+    for r in rows:
+        mk = _u1_market(str(r.get("market", "")))
+        if mk in NO_GRADER:
+            out.append("NO_GRADER:" + mk); continue
+        if mk not in TWO_SIDED_STATS:
+            out.append("UNKNOWN_MARKET"); continue
         try:
-            nv = sum(int(float(hits[0][c])) for c in nv_cols)
-        except (KeyError, TypeError, ValueError):
-            out.append("NFLVERSE_STAT_MISSING"); continue
-        eid = g["event_id"]
-        if eid not in espn_cache:
-            if eid not in espn:
-                espn_cache[eid] = "ESPN_SUMMARY_MISSING"
-            else:
-                try:
-                    espn_cache[eid] = _espn_players(espn[eid][0], g, espn[eid][1])
-                except E.Reject as exc:
-                    espn_cache[eid] = "ESPN_FINAL_REJECTED:" + str(exc)
-        players = espn_cache[eid]
-        if isinstance(players, str):
-            out.append(players); continue
-        recs = players.get(name)
-        if not recs:
-            out.append("PLAYER_NOT_IN_ESPN_BOX"); continue
-        if len(recs) > 1:
-            out.append("PLAYER_NAME_AMBIGUOUS"); continue
-        es = sum(recs[0].get(key, 0) for key in espn_keys)
-        if es != nv:
-            out.append("SECOND_SOURCE_STAT_MISMATCH"); continue
-        out.append("W" if nv >= k else "L")
+            line = float(r.get("line"))
+        except (TypeError, ValueError):
+            out.append("BAD_LINE"); continue
+        if not math.isfinite(line):
+            out.append("BAD_LINE"); continue
+        nv_cols, espn_keys = TWO_SIDED_STATS[mk]
+        val, hold = _stat_lookup(table, games, nflverse_captured, espn, espn_cache, r.get("game"),
+                                 r.get("player"), nv_cols, espn_keys)
+        if hold:
+            out.append(hold)
+        else:
+            out.append("PUSH" if val == line else ("OVER" if val > line else "UNDER"))
     return out
