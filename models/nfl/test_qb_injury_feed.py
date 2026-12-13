@@ -155,7 +155,16 @@ class PregameFeedTest(unittest.TestCase):
             bad = dict(feed, qb_scenario=dict(scen, **mutation))
             self.assertEqual(to_runner_adjustments(bad, "CAR@NO", "home", baseline_qb_id="a")[0], [])
         self.assertEqual(to_runner_adjustments(feed, "CHI@MIA", "home", baseline_qb_id="a")[0], [])
-        self.assertEqual(to_runner_adjustments(feed, "CAR@NO", "home", baseline_qb_id="a")[0][0]["points"], -3.25)
+        # MIA-style limited history: synthetic sample, not claims about actual players.
+        mia = dict(feed, team="MIA", qb_scenario=dict(scen, team="MIA", replacement_plays=144))
+        self.assertEqual(to_runner_adjustments(mia, "CHI@MIA", "home", baseline_qb_id="a")[0], [])
+        # Sufficient synthetic MIA scenario may emit the positive delta, independently of NO.
+        mia["qb_scenario"] = dict(mia["qb_scenario"], replacement_plays=150,
+                                  replacement_minus_starter_points=1.5)
+        self.assertEqual(to_runner_adjustments(mia, "CHI@MIA", "home", baseline_qb_id="a")[0][0]["points"], 1.5)
+        future = dict(feed, sources=dict(feed["sources"], stats={"sha256": "a"*64,
+                                                                "retrieved_at": "2026-12-13T12:00:01Z"}))
+        self.assertEqual(to_runner_adjustments(future, "CAR@NO", "home", baseline_qb_id="a")[0], [])
         for flag in ("STARTER_EXPECTED", "INJURED_QB_OFF_DEPTH"):
             none, notes = to_runner_adjustments(dict(feed, qb_flag=flag), "CAR@NO", "home", baseline_qb_id="a")
             self.assertEqual(none, [])
