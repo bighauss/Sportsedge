@@ -1,0 +1,593 @@
+{
+ "status": "PAPER_0U_RESEARCH_AUDIT",
+ "market": "nflverse schedule consensus line (not DK, not timestamped)",
+ "holdout": "2025 REG + 2026 REG before 2026-12-13",
+ "games": 466,
+ "sims_per_game": 300,
+ "spread": {
+  "edge_buckets": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 117,
+    "avg_model_p": 0.5113,
+    "avg_market_p": 0.4978,
+    "actual_win_rate": 0.5128,
+    "roi_per_bet": -0.0168,
+    "small_sample": false
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 86,
+    "avg_model_p": 0.5426,
+    "avg_market_p": 0.4977,
+    "actual_win_rate": 0.5581,
+    "roi_per_bet": 0.0677,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 97,
+    "avg_model_p": 0.5756,
+    "avg_market_p": 0.4966,
+    "actual_win_rate": 0.5052,
+    "roi_per_bet": -0.0261,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 78,
+    "avg_model_p": 0.6218,
+    "avg_market_p": 0.5,
+    "actual_win_rate": 0.5128,
+    "roi_per_bet": -0.0199,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 63,
+    "avg_model_p": 0.7025,
+    "avg_market_p": 0.4956,
+    "actual_win_rate": 0.4286,
+    "roi_per_bet": -0.1757,
+    "small_sample": true
+   }
+  ],
+  "calibration": [
+   {
+    "range": "0.5-0.6",
+    "n": 308,
+    "avg_model_p": 0.5411,
+    "actual": 0.539
+   },
+   {
+    "range": "0.6-0.7",
+    "n": 114,
+    "avg_model_p": 0.6382,
+    "actual": 0.5263
+   },
+   {
+    "range": "0.7-0.8",
+    "n": 22,
+    "avg_model_p": 0.733,
+    "actual": 0.2273
+   },
+   {
+    "range": "0.8-0.9",
+    "n": 4,
+    "avg_model_p": 0.8558,
+    "actual": 0.5
+   }
+  ],
+  "brier_model": 0.26438,
+  "brier_market": 0.24951,
+  "largest_edges": [
+   {
+    "game_id": "2025_17_DEN_KC",
+    "season": 2025,
+    "market": "spread",
+    "line": -13.5,
+    "side": "home",
+    "model_p": 0.8967,
+    "market_p": 0.5108,
+    "edge": 0.3858,
+    "price": -115,
+    "won": true
+   },
+   {
+    "game_id": "2025_18_GB_MIN",
+    "season": 2025,
+    "market": "spread",
+    "line": 12.5,
+    "side": "away",
+    "model_p": 0.86,
+    "market_p": 0.4957,
+    "edge": 0.3643,
+    "price": -108,
+    "won": false
+   },
+   {
+    "game_id": "2025_18_LAC_DEN",
+    "season": 2025,
+    "market": "spread",
+    "line": 14.5,
+    "side": "away",
+    "model_p": 0.86,
+    "market_p": 0.4957,
+    "edge": 0.3643,
+    "price": -108,
+    "won": false
+   },
+   {
+    "game_id": "2025_15_IND_SEA",
+    "season": 2025,
+    "market": "spread",
+    "line": 13.5,
+    "side": "away",
+    "model_p": 0.8067,
+    "market_p": 0.4892,
+    "edge": 0.3175,
+    "price": -105,
+    "won": true
+   },
+   {
+    "game_id": "2025_17_DAL_WAS",
+    "season": 2025,
+    "market": "spread",
+    "line": -8.5,
+    "side": "home",
+    "model_p": 0.7533,
+    "market_p": 0.4783,
+    "edge": 0.2751,
+    "price": 100,
+    "won": true
+   },
+   {
+    "game_id": "2026_13_MIA_DEN",
+    "season": 2026,
+    "market": "spread",
+    "line": 16.5,
+    "side": "away",
+    "model_p": 0.7467,
+    "market_p": 0.4761,
+    "edge": 0.2706,
+    "price": 101,
+    "won": false
+   },
+   {
+    "game_id": "2026_09_JAX_BAL",
+    "season": 2026,
+    "market": "spread",
+    "line": -8.5,
+    "side": "home",
+    "model_p": 0.74,
+    "market_p": 0.4739,
+    "edge": 0.2661,
+    "price": 102,
+    "won": false
+   },
+   {
+    "game_id": "2025_01_ARI_NO",
+    "season": 2025,
+    "market": "spread",
+    "line": -6.0,
+    "side": "home",
+    "model_p": 0.77,
+    "market_p": 0.5043,
+    "edge": 0.2657,
+    "price": -112,
+    "won": false
+   },
+   {
+    "game_id": "2026_12_NYJ_MIA",
+    "season": 2026,
+    "market": "spread",
+    "line": -6.5,
+    "side": "home",
+    "model_p": 0.7567,
+    "market_p": 0.4967,
+    "edge": 0.2599,
+    "price": -108,
+    "won": false
+   },
+   {
+    "game_id": "2025_05_SF_LA",
+    "season": 2025,
+    "market": "spread",
+    "line": 8.5,
+    "side": "away",
+    "model_p": 0.7567,
+    "market_p": 0.5,
+    "edge": 0.2567,
+    "price": -110,
+    "won": true
+   }
+  ],
+  "edge_buckets_2025": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 60,
+    "avg_model_p": 0.5127,
+    "avg_market_p": 0.4987,
+    "actual_win_rate": 0.55,
+    "roi_per_bet": 0.0494,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 56,
+    "avg_model_p": 0.544,
+    "avg_market_p": 0.498,
+    "actual_win_rate": 0.5357,
+    "roi_per_bet": 0.0237,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 57,
+    "avg_model_p": 0.5758,
+    "avg_market_p": 0.4974,
+    "actual_win_rate": 0.5263,
+    "roi_per_bet": 0.0171,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 47,
+    "avg_model_p": 0.6204,
+    "avg_market_p": 0.5002,
+    "actual_win_rate": 0.5106,
+    "roi_per_bet": -0.0255,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 40,
+    "avg_model_p": 0.708,
+    "avg_market_p": 0.4975,
+    "actual_win_rate": 0.4,
+    "roi_per_bet": -0.2349,
+    "small_sample": true
+   }
+  ],
+  "edge_buckets_2026": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 57,
+    "avg_model_p": 0.5098,
+    "avg_market_p": 0.4968,
+    "actual_win_rate": 0.4737,
+    "roi_per_bet": -0.0864,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 30,
+    "avg_model_p": 0.5399,
+    "avg_market_p": 0.4971,
+    "actual_win_rate": 0.6,
+    "roi_per_bet": 0.1498,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 40,
+    "avg_model_p": 0.5753,
+    "avg_market_p": 0.4956,
+    "actual_win_rate": 0.475,
+    "roi_per_bet": -0.0877,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 31,
+    "avg_model_p": 0.6239,
+    "avg_market_p": 0.4995,
+    "actual_win_rate": 0.5161,
+    "roi_per_bet": -0.0116,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 23,
+    "avg_model_p": 0.6929,
+    "avg_market_p": 0.4924,
+    "actual_win_rate": 0.4783,
+    "roi_per_bet": -0.0728,
+    "small_sample": true
+   }
+  ]
+ },
+ "total": {
+  "edge_buckets": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 105,
+    "avg_model_p": 0.5132,
+    "avg_market_p": 0.5007,
+    "actual_win_rate": 0.4857,
+    "roi_per_bet": -0.0713,
+    "small_sample": false
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 85,
+    "avg_model_p": 0.5445,
+    "avg_market_p": 0.4987,
+    "actual_win_rate": 0.5059,
+    "roi_per_bet": -0.0299,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 115,
+    "avg_model_p": 0.5793,
+    "avg_market_p": 0.5002,
+    "actual_win_rate": 0.4522,
+    "roi_per_bet": -0.1373,
+    "small_sample": false
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 96,
+    "avg_model_p": 0.6219,
+    "avg_market_p": 0.4994,
+    "actual_win_rate": 0.5729,
+    "roi_per_bet": 0.0954,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 65,
+    "avg_model_p": 0.6875,
+    "avg_market_p": 0.4956,
+    "actual_win_rate": 0.4615,
+    "roi_per_bet": -0.1083,
+    "small_sample": true
+   }
+  ],
+  "calibration": [
+   {
+    "range": "0.5-0.6",
+    "n": 308,
+    "avg_model_p": 0.5463,
+    "actual": 0.4805
+   },
+   {
+    "range": "0.6-0.7",
+    "n": 142,
+    "avg_model_p": 0.6387,
+    "actual": 0.5493
+   },
+   {
+    "range": "0.7-0.8",
+    "n": 20,
+    "avg_model_p": 0.7227,
+    "actual": 0.45
+   }
+  ],
+  "brier_model": 0.25978,
+  "brier_market": 0.25031,
+  "largest_edges": [
+   {
+    "game_id": "2025_18_WAS_PHI",
+    "season": 2025,
+    "market": "total",
+    "line": 38.5,
+    "side": "over",
+    "model_p": 0.7767,
+    "market_p": 0.5043,
+    "edge": 0.2723,
+    "price": -112,
+    "won": true
+   },
+   {
+    "game_id": "2026_07_NE_CHI",
+    "season": 2026,
+    "market": "total",
+    "line": 50.5,
+    "side": "under",
+    "model_p": 0.7467,
+    "market_p": 0.4783,
+    "edge": 0.2684,
+    "price": 100,
+    "won": false
+   },
+   {
+    "game_id": "2026_10_LA_ARI",
+    "season": 2026,
+    "market": "total",
+    "line": 38.5,
+    "side": "over",
+    "model_p": 0.7533,
+    "market_p": 0.4957,
+    "edge": 0.2577,
+    "price": -108,
+    "won": true
+   },
+   {
+    "game_id": "2025_08_DAL_DEN",
+    "season": 2025,
+    "market": "total",
+    "line": 51.5,
+    "side": "under",
+    "model_p": 0.7467,
+    "market_p": 0.5,
+    "edge": 0.2467,
+    "price": -110,
+    "won": false
+   },
+   {
+    "game_id": "2026_10_MIA_IND",
+    "season": 2026,
+    "market": "total",
+    "line": 37.5,
+    "side": "over",
+    "model_p": 0.7467,
+    "market_p": 0.5,
+    "edge": 0.2467,
+    "price": -110,
+    "won": true
+   },
+   {
+    "game_id": "2026_11_NO_CHI",
+    "season": 2026,
+    "market": "total",
+    "line": 47.5,
+    "side": "under",
+    "model_p": 0.7267,
+    "market_p": 0.4924,
+    "edge": 0.2343,
+    "price": -106,
+    "won": true
+   },
+   {
+    "game_id": "2025_16_LAC_DAL",
+    "season": 2025,
+    "market": "total",
+    "line": 50.5,
+    "side": "under",
+    "model_p": 0.7167,
+    "market_p": 0.4826,
+    "edge": 0.234,
+    "price": -102,
+    "won": false
+   },
+   {
+    "game_id": "2025_17_BAL_GB",
+    "season": 2025,
+    "market": "total",
+    "line": 38.5,
+    "side": "over",
+    "model_p": 0.72,
+    "market_p": 0.4892,
+    "edge": 0.2308,
+    "price": -105,
+    "won": true
+   },
+   {
+    "game_id": "2025_03_DEN_LAC",
+    "season": 2025,
+    "market": "total",
+    "line": 45.5,
+    "side": "under",
+    "model_p": 0.7233,
+    "market_p": 0.5,
+    "edge": 0.2233,
+    "price": -110,
+    "won": true
+   },
+   {
+    "game_id": "2026_12_SEA_SF",
+    "season": 2026,
+    "market": "total",
+    "line": 40.5,
+    "side": "over",
+    "model_p": 0.72,
+    "market_p": 0.4967,
+    "edge": 0.2233,
+    "price": -108,
+    "won": false
+   }
+  ],
+  "edge_buckets_2025": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 67,
+    "avg_model_p": 0.512,
+    "avg_market_p": 0.5,
+    "actual_win_rate": 0.4328,
+    "roi_per_bet": -0.1711,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 59,
+    "avg_model_p": 0.5433,
+    "avg_market_p": 0.499,
+    "actual_win_rate": 0.5254,
+    "roi_per_bet": 0.0087,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 63,
+    "avg_model_p": 0.5802,
+    "avg_market_p": 0.4994,
+    "actual_win_rate": 0.4762,
+    "roi_per_bet": -0.0881,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 47,
+    "avg_model_p": 0.6213,
+    "avg_market_p": 0.499,
+    "actual_win_rate": 0.5957,
+    "roi_per_bet": 0.135,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 36,
+    "avg_model_p": 0.6869,
+    "avg_market_p": 0.4929,
+    "actual_win_rate": 0.4722,
+    "roi_per_bet": -0.0823,
+    "small_sample": true
+   }
+  ],
+  "edge_buckets_2026": [
+   {
+    "edge_bucket": "0.00-0.03",
+    "n": 38,
+    "avg_model_p": 0.5153,
+    "avg_market_p": 0.5021,
+    "actual_win_rate": 0.5789,
+    "roi_per_bet": 0.1048,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.03-0.06",
+    "n": 26,
+    "avg_model_p": 0.5473,
+    "avg_market_p": 0.4982,
+    "actual_win_rate": 0.4615,
+    "roi_per_bet": -0.1175,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.06-0.10",
+    "n": 52,
+    "avg_model_p": 0.5783,
+    "avg_market_p": 0.5012,
+    "actual_win_rate": 0.4231,
+    "roi_per_bet": -0.1968,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.10-0.15",
+    "n": 49,
+    "avg_model_p": 0.6226,
+    "avg_market_p": 0.4998,
+    "actual_win_rate": 0.551,
+    "roi_per_bet": 0.0574,
+    "small_sample": true
+   },
+   {
+    "edge_bucket": "0.15-1.00",
+    "n": 29,
+    "avg_model_p": 0.6883,
+    "avg_market_p": 0.4991,
+    "actual_win_rate": 0.4483,
+    "roi_per_bet": -0.1406,
+    "small_sample": true
+   }
+  ]
+ },
+ "compression": {
+  "slope_model_total_on_line": 0.5115,
+  "slope_actual_total_on_line": 1.0831,
+  "slope_model_margin_on_line": 0.607,
+  "slope_actual_margin_on_line": 1.1523
+ }
+}
