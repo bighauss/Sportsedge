@@ -1,6 +1,5 @@
-import json, tempfile, unittest
+import tempfile, unittest
 from pathlib import Path
-from datetime import datetime, timezone
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 import sleeper
@@ -16,6 +15,16 @@ class TestSleeper(unittest.TestCase):
             self.assertTrue((Path(d) / r["file"]).exists())
             self.assertEqual(r["player_count"], 1)
             self.assertEqual(r["games"]["BUF@MIA"], "PRE_KICKOFF")
+
+    def test_empty_payload_rejected(self):
+        with self.assertRaises(sleeper.Reject) as cm:
+            sleeper.take(b"{}", "2026-12-13T12:00:00Z", 2026, 14, {"A@B": "2026-12-13T18:00:00Z"}, "/tmp")
+        self.assertIn("EMPTY_PAYLOAD", str(cm.exception))
+
+    def test_no_games_rejected(self):
+        with self.assertRaises(sleeper.Reject) as cm:
+            sleeper.take(b'{"p":1}', "2026-12-13T12:00:00Z", 2026, 14, {}, "/tmp")
+        self.assertIn("NO_GAMES", str(cm.exception))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,8 +1,8 @@
-"""Fail-closed Sleeper injury/availability fallback for NFL. PAPER / 0u.
+"""Fail-closed raw capture of Sleeper players endpoint. PAPER / 0u.
 
-Primary remains nflverse snapshot. This only activates if nflverse capture is missing
-or explicitly requested. Captures raw JSON, stamps pre/post-kickoff, stores receipts.
-Nothing feeds a model. No automatic promotion.
+Captures api.sleeper.app/v1/players/nfl as raw bytes into a private directory,
+with sha256 receipt, observed UTC time, and pre/post-kickoff label per game.
+Nothing feeds a model. No automatic promotion. Caller decides when to use it.
 
 python research/nfl_injury_sleeper/sleeper.py --season 2026 --week 14 --games games.csv --out DIR
 """
@@ -12,7 +12,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 URL = "https://api.sleeper.app/v1/players/nfl"
-HEADER_NOTE = "Sleeper public players endpoint; no auth. Status fields vary."
 
 class Reject(Exception):
     pass
@@ -28,8 +27,10 @@ def _utc(s):
 
 def take(raw, observed_utc, season, week, kickoffs_utc, out_dir):
     data = json.loads(raw)
-    if not isinstance(data, dict):
-        raise Reject("NOT_DICT")
+    if not isinstance(data, dict) or len(data) == 0:
+        raise Reject("EMPTY_PAYLOAD")
+    if not kickoffs_utc:
+        raise Reject("NO_GAMES")
     obs = _utc(observed_utc)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -63,9 +64,12 @@ def take(raw, observed_utc, season, week, kickoffs_utc, out_dir):
 def kickoffs(games_csv, season, week):
     out = {}
     for g in csv.DictReader(open(games_csv)):
-        if g["season"] == str(season) and g["week"] == str(week) and g.get("gametime"):
-            t = datetime.fromisoformat(f"{g['gameday']}T{g['gametime']}").replace(tzinfo=ZoneInfo("America/New_York"))
-            out[f"{g['away_team']}@{g['home_team']}"] = t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if g["season"] != str(season) or g["week"] != str(week):
+            continue
+        if not g.get("gametime"):
+            raise Reject("NO_KICKOFF:" + f"{g.get('away_team','')}@{g.get('home_team','')}")
+        t = datetime.fromisoformat(f"{g['gameday']}T{g['gametime']}").replace(tzinfo=ZoneInfo("America/New_York"))
+        out[f"{g['away_team']}@{g['home_team']}"] = t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return out
 
 def main(argv=None):
