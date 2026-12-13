@@ -11,7 +11,8 @@
   "assumptions": [
     "PAPER/0u; no frozen model or original evidence modified.",
     "Old source emits unsupported delta without baseline anchor or sample. Tests first, 13 local pass and 2 skipped.",
-    "No real baseline anchor or verified private feed; freeze_week omits delta by default. Not certification."
+    "No real baseline anchor or verified private feed; freeze_week omits delta by default. Not certification.",
+    "Synthetic 10-game prior-only EPA estimate directly emits -7.5 points only for the starter-anchored base; 14 passed, 2 skipped."
   ],
   "agent_identity": "ChatGPT",
   "permissions": {
@@ -29,8 +30,8 @@
     "source_state": "UNKNOWN"
   },
   "golden": {
-    "sha256": "sha256:867acfbdb16e153de57635f0ac8daaaa9263c249dcf3e0387282a6cad325bc77",
-    "cases": 15,
+    "sha256": "sha256:438d9fc238259d2a74a09c64584b014506e214311ca36b6f3beac02a9ff95097",
+    "cases": 16,
     "suite": "SYNTHETIC_AGENT_SAFETY"
   },
   "evaluation": {
