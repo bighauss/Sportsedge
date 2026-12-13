@@ -109,6 +109,18 @@ def resolve_qb(qbs):
     return top["player_id"], pair[0], pair[1], "STARTER_EXPECTED"
 
 
+def injured_qbs_off_depth(reports, depth_ids):
+    """QBs with an OUT/DOUBTFUL/QUESTIONABLE report who are absent from the depth rows.
+
+    A depth chart that has already dropped an injured starter makes the backup look
+    like a healthy rank-1 starter; the resolver cannot see that, so the caller holds."""
+    hurt = {"OUT", "DOUBTFUL", "QUESTIONABLE"}
+    return sorted({r["gsis_id"] for r in reports
+                   if r.get("gsis_id") and r.get("position") == "QB"
+                   and (r.get("report_status") or "").upper() in hurt
+                   and r["gsis_id"] not in depth_ids})
+
+
 def to_runner_adjustments(feed, game, side):
     """Convert one team feed into runit_nfl adjustment rows.
 
@@ -317,7 +329,7 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
         return result
     stamp = max(eligible, key=utc)
     roster = set(data["rosters"].filter(pl.col("team") == team)["gsis_id"].drop_nulls())
-    statuses = {}
+    statuses, reports = {}, None
     if "injuries" in data:
         reports = data["injuries"].filter((pl.col("team") == team) & (pl.col("week") == week)
                     & (pl.col("season") == season) & (pl.col("game_type") == phase.upper()))
@@ -346,6 +358,11 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
             "roster_match": bool(pid and pid in roster), "depth_source_utc": stamp})
     qbs = [p for p in result["players"] if p["position"] == "QB"]
     expected, starter, replacement, flag = resolve_qb(qbs)
+    off_depth = ([] if reports is None or "position" not in reports.columns else
+                 injured_qbs_off_depth(reports.iter_rows(named=True), {q["player_id"] for q in qbs}))
+    if off_depth and flag == "STARTER_EXPECTED":
+        notes.append(f"Injured QB not on depth chart: {', '.join(off_depth)}")
+        expected, flag = None, "INJURED_QB_OFF_DEPTH"
     result["expected_qb"], result["qb_flag"] = expected, flag
     if expected is None:
         notes.append(f"Expected QB unresolved ({flag})")

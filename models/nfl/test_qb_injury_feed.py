@@ -1,19 +1,26 @@
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from qb_injury_feed import (match_official, normalize_name, official_status, optional_team_feed,  # noqa: E402
-                            position_group, qb_value, read_source, resolve_qb, to_runner_adjustments)
+from qb_injury_feed import (injured_qbs_off_depth, match_official, normalize_name,  # noqa: E402
+                            official_status, optional_team_feed, position_group, qb_value,
+                            read_source, resolve_qb, team_feed, to_runner_adjustments)
 
 try:
     import bs4  # noqa: F401
     HAVE_BS4 = True
 except ImportError:
     HAVE_BS4 = False
+try:
+    import polars as pl
+    HAVE_POLARS = True
+except ImportError:
+    HAVE_POLARS = False
 
 
 class Rows(list):
@@ -135,6 +142,64 @@ class PregameFeedTest(unittest.TestCase):
         missing, notes = to_runner_adjustments({"qb_flag": "STARTER_OUT", "qb_scenario": None}, "NYJ@BUF", "away")
         self.assertEqual(missing, [])
         self.assertTrue(any("QB value unavailable" in n for n in notes))
+
+    def test_injured_qb_missing_from_depth_is_reported(self):
+        reports = [
+            {"gsis_id": "shough", "position": "QB", "report_status": "Out"},
+            {"gsis_id": "rattler", "position": "QB", "report_status": None},
+            {"gsis_id": "wr1", "position": "WR", "report_status": "OUT"},
+            {"gsis_id": "qb3", "position": "QB", "report_status": "Questionable"},
+            {"gsis_id": "qb4", "position": "QB", "report_status": "Doubtful"},
+            {"gsis_id": None, "position": "QB", "report_status": "OUT"},
+        ]
+        self.assertEqual(injured_qbs_off_depth(reports, {"rattler", "wilson"}), ["qb3", "qb4", "shough"])
+        self.assertEqual(injured_qbs_off_depth(reports, {"shough", "rattler", "qb3", "qb4"}), [])
+        self.assertEqual(injured_qbs_off_depth([], {"rattler"}), [])
+
+    @unittest.skipUnless(HAVE_POLARS, "polars not installed")
+    def test_team_feed_holds_when_injured_starter_dropped_from_depth(self):
+        # Depth chart already re-ranked: the OUT starter is gone, backup is rank 1.
+        # Resolver alone would call that STARTER_EXPECTED and price an unadjusted game.
+        kickoff, cutoff = "2026-12-13T18:00:00+00:00", "2026-12-13T12:00:00+00:00"
+        frames = {
+            "depth": pl.DataFrame({"team": ["NO", "NO"], "dt": ["2026-12-12T00:00:00+00:00"] * 2,
+                                   "pos_abb": ["QB", "QB"], "pos_rank": [1, 2],
+                                   "gsis_id": ["rattler", "wilson"], "player_name": ["R", "W"]}),
+            "rosters": pl.DataFrame({"team": ["NO"] * 3, "gsis_id": ["shough", "rattler", "wilson"]}),
+            "injuries": pl.DataFrame({"team": ["NO"], "week": [15], "season": [2026], "game_type": ["REG"],
+                                      "gsis_id": ["shough"], "position": ["QB"], "report_status": ["Out"]}),
+            "schedule": pl.DataFrame({"season": [2026], "week": [15], "game_type": ["REG"],
+                                      "home_team": ["NO"], "away_team": ["CAR"], "game_id": ["2026_15_CAR_NO"],
+                                      "gameday": ["2026-12-13"], "gametime": ["13:00"],
+                                      "home_score": [None], "away_score": [None]}),
+        }
+        with TemporaryDirectory() as tmp:
+            sources = {}
+            for name, frame in frames.items():
+                path = Path(tmp) / (name + ".parquet")
+                frame.write_parquet(path)
+                sources[name] = {"path": path.name, "retrieved_at": "2026-12-13T11:00:00+00:00",
+                                 "sha256": sha256(path.read_bytes()).hexdigest()}
+            (Path(tmp) / "manifest.json").write_text(json.dumps(
+                {"season": 2026, "week": 15, "phase": "reg", "sources": sources, "notes": []}))
+            feed = team_feed(tmp, team="NO", nickname="Saints", cutoff=cutoff, kickoff=kickoff,
+                             season=2026, week=15)
+            self.assertIsNone(feed["expected_qb"])
+            self.assertEqual(feed["qb_flag"], "INJURED_QB_OFF_DEPTH")
+            self.assertTrue(any("shough" in n for n in feed["notes"]))
+            # Control: the injured QB still on the depth chart resolves normally.
+            frames["depth"] = pl.DataFrame({"team": ["NO"] * 3, "dt": ["2026-12-12T00:00:00+00:00"] * 3,
+                                            "pos_abb": ["QB"] * 3, "pos_rank": [1, 2, 3],
+                                            "gsis_id": ["shough", "rattler", "wilson"], "player_name": list("SRW")})
+            path = Path(tmp) / "depth2.parquet"
+            frames["depth"].write_parquet(path)
+            sources["depth"] = {"path": path.name, "retrieved_at": "2026-12-13T11:00:00+00:00",
+                                "sha256": sha256(path.read_bytes()).hexdigest()}
+            (Path(tmp) / "manifest.json").write_text(json.dumps(
+                {"season": 2026, "week": 15, "phase": "reg", "sources": sources, "notes": []}))
+            feed = team_feed(tmp, team="NO", nickname="Saints", cutoff=cutoff, kickoff=kickoff,
+                             season=2026, week=15)
+            self.assertEqual((feed["expected_qb"], feed["qb_flag"]), ("rattler", "STARTER_OUT"))
 
 
 if __name__ == "__main__":
