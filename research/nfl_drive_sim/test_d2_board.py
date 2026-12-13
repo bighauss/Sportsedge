@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -100,3 +101,24 @@ def test_selection_unknown_is_no_model():
     sims = [sim([7, 0, 0, 0], [0, 0, 0, 0])]
     p, s = B.price_board([row(market="odd_even", side="", selection="purple", price_a="100", price_b="")], lambda h, a: sims)
     assert p == [] and s[0]["reason"].startswith("SELECTION_INVALID")
+
+
+def _engine_f(monkeypatch, codes=("LA", "BBB")):
+    import test_drive_sim as T
+    raw = T._pbp([T._toy_game(f"2026_{i:02d}_{codes[1]}_{codes[0]}", f"2026-09-{i + 1:02d}", *codes) for i in range(1, 6)])
+    games = sorted(D.parse_pbp(raw).values(), key=lambda g: g["date"])
+    for g in games:
+        g["neutral"], g["final"], g["season"] = False, True, 2026
+    monkeypatch.setattr(D, "load_games", lambda wh, freeze, seasons: games)
+    return B.engine_sims(None, "2026-12-13T17:00:00Z", 2026, 50, 1, json.loads((Path(B.HERE) / "params.json").read_text())["params"])
+
+
+def test_board_team_without_history_is_no_data_not_league_average(monkeypatch):
+    f = _engine_f(monkeypatch)
+    p, s = run([row(home="LA", away="ZZZ", market="spread", line="-3")], f)
+    assert p == [] and s[0]["reason"].startswith("NO_DATA") and "ZZZ" in s[0]["reason"]
+
+
+def test_board_dk_alias_maps_to_warehouse_code(monkeypatch):
+    f = _engine_f(monkeypatch)
+    assert f("LAR", "BBB") == f("LA", "BBB")
