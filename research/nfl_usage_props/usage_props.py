@@ -337,19 +337,40 @@ def mean_of(market, means):
     return sum(means[c] for c in MARKETS[market][1])
 
 
+def yard_integer_cdf(n, mu, ab, k):
+    """CDF at integer n. Round positive gamma yards to nearest positive integer.
+
+    The fitted nonpositive mass is pooled; it cannot distinguish zero from
+    negative yards. Refuse negative cutoffs rather than assert impossible losses.
+    """
+    if n < 0:
+        raise NoData("SIGNED_YARD_TAIL")
+    if n == 0:
+        return p_zero(mu, ab)
+    return yard_cdf(n + 0.5, mu, ab, k)
+
+
 def prob_over(market, means, line, params=None):
-    """(P(over), P(push)) for 'over line'. Over = strictly greater. Counts/TDs push on integer lines."""
+    """(P(over), P(push)) for 'over line'. Over = strictly greater. Counts/TDs and positive yards push on integer lines."""
     p = params or DEFAULT
     if market in NO_MODEL:
         raise KeyError(NO_MODEL[market])
     kind, _ = MARKETS[market]
     mu, line = mean_of(market, means), float(line)
+    if not math.isfinite(line):
+        raise ValueError("BAD_LINE")
     if market == "td_2plus":
         line = max(line, 1.5)
     if market == "anytime_td":
         line = max(line, 0.5)
     if kind == "yards":
-        return 1.0 - yard_cdf(line, mu, p["zero"][market], p["shape"][market]), 0.0
+        if line <= 0:
+            raise NoData("SIGNED_YARD_TAIL")
+        n = math.floor(line)
+        ab, k = p["zero"][market], p["shape"][market]
+        le = yard_integer_cdf(n, mu, ab, k)
+        push = le - yard_integer_cdf(n - 1, mu, ab, k) if line == n else 0.0
+        return max(0.0, 1.0 - le), max(0.0, push)
     r = p["r"][market]
     le = nb_cdf(math.floor(line), mu, r)
     push = nb_pmf(int(line), mu, r) if line == int(line) and line >= 0 else 0.0
