@@ -219,6 +219,40 @@ class PlayerGrades(unittest.TestCase):
         r = self.grade(self.P | {"mlbam_id": 999, "stat": "P_K", "side": "over", "line": 7.5})
         self.assertEqual(r["reason"], "PLAYER_NOT_IN_STATSAPI_BOXSCORE")
 
+    def test_player_grades_require_same_final_score_and_team(self):
+        prop = self.P | {"stat": "P_K", "side": "over", "line": 7.5}
+        different_score = list(HOME)
+        different_score[-1] += 1
+        r = self.grade(prop, ed=espn_doc(home=different_score))
+        self.assertEqual((r["result"], r["reason"]), ("DISAGREE", "FINAL_SCORE_DISAGREE"))
+
+        ed = espn_doc()
+        ed["boxscore"]["players"][0]["team"]["id"] = A
+        r = self.grade(prop, ed=ed)
+        self.assertEqual((r["result"], r["reason"]), ("DISAGREE", "PLAYER_TEAM_DISAGREE"))
+
+        ed = espn_doc()
+        del ed["boxscore"]["players"][0]["team"]
+        r = self.grade(prop, ed=ed)
+        self.assertEqual((r["result"], r["reason"]), ("NO_GRADE", "ESPN_PLAYER_TEAM_UNAVAILABLE"))
+
+    def test_player_grade_requires_nonempty_name(self):
+        fd = feed()
+        fd["liveData"]["boxscore"]["teams"]["home"]["players"]["ID500"]["person"]["fullName"] = "Jr."
+        ed = espn_doc(name="Sr.")
+        prop = self.P | {"name": "III", "stat": "P_K", "side": "over", "line": 7.5}
+        r = self.grade(prop, fd=fd, ed=ed)
+        self.assertEqual((r["result"], r["reason"]), ("NO_GRADE", "PLAYER_NAME_UNAVAILABLE"))
+
+    def test_duplicate_espn_stat_label_is_not_last_write_wins(self):
+        ed = espn_doc()
+        pitch = ed["boxscore"]["players"][0]["statistics"][0]
+        pitch["labels"].insert(0, "K")
+        pitch["athletes"][0]["stats"].insert(0, "0")
+        prop = self.P | {"stat": "P_K", "side": "over", "line": 7.5}
+        r = self.grade(prop, ed=ed)
+        self.assertEqual((r["result"], r["reason"]), ("NO_GRADE", "PLAYER_STAT_MISSING"))
+
     def test_tampered_espn_raw(self):
         e, e_raw, s = stage()
         r = g.two_source_player(self.P | {"stat": "P_K", "side": "over", "line": 7.5}, e,

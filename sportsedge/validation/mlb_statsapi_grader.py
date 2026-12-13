@@ -323,25 +323,29 @@ def norm_name(name):
 
 
 def espn_players(raw):
-    """ESPN athlete id -> {name, batting{label: str}, pitching{label: str}}; dup -> None."""
+    """ESPN athlete id -> {name, team_id, batting, pitching}; dup -> None."""
     doc = _doc(raw, "ESPN")
     out = {}
     for team in (doc.get("boxscore") or {}).get("players") or []:
+        team_id = ((team or {}).get("team") or {}).get("id")
         for group in (team or {}).get("statistics") or []:
             kind = (group or {}).get("type") or (group or {}).get("name")
             labels = (group or {}).get("labels")
             if kind not in ("batting", "pitching") or not isinstance(labels, list):
                 continue
+            labels_valid = all(isinstance(label, str) and label for label in labels)
+            labels_valid = labels_valid and len(labels) == len(set(labels))
             for ath in group.get("athletes") or []:
                 a = (ath or {}).get("athlete") or {}
                 aid, stats = str(a.get("id", "")), ath.get("stats")
                 if not aid or not isinstance(stats, list) or len(stats) != len(labels):
                     continue
-                rec = out.setdefault(aid, {"name": a.get("displayName"), "batting": None, "pitching": None})
-                if rec is None or rec[kind] is not None:
+                rec = out.setdefault(aid, {"name": a.get("displayName"), "team_id": team_id,
+                                           "batting": None, "pitching": None})
+                if rec is None or rec["team_id"] != team_id or rec[kind] is not None:
                     out[aid] = None
                     continue
-                rec[kind] = dict(zip(labels, stats))
+                rec[kind] = dict(zip(labels, stats)) if labels_valid else {}
     return out
 
 
@@ -383,13 +387,22 @@ def two_source_player(prop, espn_report, espn_raw, statsapi, crosswalk):
     if not (statsapi["status"] == "FINAL"
             and _official(statsapi["innings"], "FINAL", REGULATION_INNINGS)):
         return _grade("NO_GRADE", "REGULATION_NOT_COMPLETE")
+    candidate = espn_report["candidate"]
+    if _espn_status(candidate) != "FINAL":
+        return _grade("NO_GRADE", "HOLD:ESPN_NOT_FINAL")
+    e_inn = espn_innings(candidate)
+    if [sum(p[i] for p in e_inn) for i in (0, 1)] != statsapi["final"]:
+        return _grade("DISAGREE", "FINAL_SCORE_DISAGREE")
     mlbam = prop.get("mlbam_id")
     if mlbam not in statsapi["players"]:
         return _grade("NO_GRADE", "PLAYER_NOT_IN_STATSAPI_BOXSCORE")
     rec = statsapi["players"][mlbam]
     if rec is None:
         return _grade("NO_GRADE", "PLAYER_DUPLICATE_IN_STATSAPI")
-    if norm_name(rec["name"]) != norm_name(prop.get("name")):
+    source_name, prop_name = norm_name(rec["name"]), norm_name(prop.get("name"))
+    if not source_name or not prop_name:
+        return _grade("NO_GRADE", "PLAYER_NAME_UNAVAILABLE")
+    if source_name != prop_name:
         return _grade("NO_GRADE", "PROP_NAME_NOT_STATSAPI_NAME")
     if stat in PITCHER_STATS and not rec["started_pitching"]:
         return _grade("VOID", "PITCHER_DID_NOT_START")
@@ -401,7 +414,14 @@ def two_source_player(prop, espn_report, espn_raw, statsapi, crosswalk):
     erec = eplayers.get(str(prop.get("espn_id", "")))
     if erec is None:
         return _grade("NO_GRADE", "PLAYER_MISSING_OR_DUPLICATE_IN_ESPN")
-    if norm_name(erec["name"]) != norm_name(rec["name"]):
+    if not erec["team_id"]:
+        return _grade("NO_GRADE", "ESPN_PLAYER_TEAM_UNAVAILABLE")
+    if str(erec["team_id"]) != str(candidate[f"{rec['side']}_id"]):
+        return _grade("DISAGREE", "PLAYER_TEAM_DISAGREE")
+    espn_name = norm_name(erec["name"])
+    if not espn_name:
+        return _grade("NO_GRADE", "PLAYER_NAME_UNAVAILABLE")
+    if espn_name != source_name:
         return _grade("DISAGREE", "PLAYER_NAME_DISAGREE")
     sv, ev = _statsapi_value(stat, rec), _espn_value(stat, erec)
     if sv is None or ev is None:
