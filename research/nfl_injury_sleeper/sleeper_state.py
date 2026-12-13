@@ -20,10 +20,10 @@ def sha(b):
 
 def _nfl_season(obs):
     # NFL season labeled by start year: Sep-Dec of year Y is season Y;
-    # Jan of year Y+1 (playoffs) is still season Y.
-    if obs.month == 1:
-        return str(obs.year - 1)
-    return str(obs.year)
+    # Jan-Feb of year Y+1 (playoffs / Super Bowl) is still season Y.
+    if obs.month >= 9:
+        return str(obs.year)
+    return str(obs.year - 1)
 
 def take(raw, observed_utc, out_dir):
     try:
