@@ -224,3 +224,17 @@ def test_cli_yard_tail_and_nonfinite_lines_do_not_abort_board():
     assert [r["status"] for r in out[:3]] == ["BAD_LINE", "BAD_LINE", "NO_MODEL: SIGNED_YARD_TAIL"]
     assert all(r["status"] == "PROJECTED" for r in out[3:])
     assert out[3]["p_push"] > 0 and out[4]["p_push"] == 0
+
+
+@pytest.mark.parametrize(("capture", "canonical", "player", "line"), [
+    ("Completions", "pass_cmp", "qb", "18.5"),
+    ("Rush + Rec Yards", "rush_rec_yds", "rb", "49.5"),
+])
+def test_muse_capture_alias_preserves_market_probability(capture, canonical, player, line):
+    e = C.engine_before(league(6), 2024, 7, P)
+    r = {"player": player, "team": "AAA", "line": line, "over_price": "-110", "under_price": "-110"}
+    mapped, explicit = C.price_rows(e, [{**r, "market": capture}, {**r, "market": canonical}], P)
+    assert mapped["status"] == explicit["status"] == "PROJECTED"
+    assert mapped["u1_market"] == explicit["u1_market"] == canonical
+    assert tuple(mapped[k] for k in ("p_over", "p_under", "p_push")) == tuple(
+        explicit[k] for k in ("p_over", "p_under", "p_push"))
