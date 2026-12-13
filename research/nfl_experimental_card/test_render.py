@@ -10,7 +10,7 @@ U1 = [{"player": "A", "market": "receiving_yards", "line": "50.5", "status": "PR
       {"player": "C", "market": "receptions", "line": "4.5", "status": "PROJECTED",
        "p_over": "0.5", "p_under": "0.5", "price_over": "", "price_under": "-110"}]
 D2 = {"rows": [{"home": "KC", "away": "LV", "market": "spread", "period": "FG", "side": "home", "line": "-7.5",
-                "p_a": 0.45, "p_b": 0.55, "market_a": 0.5, "ev_a": -0.14, "ev_b": 0.05, "price_a": "-110",
+                "p_a": 0.45, "p_b": 0.55, "p_push": 0.0, "market_a": 0.5, "ev_a": -0.14, "ev_b": 0.05, "price_a": "-110",
                 "price_b": "-110"}], "skipped": [{"reason": "NO_MODEL: x"}]}
 
 
@@ -23,7 +23,7 @@ def test_prop_ev_and_skips():
 
 def test_game_both_sides_and_ranked_output():
     md = R.render(U1, D2)
-    assert "LV@KC FG spread -7.5 away" in md and "EXPERIMENTAL" in md
+    assert "LV@KC FG spread +7.5 away" in md and "EXPERIMENTAL" in md
     first = md.split("| 1 |")[1].split("\n")[0]
     assert "A Over" in first          # highest EV first
     assert "'NO_MODEL': 1" in md
@@ -40,7 +40,7 @@ def test_one_sided_is_k_plus_ladder():
 
 def test_large_model_market_gap_is_withheld_not_ranked():
     d2 = {"rows": [{"home": "MIA", "away": "CHI", "market": "moneyline", "period": "FG", "side": "home", "line": "",
-                    "p_a": 0.33, "p_b": 0.67, "market_a": 0.09, "ev_a": 2.6, "ev_b": -0.3, "price_a": "990",
+                    "p_a": 0.33, "p_b": 0.67, "p_push": 0.0, "market_a": 0.09, "ev_a": 2.6, "ev_b": -0.3, "price_a": "990",
                     "price_b": "-1500"}], "skipped": []}
     md = R.render([], d2)
     ranked = md.split("### Withheld")[0]
@@ -50,7 +50,7 @@ def test_large_model_market_gap_is_withheld_not_ranked():
 
 def test_selection_rows_render_one_sided():
     d2 = {"rows": [{"home": "KC", "away": "LV", "market": "race_to", "period": "FG", "side": "", "line": "",
-                    "selection": "home", "params": "points=10", "p_a": 0.6, "p_b": 0.4, "market_a": 0.55,
+                    "selection": "home", "params": "points=10", "p_a": 0.6, "p_b": 0.4, "p_push": 0.0, "market_a": 0.55,
                     "ev_a": 0.1, "ev_b": None, "price_a": "-120", "price_b": ""}], "skipped": []}
     rows, _ = R.game_rows(d2)
     assert len(rows) == 1 and "race_to home (points=10)" in rows[0]["what"]
@@ -74,10 +74,58 @@ def test_hold_teams_fails_closed_on_unnormalised_or_missing_team():
 def test_special_row_labels_preserve_side_and_line():
     base = {"home": "KC", "away": "LV", "market": "team_yards", "period": "FG",
             "side": "home", "line": "280", "selection": "over", "params": "",
-            "p_a": 0.6, "p_b": 0.4, "market_a": 0.55, "ev_a": 0.1,
+            "p_a": 0.6, "p_b": 0.4, "p_push": 0.0, "market_a": 0.55, "ev_a": 0.1,
             "ev_b": None, "price_a": "-120", "price_b": ""}
     rows, _ = R.game_rows({"rows": [base, {**base, "side": "away", "line": "281.5"}]})
     labels = [r["what"] for r in rows]
     assert "home" in labels[0] and "280" in labels[0]
     assert "away" in labels[1] and "281.5" in labels[1]
     assert labels[0] != labels[1]
+
+
+def test_board_to_render_multi_game_spread_identity():
+    # Synthetic rehearsal: board -> actual D2 pricer -> renderer. Not real odds.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nfl_drive_sim"))
+    import d2_board as B
+
+    sims = [{"pts": [[7, 7, 3, 7, 0], [3, 3, 7, 0, 0]]},
+            {"pts": [[0, 3, 0, 7, 0], [7, 7, 7, 7, 0]]}]
+    board = [
+        {"home": "KC", "away": "LV", "market": "spread", "period": "FG",
+         "side": "home", "line": "-7.5", "price_a": "-105", "price_b": "-115"},
+        {"home": "DEN", "away": "LAC", "market": "spread", "period": "1H",
+         "side": "away", "line": "+3", "price_a": "+120", "price_b": "-140"},
+        {"home": "MIA", "away": "CHI", "market": "spread", "period": "",
+         "side": "home", "line": "0", "price_a": "-110", "price_b": "-110"},
+        {"home": "DEN", "away": "LAC", "market": "spread", "period": "1H",
+         "side": "away", "line": "nan", "price_a": "-110", "price_b": "-110"},
+    ]
+    priced, skipped = B.price_board(board, lambda home, away: sims)
+    assert len(priced) + len(skipped) == len(board)
+    rows, skips = R.game_rows({"rows": priced, "skipped": skipped})
+    assert skips == {"LINE_INVALID": 1}
+    assert [r["what"] for r in rows] == [
+        "LV@KC FG spread -7.5 home", "LV@KC FG spread +7.5 away",
+        "LAC@DEN 1H spread +3 away", "LAC@DEN 1H spread -3 home",
+        "CHI@MIA FG spread 0 home", "CHI@MIA FG spread 0 away",
+    ]
+    for i, p in enumerate(priced):
+        a, b = rows[2 * i:2 * i + 2]
+        assert (a["price"], a["p"], a["ev"]) == (p["price_a"], p["p_a"], p["ev_a"])
+        assert (b["price"], b["p"], b["ev"]) == (p["price_b"], p["p_b"], p["ev_b"])
+    md = R.render([], {"rows": priced, "skipped": skipped}, hold_teams=["MIA"])
+    assert "QB change not modelled (MIA): 2 sides" in md
+    assert "CHI@MIA" not in md.split("### Withheld")[0]
+
+
+def test_renderer_refuses_invalid_price_or_probability_without_dropping_valid_rows():
+    valid = {**D2["rows"][0], "p_push": 0.0}
+    corrupt = [{**valid, "price_a": "NaN"},
+               {**valid, "price_b": "+110.5"},
+               {**valid, "p_a": float("nan")},
+               {**valid, "p_push": .4}]
+    rows, skipped = R.game_rows({"rows": [valid, *corrupt]})
+    assert len(rows) == 2 and skipped == {"PRICE_INVALID": 2, "PROBABILITY_INVALID": 2}
+    u1 = [{**U1[0], "price_over": "+110.5"}, {**U1[0], "p_over": "nan"}, U1[0]]
+    rows, skipped = R.prop_rows(u1)
+    assert len(rows) == 2 and skipped == {"PRICE_INVALID": 1, "PROBABILITY_INVALID": 1}
