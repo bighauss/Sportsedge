@@ -116,9 +116,32 @@ def ll(p, y):
     return -math.log(p if y else 1 - p)
 
 
+def game_bias(rows):
+    """Descriptive row-mean prediction minus outcome, resampling whole games."""
+    groups = defaultdict(list)
+    for game, error in rows:
+        if game is None or not math.isfinite(error):
+            raise ValueError("Expected game ID and finite error")
+        groups[game].append(error)
+    pairs = [(sum(groups[g]), len(groups[g])) for g in sorted(groups)]
+    n = sum(count for _, count in pairs)
+    out = {"games": len(pairs), "rows": n, "ci95": None,
+           "bias": sum(total for total, _ in pairs) / n if n else None}
+    if len(pairs) >= 2:
+        rng = random.Random(20261213)
+        draws = []
+        for _ in range(1000):
+            totals, counts = zip(*rng.choices(pairs, k=len(pairs)))
+            draws.append(sum(totals) / sum(counts))
+        draws.sort()
+        out["ci95"] = [draws[24], draws[974]]
+    return out
+
+
 def evaluate(recs, p, label_seasons, dd_sample=6000):
     rng = random.Random(20261213)
     rep = {}
+    pts_coverage = []
     for m in C.MARKETS:
         r = p["r"][m]
         n = sp = so = c50 = c80 = 0
@@ -132,6 +155,8 @@ def evaluate(recs, p, label_seasons, dd_sample=6000):
             u = pit(y, mu, r, rng.random())
             n += 1; sp += mu; so += y
             c50 += 0.25 <= u <= 0.75; c80 += 0.1 <= u <= 0.9
+            if m == "pts":
+                pts_coverage.append(0.1 <= u <= 0.9)
             hist[min(int(u * 10), 9)] += 1
             t = [a[m] for a in x.get("trail", [])]
             if len(t) >= 3:
@@ -147,20 +172,27 @@ def evaluate(recs, p, label_seasons, dd_sample=6000):
                       "proxy_logloss_model": round(lm / npair, 5) if npair else None,
                       "proxy_logloss_trailing5": round(lb / npair, 5) if npair else None}
     pool = [x for x in recs if x["season"] in label_seasons]
+    if pool:
+        rep["pts"]["game_bootstrap"] = game_bias(
+            (x["game_id"], x["pr"]["mu"]["pts"] - x["act"]["pts"]) for x in pool)
+        rep["pts"]["coverage80_game_bootstrap"] = game_bias(
+            (x["game_id"], covered - 0.8) for x, covered in zip(pool, pts_coverage))
     sample = rng.sample(pool, min(dd_sample, len(pool)))
     for i, b in enumerate(C.BINARY):
+        errors = []
         bins = defaultdict(lambda: [0, 0.0, 0])
         n = sp = so = lmod = lbase = 0.0
         base = sum(1 for x in pool if _tens(x["act"]) >= 2 + i) / max(len(pool), 1)
         for j, x in enumerate(sample):
             pr = C.joint_binary(x["pr"]["mu"], p, sims=600, seed=j)[i]
             y = _tens(x["act"]) >= 2 + i
+            errors.append((x["game_id"], pr - y))
             n += 1; sp += pr; so += y
             lmod += ll(pr, y); lbase += ll(base, y)
             bk = f"{min(int(pr * 10), 9) / 10:.1f}"
             bins[bk][0] += 1; bins[bk][1] += pr; bins[bk][2] += y
         if n:
-            rep[b] = {"n_sampled": int(n), "mean_pred": round(sp / n, 4), "rate": round(so / n, 4),
+            rep[b] = {"game_bootstrap": game_bias(errors), "n_sampled": int(n), "mean_pred": round(sp / n, 4), "rate": round(so / n, 4),
                       "logloss_model": round(lmod / n, 5),
                       "logloss_constant_pool_rate": round(lbase / n, 5),
                       "constant_rate_note": "in-sample pooled holdout rate (favours the baseline)",
