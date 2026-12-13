@@ -32,6 +32,33 @@ class SplitSource(unittest.TestCase):
             self.assertEqual(build.call_args.kwargs["board_rows"],[{"sport":"CBB","market":"TOTAL"}])
             self.assertIsNone(build.call_args.kwargs["ledger_path"])
             render.assert_called_once_with(1,2,3)
+    def _price_game_sources(self, season, day):
+        sources = dict(self.a)
+        for name, rows in (("season_games", season), ("day_games", day)):
+            raw = json.dumps(rows).encode()
+            sources[name] = raw, sources[name][1] | {"bytes": len(raw), "sha256": sha(raw)}
+        with tempfile.TemporaryDirectory() as name, patch("tools.cbb_private_source_run.datetime") as clock, patch("tools.cbb_private_source_run.C.build", return_value=(1, 2, 3)) as build, patch("tools.cbb_private_source_run.C.render", return_value="PRIVATE"):
+            clock.now.return_value = self.t
+            path = Path(name)
+            board = path / "board.csv"
+            board.write_text("sport,market\nCBB,TOTAL\n")
+            price(pack(self.s, sources), path, self.s, board, self.t.isoformat())
+            return build.call_args.kwargs["games"]
+
+    def test_reject_duplicate_game_id_within_either_endpoint(self):
+        game = {"id": 91, "homeTeamId": 1, "awayTeamId": 2, "startDate": "2026-12-13T23:00:00Z"}
+        for season, day in (([game, dict(game, id="91")], []), ([], [game, dict(game, id="91")])):
+            with self.subTest(season=season, day=day), self.assertRaisesRegex(ValueError, "CBBD_GAME_ID_DUPLICATE"):
+                self._price_game_sources(season, day)
+
+    def test_only_proven_same_fixture_allows_day_precedence(self):
+        game = {"id": 91, "homeTeamId": 1, "awayTeamId": 2, "startDate": "2026-12-13T23:00:00Z"}
+        for change in ({"homeTeamId": 3}, {"awayTeamId": 4}, {"startDate": "2026-12-13T23:01:00Z"}, {"homeTeamId": None}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "CBBD_GAME_ID_CONFLICT"):
+                self._price_game_sources([game], [dict(game, **change)])
+        day = dict(game, id="91", homeTeamId="1", startDate="2026-12-13T23:00:00+00:00", status="scheduled")
+        self.assertEqual(self._price_game_sources([game], [day]), [day])
+
     def test_simulated_hosted_capture_never_receives_board(self):
         from tools.cbb_private_source_run import capture
         with tempfile.TemporaryDirectory() as name,patch("tools.cbb_private_source_run.datetime",wraps=datetime) as clock,patch.dict("tools.cbb_private_source_run.os.environ",{"CBBD_API_KEY":"not-live-synthetic-key"}),patch("tools.cbb_private_source_run.DR.capture") as ratings,patch("tools.cbb_private_source_run.CAP.capture_games") as games,patch("tools.cbb_private_source_run.C.capture_raw") as rest:

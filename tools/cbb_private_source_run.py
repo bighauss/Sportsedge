@@ -11,6 +11,7 @@ from pathlib import Path
 import urllib.parse
 
 from models.cbb import cbb_run_it as C
+from models.cbb.cbbd_native_score_model import canonical_id
 from models.cbb import cbbd_prospective_capture as CAP
 from sportsedge.validation import daily_ratings_capture as DR
 
@@ -98,13 +99,44 @@ def unpack(raw, utc, expected_season):
         out[name]=(blob,rec)
     return out
 
+def _game_index(raw):
+    games = {}
+    rows = json.loads(raw, object_pairs_hook=unique)
+    if not isinstance(rows, list):
+        raise ValueError("CBBD_GAMES_NOT_ARRAY")
+    for g in rows:
+        gid = canonical_id(g.get("id")) if isinstance(g, dict) else None
+        if gid is None:
+            raise ValueError("CBBD_GAME_ID_INVALID")
+        if gid in games:
+            raise ValueError("CBBD_GAME_ID_DUPLICATE")
+        games[gid] = g
+    return games
+
+
+def _fixture(g):
+    home, away = (canonical_id(g.get(key)) for key in ("homeTeamId", "awayTeamId"))
+    if home is None or away is None or home == away:
+        return None
+    try:
+        return home, away, checked_time(g["startDate"])
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return None
+
+
 def price(raw, work, season, board_path, board_at):
     utc=datetime.now(timezone.utc)
     if checked_time(board_at) > utc:
         raise ValueError("BOARD_CLOCK")
     source=unpack(raw,utc,season)
-    games={str(g["id"]):g for g in json.loads(source["season_games"][0])}
-    games.update({str(g["id"]):g for g in json.loads(source["day_games"][0])})
+    games = _game_index(source["season_games"][0])
+    today = _game_index(source["day_games"][0])
+    for gid in games.keys() & today.keys():
+        historical = _fixture(games[gid])
+        if historical is None or historical != _fixture(today[gid]):
+            raise ValueError("CBBD_GAME_ID_CONFLICT")
+    # Day records take precedence only after proving the same sides and tip.
+    games.update(today)
     espn,er=source["espn"]
     ratings,rr=source["ratings"]
     obs=min(checked_time(source["season_games"][1]["observed_utc"]),checked_time(source["team_boxes"][1]["observed_utc"]))
