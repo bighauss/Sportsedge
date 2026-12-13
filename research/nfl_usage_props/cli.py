@@ -12,6 +12,7 @@ table is read with warehouse.as_of(freeze_utc). Output carries DK prices if the 
 import argparse
 import csv
 import json
+import math
 import sys
 import unicodedata
 from pathlib import Path
@@ -68,10 +69,16 @@ def price_rows(e, lines, params):
             m, f = e.project(cands[0], team)
             try:
                 line = float(r["line"])
-            except (KeyError, ValueError):
+                if not math.isfinite(line):
+                    raise ValueError("BAD_LINE")
+            except (KeyError, TypeError, ValueError):
                 r["status"] = "BAD_LINE"
                 out.append(r); continue
-            po, pp = U.prob_over(mk, m, line, params)
+            try:
+                po, pp = U.prob_over(mk, m, line, params)
+            except U.NoData as exc:
+                r["status"] = "NO_MODEL: " + str(exc)
+                out.append(r); continue
             r.update({"status": "PROJECTED", "u1_mean": round(U.mean_of(mk, m), 3),
                       "p_over": round(po, 5), "p_under": round(max(0.0, 1 - po - pp), 5), "p_push": round(pp, 5)})
             r.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in f.items() if k in OUT_EXTRA})
