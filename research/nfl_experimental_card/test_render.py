@@ -82,7 +82,7 @@ def test_special_row_labels_preserve_side_and_line():
     assert "away" in labels[1] and "281.5" in labels[1]
     assert labels[0] != labels[1]
 
- 
+
 def test_board_to_render_multi_game_spread_identity():
     # Synthetic rehearsal: board -> actual D2 pricer -> renderer. Not real odds.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nfl_drive_sim"))
