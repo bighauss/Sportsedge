@@ -84,7 +84,8 @@ def resolve_qb(qbs):
     Returns (expected_id, starter_id, replacement_id, flag). starter/replacement are
     the pair to price as a scenario. OUT rank-1 -> rank-2 expected. DOUBTFUL rank-1
     -> rank-2 expected with flag STARTER_DOUBTFUL (both kept for the scenario).
-    CONFLICT, unrostered or duplicate ranks -> unresolved."""
+    QUESTIONABLE starter, CONFLICT, unrostered or duplicate ranks -> unresolved.
+    Only UNREPORTED (no designation) is clear for a replacement."""
     qbs = sorted(qbs, key=lambda p: p["rank"])
     if len(qbs) < 1:
         return None, None, None, "NO_QB_ON_DEPTH"
@@ -98,8 +99,10 @@ def resolve_qb(qbs):
     if not top["roster_match"]:
         return None, None, None, "QB1_NOT_ON_ROSTER"
     pair = (top["player_id"], nxt["player_id"]) if nxt and nxt["roster_match"] else (top["player_id"], None)
+    if top["status"] == "QUESTIONABLE":
+        return None, pair[0], pair[1], "QB1_QUESTIONABLE"
     if top["status"] in ("OUT", "DOUBTFUL"):
-        if not nxt or not nxt["roster_match"] or nxt["status"] == "OUT":
+        if not nxt or not nxt["roster_match"] or nxt["status"] != "UNREPORTED":
             return None, pair[0], pair[1], "QB1_" + top["status"] + "_NO_BACKUP"
         flag = "STARTER_OUT" if top["status"] == "OUT" else "STARTER_DOUBTFUL"
         return nxt["player_id"], pair[0], pair[1], flag
