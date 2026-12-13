@@ -515,7 +515,7 @@ NFL_PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_und
 NFL_TEAM = re.compile(r"[A-Z]{2,3}")
 NFL_WORKLOAD_MARKETS = {"rec yds", "receptions", "rush+rec yds", "anytime td", "pass yds", "pass tds",
                         "pass attempts", "pass completions", "receiving yards", "passing yards", "passing tds",
-                        "rec tds", "pass+rush yds"}
+                        "rec tds", "pass+rush yds", "2+ tds"}
 NFL_INACTIVE = re.compile(r"[^|\n]{2,60}\|[A-Z]{2,3}")  # "Player Name|TEAM" (official inactive list)
 
 
