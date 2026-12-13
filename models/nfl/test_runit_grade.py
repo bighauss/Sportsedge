@@ -88,6 +88,20 @@ class RunitGrade(unittest.TestCase):
         self.assertEqual((s["W"], s["L"], s["P"], s["ungraded"]), (2, 1, 0, 0))
         self.assertAlmostEqual(s["paper_units_1u"], 100 / 111 + 100 / 110 - 1, places=6)
 
+    def test_d2_original_labels_grade_with_two_sources_and_unknown_dst_holds(self):
+        base = dict(home="NYJ", away="DEN", period="FG", side="home", p_a=.6, p_b=.4,
+                    p_push=0., market_a=.5, ev_a=.1, ev_b=-.1, price_a="-110", price_b="-110")
+        rows = [dict(base, market="spread", original_market="Alt Spread", line="-0.5"),
+                dict(base, market="total", original_market="Alt Total", line="40.5"),
+                dict(base, market="team_total", original_market="Alt Team Total", line="20.5"),
+                dict(base, market="defensive_touchdowns", original_market="Anytime TD", line="0.5",
+                     selection="over", price_b="", ev_b=None)]
+        (self.run / "d2.json").write_text(json.dumps({"freeze_utc": ASOF, "rows": rows}))
+        rep = self.grade(self.prepare(stream="d2"))
+        self.assertEqual([r["status"] for r in rep["csv_rows"]], ["W", "L", "W", "L", "W", "L", "NO_GRADER"])
+        self.assertEqual([r["market"] for r in rep["csv_rows"]],
+                         ["Alt Spread"]*2 + ["Alt Total"]*2 + ["Alt Team Total"]*2 + ["Anytime TD"])
+
     def test_second_source_disagreement_holds(self):
         games = self.games.replace(b"DEN,20,NYJ,21", b"DEN,20,NYJ,24")
         got = {r["csv_row"]: r["status"] for r in self.grade(self.prepare(games=games))["csv_rows"]}
