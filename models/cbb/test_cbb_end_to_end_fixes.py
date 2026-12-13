@@ -76,6 +76,33 @@ class MarketIntakeCensus(unittest.TestCase):
         self.assertEqual(R.board_coverage([row("ML", "")])[0]["state"], "FULL_GAME_ADAPTER_ATTEMPT")
 
 
+class MissingFamilies(unittest.TestCase):
+    """An in-scope family absent from the board is named NOT_SUPPLIED, never silently missing."""
+    def test_spreads_and_totals_only_board_names_team_totals_and_ml(self):
+        board = [row("SPREAD", "-3.5"), row("TOTAL", "140.5")]
+        miss = R.missing_families(board)
+        self.assertIn(("FG", "TT_HOME"), miss)
+        self.assertIn(("FG", "TT_AWAY"), miss)
+        self.assertIn(("FG", "ML"), miss)
+        self.assertIn(("1H", "SPREAD"), miss)
+        self.assertNotIn(("FG", "SPREAD"), miss)
+        self.assertNotIn(("FG", "TOTAL"), miss)
+        card, names, extra = go(board)
+        self.assertEqual(extra["missing_families"], miss)
+        text = R.render(card, names, extra)
+        self.assertIn("| FG | TT_HOME | NOT_SUPPLIED | 0 |", text)
+        # the input census is unchanged: it still counts only supplied rows
+        self.assertEqual(sum(x["rows"] for x in extra["board_coverage"]), len(board))
+
+    def test_other_sport_and_blank_period_rows(self):
+        miss = R.missing_families([row("TT_HOME", "72.5", period=""), dict(row("TT_AWAY", "68.5"), sport="NBA"),
+                                   row("ML", ""), row("TOTAL", "70.5", period="1H")])
+        self.assertIn(("FG", "TT_HOME"), miss)      # a blank period cell is ambiguous, not full game
+        self.assertIn(("FG", "TT_AWAY"), miss)      # an NBA row does not fill a CBB family
+        self.assertNotIn(("FG", "ML"), miss)        # legacy row without a period column is full game
+        self.assertNotIn(("1H", "TOTAL"), miss)
+
+
 class PeriodIdentity(unittest.TestCase):
     def test_explicit_non_full_game_main_quotes_are_withheld(self):
         for period in ("1H", "2H", "", "Q1", None):

@@ -8,8 +8,10 @@ The CFB model has no validated edge (see README). Every card is paper tracking o
   - an environment variable `CFBD_API_KEY=<key>`; or
   - in a sandbox whose proxy injects the key for `api.collegefootballdata.com`, set `CFBD_API_KEY=proxy-injected` (a placeholder; the proxy replaces the header).
   - Check: `curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $CFBD_API_KEY" "https://api.collegefootballdata.com/games?year=2026&seasonType=postseason"` should print `200`.
-- **Network:** `api.collegefootballdata.com` and `api.open-meteo.com`.
-  - open-meteo's free quota is **per IP per day**. On a shared-IP sandbox it can answer `429 Daily API request limit exceeded`; every outdoor game is then withheld (fail closed), not priced.
+- **Network:** `api.collegefootballdata.com`, `api.open-meteo.com` and `api.weather.gov`.
+  - open-meteo's free quota is **per IP per day**. On a shared-IP sandbox it can answer `429 Daily API request limit exceeded`.
+  - When open-meteo fails, the runner falls back to the **National Weather Service** gridpoint forecast (`api.weather.gov`: public, no key, US venues only). It reads the same wind and precipitation fields, game window and thresholds. Both providers' original bytes are kept with sha256 receipts, and the card's weather column says "NWS fallback".
+  - NWS precipitation covers only about the next 3–4 days. A game further out, or one neither provider covers, is withheld (fail closed), never priced as dry. Rerun nearer kickoff.
   - The runner paces requests (1.5 s apart, one retry), so a dedicated IP such as a GitHub Actions runner or a home machine is fine.
 - Pick a private working directory outside the repo: `S=$HOME/sportsedge-private` (`mkdir -p -m 700 $S`).
 

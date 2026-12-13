@@ -132,11 +132,24 @@ jobs:
           cap = CAP.capture_games(season=season, start_utc=z(day0),
                                   end_utc=z(day0 + dt.timedelta(hours=24)), private_dir=t / "finals")
           (t / "paths").write_text(cap["raw_path"] + "\n" + cap["manifest_path"] + "\n")
+          # Independent second source for finals (cbb_second_source): ESPN public scoreboard, original bytes kept
+          # privately. A CT day spans two ET dates, so both are fetched. A failed fetch fails the job (fail closed).
+          import urllib.request
+          espn = []
+          for day in (d, d + dt.timedelta(days=1)):
+              url = ("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"
+                     f"?dates={day:%Y%m%d}&groups=50&limit=400")
+              body = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "sportsedge-paper-research"}),
+                                            timeout=60).read()
+              out = t / "finals" / f"espn_scoreboard_{day:%Y%m%d}.json"; out.write_bytes(body); out.chmod(0o600)
+              espn.append(str(out))
+          (t / "espn_paths").write_text("\n".join(espn) + "\n")
           PY
           raw=$(sed -n 1p "$RUNNER_TEMP/paths"); man=$(sed -n 2p "$RUNNER_TEMP/paths")
           python models/cbb/cbbd_prospective_capture.py finals --raw "$raw" --manifest "$man" --output "$RUNNER_TEMP/finals/finals.json"
           python models/cbb/cbbd_paper_ledger.py attach-finals "$RUNNER_TEMP/ledger/ledger.jsonl" "$RUNNER_TEMP/finals/finals.json" \
-            --provider-raw "$raw" --provider-manifest "$man"
+            --provider-raw "$raw" --provider-manifest "$man" \
+            --espn-scoreboard "$(sed -n 1p "$RUNNER_TEMP/espn_paths")" --espn-scoreboard "$(sed -n 2p "$RUNNER_TEMP/espn_paths")"
           python models/cbb/cbbd_paper_ledger.py evaluate "$RUNNER_TEMP/ledger/ledger.jsonl" --report "$RUNNER_TEMP/finals/eval.json"
       - name: Sanitized grading summary
         run: |
