@@ -127,12 +127,60 @@ def build_forecasts(base, adjustments=(), providers=()):
 
 # ---------------- 1b. R2 base projections (PR #601 model) ----------------
 
+def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
+    """Fill R2's validated pregame inputs that the board lacks from the upcoming game's own nflverse row:
+    rest days, roof, and the QB-change flag (listed starter differs from the team's modal starter over its
+    last `window` completed games, at least 3; same rule as nfl_game_model.qb_change_flags). Values on the
+    board win. Returns (new slate list, notes). Rows are pre-kickoff schedule facts (point-in-time)."""
+    import csv as _csv
+    from collections import Counter, deque, defaultdict
+    import nfl_game_model as G
+    rows = list(_csv.DictReader(open(history_csv)))
+    day = asof_utc[:10]
+    done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
+                   and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
+    hist = defaultdict(lambda: deque(maxlen=window))
+    for r in done:
+        for side in ("home", "away"):
+            hist[G.TEAM_ALIAS.get(r[side + "_team"], r[side + "_team"])].append(r.get(side + "_qb_id"))
+    upcoming = [r for r in rows if r.get("gameday", "") >= day and r.get("away_score", "") == ""]
+    out, notes = [], []
+    for x in slate:
+        g = dict(x)
+        a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
+        hits = sorted((r for r in upcoming if G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == a
+                       and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == h), key=lambda r: r["gameday"])
+        if not hits:
+            notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
+            out.append(g); continue
+        r, filled = hits[0], []
+        for k in ("away_rest", "home_rest"):
+            if g.get(k) is None and str(r.get(k, "")).isdigit():
+                g[k] = int(r[k]); filled.append(k)
+        if g.get("roof") is None and r.get("roof"):
+            g["roof"] = r["roof"]; filled.append("roof")
+        for side, team in (("away", a), ("home", h)):
+            key = side + "_qb_new"
+            if g.get(key) is None:
+                h8 = hist[team]
+                modal = Counter(h8).most_common(1)[0][0] if len(h8) >= 3 else None
+                qb = r.get(side + "_qb_id")
+                g[key] = int(modal is not None and bool(qb) and qb != modal)
+                filled.append(key)
+        if filled:
+            notes.append(f"{x['away']}@{x['home']}: {','.join(filled)} filled; qb_new from nflverse listed starter "
+                         f"({r.get('away_qb_id') or '?'} / {r.get('home_qb_id') or '?'})")
+        out.append(g)
+    return out, notes
+
+
 def r2_base_projections(history_csv, slate, asof_utc):
     """Fit R2 on completed games strictly before asof and project the slate.
     Slate games may carry home_qb_new/away_qb_new, home_rest/away_rest, wind,
     temp, roof, neutral; missing fields default to neutral values (noted)."""
     import datetime as dt
     import nfl_game_model as G
+    slate, fill_notes = slate_inputs_from_history(history_csv, slate, asof_utc)
     hist = G.qb_change_flags(G.load(history_csv))
     cut = dt.date.fromisoformat(asof_utc[:10]).toordinal()
     for g in hist:
@@ -142,7 +190,7 @@ def r2_base_projections(history_csv, slate, asof_utc):
         raise ValueError("no history before asof")
     last = max(g["season"] for g in train)
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
-    base, notes = {}, []
+    base, notes = {}, list(fill_notes)
     for x in slate:
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
         g = {"home_team": h, "away_team": a, "neutral": bool(x.get("neutral", False)),
