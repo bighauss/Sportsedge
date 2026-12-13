@@ -122,6 +122,43 @@ class FiveSportSlateContract(unittest.TestCase):
         self.assertEqual(out["events"][0]["research_priced"],0)
         self.assertIn("QB1_QUESTIONABLE",out["events"][0]["reasons"])
 
+    def test_qb_feed_adversarial_inputs_are_event_local(self):
+        cases=[
+            (lambda f: f["nfl_qb_feeds"][2].update(side="away"),
+             "QB_FEED_SIDE_MISSING_OR_DUPLICATE"),
+            (lambda f: f["nfl_qb_feeds"][2].update(side=[]),
+             "QB_FEED_SIDE_MISSING_OR_DUPLICATE"),
+            (lambda f: f["nfl_qb_feeds"][2]["sources"].pop("official"),
+             "QB_FEED_SOURCE_MISSING"),
+            (lambda f: f["nfl_qb_feeds"][2]["sources"]["depth"].update(
+                retrieved_at=f["expected_events"][1]["start_utc"]),
+             "QB_FEED_SOURCE_RECEIPT_INVALID"),
+            (lambda f: f["nfl_qb_feeds"][2].update(
+                asof_utc=f["expected_events"][1]["start_utc"]),
+             "QB_FEED_CLOCK_INVALID"),
+            (lambda f: f["nfl_qb_feeds"][2]["players"][0].update(status="OUT"),
+             "QB1_OUT_NO_BACKUP"),
+        ]
+        for mutate,reason in cases:
+            with self.subTest(reason=reason):
+                f=nfl_mixed_fixture()
+                mutate(f)
+                out=run_slate(f)
+                self.assertEqual(out["events"][1]["research_priced"],0)
+                self.assertIn(reason,out["events"][1]["reasons"])
+
+    def test_resolved_backup_not_silently_priced_with_unadjusted_model(self):
+        f=nfl_mixed_fixture()
+        r=f["nfl_qb_feeds"][2]
+        r["players"][0]["status"]="OUT"
+        r["players"].append(dict(position="QB",rank=2,player_id="BACKUP",
+                                 status="UNREPORTED",roster_match=True))
+        r.update(qb_flag="STARTER_OUT",expected_qb="BACKUP")
+        out=run_slate(f)
+        self.assertEqual(out["events"][1]["research_priced"],0)
+        self.assertIn("STARTER_OUT",out["events"][1]["reasons"])
+        self.assertIn("QB_ADJUSTED_PROJECTION_NOT_VERIFIED",out["events"][1]["reasons"])
+
     def test_all_five_sports_and_all_family_gaps_visible(self):
         out=run_slate(fixture())
         self.assertEqual((out["counts"]["expected"],out["counts"]["inputs"]),(2,2))
