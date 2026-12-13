@@ -429,6 +429,36 @@ class Nfl(unittest.TestCase):
         self.assertEqual(sorted(reasons(excl)), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
         self.assertEqual(counts["props_kept"], 2)
 
+    def test_verified_inactive_wr_without_quote_holds_same_team_workload(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        p = (NFL_P + "\nSynthetic Passer,TB,pass attempts,25.5,-110,-110"
+             "\nSynthetic Receiver,TB,rec yds,10.5,-110,-110"
+             "\nSynthetic Runner,TB,rush yds,10.5,-110,-110"
+             "\nSynthetic Opponent,BAL,rec yds,10.5,-110,-110")
+        kwargs = {"inactive": ["Inactive Test Jr.|TB", "Second Inactive|TB"]}
+        _, _, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW, **kwargs)
+        self.assertEqual(counts["props_kept"], 4)
+        _, excluded, counts = B.normalize_nfl(
+            g, p, "2026-11-28T17:30:00Z", NOW, **kwargs,
+            official_inactive_positions=[("Inactive Test", "TB", "WR"), ("Second Inactive", "TB", "WR")])
+        self.assertEqual(counts["games_kept"], 1)
+        self.assertEqual(counts["props_kept"], 2)
+        self.assertEqual([(x["row"], x["reason"]) for x in excluded],
+                         [(2, "PROP_TEAMMATE_OF_INACTIVE_HELD"), (3, "PROP_TEAMMATE_OF_INACTIVE_HELD")])
+
+    def test_no_quote_role_requires_same_official_inactive_identity_and_unambiguous_wr(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        p = NFL_P + "\nSynthetic Receiver,TB,rec yds,10.5,-110,-110"
+        for positions in ([("Other Test", "TB", "WR")], [("Inactive Test", "BAL", "WR")],
+                          [("Inactive Test", "TB", "CB")], [("Inactive Test", "TB", "")],
+                          [("Inactive Test", "TB", "WR"), ("Inactive Test", "TB", "CB")]):
+            with self.subTest(positions=positions):
+                _, excluded, counts = B.normalize_nfl(
+                    g, p, "2026-11-28T17:30:00Z", NOW, inactive=["Inactive Test|TB"],
+                    official_inactive_positions=positions)
+                self.assertEqual(counts["props_kept"], 1)
+                self.assertEqual(excluded, [])
+
     def test_inactive_field_parsed(self):
         r = B.parse_comment(nfl_block(inactive_players=["Chris Godwin Jr.|TB"]))
         self.assertEqual(r["inactive_players"], ["Chris Godwin Jr.|TB"])
