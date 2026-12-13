@@ -1,0 +1,1126 @@
+{
+ "by_season": {
+  "2025": {
+   "anytime_td": {
+    "logloss_model": 0.46812,
+    "mean_obs": 0.25,
+    "mean_pred": 0.249,
+    "n": 5027,
+    "paired_logloss_model": 0.46812,
+    "paired_logloss_trailing8": 0.80339,
+    "paired_n": 5027,
+    "reliability": [
+     {
+      "bin": "0.0",
+      "n": 1171,
+      "obs": 0.0743,
+      "pred": 0.0747
+     },
+     {
+      "bin": "0.1",
+      "n": 1633,
+      "obs": 0.1451,
+      "pred": 0.1466
+     },
+     {
+      "bin": "0.2",
+      "n": 1223,
+      "obs": 0.269,
+      "pred": 0.2451
+     },
+     {
+      "bin": "0.3",
+      "n": 540,
+      "obs": 0.3574,
+      "pred": 0.3423
+     },
+     {
+      "bin": "0.4",
+      "n": 289,
+      "obs": 0.3841,
+      "pred": 0.4497
+     },
+     {
+      "bin": "0.5",
+      "n": 155,
+      "obs": 0.5226,
+      "pred": 0.5402
+     },
+     {
+      "bin": "0.6",
+      "n": 16,
+      "obs": 0.625,
+      "pred": 0.6171
+     }
+    ]
+   },
+   "pass_att": {
+    "coverage50": 0.6817,
+    "coverage80": 0.8696,
+    "mean_obs": 28.426,
+    "mean_pred": 30.016,
+    "n": 575,
+    "pit_deciles": [
+     0.1043,
+     0.0313,
+     0.0748,
+     0.087,
+     0.1548,
+     0.16,
+     0.1635,
+     0.1339,
+     0.0643,
+     0.0261
+    ],
+    "proxy_line_logloss_model": 0.64962,
+    "proxy_line_logloss_trailing8": 0.69217,
+    "proxy_line_n": 575
+   },
+   "pass_cmp": {
+    "coverage50": 0.5878,
+    "coverage80": 0.8296,
+    "mean_obs": 18.367,
+    "mean_pred": 19.421,
+    "n": 575,
+    "pit_deciles": [
+     0.127,
+     0.0539,
+     0.087,
+     0.0957,
+     0.1148,
+     0.1304,
+     0.1409,
+     0.12,
+     0.087,
+     0.0435
+    ],
+    "proxy_line_logloss_model": 0.64097,
+    "proxy_line_logloss_trailing8": 0.6909,
+    "proxy_line_n": 575
+   },
+   "pass_int": {
+    "coverage50": 0.5113,
+    "coverage80": 0.8348,
+    "mean_obs": 0.605,
+    "mean_pred": 0.67,
+    "n": 575,
+    "pit_deciles": [
+     0.073,
+     0.1339,
+     0.1009,
+     0.1165,
+     0.0904,
+     0.0922,
+     0.0974,
+     0.1148,
+     0.0887,
+     0.0922
+    ],
+    "proxy_line_logloss_model": 0.64428,
+    "proxy_line_logloss_trailing8": 0.79264,
+    "proxy_line_n": 575
+   },
+   "pass_rush_yds": {
+    "coverage50": 0.6278,
+    "coverage80": 0.8643,
+    "mean_obs": 216.769,
+    "mean_pred": 229.6,
+    "n": 575,
+    "pit_deciles": [
+     0.1026,
+     0.0539,
+     0.0817,
+     0.1026,
+     0.1043,
+     0.1461,
+     0.1617,
+     0.1409,
+     0.073,
+     0.033
+    ],
+    "proxy_line_logloss_model": 0.6736,
+    "proxy_line_logloss_trailing8": 0.70428,
+    "proxy_line_n": 575
+   },
+   "pass_tds": {
+    "coverage50": 0.4783,
+    "coverage80": 0.7757,
+    "mean_obs": 1.346,
+    "mean_pred": 1.381,
+    "n": 575,
+    "pit_deciles": [
+     0.1252,
+     0.1009,
+     0.0922,
+     0.1026,
+     0.1026,
+     0.0713,
+     0.1026,
+     0.1078,
+     0.0957,
+     0.0991
+    ],
+    "proxy_line_logloss_model": 0.64807,
+    "proxy_line_logloss_trailing8": 0.78636,
+    "proxy_line_n": 575
+   },
+   "pass_yds": {
+    "coverage50": 0.6261,
+    "coverage80": 0.8661,
+    "mean_obs": 201.414,
+    "mean_pred": 213.369,
+    "n": 575,
+    "pit_deciles": [
+     0.1009,
+     0.0557,
+     0.0922,
+     0.1165,
+     0.087,
+     0.1496,
+     0.1496,
+     0.1287,
+     0.087,
+     0.033
+    ],
+    "proxy_line_logloss_model": 0.67713,
+    "proxy_line_logloss_trailing8": 0.70991,
+    "proxy_line_n": 575
+   },
+   "rec_tds": {
+    "coverage50": 0.4989,
+    "coverage80": 0.8005,
+    "mean_obs": 0.224,
+    "mean_pred": 0.22,
+    "n": 3087,
+    "pit_deciles": [
+     0.1007,
+     0.0933,
+     0.0975,
+     0.1027,
+     0.102,
+     0.1001,
+     0.0991,
+     0.0959,
+     0.1098,
+     0.0988
+    ],
+    "proxy_line_logloss_model": 0.46679,
+    "proxy_line_logloss_trailing8": 0.8233,
+    "proxy_line_n": 3087
+   },
+   "rec_yds": {
+    "coverage50": 0.5251,
+    "coverage80": 0.8141,
+    "mean_obs": 33.887,
+    "mean_pred": 36.029,
+    "n": 3087,
+    "pit_deciles": [
+     0.0975,
+     0.1011,
+     0.1118,
+     0.1079,
+     0.114,
+     0.1001,
+     0.1017,
+     0.0907,
+     0.0868,
+     0.0884
+    ],
+    "proxy_line_logloss_model": 0.65652,
+    "proxy_line_logloss_trailing8": 0.68222,
+    "proxy_line_n": 3087
+   },
+   "receptions": {
+    "coverage50": 0.5112,
+    "coverage80": 0.8225,
+    "mean_obs": 3.013,
+    "mean_pred": 3.223,
+    "n": 3087,
+    "pit_deciles": [
+     0.0991,
+     0.1075,
+     0.1134,
+     0.1079,
+     0.1043,
+     0.0978,
+     0.102,
+     0.1004,
+     0.0891,
+     0.0784
+    ],
+    "proxy_line_logloss_model": 0.66178,
+    "proxy_line_logloss_trailing8": 0.67766,
+    "proxy_line_n": 3087
+   },
+   "rush_att": {
+    "coverage50": 0.5265,
+    "coverage80": 0.7932,
+    "mean_obs": 8.8,
+    "mean_pred": 9.059,
+    "n": 1417,
+    "pit_deciles": [
+     0.1122,
+     0.1002,
+     0.0783,
+     0.1059,
+     0.1214,
+     0.1136,
+     0.1023,
+     0.0875,
+     0.084,
+     0.0946
+    ],
+    "proxy_line_logloss_model": 0.65516,
+    "proxy_line_logloss_trailing8": 0.68044,
+    "proxy_line_n": 1417
+   },
+   "rush_rec_yds": {
+    "coverage50": 0.5554,
+    "coverage80": 0.8348,
+    "mean_obs": 51.389,
+    "mean_pred": 54.635,
+    "n": 2688,
+    "pit_deciles": [
+     0.0893,
+     0.0926,
+     0.0971,
+     0.1112,
+     0.1179,
+     0.1105,
+     0.1112,
+     0.1053,
+     0.0889,
+     0.0759
+    ],
+    "proxy_line_logloss_model": 0.65781,
+    "proxy_line_logloss_trailing8": 0.67311,
+    "proxy_line_n": 2688
+   },
+   "rush_tds": {
+    "coverage50": 0.5025,
+    "coverage80": 0.7841,
+    "mean_obs": 0.317,
+    "mean_pred": 0.314,
+    "n": 1417,
+    "pit_deciles": [
+     0.1087,
+     0.1016,
+     0.0861,
+     0.1002,
+     0.1129,
+     0.1016,
+     0.0953,
+     0.0924,
+     0.0939,
+     0.1073
+    ],
+    "proxy_line_logloss_model": 0.52141,
+    "proxy_line_logloss_trailing8": 0.88571,
+    "proxy_line_n": 1417
+   },
+   "rush_yds": {
+    "coverage50": 0.5512,
+    "coverage80": 0.8186,
+    "mean_obs": 38.874,
+    "mean_pred": 39.924,
+    "n": 1417,
+    "pit_deciles": [
+     0.0917,
+     0.079,
+     0.0946,
+     0.1016,
+     0.1016,
+     0.1256,
+     0.1164,
+     0.103,
+     0.0967,
+     0.0896
+    ],
+    "proxy_line_logloss_model": 0.6601,
+    "proxy_line_logloss_trailing8": 0.67942,
+    "proxy_line_n": 1417
+   },
+   "td_2plus": {
+    "logloss_model": 0.13788,
+    "mean_obs": 0.25,
+    "mean_pred": 0.249,
+    "n": 5027,
+    "paired_logloss_model": 0.13788,
+    "paired_logloss_trailing8": 0.17089,
+    "paired_n": 5027,
+    "reliability": [
+     {
+      "bin": "0.0",
+      "n": 4567,
+      "obs": 0.0267,
+      "pred": 0.0235
+     },
+     {
+      "bin": "0.1",
+      "n": 386,
+      "obs": 0.114,
+      "pred": 0.1424
+     },
+     {
+      "bin": "0.2",
+      "n": 74,
+      "obs": 0.2162,
+      "pred": 0.2302
+     }
+    ]
+   }
+  },
+  "2026": {
+   "anytime_td": {
+    "logloss_model": 0.47412,
+    "mean_obs": 0.254,
+    "mean_pred": 0.248,
+    "n": 3563,
+    "paired_logloss_model": 0.47412,
+    "paired_logloss_trailing8": 0.85385,
+    "paired_n": 3563,
+    "reliability": [
+     {
+      "bin": "0.0",
+      "n": 799,
+      "obs": 0.0889,
+      "pred": 0.0745
+     },
+     {
+      "bin": "0.1",
+      "n": 1236,
+      "obs": 0.1561,
+      "pred": 0.1481
+     },
+     {
+      "bin": "0.2",
+      "n": 847,
+      "obs": 0.242,
+      "pred": 0.2457
+     },
+     {
+      "bin": "0.3",
+      "n": 344,
+      "obs": 0.3692,
+      "pred": 0.343
+     },
+     {
+      "bin": "0.4",
+      "n": 207,
+      "obs": 0.3623,
+      "pred": 0.4486
+     },
+     {
+      "bin": "0.5",
+      "n": 119,
+      "obs": 0.5966,
+      "pred": 0.5381
+     },
+     {
+      "bin": "0.6",
+      "n": 11,
+      "obs": 0.8182,
+      "pred": 0.6196
+     }
+    ]
+   },
+   "pass_att": {
+    "coverage50": 0.6851,
+    "coverage80": 0.8766,
+    "mean_obs": 29.637,
+    "mean_pred": 30.117,
+    "n": 397,
+    "pit_deciles": [
+     0.0882,
+     0.0151,
+     0.0655,
+     0.0982,
+     0.1436,
+     0.1486,
+     0.1612,
+     0.1587,
+     0.0856,
+     0.0353
+    ],
+    "proxy_line_logloss_model": 0.67274,
+    "proxy_line_logloss_trailing8": 0.69925,
+    "proxy_line_n": 397
+   },
+   "pass_cmp": {
+    "coverage50": 0.5869,
+    "coverage80": 0.8489,
+    "mean_obs": 18.955,
+    "mean_pred": 19.345,
+    "n": 397,
+    "pit_deciles": [
+     0.1008,
+     0.0428,
+     0.0831,
+     0.0982,
+     0.1058,
+     0.1486,
+     0.1209,
+     0.1486,
+     0.1008,
+     0.0504
+    ],
+    "proxy_line_logloss_model": 0.66715,
+    "proxy_line_logloss_trailing8": 0.69251,
+    "proxy_line_n": 397
+   },
+   "pass_int": {
+    "coverage50": 0.4736,
+    "coverage80": 0.7935,
+    "mean_obs": 0.675,
+    "mean_pred": 0.675,
+    "n": 397,
+    "pit_deciles": [
+     0.1058,
+     0.1058,
+     0.1008,
+     0.0705,
+     0.0806,
+     0.1159,
+     0.1033,
+     0.1184,
+     0.0982,
+     0.1008
+    ],
+    "proxy_line_logloss_model": 0.67902,
+    "proxy_line_logloss_trailing8": 0.8053,
+    "proxy_line_n": 397
+   },
+   "pass_rush_yds": {
+    "coverage50": 0.6574,
+    "coverage80": 0.8942,
+    "mean_obs": 226.395,
+    "mean_pred": 230.165,
+    "n": 397,
+    "pit_deciles": [
+     0.0756,
+     0.0655,
+     0.0504,
+     0.0932,
+     0.1234,
+     0.1436,
+     0.1612,
+     0.1562,
+     0.1008,
+     0.0302
+    ],
+    "proxy_line_logloss_model": 0.69004,
+    "proxy_line_logloss_trailing8": 0.70127,
+    "proxy_line_n": 397
+   },
+   "pass_tds": {
+    "coverage50": 0.5088,
+    "coverage80": 0.7909,
+    "mean_obs": 1.373,
+    "mean_pred": 1.366,
+    "n": 397,
+    "pit_deciles": [
+     0.1058,
+     0.0705,
+     0.1184,
+     0.1083,
+     0.0932,
+     0.0882,
+     0.0982,
+     0.1134,
+     0.1008,
+     0.1033
+    ],
+    "proxy_line_logloss_model": 0.66594,
+    "proxy_line_logloss_trailing8": 0.74518,
+    "proxy_line_n": 397
+   },
+   "pass_yds": {
+    "coverage50": 0.6322,
+    "coverage80": 0.8866,
+    "mean_obs": 212.897,
+    "mean_pred": 214.554,
+    "n": 397,
+    "pit_deciles": [
+     0.073,
+     0.063,
+     0.0655,
+     0.0932,
+     0.1033,
+     0.1537,
+     0.1537,
+     0.1688,
+     0.0856,
+     0.0403
+    ],
+    "proxy_line_logloss_model": 0.69288,
+    "proxy_line_logloss_trailing8": 0.70648,
+    "proxy_line_n": 397
+   },
+   "rec_tds": {
+    "coverage50": 0.5024,
+    "coverage80": 0.8188,
+    "mean_obs": 0.217,
+    "mean_pred": 0.214,
+    "n": 2257,
+    "pit_deciles": [
+     0.0926,
+     0.0904,
+     0.093,
+     0.1037,
+     0.1028,
+     0.1103,
+     0.0975,
+     0.109,
+     0.1121,
+     0.0886
+    ],
+    "proxy_line_logloss_model": 0.45908,
+    "proxy_line_logloss_trailing8": 0.85063,
+    "proxy_line_n": 2257
+   },
+   "rec_yds": {
+    "coverage50": 0.5055,
+    "coverage80": 0.8011,
+    "mean_obs": 34.737,
+    "mean_pred": 35.188,
+    "n": 2257,
+    "pit_deciles": [
+     0.1006,
+     0.0944,
+     0.1077,
+     0.1134,
+     0.0935,
+     0.1019,
+     0.0992,
+     0.0922,
+     0.0988,
+     0.0984
+    ],
+    "proxy_line_logloss_model": 0.67643,
+    "proxy_line_logloss_trailing8": 0.69547,
+    "proxy_line_n": 2257
+   },
+   "receptions": {
+    "coverage50": 0.5153,
+    "coverage80": 0.798,
+    "mean_obs": 2.996,
+    "mean_pred": 3.133,
+    "n": 2257,
+    "pit_deciles": [
+     0.1117,
+     0.0997,
+     0.101,
+     0.1041,
+     0.1054,
+     0.1063,
+     0.0975,
+     0.0988,
+     0.0851,
+     0.0904
+    ],
+    "proxy_line_logloss_model": 0.66529,
+    "proxy_line_logloss_trailing8": 0.67889,
+    "proxy_line_n": 2257
+   },
+   "rush_att": {
+    "coverage50": 0.5,
+    "coverage80": 0.793,
+    "mean_obs": 8.994,
+    "mean_pred": 9.136,
+    "n": 1000,
+    "pit_deciles": [
+     0.121,
+     0.096,
+     0.084,
+     0.105,
+     0.099,
+     0.106,
+     0.115,
+     0.104,
+     0.084,
+     0.086
+    ],
+    "proxy_line_logloss_model": 0.66181,
+    "proxy_line_logloss_trailing8": 0.68478,
+    "proxy_line_n": 1000
+   },
+   "rush_rec_yds": {
+    "coverage50": 0.5396,
+    "coverage80": 0.8411,
+    "mean_obs": 53.029,
+    "mean_pred": 54.233,
+    "n": 1894,
+    "pit_deciles": [
+     0.0818,
+     0.095,
+     0.0839,
+     0.1103,
+     0.103,
+     0.1146,
+     0.1146,
+     0.1151,
+     0.1045,
+     0.0771
+    ],
+    "proxy_line_logloss_model": 0.67682,
+    "proxy_line_logloss_trailing8": 0.69339,
+    "proxy_line_n": 1894
+   },
+   "rush_tds": {
+    "coverage50": 0.496,
+    "coverage80": 0.79,
+    "mean_obs": 0.324,
+    "mean_pred": 0.316,
+    "n": 1000,
+    "pit_deciles": [
+     0.108,
+     0.085,
+     0.101,
+     0.095,
+     0.108,
+     0.106,
+     0.099,
+     0.095,
+     0.101,
+     0.102
+    ],
+    "proxy_line_logloss_model": 0.51485,
+    "proxy_line_logloss_trailing8": 0.85454,
+    "proxy_line_n": 1000
+   },
+   "rush_yds": {
+    "coverage50": 0.527,
+    "coverage80": 0.83,
+    "mean_obs": 37.9,
+    "mean_pred": 39.544,
+    "n": 1000,
+    "pit_deciles": [
+     0.092,
+     0.092,
+     0.123,
+     0.088,
+     0.113,
+     0.101,
+     0.105,
+     0.111,
+     0.097,
+     0.078
+    ],
+    "proxy_line_logloss_model": 0.65877,
+    "proxy_line_logloss_trailing8": 0.67654,
+    "proxy_line_n": 1000
+   },
+   "td_2plus": {
+    "logloss_model": 0.13904,
+    "mean_obs": 0.254,
+    "mean_pred": 0.248,
+    "n": 3563,
+    "paired_logloss_model": 0.13904,
+    "paired_logloss_trailing8": 0.1808,
+    "paired_n": 3563,
+    "reliability": [
+     {
+      "bin": "0.0",
+      "n": 3226,
+      "obs": 0.0245,
+      "pred": 0.0229
+     },
+     {
+      "bin": "0.1",
+      "n": 278,
+      "obs": 0.1367,
+      "pred": 0.1419
+     },
+     {
+      "bin": "0.2",
+      "n": 59,
+      "obs": 0.3051,
+      "pred": 0.2243
+     }
+    ]
+   }
+  }
+ },
+ "edge_claim": "NONE: no DraftKings history; proxy lines come from a trailing-8 baseline, not a book",
+ "freeze_utc": "2026-12-13T03:00:00Z",
+ "holdout": "2025 REG + 2026 REG games before 2026-12-13",
+ "holdout_games": 466,
+ "holdout_player_games": 31291,
+ "no_model": {
+  "longest_reception": "NO_MODEL: not built in U1 (per-play pbp would allow it; no fitted max-of-plays model)",
+  "longest_rush": "NO_MODEL: not built in U1 (per-play pbp would allow it; no fitted max-of-plays model)"
+ },
+ "p2s1_overlap": "NO_DATA: no DK two-sided capture for 2025-2026 is in the repo or warehouse; P2S-1/frozen prop_row are price-anchored, so no projection exists to compare",
+ "pooled": {
+  "anytime_td": {
+   "logloss_model": 0.47061,
+   "mean_obs": 0.252,
+   "mean_pred": 0.249,
+   "n": 8590,
+   "paired_logloss_model": 0.47061,
+   "paired_logloss_trailing8": 0.82432,
+   "paired_n": 8590,
+   "reliability": [
+    {
+     "bin": "0.0",
+     "n": 1970,
+     "obs": 0.0802,
+     "pred": 0.0746
+    },
+    {
+     "bin": "0.1",
+     "n": 2869,
+     "obs": 0.1499,
+     "pred": 0.1473
+    },
+    {
+     "bin": "0.2",
+     "n": 2070,
+     "obs": 0.258,
+     "pred": 0.2453
+    },
+    {
+     "bin": "0.3",
+     "n": 884,
+     "obs": 0.362,
+     "pred": 0.3426
+    },
+    {
+     "bin": "0.4",
+     "n": 496,
+     "obs": 0.375,
+     "pred": 0.4493
+    },
+    {
+     "bin": "0.5",
+     "n": 274,
+     "obs": 0.5547,
+     "pred": 0.5393
+    },
+    {
+     "bin": "0.6",
+     "n": 27,
+     "obs": 0.7037,
+     "pred": 0.6181
+    }
+   ]
+  },
+  "pass_att": {
+   "coverage50": 0.6842,
+   "coverage80": 0.8704,
+   "mean_obs": 28.921,
+   "mean_pred": 30.057,
+   "n": 972,
+   "pit_deciles": [
+    0.0988,
+    0.0247,
+    0.0617,
+    0.107,
+    0.1481,
+    0.1543,
+    0.1595,
+    0.1409,
+    0.0741,
+    0.0309
+   ],
+   "proxy_line_logloss_model": 0.65906,
+   "proxy_line_logloss_trailing8": 0.69506,
+   "proxy_line_n": 972
+  },
+  "pass_cmp": {
+   "coverage50": 0.6008,
+   "coverage80": 0.8385,
+   "mean_obs": 18.607,
+   "mean_pred": 19.39,
+   "n": 972,
+   "pit_deciles": [
+    0.1163,
+    0.0484,
+    0.0885,
+    0.0957,
+    0.1091,
+    0.1348,
+    0.1409,
+    0.1235,
+    0.0977,
+    0.0453
+   ],
+   "proxy_line_logloss_model": 0.65166,
+   "proxy_line_logloss_trailing8": 0.69156,
+   "proxy_line_n": 972
+  },
+  "pass_int": {
+   "coverage50": 0.5082,
+   "coverage80": 0.8014,
+   "mean_obs": 0.634,
+   "mean_pred": 0.672,
+   "n": 972,
+   "pit_deciles": [
+    0.1091,
+    0.1008,
+    0.0905,
+    0.0947,
+    0.106,
+    0.1008,
+    0.1152,
+    0.0977,
+    0.0957,
+    0.0895
+   ],
+   "proxy_line_logloss_model": 0.65847,
+   "proxy_line_logloss_trailing8": 0.79781,
+   "proxy_line_n": 972
+  },
+  "pass_rush_yds": {
+   "coverage50": 0.6399,
+   "coverage80": 0.8755,
+   "mean_obs": 220.701,
+   "mean_pred": 229.831,
+   "n": 972,
+   "pit_deciles": [
+    0.0926,
+    0.0566,
+    0.07,
+    0.0988,
+    0.1121,
+    0.1451,
+    0.1615,
+    0.1471,
+    0.0844,
+    0.0319
+   ],
+   "proxy_line_logloss_model": 0.68032,
+   "proxy_line_logloss_trailing8": 0.70305,
+   "proxy_line_n": 972
+  },
+  "pass_tds": {
+   "coverage50": 0.4949,
+   "coverage80": 0.7932,
+   "mean_obs": 1.357,
+   "mean_pred": 1.375,
+   "n": 972,
+   "pit_deciles": [
+    0.1091,
+    0.1132,
+    0.0844,
+    0.1152,
+    0.0864,
+    0.0936,
+    0.0998,
+    0.0905,
+    0.1101,
+    0.0977
+   ],
+   "proxy_line_logloss_model": 0.65537,
+   "proxy_line_logloss_trailing8": 0.76954,
+   "proxy_line_n": 972
+  },
+  "pass_yds": {
+   "coverage50": 0.6286,
+   "coverage80": 0.8714,
+   "mean_obs": 206.104,
+   "mean_pred": 213.853,
+   "n": 972,
+   "pit_deciles": [
+    0.0926,
+    0.0556,
+    0.0813,
+    0.107,
+    0.0936,
+    0.1512,
+    0.1512,
+    0.1451,
+    0.0864,
+    0.036
+   ],
+   "proxy_line_logloss_model": 0.68357,
+   "proxy_line_logloss_trailing8": 0.70851,
+   "proxy_line_n": 972
+  },
+  "rec_tds": {
+   "coverage50": 0.5013,
+   "coverage80": 0.8043,
+   "mean_obs": 0.221,
+   "mean_pred": 0.217,
+   "n": 5344,
+   "pit_deciles": [
+    0.0973,
+    0.0982,
+    0.1076,
+    0.1067,
+    0.0973,
+    0.0917,
+    0.1018,
+    0.1007,
+    0.1003,
+    0.0984
+   ],
+   "proxy_line_logloss_model": 0.46353,
+   "proxy_line_logloss_trailing8": 0.83485,
+   "proxy_line_n": 5344
+  },
+  "rec_yds": {
+   "coverage50": 0.5196,
+   "coverage80": 0.8144,
+   "mean_obs": 34.246,
+   "mean_pred": 35.674,
+   "n": 5344,
+   "pit_deciles": [
+    0.093,
+    0.1005,
+    0.1136,
+    0.1102,
+    0.1054,
+    0.1009,
+    0.1007,
+    0.0913,
+    0.0919,
+    0.0926
+   ],
+   "proxy_line_logloss_model": 0.66493,
+   "proxy_line_logloss_trailing8": 0.68782,
+   "proxy_line_n": 5344
+  },
+  "receptions": {
+   "coverage50": 0.521,
+   "coverage80": 0.8166,
+   "mean_obs": 3.006,
+   "mean_pred": 3.185,
+   "n": 5344,
+   "pit_deciles": [
+    0.1009,
+    0.1016,
+    0.1151,
+    0.0996,
+    0.1067,
+    0.0994,
+    0.1085,
+    0.0951,
+    0.0908,
+    0.0825
+   ],
+   "proxy_line_logloss_model": 0.66327,
+   "proxy_line_logloss_trailing8": 0.67818,
+   "proxy_line_n": 5344
+  },
+  "rush_att": {
+   "coverage50": 0.5271,
+   "coverage80": 0.7952,
+   "mean_obs": 8.88,
+   "mean_pred": 9.091,
+   "n": 2417,
+   "pit_deciles": [
+    0.1142,
+    0.0956,
+    0.0869,
+    0.108,
+    0.1084,
+    0.1043,
+    0.1109,
+    0.0935,
+    0.0877,
+    0.0906
+   ],
+   "proxy_line_logloss_model": 0.65791,
+   "proxy_line_logloss_trailing8": 0.68223,
+   "proxy_line_n": 2417
+  },
+  "rush_rec_yds": {
+   "coverage50": 0.5491,
+   "coverage80": 0.8376,
+   "mean_obs": 52.067,
+   "mean_pred": 54.469,
+   "n": 4582,
+   "pit_deciles": [
+    0.086,
+    0.0936,
+    0.0919,
+    0.1109,
+    0.1117,
+    0.1122,
+    0.1126,
+    0.1093,
+    0.0954,
+    0.0764
+   ],
+   "proxy_line_logloss_model": 0.66567,
+   "proxy_line_logloss_trailing8": 0.68149,
+   "proxy_line_n": 4582
+  },
+  "rush_tds": {
+   "coverage50": 0.5039,
+   "coverage80": 0.7948,
+   "mean_obs": 0.32,
+   "mean_pred": 0.315,
+   "n": 2417,
+   "pit_deciles": [
+    0.0923,
+    0.0972,
+    0.1063,
+    0.0997,
+    0.1038,
+    0.1072,
+    0.0943,
+    0.0985,
+    0.0877,
+    0.1129
+   ],
+   "proxy_line_logloss_model": 0.5187,
+   "proxy_line_logloss_trailing8": 0.87281,
+   "proxy_line_n": 2417
+  },
+  "rush_yds": {
+   "coverage50": 0.542,
+   "coverage80": 0.8262,
+   "mean_obs": 38.471,
+   "mean_pred": 39.767,
+   "n": 2417,
+   "pit_deciles": [
+    0.089,
+    0.0865,
+    0.1072,
+    0.096,
+    0.1063,
+    0.1154,
+    0.1117,
+    0.1063,
+    0.0968,
+    0.0848
+   ],
+   "proxy_line_logloss_model": 0.65955,
+   "proxy_line_logloss_trailing8": 0.67823,
+   "proxy_line_n": 2417
+  },
+  "td_2plus": {
+   "logloss_model": 0.13836,
+   "mean_obs": 0.252,
+   "mean_pred": 0.249,
+   "n": 8590,
+   "paired_logloss_model": 0.13836,
+   "paired_logloss_trailing8": 0.175,
+   "paired_n": 8590,
+   "reliability": [
+    {
+     "bin": "0.0",
+     "n": 7793,
+     "obs": 0.0258,
+     "pred": 0.0233
+    },
+    {
+     "bin": "0.1",
+     "n": 664,
+     "obs": 0.1235,
+     "pred": 0.1422
+    },
+    {
+     "bin": "0.2",
+     "n": 133,
+     "obs": 0.2556,
+     "pred": 0.2276
+    }
+   ]
+  }
+ },
+ "status": "PAPER / 0u / NOT_ON_CARD",
+ "train": "2019-2024 REG"
+}
