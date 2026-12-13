@@ -62,3 +62,11 @@ def test_hold_teams_withholds_game_and_prop_rows():
     ranked = md.split("### Withheld")[0]
     assert "LV@KC" not in ranked and "A Over" not in ranked and "Z Over" in ranked
     assert "QB change not modelled (KC): 4 sides" in md
+
+
+def test_hold_teams_fails_closed_on_unnormalised_or_missing_team():
+    u1 = [{**U1[0], "team": " no "}, {**U1[0], "player": "N", "team": ""}, {**U1[0], "player": "Z", "team": "DEN"}]
+    md = R.render(u1, {}, hold_teams=["NO"])
+    ranked = md.split("### Withheld")[0]
+    assert "A Over" not in ranked and "N Over" not in ranked and "Z Over" in ranked
+    assert "QB change not modelled (NO): 4 sides" in md
