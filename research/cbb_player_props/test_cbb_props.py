@@ -152,3 +152,20 @@ def test_conflicting_duplicate_box_dropped(tmp_path):
 def test_pit_uniform_bounds():
     u = F.pit(3, 3.0, 1e6, 0.5)
     assert 0 < u < 1 and math.isfinite(u)
+
+
+def test_game_bootstrap_keeps_teammates_together():
+    rows = [(1, 3), (1, -3), (2, 0)]
+    result = F.game_bias(rows)
+    assert result["games"] == 2 and result["rows"] == 3
+    assert result["ci95"] == [0, 0]
+    assert F.game_bias([(1, 2), (1, 2), (2, -1)])["bias"] == 1
+    assert F.game_bias([(1, 2)])["ci95"] is None
+
+
+def test_bootstrap_report_uses_only_labelled_games():
+    recs = F.walk([row(7, d, pts=10) for d in range(1, 6)], P, (2025,))
+    report = F.evaluate(recs + [dict(recs[0], season=2024)], P, (2025,))
+    for market in ("pts", "double_double", "triple_double"):
+        assert report[market]["game_bootstrap"]["games"] == 2
+    assert report["pts"]["coverage80_game_bootstrap"]["rows"] == 2
