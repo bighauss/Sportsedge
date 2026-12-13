@@ -43,6 +43,23 @@ def reasons(excl):
     return [e["reason"] for e in excl]
 
 
+NFL_G = "home,away,market,period,side,line,price_a,price_b"
+NFL_P = "player,team,market,line,price_over,price_under"
+
+
+def nfl_req(**kw):
+    r = {"schema": B.SCHEMA, "request_id": "nfl-test-1", "sport": "NFL", "capture_source": "muse",
+         "captured_utc": "2026-11-28T17:30:00Z", "week": 14, "hold_teams": "NO,MIA",
+         "games_csv": NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106",
+         "props_csv": NFL_P + "\nJared Goff,DET,pass yds,289.5,-110,-110"}
+    r.update(kw)
+    return r
+
+
+def nfl_block(**kw):
+    return "RUN IT NFL\n```sportsedge-run-it\n" + json.dumps(nfl_req(**kw)) + "\n```"
+
+
 class Parse(unittest.TestCase):
     def test_plain_comment_ignored(self):
         self.assertIsNone(B.parse_comment("RUN IT CBB please"))
@@ -66,9 +83,17 @@ class Parse(unittest.TestCase):
         with self.assertRaisesRegex(B.BridgeError, "UNKNOWN_FIELD"):
             B.parse_comment(block(stake="5u"))
 
-    def test_nfl_blocked_explicitly(self):
-        with self.assertRaisesRegex(B.BridgeError, "NFL_RUNNER_NOT_ON_MAIN"):
-            B.parse_comment(block(sport="NFL"))
+    def test_nfl_accepted_with_games_csv(self):
+        r = B.parse_comment(nfl_block())
+        self.assertEqual(r["sport"], "NFL")
+
+    def test_nfl_rejects_cbb_payload_and_bad_week(self):
+        with self.assertRaisesRegex(B.BridgeError, "UNKNOWN_FIELD"):
+            B.parse_comment(nfl_block(board_csv="x"))
+        with self.assertRaisesRegex(B.BridgeError, "REQUEST_WEEK"):
+            B.parse_comment(nfl_block(week=0))
+        with self.assertRaisesRegex(B.BridgeError, "REQUEST_HOLD_TEAMS"):
+            B.parse_comment(nfl_block(hold_teams="NO;rm"))
 
     def test_unclosed_fence_is_malformed_not_ignored(self):
         # Re-review 4.
@@ -353,6 +378,44 @@ class Cfb(unittest.TestCase):
         self.assertEqual(B.season_for("CBB", "2026-11-28T17:00:00Z"), 2027)
 
 
+class Nfl(unittest.TestCase):
+    def test_kept_rows_and_one_sided_prop(self):
+        g = NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106\nDET,TEN,total,FG,home,53.5,-110,-110"
+        p = NFL_P + "\nJared Goff,DET,pass yds,289.5,-110,-110\nJared Goff,DET,anytime td,0.5,+950,"
+        text, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW)
+        out = json.loads(text)
+        self.assertEqual((counts["games_kept"], counts["props_kept"]), (2, 2))
+        self.assertEqual(excl, [])
+        self.assertTrue(out["games_csv"].startswith(NFL_G))
+
+    def test_bad_rows_excluded_with_reason(self):
+        g = NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,\nDET,TEN,total,FG,home,abc,-110,-110\nDET,TEN,spread,FG,home,-9.5,-50,-110"
+        p = NFL_P + "\nJared Goff,DET,pass yds,289.5,,-110\n,DET,pass yds,1.5,-110,-110"
+        text, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual((counts["games_kept"], counts["props_kept"]), (0, 0))
+        self.assertEqual(sorted(reasons(excl)), sorted(["GAME_PRICE", "GAME_LINE", "GAME_PRICE",
+                                                         "PROP_PRICE", "PROP_IDENTITY"]))
+
+    def test_header_must_match(self):
+        with self.assertRaisesRegex(B.BridgeError, "NFL_GAMES_HEADER"):
+            B.normalize_nfl("home,away\nA,B", "", "2026-11-28T17:30:00Z", NOW)
+
+    def test_stale_capture_refused(self):
+        with self.assertRaises(B.BridgeError):
+            B.normalize_nfl(NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106", "",
+                            "2026-11-28T08:00:00Z", NOW)
+
+    def test_multipart_joins_and_drops_repeated_header(self):
+        a = nfl_req(part=1, parts=2, props_csv=NFL_P + "\nA,DET,pass yds,1.5,-110,-110")
+        b = nfl_req(part=2, parts=2, games_csv="", props_csv=NFL_P + "\nB,DET,pass yds,1.5,-110,-110")
+        full = B.assemble([a, b])
+        self.assertEqual(full["props_csv"].count("player,team"), 1)
+        self.assertIn("B,DET", full["props_csv"])
+
+    def test_season_for_nfl(self):
+        self.assertEqual(B.season_for("NFL", "2027-01-10T18:00:00Z"), 2026)
+
+
 class Queue(unittest.TestCase):
     def bot(self, body, at="2026-11-28T17:50:00Z"):
         return cmt(body, M.BOT, at)
@@ -420,7 +483,7 @@ class Receipts(unittest.TestCase):
         bad = dict(cmt("```sportsedge-run-it\n{oops\n```"), id=77)
         nfl = dict(cmt(block(sport="NFL")), id=78)
         found = M.malformed_in([bad, nfl, cmt("hello")])
-        self.assertEqual([(c["id"], code) for c, code in found], [(77, "REQUEST_JSON"), (78, "BLOCK_NFL_RUNNER_NOT_ON_MAIN")])
+        self.assertEqual([(c["id"], code) for c, code in found], [(77, "REQUEST_JSON"), (78, "REQUEST_UNKNOWN_FIELD")])
         reply = M.blocked_receipt(bad, "REQUEST_JSON")
         self.assertEqual(M.receipts([cmt(reply, M.BOT)]), {77})
         self.assertEqual(M.receipts([cmt(reply)]), set())  # human-typed receipts don't count

@@ -21,7 +21,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -120,6 +120,9 @@ def prepare(parts, now):
         raw = json.dumps(full, sort_keys=True)
         if full["sport"] == "CBB":
             text, excl, counts = B.normalize_cbb(full["board_csv"], full["captured_utc"], now)
+        elif full["sport"] == "NFL":
+            text, excl, counts = B.normalize_nfl(full["games_csv"], full.get("props_csv", ""),
+                                                 full["captured_utc"], now)
         else:
             text, excl, counts = B.normalize_cfb(full["lines_json"], full["captured_utc"], now)
     except B.BridgeError as e:
@@ -130,7 +133,8 @@ def prepare(parts, now):
                   "capture_source": full["capture_source"], "captured_utc": full["captured_utc"],
                   "raw_request_sha256": B.capture_sha(raw), "normalized_input_sha256": B.capture_sha(text),
                   "season": B.season_for(full["sport"], full["captured_utc"]),
-                  "counts": counts, "input": text, "exclusions": excl}
+                  "counts": counts, "input": text, "exclusions": excl,
+                  "week": full.get("week"), "hold_teams": full.get("hold_teams", "")}
 
 
 # ---------------------------------------------------------------- execution
@@ -274,6 +278,32 @@ def run_model(acc, workdir, repo):
                  # Request contract (docs/RUN_IT_BRIDGE.md): TOTAL-type rows carry price_a = Over.
                  "--totals-order-verified"]]
         card_path = workdir / "card" / "cbb_card.md"
+    elif acc["sport"] == "NFL":
+        boards = json.loads(acc["input"])
+        games, props = workdir / "games.csv", workdir / "props.csv"
+        wh = Path(env.get("NFL_WH_DIR") or priv / "nflwh")  # workflow caches this between runs
+        games.write_text(boards["games_csv"])
+        season = str(acc["season"])
+        d2, u1, card_path = workdir / "d2.json", workdir / "u1.csv", workdir / "nfl_card.md"
+        cmds = [] if (wh / "schedules").is_dir() else [
+            [sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", f"2019-{acc['season'] - 1}",
+             "--out", str(wh)]]
+        cmds += [[sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", season, "--out", str(wh)]]
+        # Freeze = after the warehouse refresh (point-in-time loaders ignore data captured after the
+        # freeze). Still pregame: the bridge refuses started games before launch.
+        freeze = "@FREEZE@"
+        cmds += [
+                [sys.executable, "research/nfl_drive_sim/d2_board.py", "--wh", str(wh), "--board", str(games),
+                 "--freeze-utc", freeze, "--season", season, "--sims", "5000", "--out", str(d2)]]
+        render = [sys.executable, "research/nfl_experimental_card/render.py", "--d2", str(d2),
+                  "--top", "60", "--hold-teams", acc.get("hold_teams") or "", "--out", str(card_path)]
+        if boards.get("props_csv"):
+            props.write_text(boards["props_csv"])
+            cmds.append([sys.executable, "research/nfl_usage_props/cli.py", "--wh", str(wh), "--season", season,
+                         "--week", str(acc["week"]), "--freeze-utc", freeze, "--lines", str(props),
+                         "--out", str(u1)])
+            render[2:2] = ["--u1", str(u1)]
+        cmds.append(render)
     else:
         if not env.get("CFBD_API_KEY"):
             return None, ["BLOCK_SOURCE_KEY"]
@@ -290,6 +320,9 @@ def run_model(acc, workdir, repo):
         card_path = out / "cfb_card.md"
     err_all = ""
     for cmd in cmds:
+        if "@FREEZE@" in cmd:
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            cmd = [stamp if c == "@FREEZE@" else c for c in cmd]
         try:
             p = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=900)
         except subprocess.TimeoutExpired:
