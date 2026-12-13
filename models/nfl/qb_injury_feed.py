@@ -121,21 +121,59 @@ def injured_qbs_off_depth(reports, depth_ids):
                    and r["gsis_id"] not in depth_ids})
 
 
-def to_runner_adjustments(feed, game, side):
-    """Convert one team feed into runit_nfl adjustment rows.
+def to_runner_adjustments(feed, game, side, *, baseline_qb_id=None):
+    """Convert a resolved QB scenario only when the base projection is starter-anchored.
 
-    Only applies the QB scenario when the expected QB is the backup. Non-QB effects
-    stay 0 until a walk-forward fit shows they help (noted, never invented)."""
+    The existing EPA estimate is descriptive research. Both QBs must satisfy the
+    existing 150-dropback QB research threshold; no unknown baseline or backup-
+    anchored forecast can receive a second adjustment. Receipt shape does not
+    authenticate original source bytes. No non-QB adjustment is invented.
+    """
     out, notes = [], []
     scen = feed.get("qb_scenario")
     flag = feed.get("qb_flag")
-    if flag in ("STARTER_OUT", "STARTER_DOUBTFUL") and scen:
-        pts = scen["replacement_minus_starter_points"]
-        if isfinite(pts):
-            out.append({"game": game, "side": side, "points": round(pts, 3),
-                        "source": "qb_injury_feed", "reason": f"{flag}: backup {feed.get('expected_qb')}"})
-    elif flag in ("STARTER_OUT", "STARTER_DOUBTFUL"):
-        notes.append(f"{game} {side}: {flag} but QB value unavailable; zero adjustment")
+    if flag in ("STARTER_OUT", "STARTER_DOUBTFUL"):
+        reason = None
+        if not isinstance(scen, dict):
+            reason = "QB value unavailable"
+        else:
+            try:
+                qbs = [p for p in feed["players"] if p["position"] == "QB"]
+                expected, starter, replacement, resolved_flag = resolve_qb(qbs)
+                if (not expected or resolved_flag != flag or expected != feed["expected_qb"]
+                        or expected != replacement or starter == replacement):
+                    reason = "QB_RESOLVER_MISMATCH"
+                elif baseline_qb_id != starter:
+                    reason = "QB_BASELINE_NOT_STARTER_ANCHORED"
+                elif (side not in ("home", "away") or len(game.split("@")) != 2
+                      or game.split("@")[0 if side == "away" else 1] != feed["team"]
+                      or scen["team"] != feed["team"] or scen["starter_id"] != starter
+                      or scen["replacement_id"] != replacement
+                      or utc(scen["asof_utc"]) != utc(feed["asof_utc"])):
+                    reason = "QB_SCENARIO_IDENTITY_MISMATCH"
+                elif any(type(scen[k]) is not int or scen[k] < 150
+                         for k in ("starter_plays", "replacement_plays")):
+                    reason = "QB_SAMPLE_INSUFFICIENT"
+                else:
+                    sources = feed["sources"]
+                    if (not {"stats", "completed", "schedule", "depth", "rosters"} <= sources.keys()
+                            or not {"official", "injuries"} & sources.keys()
+                            or any(not re.fullmatch("[0-9a-f]{64}", r["sha256"])
+                                   or utc(r["retrieved_at"]) > utc(feed["asof_utc"])
+                                   for r in sources.values())):
+                        reason = "QB_SOURCE_RECEIPT_INVALID"
+                    else:
+                        pts = scen["replacement_minus_starter_points"]
+                        if type(pts) not in (int, float) or not isfinite(pts) or abs(pts) > 21:
+                            reason = "QB_DELTA_INVALID"
+                        else:
+                            out.append({"game": game, "side": side, "points": round(pts, 3),
+                                        "source": "qb_injury_feed",
+                                        "reason": f"{flag}: backup {expected}"})
+            except (KeyError, TypeError, ValueError, AttributeError):
+                reason = "QB_SCENARIO_INVALID"
+        if reason:
+            notes.append(f"{game} {side}: {flag}: {reason}; no adjustment emitted")
     notes.append(f"{game} {side}: non-QB adjustment 0 (unvalidated)")
     return out, notes
 
@@ -262,7 +300,8 @@ def qb_value(stats, team, starter, replacement, finals, cutoff):
 
     return {"replacement_minus_starter_points": (rate(replacement) - rate(starter)) * mean(games.values()),
             "starter_plays": players[starter][0], "replacement_plays": players[replacement][0],
-            "prior_plays": strength, "team_plays_per_game": mean(games.values())}
+            "prior_plays": strength, "team_plays_per_game": mean(games.values()),
+            "starter_id": starter, "replacement_id": replacement, "team": team, "asof_utc": cutoff}
 
 
 def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase="reg", finals=None):
