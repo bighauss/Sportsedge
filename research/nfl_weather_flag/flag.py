@@ -1,8 +1,10 @@
 """Informational NFL outdoor-game weather flag (no probability change).
 
 research/nfl_weather_terms found no gain from weather terms, so this only labels
-card rows. Input CSV: game_id,kickoff_utc,roof,lat,lon. Roof other than
-"outdoors"/"open" -> INDOOR (no fetch). Missing coordinates -> NO_DATA.
+card rows. Input CSV: game_id,kickoff_utc,roof,lat,lon. Roof "outdoors"/"open"
+-> fetch; "dome"/"closed"/"fixed" -> INDOOR (no fetch); retractable, blank or
+anything else -> ROOF_UNKNOWN (the roof state is not known pregame, so it is
+neither labelled indoor nor fetched). Missing coordinates -> NO_DATA.
 Fetch failures -> NO_DATA with reason; nothing is estimated. Raw bytes and
 sha256 receipts come from models/cfb/cfb_run_it.live_weather.
 """
@@ -13,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from models.cfb import cfb_run_it as W  # noqa: E402
 
 WIND_MPH = 15.0
+OUTDOOR_ROOFS = ("outdoors", "open")
+INDOOR_ROOFS = ("dome", "closed", "fixed")
 
 
 def flags(v):
@@ -23,8 +27,11 @@ def flags(v):
 
 
 def game_flag(row, raw, receipts, **get):
-    if (row.get("roof") or "").strip().lower() not in ("outdoors", "open"):
+    roof = (row.get("roof") or "").strip().lower()
+    if roof in INDOOR_ROOFS:
         return {"game_id": row["game_id"], "status": "INDOOR", "flags": ""}
+    if roof not in OUTDOOR_ROOFS:  # fail closed: retractable/blank/unknown
+        return {"game_id": row["game_id"], "status": "ROOF_UNKNOWN", "flags": f"roof={roof or 'blank'}"}
     try:
         lat, lon = float(row["lat"]), float(row["lon"])
     except (KeyError, TypeError, ValueError):
