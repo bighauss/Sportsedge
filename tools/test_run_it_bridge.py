@@ -430,14 +430,14 @@ class Nfl(unittest.TestCase):
 
 
 class NflKickoff(unittest.TestCase):
-    SCHED = [{"game_type": "REG", "gameday": "2026-12-13", "gametime": "13:00", "home_team": "BAL", "away_team": "TB"},
-             {"game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
+    SCHED = [{"season":"2026", "week":"14", "game_type": "REG", "gameday": "2026-12-13", "gametime": "13:00", "home_team": "BAL", "away_team": "TB"},
+             {"season":"2026", "week":"14", "game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
 
     def test_started_and_unscheduled_games_dropped_with_props(self):
         g = NFL_G + "\nBAL,TB,total,FG,home,43.5,-110,-110\nSF,LA,total,FG,home,46.5,-110,-110\nGB,BUF,total,FG,home,51.5,-110,-110\n"
         p = NFL_P + "\nMike Evans,TB,rec yds,60.5,-110,-110\nPuka Nacua,LA,rec yds,80.5,-110,-110\n"
         now = datetime(2026, 12, 13, 18, 30, tzinfo=timezone.utc)  # 1:30 PM ET: TB@BAL started, LA@SF not
-        g2, p2, excl = M.nfl_drop_started(g, p, self.SCHED, now)
+        g2, p2, excl = M.nfl_drop_started(g, p, self.SCHED, now, season=2026, week=14)
         self.assertNotIn("BAL,TB", g2)
         self.assertNotIn("GB,BUF", g2)
         self.assertIn("SF,LA", g2)
@@ -447,11 +447,54 @@ class NflKickoff(unittest.TestCase):
                          ["GAME_NOT_ON_SCHEDULE", "GAME_STARTED", "PROP_GAME_STARTED"])
 
     def test_alias_codes_match_schedule(self):
-        sched = [{"game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
+        sched = [{"season":"2026", "week":"14", "game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
         g2, _, excl = M.nfl_drop_started(NFL_G + "\nSF,LAR,total,FG,home,46.5,-110,-110\n", "", sched,
-                                         datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc))
+                                         datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc), season=2026, week=14)
         self.assertIn("SF,LAR", g2)
         self.assertEqual(excl, [])
+
+
+    def test_future_same_pair_cannot_resurrect_a_started_game(self):
+        schedule = [{**s, "season":"2026", "week":"14"} for s in self.SCHED]
+        schedule += [{**schedule[0], "season": "2027", "week": "4", "gameday": "2027-10-03"}]
+        g = NFL_G + "\nBAL,TB,total,FG,home,43.5,-110,-110\n"
+        out, _, _ = M.nfl_drop_started(g, "", schedule, datetime(2026,12,13,18,0,tzinfo=timezone.utc), season=2026, week=14)
+        self.assertNotIn("BAL,TB", out)
+
+    def test_started_prop_cannot_survive_without_its_d2_fixture(self):
+        schedule = [{**s, "season":"2026", "week":"14"} for s in self.SCHED]
+        g = NFL_G + "\nSF,LA,total,FG,home,46.5,-110,-110\n"
+        p = NFL_P + ",game\nLate Player,LA,rec yds,40.5,-110,-110,LA @ SF\nEarly Player,TB,rec yds,40.5,-110,-110,TB @ BAL\n"
+        _, out, _ = M.nfl_drop_started(g, p, schedule, datetime(2026,12,13,18,30,tzinfo=timezone.utc), season=2026, week=14)
+        self.assertIn("Late Player", out)
+        self.assertNotIn("Early Player", out)
+
+
+    def test_run_model_rejects_tampered_schedule_before_pricing(self):
+        import tempfile
+        from unittest.mock import patch
+        from research.nfl_warehouse import warehouse
+
+        with tempfile.TemporaryDirectory() as name:
+            home = Path(name)
+            wh = home / "wh"
+            run = home / "run"
+            run.mkdir()
+            row = warehouse.capture("schedules", b"game_id,season,week\nsynthetic,2026,14\n",
+                                    "2026-12-13T17:00:00Z", "https://example.invalid/games.csv", wh)
+            (wh / row["file"]).write_text("tampered")
+            acc = {"sport": "NFL", "season": 2026, "week": 14, "exclusions": [],
+                   "input": json.dumps({"games_csv": NFL_G+"\nBAL,TB,total,FG,home,43.5,-110,-110",
+                                         "props_csv":""})}
+            with patch.dict(M.os.environ, {"NFL_WH_DIR": str(wh)}), patch.object(M, "datetime") as clock, \
+                 patch.object(M.subprocess, "run") as subprocess_run:
+                clock.now.return_value = datetime(2026,12,13,17,30,tzinfo=timezone.utc)
+                subprocess_run.return_value.stderr = ""
+                subprocess_run.return_value.returncode = 0
+                self.assertEqual(M.run_model(acc,run,Path(__file__).resolve().parents[1]),
+                                 (None, ["BLOCK_NFL_SCHEDULE_UNVERIFIED"]))
+                self.assertEqual(subprocess_run.call_count, 1)
+                self.assertIn("research/nfl_warehouse/warehouse.py",subprocess_run.call_args.args[0])
 
 
 class Queue(unittest.TestCase):

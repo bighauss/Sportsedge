@@ -262,47 +262,75 @@ def cfbd_preflight(key, get=_http_get):
 NFL_CODE_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX"}
 
 
-def nfl_drop_started(games_csv, props_csv, schedule, now):
-    """Drop games that started (or are not on the schedule) and props of teams in them.
-
-    schedule rows are nflverse schedules (gameday + gametime in US Eastern)."""
+def nfl_drop_started(games_csv, props_csv, schedule, now, *, season, week):
+    """Accept only a unique fixture in the requested season/week before its kickoff."""
     from zoneinfo import ZoneInfo
     import csv as _csv
     import io as _io
-    et = ZoneInfo("America/New_York")
-    ko = {}
+    clock = ZoneInfo("America/New_York")
+    scope = (str(season), str(week))
+
+    def team(v):
+        c = str(v or "").strip().upper()
+        return NFL_CODE_ALIAS.get(c, c)
+
+    kickoffs = {}
     for r in schedule:
+        if (str(r.get("season")), str(r.get("week"))) != scope or r.get("game_type") == "PRE":
+            continue
+        key = (team(r.get("home_team")), team(r.get("away_team")))
+        if not all(key) or key[0] == key[1]:
+            continue
         try:
-            t = datetime.strptime(f"{r['gameday']} {r['gametime']}", "%Y-%m-%d %H:%M").replace(tzinfo=et)
+            t = datetime.strptime(f"{r['gameday']} {r['gametime']}", "%Y-%m-%d %H:%M").replace(tzinfo=clock)
         except (KeyError, ValueError):
+            t = None
+        kickoffs.setdefault(key, []).append((t, bool(r.get("away_score") or r.get("home_score"))))
+
+    def status(key):
+        options = kickoffs.get(key, ())
+        if len(options) > 1:
+            return "GAME_SCHEDULE_AMBIGUOUS"
+        if not options or options[0][0] is None:
+            return "GAME_NOT_ON_SCHEDULE"
+        ko, score = options[0]
+        return "GAME_STARTED" if score or now >= ko else None
+
+    def rows(text):
+        out = _io.StringIO()
+        reader = _csv.DictReader(_io.StringIO(text))
+        writer = _csv.DictWriter(out, fieldnames=reader.fieldnames or [])
+        writer.writeheader()
+        return out, reader, writer
+
+    excl, accepted = [], set()
+    out, gr, gw = rows(games_csv)
+    for r in gr:
+        key = (team(r.get("home")), team(r.get("away")))
+        code = status(key)
+        if code or None in r or any(v is None for v in r.values()):
+            excl.append({"board": "games_csv", "reason": code or "GAME_IDENTITY"})
             continue
-        ko[(r["home_team"], r["away_team"])] = t
-    al = lambda c: NFL_CODE_ALIAS.get(c, c)  # noqa: E731
-    excl, started_teams, out = [], set(), _io.StringIO()
-    w = _csv.writer(out, lineterminator="\n")
-    rows = list(_csv.reader(_io.StringIO(games_csv)))
-    w.writerow(rows[0])
-    for r in rows[1:]:
-        if not r:
-            continue
-        key = (al(r[0]), al(r[1]))
-        t = [v for (h, a), v in ko.items() if (h, a) == key and v.date() >= (now - timedelta(days=6)).date()]
-        if not t:
-            excl.append({"board": "games_csv", "reason": "GAME_NOT_ON_SCHEDULE"}); started_teams |= set(key); continue
-        if now >= t[0]:
-            excl.append({"board": "games_csv", "reason": "GAME_STARTED"}); started_teams |= set(key); continue
-        w.writerow(r)
+        accepted.add(key)
+        gw.writerow(r)
+
     pout = _io.StringIO()
     if props_csv:
-        pw = _csv.writer(pout, lineterminator="\n")
-        prow = list(_csv.reader(_io.StringIO(props_csv)))
-        pw.writerow(prow[0])
-        for r in prow[1:]:
-            if not r:
+        pout, pr, pw = rows(props_csv)
+        for r in pr:
+            club = team(r.get("team"))
+            claim = str(r.get("game") or "").strip()
+            if claim:
+                pair = tuple(team(x) for x in claim.split("@")[::-1])  # capture is away @ home
+                matches = {pair} if len(pair) == 2 and club in pair else set()
+            else:
+                matches = {g for g in kickoffs if club and club in g}
+            key = next(iter(matches)) if len(matches) == 1 else None
+            if key in accepted and None not in r and all(v is not None for v in r.values()):
+                pw.writerow(r)
                 continue
-            if al(r[1]) in started_teams:
-                excl.append({"board": "props_csv", "reason": "PROP_GAME_STARTED"}); continue
-            pw.writerow(r)
+            code = "PROP_GAME_STARTED" if key is not None and status(key) == "GAME_STARTED" else "PROP_GAME_NOT_BOUND"
+            excl.append({"board": "props_csv", "reason": code})
     return out.getvalue(), pout.getvalue(), excl
 
 
@@ -368,14 +396,25 @@ def run_model(acc, workdir, repo):
                 [sys.executable, "models/cfb/cfb_run_it.py", "--recheck", "--out", str(out)]]
         card_path = out / "cfb_card.md"
     err_all = ""
+    nfl_freeze = None
     for cmd in cmds:
         if cmd[0] == "@NFL_KICKOFF@":  # after the warehouse refresh, before any model runs
-            sched = sorted((Path(cmd[1]) / "schedules").glob("*.csv"))
-            if not sched:
-                return None, ["BLOCK_NFL_SCHEDULE_MISSING"]
+            from io import StringIO
+            if str(repo) not in sys.path:
+                sys.path.insert(0, str(repo))
+            from research.nfl_warehouse import warehouse
+            now = datetime.now(timezone.utc)
+            nfl_freeze = now.isoformat().replace("+00:00", "Z")
+            try:
+                snapshot = warehouse.as_of(Path(cmd[1]), "schedules", nfl_freeze)
+                if snapshot is None:
+                    return None, ["BLOCK_NFL_SCHEDULE_MISSING"]
+                schedule = list(csv.DictReader(StringIO(snapshot[1].decode("utf-8-sig"))))
+            except (OSError, ValueError, KeyError, warehouse.Reject):
+                return None, ["BLOCK_NFL_SCHEDULE_UNVERIFIED"]
             gp, pp = Path(cmd[2]), Path(cmd[3])
-            g2, p2, ex = nfl_drop_started(gp.read_text(), pp.read_text() if pp.exists() else "",
-                                          list(csv.DictReader(open(sched[-1]))), datetime.now(timezone.utc))
+            g2, p2, ex = nfl_drop_started(gp.read_text(), pp.read_text() if pp.exists() else "", schedule, now,
+                                          season=acc["season"], week=acc["week"])
             acc["exclusions"].extend(ex)
             if g2.count("\n") <= 1:
                 return None, ["BLOCK_NFL_ALL_GAMES_STARTED"]
@@ -384,7 +423,7 @@ def run_model(acc, workdir, repo):
                 pp.write_text(p2)
             continue
         if "@FREEZE@" in cmd:
-            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            stamp = nfl_freeze or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             cmd = [stamp if c == "@FREEZE@" else c for c in cmd]
         try:
             p = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=900)
