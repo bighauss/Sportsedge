@@ -1,0 +1,132 @@
+"""C1H shadow adapter (SYNTHETIC boards; PAPER / 0u; not predictive validation).
+
+The frozen C1H challenger (research/cbb_first_half, PREREG_cbb_1h.md) is priced on run-it boards as a
+separate SHADOW section. Same frozen math as cbb_1h.py: 1H means anchored on DK's own FG main spread and
+total, normal with continuity correction, fitted TRAIN SDs. The card of record is never changed.
+"""
+import copy, json, math, sys, tempfile, unittest
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1]))
+import cbb_c1h_shadow as C
+import test_cbb_run_it as T
+import cbbd_paper_synthetic as S
+
+Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def row(market, line, pa="-110", pb="-110", period="FG", home="Synthetic 1", away="Synthetic 2", **kw):
+    return {"sport": "CBB", "home": home, "away": away, "period": period, "market": market, "line": line,
+            "price_a": pa, "price_b": pb, **kw}
+
+
+def board(**kw):
+    return [row("SPREAD", "-10", "-110", "-110", **kw), row("TOTAL", "150", "-110", "-110", **kw),
+            row("SPREAD", "-5.5", "-105", "-115", "1H", **kw), row("TOTAL", "70.5", "-110", "-110", "1H", **kw),
+            row("TT_HOME", "38.5", "-120", "-100", "1H", **kw), row("TT_AWAY", "32.5", "-110", "-110", "1H", **kw),
+            row("SPREAD", "-5", "-110", "-110", "1H", **kw)]
+
+
+def ok(_):
+    return "ok"
+
+
+class FrozenConstants(unittest.TestCase):
+    def test_loads_the_preregistered_constants_and_pins_the_fit_hash(self):
+        fit = C.load_fit()
+        self.assertEqual((fit["s_m"], fit["s_t"]), (0.5566, 0.4706))
+        self.assertEqual((fit["sd_m"], fit["sd_t"], fit["sd_tt"]), (9.95, 10.24, 7.167))
+        self.assertTrue(C.FIT_SHA256.startswith("c918a1f1"))
+
+    def test_tampered_fit_fails_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "fit.json"
+            j = json.loads(C.FIT_PATH.read_text()); j["s_t"] = 0.5
+            p.write_text(json.dumps(j))
+            with self.assertRaises(C.FitTampered):
+                C.load_fit(p)
+
+
+class Pricing(unittest.TestCase):
+    def setUp(self):
+        self.rows, self.skipped = C.price(board(), totals_order=ok)
+        self.by = {(r["market"], r["line"]): r for r in self.rows}
+
+    def test_total_uses_share_of_fg_total(self):
+        mu = 0.4706 * 150
+        self.assertAlmostEqual(self.by[("TOTAL", 70.5)]["p_a"], 1 - Phi((70.5 - mu) / 10.24), places=12)
+
+    def test_home_spread_uses_share_of_fg_margin(self):
+        mu = 0.5566 * 10
+        r = self.by[("SPREAD", -5.5)]
+        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.95), places=12)
+        self.assertAlmostEqual(r["p_a"] + r["p_b"], 1.0, places=12)
+
+    def test_whole_line_push_is_separated(self):
+        mu = 0.5566 * 10; r = self.by[("SPREAD", -5.0)]
+        self.assertAlmostEqual(r["p_push"], Phi((5.5 - mu) / 9.95) - Phi((4.5 - mu) / 9.95), places=12)
+        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.95), places=12)
+        self.assertAlmostEqual(r["p_a"] + r["p_b"] + r["p_push"], 1.0, places=12)
+        dec = 1 + 100 / 110
+        self.assertAlmostEqual(r["ev_a"], r["p_a"] * dec + r["p_push"] - 1, places=12)
+
+    def test_team_totals_split_total_and_margin(self):
+        mt, mm = 0.4706 * 150, 0.5566 * 10
+        self.assertAlmostEqual(self.by[("TT_HOME", 38.5)]["p_a"], 1 - Phi((38.5 - (mt + mm) / 2) / 7.167), places=12)
+        self.assertAlmostEqual(self.by[("TT_AWAY", 32.5)]["p_a"], 1 - Phi((32.5 - (mt - mm) / 2) / 7.167), places=12)
+
+    def test_market_no_vig_and_status(self):
+        r = self.by[("SPREAD", -5.5)]
+        a, b = 105 / 205, 115 / 215
+        self.assertAlmostEqual(r["market_a"], a / (a + b), places=12)
+        self.assertTrue(all(x["status"] == "SHADOW_C1H_NOT_CARD" for x in self.rows))
+        self.assertEqual(len(self.rows), 5)
+
+
+class Refusals(unittest.TestCase):
+    def reasons(self, b, order=ok):
+        return sorted(s["reason"] for s in C.price(b, totals_order=order)[1])
+
+    def test_no_fg_anchor(self):
+        self.assertEqual(self.reasons(board()[2:]), ["NO_FG_ANCHOR"] * 5)
+
+    def test_unverified_totals_order_refuses_over_under_markets_only(self):
+        rows, skipped = C.price(board(), totals_order=lambda _: None)
+        self.assertEqual(sorted(r["market"] for r in rows), ["SPREAD", "SPREAD"])
+        self.assertEqual([s["reason"] for s in skipped], ["TOTALS_ORDER_UNVERIFIED"] * 3)
+
+    def test_swapped_totals_order_is_honoured(self):
+        b = board(); b[3] = row("TOTAL", "70.5", "-130", "+110", "1H")
+        swapped = {r["market"]: r for r in C.price(b, totals_order=lambda x: "swap")[0]}
+        self.assertAlmostEqual(swapped["TOTAL"]["price_over"], 110)
+
+    def test_1h_moneyline_and_bad_prices_are_named_not_dropped(self):
+        b = board()[:2] + [row("ML", "", "-150", "+130", "1H"), row("TOTAL", "70.5", "abc", "-110", "1H")]
+        self.assertEqual(self.reasons(b), ["NO_MODEL_C1H_SCOPE", "PRICE_INVALID"])
+
+    def test_input_is_not_mutated(self):
+        b = board(); before = copy.deepcopy(b)
+        C.price(b, totals_order=ok)
+        self.assertEqual(b, before)
+
+
+class RunnerIntegration(unittest.TestCase):
+    def test_card_of_record_is_identical_with_and_without_1h_rows(self):
+        fg = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP), row("TOTAL", "147.5", "-110", "-110", tip_utc=S.TIP)]
+        h1 = [row("SPREAD", "-3", "-110", "-110", "1H", tip_utc=S.TIP), row("TOTAL", "69.5", "-110", "-110", "1H", tip_utc=S.TIP)]
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+            card1, n1, x1 = T.run(d1, board_rows=fg, totals_order_verified=True)
+            card2, n2, x2 = T.run(d2, board_rows=fg + h1, totals_order_verified=True)
+        self.assertEqual(card1["rows"], card2["rows"])
+        self.assertEqual(x1["c1h_shadow"]["rows"], [])
+        self.assertEqual(sorted(r["market"] for r in x2["c1h_shadow"]["rows"]), ["SPREAD", "TOTAL"])
+        self.assertEqual(x2["c1h_shadow"]["fit_sha256"], C.FIT_SHA256)
+        import cbb_run_it as R
+        md2, md1 = R.render(card2, n2, x2), R.render(card1, n1, x1)
+        self.assertIn("## First half: C1H challenger (SHADOW, not card; PAPER / 0u)", md2)
+        self.assertIn("| Synthetic 2 @ Synthetic 1 | 1H TOTAL | +69.5 |", md2)
+        self.assertNotIn("C1H challenger", md1)
+
+
+if __name__ == "__main__":
+    unittest.main()
