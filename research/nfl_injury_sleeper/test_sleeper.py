@@ -26,5 +26,15 @@ class TestSleeper(unittest.TestCase):
             sleeper.take(b'{"p":1}', "2026-12-13T12:00:00Z", 2026, 14, {}, "/tmp")
         self.assertIn("NO_GAMES", str(cm.exception))
 
+    def test_blank_gametime_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            g = Path(d) / "games.csv"
+            g.write_text("season,week,gameday,gametime,away_team,home_team\n"
+                         "2026,14,2026-12-13,13:00,BUF,MIA\n"
+                         "2026,14,2026-12-13,,KC,LV\n")
+            with self.assertRaises(sleeper.Reject) as cm:
+                sleeper.kickoffs(str(g), 2026, 14)
+            self.assertIn("NO_KICKOFF:KC@LV", str(cm.exception))
+
 if __name__ == "__main__":
     unittest.main()
