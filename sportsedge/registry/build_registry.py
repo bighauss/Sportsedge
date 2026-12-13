@@ -130,6 +130,8 @@ CFB = "frozen CFB engine (H1_SHARE 0.5); unvalidated"
 NFL_GL = "frozen r5 lane experimental card; validated card weight 0"
 MLB = "models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)"
 PGA = "models/pga/tournament_sim.py (existing code, not audited this session)"
+D2 = "research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated)"
+U1 = "research/nfl_usage_props/cli.py (U1 usage projections; unvalidated)"
 ALT = "owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
 STATE = {
  ("CBB", "full game", "Moneyline"): ("SUPPORTED", CBB_FG, "owner band -179..+199; Illinois games off card"),
@@ -168,6 +170,35 @@ STATE = {
     for m in ("Points", "Rebounds", "Assists", "Three-pointers made", "Steals", "Blocks", "Turnovers",
               "Points + rebounds", "Points + assists", "Rebounds + assists", "Points + rebounds + assists",
               "Steals + blocks", "Double-double", "Triple-double")},
+ **{("NFL", sec, f): ("RESEARCH_ONLY", D2, "experimental (owner: all NFL priced Dec 13)") for sec, f in (
+    ("game", "Winning margin"), ("game", "Exact score"), ("game", "Regulation three-way result"),
+    ("game", "Odd/even scoring"), ("game", "Highest-scoring half"), ("game", "Highest-scoring quarter"),
+    ("game", "Overtime yes/no"), ("game", "Either team to reach X points"), ("game", "Both teams to reach X points"),
+    ("game", "Race to X points"), ("game", "Halftime/full-time result"), ("game", "Team to win both halves"),
+    ("game", "Spread coverage in both halves"),
+    ("period (halves, quarters)", "Moneyline"), ("period (halves, quarters)", "Three-way winner"),
+    ("period (halves, quarters)", "Spread"), ("period (halves, quarters)", "Total"),
+    ("period (halves, quarters)", "Team totals"), ("period (halves, quarters)", "Winning margin"),
+    ("team, drive and play", "Total offensive yards"), ("team, drive and play", "Team passing yards"),
+    ("team, drive and play", "Team rushing yards"), ("team, drive and play", "First scoring team"),
+    ("team, drive and play", "First scoring method"), ("team, drive and play", "First downs"),
+    ("team, drive and play", "Turnovers"), ("kicking and special teams", "Field goals made"),
+    ("kicking and special teams", "Longest field goal"), ("kicking and special teams", "Punts"))},
+ **{("NFL", sec, f): ("PARLAY_ONLY", D2, ALT) for sec, f in (
+    ("game", "Alternate spreads"), ("game", "Alternate game totals"), ("game", "Alternate team totals"),
+    ("period (halves, quarters)", "Alternate spread"), ("period (halves, quarters)", "Alternate total"),
+    ("period (halves, quarters)", "Alternate team totals"))},
+ **{("NFL", sec, f): ("RESEARCH_ONLY", U1, "experimental (owner: all NFL priced Dec 13)") for sec, f in (
+    ("passing props", "Passing touchdowns"), ("passing props", "Passing attempts"), ("passing props", "Completions"),
+    ("passing props", "Interceptions thrown"), ("rushing props", "Rushing attempts"),
+    ("rushing props", "Rushing touchdowns"), ("receiving props", "Receiving touchdowns"),
+    ("combined player props", "Passing + rushing yards"), ("combined player props", "Rushing + receiving yards"),
+    ("touchdown", "Multiple touchdowns"))},
+ **{("NFL", sec, f): ("PARLAY_ONLY", U1, ALT) for sec, f in (
+    ("passing props", "Alternate passing yards"), ("passing props", "Alternate passing touchdowns"),
+    ("passing props", "Alternate completions"), ("passing props", "Alternate passing attempts"),
+    ("rushing props", "Alternate rushing yards"), ("rushing props", "Alternate rushing attempts"),
+    ("receiving props", "Alternate receiving yards"), ("receiving props", "Alternate receptions"))},
  **{("PGA", "tournament", m): ("RESEARCH_ONLY", PGA, "") for m in ("Outright winner", "Top 5", "Top 10", "Top 20", "Make the cut")},
 }
 HEADER = ["sport", "section", "family", "alternate", "status", "model", "note"]
