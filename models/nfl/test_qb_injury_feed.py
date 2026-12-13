@@ -131,15 +131,35 @@ class PregameFeedTest(unittest.TestCase):
         self.assertIsNone(resolve_qb([qb("a", 1, "CONFLICT"), qb("b", 2)])[0])
 
     def test_runner_adjustments_only_when_backup_starts(self):
-        scen = {"replacement_minus_starter_points": -3.25}
-        adj, _ = to_runner_adjustments({"qb_flag": "STARTER_OUT", "qb_scenario": scen, "expected_qb": "b"},
-                                       "NYJ@BUF", "home")
-        self.assertEqual(adj, [{"game": "NYJ@BUF", "side": "home", "points": -3.25,
+        cutoff = "2026-12-13T12:00:00Z"
+        scen = {"replacement_minus_starter_points": -3.25, "starter_plays": 160,
+                "replacement_plays": 150, "starter_id": "a", "replacement_id": "b",
+                "team": "NO", "asof_utc": cutoff}
+        feed = {"qb_flag": "STARTER_OUT", "qb_scenario": scen, "expected_qb": "b",
+                "team": "NO", "asof_utc": cutoff,
+                "players": [dict(qb("a", 1, "OUT"), position="QB"),
+                            dict(qb("b", 2), position="QB")],
+                "sources": {k: {"sha256": "a"*64, "retrieved_at": cutoff}
+                            for k in ("stats", "completed", "schedule", "depth", "rosters", "injuries")}}
+        adj, _ = to_runner_adjustments(feed, "CAR@NO", "home", baseline_qb_id="a")
+        self.assertEqual(adj, [{"game": "CAR@NO", "side": "home", "points": -3.25,
                                 "source": "qb_injury_feed", "reason": "STARTER_OUT: backup b"}])
-        none, notes = to_runner_adjustments({"qb_flag": "STARTER_EXPECTED", "qb_scenario": scen}, "NYJ@BUF", "home")
-        self.assertEqual(none, [])
-        self.assertTrue(any("non-QB adjustment 0" in n for n in notes))
-        missing, notes = to_runner_adjustments({"qb_flag": "STARTER_OUT", "qb_scenario": None}, "NYJ@BUF", "away")
+        # A baseline with no QB anchor, or already anchored to the replacement, must not double count.
+        for anchor in (None, "b", "wrong"):
+            none, notes = to_runner_adjustments(feed, "CAR@NO", "home", baseline_qb_id=anchor)
+            self.assertEqual(none, [])
+            self.assertTrue(any("QB_BASELINE" in n for n in notes))
+        for mutation in ({"replacement_plays": 29}, {"starter_plays": True},
+                         {"replacement_minus_starter_points": float("nan")},
+                         {"replacement_id": "wrong"}, {"team": "MIA"}):
+            bad = dict(feed, qb_scenario=dict(scen, **mutation))
+            self.assertEqual(to_runner_adjustments(bad, "CAR@NO", "home", baseline_qb_id="a")[0], [])
+        self.assertEqual(to_runner_adjustments(feed, "CHI@MIA", "home", baseline_qb_id="a")[0], [])
+        self.assertEqual(to_runner_adjustments(feed, "CAR@NO", "home", baseline_qb_id="a")[0][0]["points"], -3.25)
+        for flag in ("STARTER_EXPECTED", "INJURED_QB_OFF_DEPTH"):
+            none, notes = to_runner_adjustments(dict(feed, qb_flag=flag), "CAR@NO", "home", baseline_qb_id="a")
+            self.assertEqual(none, [])
+        missing, notes = to_runner_adjustments(dict(feed, qb_scenario=None), "CAR@NO", "home", baseline_qb_id="a")
         self.assertEqual(missing, [])
         self.assertTrue(any("QB value unavailable" in n for n in notes))
 
