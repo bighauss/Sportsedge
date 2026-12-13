@@ -1,0 +1,86 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 691,
+  "base_commit": "e3f4fa084e46e264185b59c77b57f12207103b96",
+  "protected_paths": [
+    ".github/workflows/dk-capture-free-plan.yml",
+    ".github/workflows/risk-lock-research.yml",
+    "models/cbb/cbb_card_display.py",
+    "models/cbb/cbb_run_it.py",
+    "models/cbb/option_b_golden_630.json",
+    "models/cbb/sportsedge_cbb_model.py",
+    "models/cbb/test_cbb.py",
+    "models/cbb/test_cbb_end_to_end_fixes.py",
+    "models/cbb/test_cbb_no_alts_rule.py",
+    "models/cbb/test_cbb_option_b_display.py",
+    "models/cbb/test_cbb_owner_price_scope.py",
+    "models/cfb/cfb_dk_csv_intake.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/test_cfb_bowl_postseason.py",
+    "models/cfb/test_cfb_dk_csv_intake.py",
+    "models/cfb/test_cfb_owner_price_scope.py",
+    "models/cfb/test_cfb_run_it.py",
+    "models/cfb/test_cfb_run_it_grade.py",
+    "models/cfb/test_cfb_run_it_market_blind.py",
+    "models/cfb/test_cfb_run_it_parity.py",
+    "models/cfb/test_cfb_weather_pacing.py",
+    "models/common/owner_price_scope.py",
+    "models/common/test_owner_price_scope.py",
+    "research/freezes/test_risk_lock_pr_triggers.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "RETROACTIVE record, written after merge (2026-12-13): #691 was merged as ac35346c without this manifest because the trusted pull_request_target check has failed at startup on every run and the gap was not caught before merging. Content: CFB DK capture CSV to intake converter plus bowl runbook, and the Dec 12 freeze protections on the gracious-dirac branch. No frozen model changed.",
+  "assumptions": [
+    "This file was not checked by the gate before merge; it records the change after the fact and is no approval.",
+    "Frozen models, v5 and research/freezes are not in the diff.",
+    "Tests are synthetic or offline; converter output holding DK prices is written privately, never committed."
+  ],
+  "agent_identity": "Claude Code",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "repo-test-suite-failures-on-merge-with-main",
+    "before": null,
+    "unit": "tests",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest models.cfb.test_cfb_dk_csv_intake -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "e3f4fa084e46e264185b59c77b57f12207103b96",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
