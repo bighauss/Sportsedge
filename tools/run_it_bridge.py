@@ -20,6 +20,7 @@ import io
 import json
 import math
 import re
+import unicodedata
 from decimal import Decimal
 from datetime import datetime, timedelta, timezone
 
@@ -163,13 +164,16 @@ def parse_comment(body):
         raise BridgeError("REQUEST_PARTS")
     if sport == "NFL":
         allowed = {"schema", "request_id", "sport", "capture_source", "captured_utc",
-                   "part", "parts", "week", "hold_teams", "games_csv", "props_csv"}
+                   "part", "parts", "week", "hold_teams", "games_csv", "props_csv", "inactive_players"}
         if set(req) - allowed:
             raise BridgeError("REQUEST_UNKNOWN_FIELD")
         if type(req.get("week")) is not int or not 1 <= req["week"] <= 22:
             raise BridgeError("REQUEST_WEEK")
         if not isinstance(req.get("hold_teams", ""), str) or not NFL_HOLD.fullmatch(req.get("hold_teams", "")):
             raise BridgeError("REQUEST_HOLD_TEAMS")
+        ina = req.get("inactive_players", [])
+        if not isinstance(ina, list) or not all(isinstance(x, str) and NFL_INACTIVE.fullmatch(x) for x in ina):
+            raise BridgeError("REQUEST_INACTIVE")
         for k in ("games_csv", "props_csv"):
             if not isinstance(req.get(k, ""), str):
                 raise BridgeError("REQUEST_PAYLOAD_TYPE")
@@ -509,15 +513,25 @@ NFL_HOLD = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")
 NFL_GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
 NFL_PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_under"]
 NFL_TEAM = re.compile(r"[A-Z]{2,3}")
+NFL_INACTIVE = re.compile(r"[^|\n]{2,60}\|[A-Z]{2,3}")  # "Player Name|TEAM" (official inactive list)
 
 
-def normalize_nfl(games_csv, props_csv, captured_utc, now):
+def player_key(name):
+    """Name key that survives suffixes and punctuation: 'Chris Godwin Jr.' == 'Chris Godwin'."""
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[.'\u2019\-]", "", s)
+    s = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b", "", s)
+    return " ".join(s.split())
+
+
+def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
 
     games: home,away,market,period,side,line,price_a,price_b[,selection,params] (d2_board format;
     price_b may be blank only for multiway selections). props: U1 lines format; price_under blank = one-sided.
     Returns (json text {games_csv, props_csv}, exclusions, counts)."""
     _check_capture(captured_utc, now)
+    out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
     excl, out = [], {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
         rows = list(csv.reader(io.StringIO(text or "")))
@@ -550,6 +564,8 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now):
                 reason = None
                 if not d.get("player") or not NFL_TEAM.fullmatch(d.get("team", "")) or not d.get("market"):
                     reason = "PROP_IDENTITY"
+                elif (player_key(d["player"]), d["team"]) in out_keys:
+                    reason = "PROP_PLAYER_INACTIVE"
                 elif not finite_number(d.get("line")):
                     reason = "PROP_LINE"
                 elif not american_ok(d.get("price_over", "")) or (
