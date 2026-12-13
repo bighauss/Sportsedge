@@ -68,7 +68,22 @@ def prop_rows(u1):
 
 def game_rows(d2):
     out = []
+    invalid = 0
     for r in d2.get("rows", []):
+        try:
+            probs = [r["p_a"], r["p_b"], r["p_push"], r["market_a"]]
+            if not all(isinstance(p, (int, float)) and not isinstance(p, bool)
+                       and math.isfinite(p) and 0 <= p <= 1 for p in probs):
+                raise ValueError("invalid probability")
+            if abs(sum(probs[:3]) - 1) > 0.00016:
+                raise ValueError("probability mass")
+            if not math.isfinite(r["ev_a"]):
+                raise ValueError("invalid EV")
+            if r.get("selection") is None and not math.isfinite(r["ev_b"]):
+                raise ValueError("invalid EV")
+        except (KeyError, ValueError, TypeError):
+            invalid += 1
+            continue
         if r.get("selection") is not None:
             extra = f" ({r['params']})" if r.get("params") else ""
             side = f" {r['side']}" if r.get("side") else ""
@@ -86,7 +101,7 @@ def game_rows(d2):
                                     (sb, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"])):
             out.append({"what": f"{base} {s}", "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
                         "teams": {r["home"], r["away"]}})
-    skipped = {}
+    skipped = {"PROBABILITY_INVALID": invalid} if invalid else {}
     for s in d2.get("skipped", []):
         k = s["reason"].split(":")[0]
         skipped[k] = skipped.get(k, 0) + 1
