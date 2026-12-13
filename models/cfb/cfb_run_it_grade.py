@@ -50,6 +50,7 @@ def result(row, g, pstats):
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     m, pick = row["market"], row["pick"]
     if m == "ML":
+        if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread"):

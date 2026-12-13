@@ -28,6 +28,8 @@ import cbbd_paper_card as PC                       # noqa: E402
 import cbbd_paper_ledger as LG                     # noqa: E402
 import cbb_pricing as PR                           # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
+sys.path.insert(0, str(HERE.parent / "common"))
+import owner_price_scope as OS                     # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -505,8 +507,11 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
     aligned_board, neutral_total_audit = align_neutral_totals(board_rows, s, reg, now_utc)
+    aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
+                                    else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
                                      totals_order_verified=totals_order_verified)
+    unmatched = scope_refused + list(unmatched)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
@@ -517,9 +522,11 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                              ratings_body=ratings_body, ratings_receipt=ratings_receipt,
                              prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
                              input_sha256={"espn_scoreboard": espn_sha})
+    ladder_board, alts_refused = (aligned_board, []) if PRICE_CBB_ALTS else exclude_cbb_alts(aligned_board)
     ladders, ladders_skipped = PR.price_ladders(
-        aligned_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
+        ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
         totals_order=lambda b: _totals_order(b, totals_order_verified))
+    ladders_skipped = alts_refused + list(ladders_skipped)
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)
@@ -530,6 +537,35 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
              "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit}
     return card, names, extra
+
+NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
+ALT_MARKETS = ("ALT_SPREAD", "ALT_TOTAL")
+APPLY_OWNER_PRICE_SCOPE = True   # owner rule: stays True. Only the ladder-validator test module sets it False.
+PRICE_CBB_ALTS = False   # owner rule: stays False. Only the alt-mechanics test module sets it True.
+
+
+def exclude_cbb_alts(board_rows):
+    """Split board rows: alternate spread/total rungs are refused (counted with a reason, never priced)."""
+    kept, refused = [], []
+    for b in board_rows:
+        if b.get("market") in ALT_MARKETS:
+            refused.append((f"{b.get('away')} @ {b.get('home')}", b["market"], NO_ALTS_REASON))
+        else:
+            kept.append(b)
+    return kept, refused
+
+
+def apply_owner_price_scope(board_rows):
+    """Owner scope: moneylines only in -179..+199; no price longer than +250. Refusals carry a reason."""
+    kept, refused = [], []
+    for b in board_rows:
+        why = OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML")
+        if why:
+            refused.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), why))
+        else:
+            kept.append(b)
+    return kept, refused
+
 
 def _best(m):
     ev = m["paper_ev_per_1u_at_price"]; side = max(ev, key=ev.get)
