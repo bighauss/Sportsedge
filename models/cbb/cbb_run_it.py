@@ -325,6 +325,137 @@ def align_neutral_totals(board_rows, slate_rows, registry_rows, freeze_utc):
     return out, audit
 
 
+SCREENSHOT_TT_TOLERANCE = 2.0   # points; DK team totals sit within ~1.5 of DK's own spread/total
+
+
+def bind_screenshot_events(board_rows):
+    """Screenshot boards carry no DK event id. Bind one game's FG rows to an audited SCREENSHOT- key
+    (never a DK id) only when every row says source=screenshot with a tip time, the game has exactly
+    one SPREAD, TOTAL, TT_HOME and TT_AWAY, and DK's own team totals agree with DK's spread and total
+    within SCREENSHOT_TT_TOLERANCE. Rows with a real event id, other sources, or failed checks are
+    returned unchanged. Input rows are never mutated."""
+    groups = {}
+    for i, b in enumerate(board_rows):
+        if (b.get("sport") != "CBB" or str(b.get("source") or "").strip().lower() != "screenshot"
+                or board_event_id(b) or not PR.full_game_period(b)):
+            continue
+        try:
+            tip = board_tip(b)
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if tip is None:
+            continue
+        groups.setdefault((norm(b["away"]), norm(b["home"]), utcz(tip)), []).append(i)
+    out, audit = list(board_rows), []
+    for (away, home, tip), idx in sorted(groups.items()):
+        name = f"{board_rows[idx[0]]['away']} @ {board_rows[idx[0]]['home']}"
+        by = {}
+        for i in idx:
+            by.setdefault(board_rows[i]["market"], []).append(i)
+        status = None
+        for m in ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY"):
+            if len(by.get(m, [])) == 0:
+                status = status or "NOT_BOUND:MISSING_" + m
+            elif len(by[m]) > 1:
+                status = status or "NOT_BOUND:DUPLICATE_" + m
+        if any(len(v) > 1 for v in by.values()):
+            status = status or "NOT_BOUND:DUPLICATE_" + next(k for k, v in by.items() if len(v) > 1)
+        if status is None:
+            try:
+                sp, tot, th, ta = (float(board_rows[by[m][0]]["line"]) for m in ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY"))
+            except (TypeError, ValueError):
+                status = "NOT_BOUND:LINE_UNPARSABLE"
+            else:
+                d_margin, d_total = abs((th - ta) + sp), abs((th + ta) - tot)
+                if max(d_margin, d_total) > SCREENSHOT_TT_TOLERANCE:
+                    status = f"NOT_BOUND:TT_INCONSISTENT(margin {d_margin:.1f}, total {d_total:.1f})"
+        key = None
+        if status is None:
+            key = "SCREENSHOT-" + hashlib.sha256(f"{away}|{home}|{tip}".encode()).hexdigest()[:12]
+            for i in idx:
+                out[i] = dict(board_rows[i], event_id=key)
+            status = "BOUND"
+        audit.append({"game": name, "tip_utc": tip, "status": status, "key": key, "rows": len(idx)})
+    return out, audit
+
+
+def align_neutral_sides(board_rows, slate_rows, registry_rows, freeze_utc):
+    """Side-dependent companion to align_neutral_totals. On a game BOTH providers call neutral (same
+    pre-freeze ESPN registry evidence), a board row with a bound event id and tip whose home/away
+    designation is the reverse of CBBD's is re-expressed exactly in CBBD orientation: SPREAD line sign
+    flips and prices swap, ML prices swap, TT_HOME <-> TT_AWAY. Neutral site => no HCA, so the bet is
+    unchanged. Totals are left to align_neutral_totals; input rows are never mutated."""
+    reg_counts = Counter(r["game_id"] for r in registry_rows)
+    eligible = set()
+    for r in registry_rows:
+        if reg_counts[r["game_id"]] != 1 or r.get("neutral") != "1" or r.get("source") != "ESPN":
+            continue
+        try:
+            if parse_z(r["captured_utc"]) <= freeze_utc < parse_z(r["tipoff_utc"]):
+                eligible.add(r["game_id"])
+        except (ValueError, TypeError, KeyError):
+            continue
+    out, audit = list(board_rows), []
+    for i, b in enumerate(board_rows):
+        if (b.get("sport") != "CBB" or not PR.full_game_period(b)
+                or b.get("market") not in ("SPREAD", "ML", "TT_HOME", "TT_AWAY") or not board_event_id(b)):
+            continue
+        try:
+            if board_tip(b) is None:
+                continue
+        except (ValueError, TypeError, AttributeError):
+            continue
+        g, why = _match(slate_rows, b["home"], b["away"], b)
+        if g or why != "home/away orientation mismatch":
+            continue
+        g, _ = _match(slate_rows, b["away"], b["home"], b)
+        if not g or g.get("neutral") != "1" or g["game_id"] not in eligible:
+            continue
+        n = dict(b, home=b["away"], away=b["home"])
+        if b["market"] == "SPREAD":
+            try:
+                line = -float(b["line"])
+            except (TypeError, ValueError):
+                continue
+            n.update(line=f"{line:g}", price_a=b["price_b"], price_b=b["price_a"])
+        elif b["market"] == "ML":
+            n.update(price_a=b["price_b"], price_b=b["price_a"])
+        else:
+            n["market"] = "TT_AWAY" if b["market"] == "TT_HOME" else "TT_HOME"
+        out[i] = n
+        audit.append({"input_index": i, "game_id": g["game_id"], "market": b["market"],
+                      "realigned_as": n["market"], "event_id": board_event_id(b)})
+    return out, audit
+
+
+def resolve_cbbd_neutral(slate_rows, games, registry_rows):
+    """CBBD neutral=False is corrected to neutral only when (a) ESPN's registry row for that game says
+    neutral and (b) CBBD itself flags another game at the same venue (venue+city+state) on the same
+    Central-time day neutral. Any other disagreement still fails closed in build_card."""
+    esp = {r["game_id"]: r.get("neutral") for r in registry_rows}
+    def vkey(g):
+        v = tuple(str(g.get(k) or "").strip().lower() for k in ("venue", "city", "state"))
+        return v if all(v) else None
+    neutral_venue_days = Counter()
+    for g in games:
+        k = vkey(g)
+        if k and g.get("neutralSite") is True and g.get("startDate"):
+            neutral_venue_days[(k, parse_z(g["startDate"]).astimezone(CT).date())] += 1
+    by_id = {str(g.get("id")): g for g in games}
+    out, audit = [], []
+    for r in slate_rows:
+        g = by_id.get(r["game_id"])
+        k = vkey(g) if g else None
+        if (r.get("neutral") == "0" and esp.get(r["game_id"]) == "1" and k
+                and neutral_venue_days[(k, parse_z(g["startDate"]).astimezone(CT).date())] >= 1):
+            out.append(dict(r, neutral="1"))
+            audit.append({"game_id": r["game_id"], "venue": " / ".join(k),
+                          "evidence": "ESPN neutral + CBBD flags another game at this venue today neutral"})
+        else:
+            out.append(r)
+    return out, audit
+
+
 def main_quote_sanity(pa, pb):
     """Same price-pair admission rules ladder rungs already get (PR._rung).
 
@@ -522,8 +653,13 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     s = slate(games, day, now_utc, season, slate_miss)
     pg, pcensus = prior_games(games, boxes, observed_utc, season)
     reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
+    s, neutral_resolved = resolve_cbbd_neutral(s, games, reg)
+    if neutral_resolved:
+        reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
-    aligned_board, neutral_total_audit = align_neutral_totals(board_rows, s, reg, now_utc)
+    bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
+    aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
+    aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
     aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
                                     else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
@@ -554,6 +690,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
              "board_coverage": board_coverage(board_rows),
              "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
+             "screenshot_bindings": screenshot_bindings,
              "challenger_r1": R1.reprice(card, ladders, cfg)}
     return card, names, extra
 
@@ -859,7 +997,18 @@ def render(card, names, extra):
         clean = lambda v: str(v).replace("|", "/").replace("\\n", " ").replace("\\r", " ")
         o.append(f"| {clean(c['period'])} | {clean(c['market'])} | {c['state']} | {c['rows']} |")
     o += [f"| {p} | {m} | NOT_SUPPLIED | 0 |" for p, m in extra.get("missing_families", [])]
-    o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. Side-dependent rows are not realigned.", "", "## Withheld", ""]
+    o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. "
+          f"Confirmed-neutral side-dependent realignments (spread sign/prices, ML prices, TT home/away swapped exactly): "
+          f"{len(extra.get('neutral_side_realignments', []))}."]
+    for a in extra.get("neutral_resolved", []):
+        o.append(f"- Neutral resolved for game {a['game_id']} ({a['venue']}): {a['evidence']}.")
+    sb = extra.get("screenshot_bindings", [])
+    if sb:
+        o.append(f"Screenshot bindings (audited SCREENSHOT- keys, never DK ids; team totals must agree with the spread "
+                 f"and total within {SCREENSHOT_TT_TOLERANCE:g} pts): "
+                 f"{sum(a['status'] == 'BOUND' for a in sb)} of {len(sb)} games bound.")
+        o += [f"- {a['game']}: {a['status']}" for a in sb if a["status"] != "BOUND"]
+    o += ["", "## Withheld", ""]
     o += [f"- {g} {mk}: ladder row skipped ({why})" for g, mk, why in extra.get("ladders_skipped", [])]
     for r in card["rows"]:
         a, h, _ = names.get(r["game_id"], ("?", "?", ""))
