@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
+GAP = 0.15  # larger model/market gaps are usually missing QB/injury/role information
 LABEL = "EXPERIMENTAL / UNVALIDATED / PAPER 0u"
 
 
@@ -69,12 +70,18 @@ def game_rows(d2):
 def render(u1, d2, top=40):
     pr, ps = prop_rows(u1)
     gr, gs = game_rows(d2)
-    rows = sorted(pr + gr, key=lambda x: -x["ev"])
+    allr = sorted(pr + gr, key=lambda x: -x["ev"])
+    held = [r for r in allr if r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
+    rows = [r for r in allr if r not in held]
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
              f"Priced sides: {len(rows)} (U1 {len(pr)}, D2 {len(gr)}). Skipped U1: {ps or 0}. Skipped D2: {gs or 0}.", "",
              "| # | Selection | Model | DK | Model p | No-vig p | EV/u |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows[:top], 1):
         lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {'-' if r['nv'] is None else format(r['nv'], '.3f')} | {r['ev']:+.3f} |")
+    if held:
+        lines += ["", f"### Withheld: model vs DK gap > {GAP:.2f} (check QB/injury/role before any use)", ""]
+        lines += [f"- {r['what']} ({r['model']}, DK {r['price']}): model {r['p']:.3f} vs DK {r['nv']:.3f}"
+                  for r in held if r["ev"] > 0]
     return "\n".join(lines) + "\n"
 
 

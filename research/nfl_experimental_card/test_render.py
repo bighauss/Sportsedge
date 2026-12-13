@@ -36,3 +36,13 @@ def test_one_sided_is_k_plus_ladder():
     assert sk == {} and len(rows) == 1 and "250+" in rows[0]["what"]
     assert abs(rows[0]["p"] - 0.55) < 1e-9 and abs(rows[0]["ev"] - (0.55 * (1 + 100 / 110) - 1)) < 1e-9
     assert abs(rows[0]["nv"] - (110 / 210) / 1.045) < 1e-9
+
+
+def test_large_model_market_gap_is_withheld_not_ranked():
+    d2 = {"rows": [{"home": "MIA", "away": "CHI", "market": "moneyline", "period": "FG", "side": "home", "line": "",
+                    "p_a": 0.33, "p_b": 0.67, "market_a": 0.09, "ev_a": 2.6, "ev_b": -0.3, "price_a": "990",
+                    "price_b": "-1500"}], "skipped": []}
+    md = R.render([], d2)
+    ranked = md.split("### Withheld")[0]
+    assert "CHI@MIA" not in ranked.split("|---|")[-1]
+    assert "### Withheld" in md and "CHI@MIA FG moneyline home" in md.split("### Withheld")[1]

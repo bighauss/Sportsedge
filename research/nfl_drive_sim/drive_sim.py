@@ -25,7 +25,7 @@ STATES = ("normal", "lead", "trail", "eoh")
 EOH_SECONDS = 120
 PACE_MARGIN = 9
 DEFAULT = {"shrink_m": 100.0, "season_decay": 0.5, "pool_k": 150.0, "eoh_seconds": EOH_SECONDS,
-           "recent_window": 1500}
+           "recent_window": 1500, "clock_scale": 1.0}
 
 
 class NoData(Exception):
@@ -300,7 +300,7 @@ class Engine:
             made, att = self.fg_bins.get(b, [0, 0])
             prior = 1.0 / (1.0 + math.exp(-(6.3 - 0.115 * (b * 5 + 2))))  # weak prior, 2 pseudo-kicks
             fgp[b] = (made + 2 * prior) / (att + 2)
-        return {"home": home, "away": away, "table": table, "pools": pools, "elapsed": el,
+        return {"clock_scale": float(self.p.get("clock_scale", 1.0)), "home": home, "away": away, "table": table, "pools": pools, "elapsed": el,
                 "fg_make": fgp, "rates": rates}
 
 
@@ -342,7 +342,7 @@ def _drive(ctx, rng, o, k, team, state, t_left):
     src = tp if (tp and rng.random() < w) else lp
     rec = src[rng.randrange(len(src))] if src else None
     els = ctx["elapsed"].get((cat, state)) or ctx["elapsed"].get((cat, "normal")) or [150.0]
-    el = min(els[rng.randrange(len(els))], t_left)
+    el = min(els[rng.randrange(len(els))] * ctx.get("clock_scale", 1.0), t_left)
     off_pts = def_pts = 0
     fg_dist, fg_made = 0, 0
     if cat == "FG":

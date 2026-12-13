@@ -6,7 +6,8 @@
   "pool_k": 150.0,
   "recent_window": 1500,
   "season_decay": 0.5,
-  "shrink_m": 200
+  "shrink_m": 70.0,
+  "clock_scale": 1.065
  },
  "status": "PAPER / 0u",
  "tune_seasons": [
@@ -158,5 +159,30 @@
    "season_decay": 1.0,
    "shrink_m": 800
   }
- ]
+ ],
+ "recalibration_20261213": {
+  "why": "owner Week 14 test: totals high, favourites faded",
+  "fit": "train seasons 2021-2024 only: margin calibration slope ~1 and mean total bias ~0 (300 sims/game)",
+  "train_result": {
+   "shrink_m": 70,
+   "clock_scale": 1.065,
+   "margin_slope": 1.01,
+   "total_bias": -0.06
+  },
+  "holdout_2025_2026": {
+   "old": {
+    "win_logloss": 0.6548,
+    "margin_slope": 1.42,
+    "margin_MAE": 10.31,
+    "total_bias": 1.39
+   },
+   "new": {
+    "win_logloss": 0.6452,
+    "margin_slope": 1.13,
+    "margin_MAE": 10.19,
+    "total_bias": -1.37
+   }
+  },
+  "status": "PAPER / 0u, unvalidated; no DK line used in the fit"
+ }
 }
