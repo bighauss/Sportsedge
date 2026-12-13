@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -202,8 +203,13 @@ def _official(innings, status, need):
     return False
 
 
+def _valid_line(line):
+    return (isinstance(line, (int, float)) and not isinstance(line, bool)
+            and (isinstance(line, int) or math.isfinite(line)))
+
+
 def _ou(value, side, line):
-    if side not in ("over", "under") or not isinstance(line, (int, float)) or isinstance(line, bool):
+    if side not in ("over", "under") or not _valid_line(line):
         raise Reject("OU_SELECTION_INVALID")
     if value == line:
         return "P"
@@ -222,6 +228,8 @@ def grade_game(market, innings, status):
     totals = [sum(p[i] or 0 for p in innings) for i in (0, 1)]
     regulation = status == "FINAL" and _official(innings, status, REGULATION_INNINGS)
     if kind == "ML":
+        if side not in ("away", "home"):
+            raise Reject("ML_SIDE_INVALID")
         if not _official(innings, status, ML_OFFICIAL_INNINGS):
             return _grade("NO_GRADE", "ML_NOT_OFFICIAL")
         if totals[0] == totals[1]:
@@ -240,9 +248,14 @@ def grade_game(market, innings, status):
         if side not in ("away", "home"):
             raise Reject("RL_SIDE_INVALID")
         margin = (totals[1] - totals[0]) * (1 if side == "home" else -1)
-        adj = margin + market.get("line")
+        line = market.get("line")
+        if not _valid_line(line):
+            raise Reject("RL_LINE_INVALID")
+        adj = margin + line
         return _grade("P" if adj == 0 else ("W" if adj > 0 else "L"))
     if kind in ("F5_ML", "F5_TOTAL"):
+        if kind == "F5_ML" and side not in ("away", "home"):
+            raise Reject("F5_ML_SIDE_INVALID")
         if not _complete(innings, F5_INNINGS):
             return _grade("NO_GRADE", "F5_NOT_COMPLETE")
         f5 = [sum(p[i] for p in innings[:F5_INNINGS]) for i in (0, 1)]
@@ -258,7 +271,7 @@ def grade_game(market, innings, status):
         return _grade("W" if scored == (kind == "YRFI") else "L")
     if kind == "INNING_TOTAL":
         n = market.get("inning")
-        if not isinstance(n, int) or not 1 <= n <= 9:
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 9:
             raise Reject("INNING_INVALID")
         if not _complete(innings, n):
             return _grade("NO_GRADE", "INNING_NOT_COMPLETE")
