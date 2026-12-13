@@ -4,8 +4,9 @@ python research/nfl_usage_props/cli.py --wh WAREHOUSE --season 2026 --week 15 \
     --freeze-utc 2026-12-13T03:00:00Z --lines lines.csv --out out.csv [--params params.json]
 
 --lines: CSV with at least player,team,market,line (the P2S-1 capture columns are accepted and
-passed through: game, over_price, under_price, capture_time_ct, book). Prices are never read.
+passed through: game, over_price, under_price, capture_time_ct, book). Prices do not enter projections; capture aliases are copied to the renderer fields.
 Without --lines, every projected player of the week's teams is written with means only.
+Conflicting aliases and explicitly non-DK quoted rows are held.
 Only player-games with (season, week) strictly before the target week enter the model, and every
 table is read with warehouse.as_of(freeze_utc). Output carries DK prices if the input did: keep it private.
 """
@@ -48,6 +49,21 @@ def engine_before(rows, season, week, params):
     return e
 
 
+def _capture_price_handoff(row):
+    """Copy documented P2S capture aliases without changing original quote fields."""
+    aliases = (("over_price", "price_over"), ("under_price", "price_under"))
+    text = lambda key: str(row.get(key) if row.get(key) is not None else "").strip()
+    if any(text(a) and text(b) and text(a) != text(b) for a, b in aliases):
+        return "PRICE_ALIAS_CONFLICT"
+    if (any(text(k) for pair in aliases for k in pair)
+            and text("book") and text("book").upper() != "DK"):
+        return "BOOK_NOT_DK"
+    for source, canonical in aliases:
+        if not text(canonical) and source in row:
+            row[canonical] = row[source]
+    return "PROJECTED"
+
+
 def price_rows(e, lines, params):
     idx = {}
     for pid, m in e.meta.items():
@@ -82,6 +98,7 @@ def price_rows(e, lines, params):
             r.update({"status": "PROJECTED", "u1_mean": round(U.mean_of(mk, m), 3),
                       "p_over": round(po, 5), "p_under": round(max(0.0, 1 - po - pp), 5), "p_push": round(pp, 5)})
             r.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in f.items() if k in OUT_EXTRA})
+            r["status"] = _capture_price_handoff(r)
         out.append(r)
     return out
 
