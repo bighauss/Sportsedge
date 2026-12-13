@@ -27,6 +27,43 @@ import drive_sim as D  # noqa: E402
 
 STATUS = "D2_EXPERIMENTAL_UNVALIDATED"
 SUPPORTED = ("spread", "moneyline", "total", "team_total")
+# Selection markets: board row carries `selection` (a key of D.price's result) and optional
+# `params` "k=v;k=v" (numbers). price_a = DK price of that selection; price_b = its complement if
+# DK offers one, else blank (one-sided: no-vig reference = implied / ONE_SIDED_VIG).
+SELECTION = ("winning_margin", "three_way", "odd_even", "highest_scoring_half", "highest_scoring_quarter",
+             "overtime", "reach_x", "race_to", "halftime_fulltime", "both_halves", "exact_score",
+             "first_score_team", "first_score_method")
+STAT_OU = ("team_yards", "team_pass_yards", "team_rush_yards", "turnovers", "fg_made", "longest_fg",
+           "punts", "first_downs")
+ONE_SIDED_VIG = 1.045   # same basis as models/nfl/runit_ledger.py
+
+
+def _params(text):
+    out = {}
+    for part in filter(None, (text or "").split(";")):
+        k, _, v = part.partition("=")
+        try:
+            out[k.strip()] = float(v) if k.strip() not in ("mode",) else v.strip()
+        except ValueError:
+            out[k.strip()] = v.strip()
+    return out
+
+
+def _selection(sims, r):
+    kw = {"period": r.get("period") or "FG", **_params(r.get("params"))}
+    if r.get("side") in ("home", "away"):
+        kw["side"] = r["side"]
+    if r["market"] == "winning_margin" and "side" not in kw:
+        kw["side"] = "home"
+    out = D.price(sims, r["market"], **kw)
+    if "status" in out:
+        return None, out["reason"]
+    sel = r.get("selection", "")
+    if r["market"] == "winning_margin":
+        sel = "p" if sel in ("yes", "p") else sel
+    if sel not in out:
+        return None, f"SELECTION_INVALID: {sel!r} not in {sorted(out)}"
+    return out[sel], None
 
 
 def dec(a):
@@ -64,6 +101,9 @@ def price_board(rows, sims_for):
     """sims_for(home, away) -> list of sim outcomes, or raises D.NoData. Returns (priced, skipped)."""
     priced, skipped, cache = [], [], {}
     for r in rows:
+        if r["market"] in SELECTION or r["market"] in STAT_OU:
+            _selection_row(r, sims_for, cache, priced, skipped)
+            continue
         if r["market"] not in SUPPORTED:
             skipped.append({**_id(r), "reason": f"NO_MODEL: D2 board does not price {r['market']}"})
             continue
@@ -93,6 +133,53 @@ def price_board(rows, sims_for):
                        "ev_a": round(pa * (da - 1) - pb, 4), "ev_b": round(pb * (db - 1) - pa, 4),
                        "price_a": r["price_a"], "price_b": r["price_b"]})
     return priced, skipped
+
+
+def _selection_row(r, sims_for, cache, priced, skipped):
+    try:
+        da = dec(r["price_a"])
+        db = dec(r["price_b"]) if str(r.get("price_b") or "").strip() else None
+    except (ValueError, TypeError, KeyError):
+        skipped.append({**_id(r), "reason": "PRICE_INVALID"})
+        return
+    key = (r["home"], r["away"])
+    if key not in cache:
+        try:
+            cache[key] = sims_for(*key)
+        except D.NoData as e:
+            cache[key] = str(e)
+    sims = cache[key]
+    if isinstance(sims, str):
+        skipped.append({**_id(r), "reason": sims})
+        return
+    if r["market"] in STAT_OU:   # team-stat over/under: selection over|under, side home|away|game
+        kw = {"period": "FG", "side": r.get("side") or "game", "line": float(r["line"])}
+        out = D.price(sims, r["market"], **kw)
+        if "status" in out:
+            skipped.append({**_id(r), "reason": out["reason"]})
+            return
+        sel = r.get("selection") or "over"
+        p, q = out.get(sel), out.get("under" if sel == "over" else "over")
+        if p is None:
+            skipped.append({**_id(r), "reason": "SELECTION_INVALID"})
+            return
+        q = 1 - p - out["push"]
+    else:
+        p, why = _selection(sims, r)
+        if p is None:
+            skipped.append({**_id(r), "reason": why})
+            return
+        q = 1 - p
+    if db is None:
+        mkt = (1 / da) / ONE_SIDED_VIG
+        ev_b = None
+    else:
+        mkt = (1 / da) / (1 / da + 1 / db)
+        ev_b = round(q * (db - 1) - p, 4)
+    priced.append({**_id(r), "selection": r.get("selection"), "params": r.get("params"), "status": STATUS,
+                   "p_a": round(p, 4), "p_b": round(q, 4), "p_push": round(max(0.0, 1 - p - q), 4),
+                   "market_a": round(mkt, 4), "ev_a": round(p * (da - 1) - q, 4), "ev_b": ev_b,
+                   "price_a": r["price_a"], "price_b": r.get("price_b") or ""})
 
 
 def _id(r):

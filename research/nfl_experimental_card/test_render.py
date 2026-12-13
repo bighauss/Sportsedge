@@ -46,3 +46,11 @@ def test_large_model_market_gap_is_withheld_not_ranked():
     ranked = md.split("### Withheld")[0]
     assert "CHI@MIA" not in ranked.split("|---|")[-1]
     assert "### Withheld" in md and "CHI@MIA FG moneyline home" in md.split("### Withheld")[1]
+
+
+def test_selection_rows_render_one_sided():
+    d2 = {"rows": [{"home": "KC", "away": "LV", "market": "race_to", "period": "FG", "side": "", "line": "",
+                    "selection": "home", "params": "points=10", "p_a": 0.6, "p_b": 0.4, "market_a": 0.55,
+                    "ev_a": 0.1, "ev_b": None, "price_a": "-120", "price_b": ""}], "skipped": []}
+    rows, _ = R.game_rows(d2)
+    assert len(rows) == 1 and "race_to home (points=10)" in rows[0]["what"]

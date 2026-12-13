@@ -1,62 +1,62 @@
 sport,section,family,alternate,status,model,note
 NFL,game,Moneyline,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
 NFL,game,Point spread,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
-NFL,game,Alternate spreads,yes,NO_MODEL,,
+NFL,game,Alternate spreads,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
 NFL,game,Game total,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
-NFL,game,Alternate game totals,yes,NO_MODEL,,
+NFL,game,Alternate game totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
 NFL,game,Team totals,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
-NFL,game,Alternate team totals,yes,NO_MODEL,,
-NFL,game,Winning margin,no,NO_MODEL,,
-NFL,game,Exact score,no,NO_MODEL,,
-NFL,game,Regulation three-way result,no,NO_MODEL,,
-NFL,game,Odd/even scoring,no,NO_MODEL,,
-NFL,game,Highest-scoring half,no,NO_MODEL,,
-NFL,game,Highest-scoring quarter,no,NO_MODEL,,
-NFL,game,Overtime yes/no,no,NO_MODEL,,
-NFL,game,Either team to reach X points,no,NO_MODEL,,
-NFL,game,Both teams to reach X points,no,NO_MODEL,,
-NFL,game,Race to X points,no,NO_MODEL,,
-NFL,game,Halftime/full-time result,no,NO_MODEL,,
-NFL,game,Team to win both halves,no,NO_MODEL,,
-NFL,game,Spread coverage in both halves,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Moneyline,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Three-way winner,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Spread,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Alternate spread,yes,NO_MODEL,,
-NFL,"period (halves, quarters)",Total,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Alternate total,yes,NO_MODEL,,
-NFL,"period (halves, quarters)",Team totals,no,NO_MODEL,,
-NFL,"period (halves, quarters)",Alternate team totals,yes,NO_MODEL,,
-NFL,"period (halves, quarters)",Winning margin,no,NO_MODEL,,
+NFL,game,Alternate team totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,game,Winning margin,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Exact score,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Regulation three-way result,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Odd/even scoring,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Highest-scoring half,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Highest-scoring quarter,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Overtime yes/no,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Either team to reach X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Both teams to reach X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Race to X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Halftime/full-time result,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Team to win both halves,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Spread coverage in both halves,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Moneyline,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Three-way winner,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Spread,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate spread,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Total,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate total,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Team totals,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate team totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Winning margin,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"period (halves, quarters)",Scoring specials,no,NO_MODEL,,
 NFL,"period (halves, quarters)",Player period props,no,NO_MODEL,,
 NFL,passing props,Passing yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
-NFL,passing props,Passing touchdowns,no,NO_MODEL,,
-NFL,passing props,Passing attempts,no,NO_MODEL,,
-NFL,passing props,Completions,no,NO_MODEL,,
-NFL,passing props,Interceptions thrown,no,NO_MODEL,,
+NFL,passing props,Passing touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Passing attempts,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Completions,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Interceptions thrown,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,passing props,Longest completion,no,NO_MODEL,,
 NFL,passing props,Yards on first completion,no,NO_MODEL,,
-NFL,passing props,Alternate passing yards,yes,NO_MODEL,,
-NFL,passing props,Alternate passing touchdowns,yes,NO_MODEL,,
-NFL,passing props,Alternate completions,yes,NO_MODEL,,
-NFL,passing props,Alternate passing attempts,yes,NO_MODEL,,
+NFL,passing props,Alternate passing yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate passing touchdowns,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate completions,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate passing attempts,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
 NFL,rushing props,Rushing yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
-NFL,rushing props,Rushing attempts,no,NO_MODEL,,
-NFL,rushing props,Rushing touchdowns,no,NO_MODEL,,
+NFL,rushing props,Rushing attempts,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,rushing props,Rushing touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,rushing props,Longest rush,no,NO_MODEL,,
 NFL,rushing props,Yards on first attempt,no,NO_MODEL,,
-NFL,rushing props,Alternate rushing yards,yes,NO_MODEL,,
-NFL,rushing props,Alternate rushing attempts,yes,NO_MODEL,,
+NFL,rushing props,Alternate rushing yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,rushing props,Alternate rushing attempts,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
 NFL,receiving props,Receiving yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
 NFL,receiving props,Receptions,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
-NFL,receiving props,Receiving touchdowns,no,NO_MODEL,,
+NFL,receiving props,Receiving touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,receiving props,Longest reception,no,NO_MODEL,,
 NFL,receiving props,Yards on first reception,no,NO_MODEL,,
-NFL,receiving props,Alternate receiving yards,yes,NO_MODEL,,
-NFL,receiving props,Alternate receptions,yes,NO_MODEL,,
-NFL,combined player props,Passing + rushing yards,no,NO_MODEL,,
-NFL,combined player props,Rushing + receiving yards,no,NO_MODEL,,
+NFL,receiving props,Alternate receiving yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,receiving props,Alternate receptions,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,combined player props,Passing + rushing yards,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,combined player props,Rushing + receiving yards,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,combined player props,Combined touchdowns,no,NO_MODEL,,
 NFL,combined player props,Multiple-player combined yards,no,NO_MODEL,,
 NFL,combined player props,Multiple-player combined receptions,no,NO_MODEL,,
@@ -66,7 +66,7 @@ NFL,combined player props,Player performance combinations,no,NO_MODEL,,
 NFL,touchdown,Anytime touchdown,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified; no +250 cap (owner)
 NFL,touchdown,First touchdown,no,NO_MODEL,,
 NFL,touchdown,Last touchdown,no,NO_MODEL,,
-NFL,touchdown,Multiple touchdowns,no,NO_MODEL,,
+NFL,touchdown,Multiple touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,touchdown,First team touchdown,no,NO_MODEL,,
 NFL,touchdown,Touchdown in a specified half or quarter,no,NO_MODEL,,
 NFL,touchdown,Defensive/special teams touchdown,no,NO_MODEL,,
@@ -81,27 +81,27 @@ NFL,defensive props,Tackles + assists,no,NO_MODEL,,
 NFL,defensive props,Defensive interceptions,no,NO_MODEL,,
 NFL,defensive props,Defensive touchdowns,no,NO_MODEL,,
 NFL,defensive props,Forced fumbles and fumble recoveries,no,NO_MODEL,,
-NFL,kicking and special teams,Field goals made,no,NO_MODEL,,
-NFL,kicking and special teams,Longest field goal,no,NO_MODEL,,
+NFL,kicking and special teams,Field goals made,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,kicking and special teams,Longest field goal,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,kicking and special teams,Extra points,no,NO_MODEL,,
 NFL,kicking and special teams,Kicking points,no,NO_MODEL,,
-NFL,kicking and special teams,Punts,no,NO_MODEL,,
+NFL,kicking and special teams,Punts,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,kicking and special teams,Longest punt,no,NO_MODEL,,
 NFL,kicking and special teams,Return yards,no,NO_MODEL,,
 NFL,kicking and special teams,Kickoff and punt return touchdowns,no,NO_MODEL,,
-NFL,"team, drive and play",Total offensive yards,no,NO_MODEL,,
-NFL,"team, drive and play",Team passing yards,no,NO_MODEL,,
-NFL,"team, drive and play",Team rushing yards,no,NO_MODEL,,
-NFL,"team, drive and play",First scoring team,no,NO_MODEL,,
-NFL,"team, drive and play",First scoring method,no,NO_MODEL,,
+NFL,"team, drive and play",Total offensive yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Team passing yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Team rushing yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",First scoring team,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",First scoring method,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",First drive outcome,no,NO_MODEL,,
 NFL,"team, drive and play",Drive result,no,NO_MODEL,,
 NFL,"team, drive and play",Drive yards,no,NO_MODEL,,
 NFL,"team, drive and play",Next score,no,NO_MODEL,,
 NFL,"team, drive and play",Next touchdown,no,NO_MODEL,,
 NFL,"team, drive and play",Next play result,no,NO_MODEL,,
-NFL,"team, drive and play",First downs,no,NO_MODEL,,
-NFL,"team, drive and play",Turnovers,no,NO_MODEL,,
+NFL,"team, drive and play",First downs,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Turnovers,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",Longest scoring play,no,NO_MODEL,,
 NFL,"team, drive and play",Longest fourth-down conversion,no,NO_MODEL,,
 NFL,futures,Super Bowl winner,no,NOT_CAPTURED,,futures: no capture path

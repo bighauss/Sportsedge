@@ -7,7 +7,7 @@ import drive_sim as D  # noqa: E402
 
 
 def sim(h, a):  # per-quarter points + OT slot
-    return {"pts": [h + [0], a + [0]]}
+    return {"pts": [h + [0], a + [0]], "path": [], "first": None, "ot": False}
 
 
 SIMS = [sim([7, 7, 3, 7], [3, 3, 7, 0])] * 3 + [sim([0, 3, 0, 7], [7, 7, 7, 7])]  # home +11 x3, home -18 x1
@@ -47,7 +47,7 @@ def test_period_team_total():
 def test_unsupported_and_bad_price_and_nodata():
     def nod(h, a):
         raise D.NoData("NO_DATA: x")
-    _, s = run([row(market="exact_score"), row(market="spread", line="-3", price_a="50")])
+    _, s = run([row(market="player_period_props"), row(market="spread", line="-3", price_a="50")])
     assert [x["reason"][:8] for x in s] == ["NO_MODEL", "PRICE_IN"]
     p, s = run([row(market="spread", line="-3")], nod)
     assert p == [] and s[0]["reason"] == "NO_DATA: x"
@@ -80,3 +80,23 @@ def test_bad_board_rows_skip_without_contaminating_valid_rows():
         priced, skipped = run([bad, row(market="moneyline")])
         assert len(priced) == 1 and len(skipped) == 1, bad
         assert skipped[0]["reason"] == reason, bad
+
+
+def test_selection_markets_two_and_one_sided():
+    sims = [sim([7, 7, 3, 7], [3, 3, 7, 0])] * 3 + [sim([0, 3, 0, 7], [7, 7, 7, 7])]
+    rows = [row(market="winning_margin", side="", selection="yes", params="lo=7;hi=13", price_a="300", price_b=""),
+            row(market="odd_even", side="", selection="odd", price_a="-110", price_b="-110"),
+            row(market="race_to", side="", selection="home", params="points=10", price_a="-150", price_b=""),
+            row(market="halftime_fulltime", side="", selection="home/home", price_a="150", price_b="")]
+    p, s = B.price_board(rows, lambda h, a: sims)
+    assert s == [] and len(p) == 4
+    wm = p[0]
+    assert wm["p_a"] == 0.75 and wm["price_b"] == "" and wm["ev_b"] is None
+    assert abs(wm["ev_a"] - (0.75 * 4.0 - 1)) < 1e-4 and abs(wm["market_a"] - 0.25 / 1.045) < 1e-4
+    assert p[1]["p_a"] == 0.75 and p[1]["market_a"] == 0.5
+
+
+def test_selection_unknown_is_no_model():
+    sims = [sim([7, 0, 0, 0], [0, 0, 0, 0])]
+    p, s = B.price_board([row(market="odd_even", side="", selection="purple", price_a="100", price_b="")], lambda h, a: sims)
+    assert p == [] and s[0]["reason"].startswith("SELECTION_INVALID")

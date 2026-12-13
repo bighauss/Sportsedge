@@ -168,7 +168,7 @@ def test_pricing_consistency():
 
 def test_unsupported_is_no_model():
     sims = D.simulate(_ctx(), 10, 1, "both_possess")
-    for m in ("exact_score", "player", "odd_even", "anytime_td"):
+    for m in ("player", "anytime_td", "period_scoring_specials"):  # exact_score/odd_even modelled since Dec 13
         r = D.price(sims, m)
         assert r["status"] == "NO_MODEL" and r["reason"].startswith("NO_MODEL")
     assert D.price([], "total", line=40.5)["status"] == "NO_DATA"
@@ -183,7 +183,8 @@ def test_registry_game_and_period_rows_inventoried():
         key = D.REGISTRY_MAP[(r["section"], r["family"])]
         assert key in D.NO_MODEL or key in {"moneyline", "spread", "total", "team_total", "winning_margin",
                                             "three_way", "highest_scoring_half", "highest_scoring_quarter",
-                                            "overtime", "race_to"}
+                                            "overtime", "race_to", "odd_even", "reach_x", "halftime_fulltime",
+                                            "both_halves", "exact_score"}
 
 
 def test_load_games_reads_only_through_as_of(tmp_path):

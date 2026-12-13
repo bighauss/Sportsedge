@@ -52,6 +52,12 @@ def prop_rows(u1):
 def game_rows(d2):
     out = []
     for r in d2.get("rows", []):
+        if r.get("selection") is not None:
+            extra = f" ({r['params']})" if r.get("params") else ""
+            base = f"{r['away']}@{r['home']} {r['period']} {r['market']} {r['selection']}{extra}"
+            out.append({"what": base, "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
+                        "price": r["price_a"]})
+            continue
         sa = r["side"] if r["market"] != "total" else "over"
         sb = {"home": "away", "away": "home"}.get(sa, "under")
         if r["market"] == "team_total":

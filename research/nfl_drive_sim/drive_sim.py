@@ -440,12 +440,7 @@ def _ou(vals, line):
 
 
 NO_MODEL = {
-    "exact_score": "NO_MODEL: exact-score resolution not calibrated in D2 holdout",
     "player": "NO_MODEL: D2 is a team/game simulator; player props belong to U1/P2S",
-    "halftime_fulltime": "NO_MODEL: not implemented in D2",
-    "both_halves": "NO_MODEL: not implemented in D2",
-    "odd_even": "NO_MODEL: not implemented in D2",
-    "reach_x": "NO_MODEL: not implemented in D2",
     "period_scoring_specials": "NO_MODEL: not implemented in D2",
 }
 
@@ -493,6 +488,32 @@ def price(sims, market, **kw):
     if market == "winning_margin":
         lo, hi = kw["lo"], kw["hi"]
         return {"p": sum(1 for o in sims if lo <= m(o) <= hi) / n}
+    if market == "odd_even":
+        odd = sum(1 for o in sims if (sum(o["pts"][0]) + sum(o["pts"][1])) % 2) / n
+        return {"odd": odd, "even": 1 - odd}
+    if market == "reach_x":
+        x, both = kw["points"], kw.get("mode") == "both"
+        f = (lambda h, a: h >= x and a >= x) if both else (lambda h, a: h >= x or a >= x)
+        y = sum(1 for o in sims if f(sum(o["pts"][0]), sum(o["pts"][1]))) / n
+        return {"yes": y, "no": 1 - y}
+    if market == "halftime_fulltime":
+        def res(h, a):
+            return "home" if h > a else ("away" if a > h else "tie")
+        c = Counter(f"{res(period_points(o, 0, '1H'), period_points(o, 1, '1H'))}/"
+                    f"{res(sum(o['pts'][0]), sum(o['pts'][1]))}" for o in sims)
+        return {f"{x}/{y}": c[f"{x}/{y}"] / n for x in ("home", "tie", "away") for y in ("home", "tie", "away")}
+    if market == "both_halves":
+        def hm(o, h):
+            return period_points(o, k, h, ot2) - period_points(o, 1 - k, h, ot2)
+        if kw.get("mode") == "cover":
+            l1, l2 = kw["h1_line"], kw["h2_line"]
+            y = sum(1 for o in sims if hm(o, "1H") + l1 > 0 and hm(o, "2H") + l2 > 0) / n
+        else:
+            y = sum(1 for o in sims if hm(o, "1H") > 0 and hm(o, "2H") > 0) / n
+        return {"yes": y, "no": 1 - y}
+    if market == "exact_score":
+        y = sum(1 for o in sims if sum(o["pts"][0]) == kw["home"] and sum(o["pts"][1]) == kw["away"]) / n
+        return {"yes": y, "no": 1 - y}
     if market == "highest_scoring_half":
         h1 = [period_points(o, 0, "1H") + period_points(o, 1, "1H") for o in sims]
         h2 = [period_points(o, 0, "2H", ot2) + period_points(o, 1, "2H", ot2) for o in sims]
