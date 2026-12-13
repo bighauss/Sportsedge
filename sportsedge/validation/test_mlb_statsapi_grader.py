@@ -126,6 +126,19 @@ class GameGrades(unittest.TestCase):
             self.assertEqual(r["rule_label"], "UNVERIFIED_DK_RULE")
             self.assertEqual(len(r["sources"]), 2)
 
+    def test_malformed_market_selection_rejected(self):
+        cases = [
+            ({"market": "ML", "side": "INVALID"}, "ML_SIDE_INVALID"),
+            ({"market": "F5_ML", "side": None}, "F5_ML_SIDE_INVALID"),
+            ({"market": "INNING_TOTAL", "inning": True, "side": "over", "line": 0.5}, "INNING_INVALID"),
+        ]
+        for line in (float("nan"), float("inf"), float("-inf"), True, None, "1.5"):
+            cases.append(({"market": "TOTAL", "side": "under", "line": line}, "OU_SELECTION_INVALID"))
+            cases.append(({"market": "RL", "side": "home", "line": line}, "RL_LINE_INVALID"))
+        for market, reason in cases:
+            with self.subTest(market=market), self.assertRaisesRegex(espn.Reject, reason):
+                self.grade(market)
+
     def test_home_lead_8_5_is_regulation(self):
         away, home = [0] * 9, [1, 0, 0, 0, 0, 0, 0, 0]
         s = g.inspect_statsapi(json.dumps(feed(away, home)).encode(), game_pk=PK, observed_utc=OBS)
