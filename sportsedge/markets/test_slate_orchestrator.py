@@ -46,7 +46,119 @@ def fixture():
     }
 
 
+def nfl_mixed_fixture():
+    f=fixture()
+    f["sports"]=["NFL"]
+    original=f["event_inputs"][0]["manifest"]
+    f["expected_events"]=[]
+    f["event_inputs"]=[]
+    feeds=[]
+    for i in (1,2):
+        e=f"NFL-{i}"
+        m=deepcopy(original)
+        m["projection"].update(sport="NFL",event_id=e, home_id=f"H{i}",away_id=f"A{i}",
+                               expected_home=24,expected_away=21)
+        m["distribution"]["sport"]="NFL"
+        start=m["markets"][0]["dk_quote"]["event_start_utc"]
+        for item in m["markets"]:
+            item["v21_inputs"]["sport"]="NFL"
+            item["market"].update(sport="NFL",event_id=e,line="44.5")
+            for k in ("dk_quote","dk_opposite_quote"):
+                q=item[k]
+                q["market"].update(sport="NFL",event_id=e,line="44.5")
+                q["quote_id"]+=e
+                q["provider_event_id"]=e
+        f["expected_events"].append(dict(sport="NFL",event_id=e,start_utc=start))
+        f["event_inputs"].append(dict(sport="NFL",event_id=e,manifest=m))
+        for side,team in (("home",f"H{i}"),("away",f"A{i}")):
+            status="QUESTIONABLE" if i==1 and side=="home" else "UNREPORTED"
+            payload=dict(game_id=e,kickoff_utc=start,team=team,side=side,
+                asof_utc=m["projection"]["asof_utc"],
+                qb_flag="QB1_QUESTIONABLE" if status=="QUESTIONABLE" else "STARTER_EXPECTED",
+                expected_qb=None if status=="QUESTIONABLE" else team+"QB",
+                players=[dict(position="QB",rank=1,player_id=team+"QB",
+                              status=status,roster_match=True)],
+                sources={k:dict(retrieved_at=m["projection"]["asof_utc"],sha256="a"*64)
+                         for k in ("depth","rosters","schedule","official")})
+            feeds.append(payload)
+    f["nfl_qb_feeds"]=feeds
+    return f
+
+
 class FiveSportSlateContract(unittest.TestCase):
+    def test_mixed_nfl_slate_qb_hold_preserves_exact_reason(self):
+        f=nfl_mixed_fixture()
+        out=run_slate(f)
+        held,clear=out["events"]
+        self.assertEqual(held["status"],"BLOCK")
+        self.assertIn("QB1_QUESTIONABLE",held["reasons"])
+        self.assertEqual(held["research_priced"],0)
+        self.assertEqual(held["research_blocked"],1)
+        row=held["research_rows"][0]
+        self.assertIsNone(row["raw_ev_unverified"])
+        self.assertIsNone(row["blended_ev_unverified"])
+        self.assertEqual(clear["status"],"PAPER_0U_RESEARCH_ONLY")
+        self.assertEqual(clear["research_priced"],1)
+        self.assertEqual(out["approved_stake_u"],0)
+
+    def test_absent_qb_feed_does_not_price_nfl(self):
+        f=nfl_mixed_fixture()
+        del f["nfl_qb_feeds"]
+        out=run_slate(f)
+        self.assertEqual(out["counts"]["priced_research"],0)
+        self.assertTrue(all("QB_FEED_MISSING" in e["reasons"] for e in out["events"]))
+
+    def test_mismatched_feed_never_clears_game(self):
+        f=nfl_mixed_fixture()
+        f["nfl_qb_feeds"][2]["team"]="WRONG"
+        out=run_slate(f)
+        self.assertEqual(out["events"][1]["research_priced"],0)
+        self.assertIn("QB_FEED_IDENTITY_MISMATCH",out["events"][1]["reasons"])
+
+    def test_feed_flag_cannot_override_resolver(self):
+        f=nfl_mixed_fixture()
+        f["nfl_qb_feeds"][0].update(qb_flag="STARTER_EXPECTED",expected_qb="H1QB")
+        out=run_slate(f)
+        self.assertEqual(out["events"][0]["research_priced"],0)
+        self.assertIn("QB1_QUESTIONABLE",out["events"][0]["reasons"])
+
+    def test_qb_feed_adversarial_inputs_are_event_local(self):
+        cases=[
+            (lambda f: f["nfl_qb_feeds"][2].update(side="away"),
+             "QB_FEED_SIDE_MISSING_OR_DUPLICATE"),
+            (lambda f: f["nfl_qb_feeds"][2].update(side=[]),
+             "QB_FEED_SIDE_MISSING_OR_DUPLICATE"),
+            (lambda f: f["nfl_qb_feeds"][2]["sources"].pop("official"),
+             "QB_FEED_SOURCE_MISSING"),
+            (lambda f: f["nfl_qb_feeds"][2]["sources"]["depth"].update(
+                retrieved_at=f["expected_events"][1]["start_utc"]),
+             "QB_FEED_SOURCE_RECEIPT_INVALID"),
+            (lambda f: f["nfl_qb_feeds"][2].update(
+                asof_utc=f["expected_events"][1]["start_utc"]),
+             "QB_FEED_CLOCK_INVALID"),
+            (lambda f: f["nfl_qb_feeds"][2]["players"][0].update(status="OUT"),
+             "QB1_OUT_NO_BACKUP"),
+        ]
+        for mutate,reason in cases:
+            with self.subTest(reason=reason):
+                f=nfl_mixed_fixture()
+                mutate(f)
+                out=run_slate(f)
+                self.assertEqual(out["events"][1]["research_priced"],0)
+                self.assertIn(reason,out["events"][1]["reasons"])
+
+    def test_resolved_backup_not_silently_priced_with_unadjusted_model(self):
+        f=nfl_mixed_fixture()
+        r=f["nfl_qb_feeds"][2]
+        r["players"][0]["status"]="OUT"
+        r["players"].append(dict(position="QB",rank=2,player_id="BACKUP",
+                                 status="UNREPORTED",roster_match=True))
+        r.update(qb_flag="STARTER_OUT",expected_qb="BACKUP")
+        out=run_slate(f)
+        self.assertEqual(out["events"][1]["research_priced"],0)
+        self.assertIn("STARTER_OUT",out["events"][1]["reasons"])
+        self.assertIn("QB_ADJUSTED_PROJECTION_NOT_VERIFIED",out["events"][1]["reasons"])
+
     def test_all_five_sports_and_all_family_gaps_visible(self):
         out=run_slate(fixture())
         self.assertEqual((out["counts"]["expected"],out["counts"]["inputs"]),(2,2))
