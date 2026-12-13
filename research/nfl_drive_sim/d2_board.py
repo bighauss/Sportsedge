@@ -39,28 +39,72 @@ ONE_SIDED_VIG = 1.045   # same basis as models/nfl/runit_ledger.py
 TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
 
 
-def _params(text):
+# A second quote on a multiway market is not necessarily the exact complement.
+MULTIWAY = ("three_way", "highest_scoring_half", "highest_scoring_quarter",
+            "race_to", "halftime_fulltime", "first_score_team", "first_score_method")
+
+
+def _params(text, market):
+    """Strict market-specific parameters: no implicit period/side overrides."""
     out = {}
-    for part in filter(None, (text or "").split(";")):
-        k, _, v = part.partition("=")
-        try:
-            out[k.strip()] = float(v) if k.strip() not in ("mode",) else v.strip()
-        except ValueError:
-            out[k.strip()] = v.strip()
+    for part in (text or "").split(";"):
+        if not part.strip():
+            continue
+        k, sep, v = part.partition("=")
+        k, v = k.strip(), v.strip()
+        if not sep or not k or not v or k in out:
+            raise ValueError("PARAMS_INVALID")
+        if k == "mode":
+            out[k] = v
+        else:
+            number = float(v)
+            if not math.isfinite(number):
+                raise ValueError("PARAMS_INVALID")
+            out[k] = number
+    keys = {
+        "winning_margin": {"lo", "hi"},
+        "race_to": {"points"},
+        "reach_x": {"points", "mode"},
+        "exact_score": {"home", "away"},
+        "both_halves": ({"mode", "h1_line", "h2_line"} if out.get("mode") == "cover"
+                        else {"mode"}),
+    }.get(market, set())
+    if set(out) != keys:
+        raise ValueError("PARAMS_INVALID")
+    if market == "winning_margin":
+        if not (out["lo"].is_integer() and out["hi"].is_integer() and 1 <= out["lo"] <= out["hi"]):
+            raise ValueError("PARAMS_INVALID")
+    elif market in ("race_to", "reach_x"):
+        if not out["points"].is_integer() or out["points"] <= 0:
+            raise ValueError("PARAMS_INVALID")
+        if market == "reach_x" and out["mode"] not in ("either", "both"):
+            raise ValueError("PARAMS_INVALID")
+    elif market == "exact_score":
+        if any(not out[k].is_integer() or out[k] < 0 for k in ("home", "away")):
+            raise ValueError("PARAMS_INVALID")
+    elif market == "both_halves" and out["mode"] not in ("win", "cover"):
+        raise ValueError("PARAMS_INVALID")
     return out
 
 
 def _selection(sims, r):
-    kw = {"period": r.get("period") or "FG", **_params(r.get("params"))}
+    market = r["market"]
+    per = r.get("period") or "FG"
+    if market not in ("winning_margin", "three_way") and per != "FG":
+        return None, f"NO_MODEL: {market} priced full game only"
+    if market in ("winning_margin", "three_way", "both_halves") and r.get("side") not in ("home", "away"):
+        return None, "SIDE_INVALID"
+    try:
+        kw = {"period": per, **_params(r.get("params"), market)}
+    except (ValueError, TypeError, AttributeError):
+        return None, "PARAMS_INVALID"
     if r.get("side") in ("home", "away"):
         kw["side"] = r["side"]
-    if r["market"] == "winning_margin" and "side" not in kw:
-        kw["side"] = "home"
-    out = D.price(sims, r["market"], **kw)
+    out = D.price(sims, market, **kw)
     if "status" in out:
         return None, out["reason"]
     sel = r.get("selection", "")
-    if r["market"] == "winning_margin":
+    if market == "winning_margin":
         sel = "p" if sel in ("yes", "p") else sel
     if sel not in out:
         return None, f"SELECTION_INVALID: {sel!r} not in {sorted(out)}"
@@ -161,21 +205,33 @@ def _selection_row(r, sims_for, cache, priced, skipped):
         except (KeyError, TypeError, ValueError):
             skipped.append({**_id(r), "reason": "LINE_INVALID"})
             return
-        kw = {"period": "FG", "side": r.get("side") or "game", "line": line}
+        per = r.get("period") or "FG"
+        if per != "FG":
+            skipped.append({**_id(r), "reason": f"NO_MODEL: {r['market']} priced full game only"})
+            return
+        if r.get("side") not in ("home", "away", "game"):
+            skipped.append({**_id(r), "reason": "SIDE_INVALID"})
+            return
+        sel = r.get("selection")
+        if sel not in ("over", "under"):
+            skipped.append({**_id(r), "reason": "SELECTION_INVALID"})
+            return
+        if str(r.get("params") or "").strip():
+            skipped.append({**_id(r), "reason": "PARAMS_INVALID"})
+            return
+        kw = {"period": per, "side": r["side"], "line": line}
         out = D.price(sims, r["market"], **kw)
         if "status" in out:
             skipped.append({**_id(r), "reason": out["reason"]})
             return
-        sel = r.get("selection") or "over"
-        p, q = out.get(sel), out.get("under" if sel == "over" else "over")
-        if p is None:
-            skipped.append({**_id(r), "reason": "SELECTION_INVALID"})
-            return
-        q = 1 - p - out["push"]
+        p, q = out[sel], out["under" if sel == "over" else "over"]
     else:
         p, why = _selection(sims, r)
         if p is None:
             skipped.append({**_id(r), "reason": why})
+            return
+        if r["market"] in MULTIWAY and db is not None:
+            skipped.append({**_id(r), "reason": "MULTIWAY_COMPLEMENT_UNVERIFIED"})
             return
         q = 1 - p
     if db is None:
@@ -191,7 +247,10 @@ def _selection_row(r, sims_for, cache, priced, skipped):
 
 
 def _id(r):
-    return {k: r.get(k) for k in ("home", "away", "market", "period", "side", "line")}
+    keys = ("home", "away", "market", "period", "side", "line")
+    if r.get("market") in SELECTION or r.get("market") in STAT_OU:
+        keys += ("selection", "params")
+    return {k: r.get(k) for k in keys}
 
 
 def engine_sims(wh, freeze_utc, season, n, seed, params):
