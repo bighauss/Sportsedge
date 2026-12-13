@@ -57,3 +57,9 @@ def test_sims_cached_per_game():
     calls = []
     run([row(market="spread", line="-3"), row(market="total", line="40")], lambda h, a: calls.append(1) or SIMS)
     assert len(calls) == 1
+
+
+def test_q4_includes_ot_per_dk_rule():
+    o = {"pts": [[0, 0, 0, 7, 3], [0, 0, 0, 7, 0]]}
+    assert D.period_points(o, 0, "Q4") == 10
+    assert D.period_points(o, 0, "Q4", ot_in_2h=False) == 7
