@@ -25,7 +25,15 @@ class TestVenues(unittest.TestCase):
         self.assertEqual(venues.get("LAC")["stadium_id"], venues.get("LA")["stadium_id"])
         self.assertEqual(venues.get("NYG")["stadium_id"], venues.get("NYJ")["stadium_id"])
 
-    def test_neutral_raises(self):
+    def test_csv_matches(self):
+        import csv
+        from pathlib import Path
+        rows = list(csv.DictReader(open(Path(__file__).parent / "venues.csv")))
+        self.assertEqual(len(rows), 32)
+        for r in rows:
+            v = venues.get(r["team"])
+            self.assertEqual(v["stadium_id"], r["stadium_id"])
+            self.assertEqual(v["roof"], r["roof"])
         with self.assertRaises(KeyError) as cm:
             venues.get_for_game("GB", neutral_site=True)
         self.assertIn("NEUTRAL_SITE_UNMAPPED", str(cm.exception))
