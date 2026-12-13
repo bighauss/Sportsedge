@@ -60,7 +60,8 @@ RUN IT CBB
     `Completions`→`pass completions`, `Anytime TD`→`anytime td`; `over_price/under_price`→`price_over/price_under`.
     Pass the official inactive list as `"inactive_players": ["Chris Godwin Jr.|TB", ...]` (part 1); their
     props are excluded as `PROP_PLAYER_INACTIVE`, matching names regardless of Jr./III/punctuation.
-    Teammates' workload is NOT redistributed by the model: treat their props with caution.
+    U1 does not redistribute an inactive player's workload, so when an inactive player had a prop in the
+    request, his teammates' receiving/passing props are held as `PROP_TEAMMATE_OF_INACTIVE_HELD`.
   - Over 50 KB → parts (`"part"`/`"parts"`); each part may carry `games_csv` and/or `props_csv`; part 1 must
     carry `games_csv`; a repeated header line in later parts is dropped.
   - Runs the unmodified D2 drive sim (5,000 sims), U1 usage props and the experimental card renderer on the
