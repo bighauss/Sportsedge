@@ -36,6 +36,7 @@ SELECTION = ("winning_margin", "three_way", "odd_even", "highest_scoring_half", 
 STAT_OU = ("team_yards", "team_pass_yards", "team_rush_yards", "turnovers", "fg_made", "longest_fg",
            "punts", "first_downs")
 ONE_SIDED_VIG = 1.045   # same basis as models/nfl/runit_ledger.py
+TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
 
 
 def _params(text):
@@ -202,6 +203,11 @@ def engine_sims(wh, freeze_utc, season, n, seed, params):
         eng.add_game(g)
 
     def f(home, away):
+        home, away = (TEAM_ALIAS.get(str(t).strip().upper(), str(t).strip().upper()) for t in (home, away))
+        # fail closed: a code with no prior drives (typo, DK alias) would otherwise price at league average
+        missing = [t for t in (home, away) if not any(t in eng.off[s] for s in eng.off)]
+        if missing:
+            raise D.NoData(f"NO_DATA: no prior drives for team {','.join(missing)}")
         ctx = eng.context(home, away, False, season)
         return D.simulate(ctx, n, D.game_seed(f"{season}_{away}@{home}", seed), D.ot_rule(season))
     return f
