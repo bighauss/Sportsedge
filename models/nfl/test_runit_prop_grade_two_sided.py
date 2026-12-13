@@ -67,6 +67,19 @@ class TwoSided(unittest.TestCase):
         self.assertEqual(self.go([row("Sam LaPorta", "Rec Yds", "30.5")], nv=nv3), ["PLAYER_NOT_IN_ESPN_BOX"])
         self.assertEqual(self.go([row("Jared Goff", "Pass Yds", "289.5", game="A@B")]), ["GAME_NOT_IN_PLAN"])
 
+    def test_fractional_nflverse_stat_cannot_masquerade_as_agreement(self):
+        rung = {"game": "TEN@DET", "kind": "prop", "market": "Pass Yds",
+                "selection": "Jared Goff 290+ Pass Yds"}
+        for value in (b"290.9", b"290.00000000000000001"):
+            with self.subTest(value=value):
+                nv = NV.replace(b",290,2,", b"," + value + b",2,")
+                self.assertEqual(self.go([row("Jared Goff", "Pass Yds", 290)], nv=nv),
+                                 ["NFLVERSE_STAT_MISSING"])
+                self.assertEqual(P.grade([rung], {"TEN@DET": GAME}, nv, CAP, {"403": (ESPN, CAP)}),
+                                 ["NFLVERSE_STAT_MISSING"])
+        nv = NV.replace(b",290,2,", b",290.0,2,")
+        self.assertEqual(self.go([row("Jared Goff", "Pass Yds", 290)], nv=nv), ["PUSH"])
+
     def test_missing_nflverse_column_holds_not_zero(self):
         nv = NV.replace(b",passing_interceptions,", b",other_col,")
         self.assertEqual(self.go([row("Jared Goff", "Interceptions", "0.5")], nv=nv), ["NFLVERSE_STAT_MISSING"])

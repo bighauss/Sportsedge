@@ -62,7 +62,13 @@ def _stat_lookup(table, games, nflverse_captured, espn, espn_cache, game_key, na
         nv = 0
         for alts in nv_cols:
             col = next(c for c in alts if c in hits[0] and hits[0][c] not in (None, ""))
-            nv += int(float(hits[0][col]))
+            # Weekly count/yardage fields are integral. Parse the original CSV
+            # text instead of rounding through binary float (which could turn a
+            # corrupt fractional observation into an apparent ESPN agreement).
+            raw = hits[0][col].strip()
+            if not re.fullmatch(r"[+-]?[0-9]+(?:\.0+)?", raw):
+                raise ValueError("nonintegral nflverse stat")
+            nv += int(raw.split(".", 1)[0])
     except (StopIteration, TypeError, ValueError, OverflowError):
         return None, "NFLVERSE_STAT_MISSING"
     eid = g["event_id"]
