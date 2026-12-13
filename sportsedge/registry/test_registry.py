@@ -26,6 +26,18 @@ class Registry(unittest.TestCase):
         fams = {(r["sport"], r["section"], r["family"]) for r in self.rows}
         self.assertEqual([k for k in B.STATE if k not in fams], [])
 
+    def test_known_runner_capabilities_are_not_confused_with_policy_or_capture(self):
+        registry = {(r["sport"], r["section"], r["family"]): r for r in self.rows}
+        for family in ("Alternate spreads", "Alternate totals", "Alternate team totals"):
+            self.assertEqual(registry["CBB", "first half", family]["status"], "NO_MODEL")
+        for family in ("Alternate spread", "Alternate total"):
+            self.assertEqual(registry["CFB", "game and period", family]["status"], "NO_MODEL")
+        self.assertEqual(registry["CFB", "game and period", "First-half team totals"]["status"],
+                         "NOT_CAPTURED")
+        self.assertEqual(registry["CFB", "game and period", "Team totals"]["status"], "SUPPORTED")
+        self.assertEqual(registry["NFL", "touchdown", "First team touchdown"]["status"], "RESEARCH_ONLY")
+        self.assertEqual(registry["NFL", "touchdown", "First touchdown"]["status"], "NO_MODEL")
+
     def test_nothing_claims_validated(self):
         self.assertEqual([r for r in self.rows if r["status"] == "VALIDATED"], [])
         self.assertTrue(all(r["model"] for r in self.rows if r["status"] in ("SUPPORTED", "RESEARCH_ONLY")))

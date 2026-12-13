@@ -144,7 +144,8 @@ STATE = {
  ("CBB", "full game", "Alternate team totals"): ("PARLAY_ONLY", CBB_FG, ALT),
  **{("CBB", "first half", m): ("SUPPORTED", C1H, "1H ML assumes tied half pushes" if m == "Moneyline" else "")
     for m in ("Moneyline", "Spread", "Total", "Home team total", "Away team total")},
- **{("CBB", "first half", m): ("PARLAY_ONLY", C1H, ALT) for m in ("Alternate spreads", "Alternate totals", "Alternate team totals")},
+ **{("CBB", "first half", m): ("NO_MODEL", "", "C1H only accepts main SPREAD/TOTAL/TT_HOME/TT_AWAY/ML")
+    for m in ("Alternate spreads", "Alternate totals", "Alternate team totals")},
  **{("CBB", "second half", m): ("RESEARCH_ONLY", "models/cbb/cbbd_half_evidence.py (H2 expected scores, no variance)", "no price")
     for m in ("Spread", "Total", "Home team total", "Away team total")},
  ("CFB", "game and period", "Full-game moneyline"): ("SUPPORTED", CFB, ""),
@@ -152,9 +153,10 @@ STATE = {
  ("CFB", "game and period", "Total"): ("SUPPORTED", CFB, ""),
  ("CFB", "game and period", "First-half spread"): ("SUPPORTED", CFB, ""),
  ("CFB", "game and period", "First-half total"): ("SUPPORTED", CFB, ""),
- ("CFB", "game and period", "First-half team totals"): ("NOT_OFFERED", "", "none in DK Dec 5-11 captures"),
- ("CFB", "game and period", "Alternate spread"): ("PARLAY_ONLY", CFB, ALT),
- ("CFB", "game and period", "Alternate total"): ("PARLAY_ONLY", CFB, ALT),
+ ("CFB", "game and period", "Team totals"): ("SUPPORTED", CFB, "full-game home/away only; requires both DK prices"),
+ ("CFB", "game and period", "First-half team totals"): ("NOT_CAPTURED", "", "absent from retained DK Dec 5-11 captures; no RUN IT pricing path"),
+ ("CFB", "game and period", "Alternate spread"): ("NO_MODEL", "", "RUN IT has no alternate spread ladder pricer"),
+ ("CFB", "game and period", "Alternate total"): ("NO_MODEL", "", "RUN IT has no alternate total ladder pricer"),
  **{("NFL", "game", m): ("RESEARCH_ONLY", NFL_GL, "") for m in ("Moneyline", "Point spread", "Game total", "Team totals")},
  **{("NFL", s, m): ("RESEARCH_ONLY", "research/nfl_props_two_sided/p2s_window.py (P2S-1 window)", "unverified family list")
     for s, m in (("passing props", "Passing yards"), ("rushing props", "Rushing yards"), ("receiving props", "Receiving yards"),
@@ -186,6 +188,8 @@ STATE = {
     ("kicking and special teams", "Longest field goal"), ("kicking and special teams", "Punts"),
     ("touchdown", "Total touchdowns"), ("touchdown", "Team touchdowns"),
     ("touchdown", "Defensive/special teams touchdown"))},
+ ("NFL", "touchdown", "First team touchdown"): ("RESEARCH_ONLY", D2,
+     "first_td_team home/away/none; not a first player scorer or evidence of live capture"),
  **{("NFL", sec, f): ("PARLAY_ONLY", D2, ALT) for sec, f in (
     ("game", "Alternate spreads"), ("game", "Alternate game totals"), ("game", "Alternate team totals"),
     ("period (halves, quarters)", "Alternate spread"), ("period (halves, quarters)", "Alternate total"),
