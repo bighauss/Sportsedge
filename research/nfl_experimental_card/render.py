@@ -39,13 +39,22 @@ def prop_rows(u1):
             continue
         try:
             po, pu = float(r["p_over"]), float(r["p_under"])
+            pp = float(r.get("p_push") or 0)
+            if not all(math.isfinite(p) and 0 <= p <= 1 for p in (po, pu, pp)):
+                raise ValueError("invalid probability")
+            if abs(po + pu + pp - 1) > 0.00002:
+                raise ValueError("probability mass")
+        except (KeyError, ValueError, TypeError):
+            skipped["PROBABILITY_INVALID"] = skipped.get("PROBABILITY_INVALID", 0) + 1
+            continue
+        try:
             do = dec(r["price_over"])
             du = dec(r["price_under"]) if str(r.get("price_under") or "").strip() else None
         except (KeyError, ValueError, TypeError):
             skipped["PRICE_INVALID"] = skipped.get("PRICE_INVALID", 0) + 1
             continue
         if du is None:   # one-sided DK rung "k+" = at least k (owner: priced); vig basis as runit_ledger
-            p = po + float(r.get("p_push") or 0)
+            p = po + pp
             out.append({"what": f"{r['player']} {r['line']}+ {r['market']} (1-sided)", "model": "U1",
                         "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
             continue
