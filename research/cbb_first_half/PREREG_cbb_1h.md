@@ -103,3 +103,16 @@ The exploratory file was regenerated, and it is still not counted:
 - log loss 0.6909 vs DK no-vig 0.6930;
 - 95% interval [−0.0062, +0.0020];
 - the interval includes zero, so there is still no edge.
+
+## Amendment A3 (Dec 13, 2026, about 02:30Z, before any Dec 13 game has tipped)
+
+Owner ruling, given in the session and recorded in #687: "Price 1H moneyline". "Need these on card."
+
+**1H moneyline is added as a secondary family.**
+- Model: under the frozen normal, the home team wins the half when the 1H margin is 1 or more. A tied half (|margin| < 0.5) is assumed to push (`TIE_PUSH_ASSUMED`). DK's two-way 1H ML settlement rule is not verified here.
+- The owner's ML band of −179 to +199 applies.
+- Scoring: the same metric, reported **separately**. It is not part of the primary k = 1 test.
+
+**Primary test unchanged.** Its population, metric, stopping and futility rules all stay as written: 1H Spread, Total and Team Total from receipted morning captures. No constants changed.
+
+**Card placement.** By owner ruling, C1H rows go on the delivered CBB run-it card. They are ranked with the full-game plays under the same lane caps and labeled `DK_FG_LINE_ANCHORED` / `UNVALIDATED`. This is a presentation ruling, not adoption: PAPER / 0u, with no stake or validation claim.
