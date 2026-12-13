@@ -12,8 +12,10 @@ No claim of edge against DraftKings is made or possible here: the repo holds no 
   `holdout_report.json` (aggregate numbers only).
 - `cli.py`: one week's projections. CSV in (P2S-1 capture columns: `player,team,game,market,line,
   over_price,under_price,capture_time_ct,book`; only `player,team,market,line` are needed, prices are
-  never read and pass through), CSV out with `u1_mean, p_over, p_under, p_push`, usage features and a
-  `status` per row (`PROJECTED`, `NO_MODEL: ...`, `NO_PLAYER`, `AMBIGUOUS_PLAYER`, `BAD_LINE`).
+  never enter the projection and pass through; the documented capture aliases `over_price` and
+  `under_price` are copied to renderer fields `price_over` and `price_under` when missing), CSV out with `u1_mean, p_over, p_under, p_push`, usage features and a
+  `status` per row (`PROJECTED`, `NO_MODEL: ...`, `NO_PLAYER`, `AMBIGUOUS_PLAYER`, `BAD_LINE`, `PRICE_ALIAS_CONFLICT`, `BOOK_NOT_DK`). Conflicting nonblank
+  quote aliases or explicitly non-DK quoted rows are held; missing book labels are not authenticated.
   Without `--lines` it writes means, P(anytime TD) and P(2+ TD) for every skill player of the week's teams.
   An output that carries DK prices must stay private (written 0600).
 - `test_usage_props.py`: synthetic fixtures only.
