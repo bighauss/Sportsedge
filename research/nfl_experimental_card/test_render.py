@@ -1,0 +1,29 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render as R  # noqa: E402
+
+U1 = [{"player": "A", "market": "receiving_yards", "line": "50.5", "status": "PROJECTED",
+       "p_over": "0.6", "p_under": "0.4", "price_over": "-110", "price_under": "-110"},
+      {"player": "B", "market": "x", "line": "1", "status": "NO_PLAYER"},
+      {"player": "C", "market": "receptions", "line": "4.5", "status": "PROJECTED",
+       "p_over": "0.5", "p_under": "0.5", "price_over": "", "price_under": "-110"}]
+D2 = {"rows": [{"home": "KC", "away": "LV", "market": "spread", "period": "FG", "side": "home", "line": "-7.5",
+                "p_a": 0.45, "p_b": 0.55, "market_a": 0.5, "ev_a": -0.14, "ev_b": 0.05, "price_a": "-110",
+                "price_b": "-110"}], "skipped": [{"reason": "NO_MODEL: x"}]}
+
+
+def test_prop_ev_and_skips():
+    rows, sk = R.prop_rows(U1)
+    over = [r for r in rows if "Over" in r["what"]][0]
+    assert abs(over["ev"] - (0.6 * (100 / 110) - 0.4)) < 1e-9 and over["nv"] == 0.5
+    assert sk == {"NO_PLAYER": 1, "PRICE_INVALID": 1}
+
+
+def test_game_both_sides_and_ranked_output():
+    md = R.render(U1, D2)
+    assert "LV@KC FG spread -7.5 away" in md and "EXPERIMENTAL" in md
+    first = md.split("| 1 |")[1].split("\n")[0]
+    assert "A Over" in first          # highest EV first
+    assert "'NO_MODEL': 1" in md
