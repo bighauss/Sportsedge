@@ -178,6 +178,32 @@ class GameGrades(unittest.TestCase):
         self.assertEqual(r["reason"], "IDENTITY_CROSSWALK_MISMATCH")
 
 
+    def test_doubleheader_start_mismatch_blocks_both_game_and_player_grade(self):
+        # Same clubs, same final score, matching operator crosswalk IDs, but
+        # the StatsAPI receipt belongs to a differently timed game.
+        fd = feed()
+        fd["gameData"]["datetime"]["dateTime"] = "2026-07-04T19:05:00Z"
+        e, raw, s = stage(fd=fd)
+        m = {"market": "ML", "side": "home"}
+        prop = {"mlbam_id": 500, "espn_id": "9500", "name": "Jose Ramirez-Ortiz",
+                "stat": "P_K", "side": "over", "line": 7.5}
+        for r in (g.two_source_game(m, e, s, XWALK),
+                  g.two_source_player(prop, e, raw, s, XWALK)):
+            self.assertEqual((r["result"], r["reason"]),
+                             ("NO_GRADE", "SOURCE_START_MISMATCH"))
+
+    def test_source_start_missing_or_invalid_holds_and_equivalent_timezone_works(self):
+        e, _, s = stage()
+        m = {"market": "ML", "side": "home"}
+        for clock in (None, "", "2026-07-04T17:05:00", "bad"):
+            with self.subTest(clock=clock):
+                r = g.two_source_game(m, e, s | {"start_utc": clock}, XWALK)
+                self.assertEqual((r["result"], r["reason"]),
+                                 ("NO_GRADE", "SOURCE_START_INVALID"))
+        r = g.two_source_game(m, e, s | {"start_utc": "2026-07-04T13:05:00-04:00"}, XWALK)
+        self.assertEqual(r["result"], "W")
+
+
 class PlayerGrades(unittest.TestCase):
     def grade(self, prop, **kw):
         e, e_raw, s = stage(**kw)
