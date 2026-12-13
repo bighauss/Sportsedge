@@ -104,6 +104,17 @@ class PregameFeedTest(unittest.TestCase):
         self.assertEqual(resolve_qb([qb("a", 1, "OUT"), qb("b", 2)]), ("b", "a", "b", "STARTER_OUT"))
         self.assertEqual(resolve_qb([qb("a", 1, "DOUBTFUL"), qb("b", 2)]), ("b", "a", "b", "STARTER_DOUBTFUL"))
 
+    def test_questionable_starter_unresolved(self):
+        self.assertEqual(resolve_qb([qb("a", 1, "QUESTIONABLE"), qb("b", 2)]),
+                         (None, "a", "b", "QB1_QUESTIONABLE"))
+
+    def test_uncertain_backup_cannot_replace_starter(self):
+        for starter in ("OUT", "DOUBTFUL"):
+            for backup in ("QUESTIONABLE", "DOUBTFUL", "UNKNOWN"):
+                with self.subTest(starter=starter, backup=backup):
+                    result = resolve_qb([qb("a", 1, starter), qb("b", 2, backup)])
+                    self.assertEqual(result, (None, "a", "b", f"QB1_{starter}_NO_BACKUP"))
+
     def test_resolve_qb_unresolved_cases(self):
         self.assertEqual(resolve_qb([qb("a", 1, "OUT"), qb("b", 2, "OUT")])[3], "QB1_OUT_NO_BACKUP")
         self.assertEqual(resolve_qb([qb("a", 1, "CONFLICT"), qb("b", 2)])[3], "QB_STATUS_CONFLICT")
