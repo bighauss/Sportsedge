@@ -164,6 +164,10 @@ STATE = {
     ("innings", "First-inning run (YRFI/NRFI)"), ("innings", "First five innings moneyline"),
     ("innings", "First five innings total"), ("pitcher props", "Strikeouts"), ("pitcher props", "Pitching outs recorded"),
     ("batter props", "Hits"), ("batter props", "Total bases"), ("batter props", "Home runs"))},
+ **{("CBB", "player props", m): ("RESEARCH_ONLY", "research/cbb_player_props (CP1)", "owner: CBB props priced (Dec 13)")
+    for m in ("Points", "Rebounds", "Assists", "Three-pointers made", "Steals", "Blocks", "Turnovers",
+              "Points + rebounds", "Points + assists", "Rebounds + assists", "Points + rebounds + assists",
+              "Steals + blocks", "Double-double", "Triple-double")},
  **{("PGA", "tournament", m): ("RESEARCH_ONLY", PGA, "") for m in ("Outright winner", "Top 5", "Top 10", "Top 20", "Make the cut")},
 }
 HEADER = ["sport", "section", "family", "alternate", "status", "model", "note"]

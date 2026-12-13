@@ -223,20 +223,20 @@ CBB,half combinations,Team to win both halves,no,NO_MODEL,,
 CBB,half combinations,Spread coverage in both halves,no,NO_MODEL,,
 CBB,half combinations,Highest-scoring half,no,NO_MODEL,,
 CBB,half combinations,Halftime/full-time result,no,NO_MODEL,,
-CBB,player props,Points,no,NO_MODEL,,
-CBB,player props,Rebounds,no,NO_MODEL,,
-CBB,player props,Assists,no,NO_MODEL,,
-CBB,player props,Three-pointers made,no,NO_MODEL,,
-CBB,player props,Steals,no,NO_MODEL,,
-CBB,player props,Blocks,no,NO_MODEL,,
-CBB,player props,Turnovers,no,NO_MODEL,,
-CBB,player props,Points + rebounds,no,NO_MODEL,,
-CBB,player props,Points + assists,no,NO_MODEL,,
-CBB,player props,Rebounds + assists,no,NO_MODEL,,
-CBB,player props,Points + rebounds + assists,no,NO_MODEL,,
-CBB,player props,Steals + blocks,no,NO_MODEL,,
-CBB,player props,Double-double,no,NO_MODEL,,
-CBB,player props,Triple-double,no,NO_MODEL,,
+CBB,player props,Points,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Rebounds,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Three-pointers made,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Steals,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Blocks,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Turnovers,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + rebounds,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Rebounds + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + rebounds + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Steals + blocks,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Double-double,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Triple-double,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
 CBB,player props,Alternate points,yes,NO_MODEL,,
 CBB,player props,Alternate rebounds,yes,NO_MODEL,,
 CBB,player props,Alternate assists,yes,NO_MODEL,,
