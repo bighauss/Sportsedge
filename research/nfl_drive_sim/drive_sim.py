@@ -147,6 +147,7 @@ def actual_outcome(game):
         q = min(d["q_end"], 5) - 1
         o["pts"][k][q] += d["off_pts"]
         o["pts"][1 - k][q] += d["def_pts"]
+        _count_tds(o, k, d["off_pts"], d["def_pts"])
         _add_stats(o, k, d["cat"], d["pass_yds"], d["rush_yds"], d["first_downs"], d["punt"],
                    d["fg_dist"] if d["cat"] == "FG" else 0, d["fg_made"])
         if first is None and (d["off_pts"] > 0 or d["def_pts"] > 0):
@@ -162,7 +163,16 @@ def actual_outcome(game):
 def blank_outcome():
     return {"pts": [[0] * 5, [0] * 5], "pass_yds": [0, 0], "rush_yds": [0, 0], "first_downs": [0, 0],
             "turnovers": [0, 0], "fga": [0, 0], "fgm": [0, 0], "fg_long": [0, 0], "punts": [0, 0],
-            "path": [], "first": None, "ot": False}
+            "path": [], "first": None, "ot": False, "tds": [0, 0], "opp_tds": [0, 0]}
+
+
+def _count_tds(o, k, off_pts, def_pts):
+    """TDs credited to the scoring team; opp_tds = defensive/return TDs (scored by the non-offense)."""
+    if off_pts >= 6:
+        o["tds"][k] += 1
+    if def_pts >= 6:
+        o["tds"][1 - k] += 1
+        o["opp_tds"][1 - k] += 1
 
 
 def _add_stats(o, k, cat, py, ry, fd, punt, fg_dist, fg_made):
@@ -377,6 +387,7 @@ def _sim_one(ctx, rng, rule):
                 o["first"] = _first_event(k, cat, off_pts, def_pts)
             o["pts"][k][q] += off_pts
             o["pts"][1 - k][q] += def_pts
+            _count_tds(o, k, off_pts, def_pts)
             o["path"].append((sum(o["pts"][0]), sum(o["pts"][1])))
 
     def nxt(k, cat, def_pts):
@@ -554,7 +565,9 @@ def price(sims, market, **kw):
             "fg_made": lambda o, j: o["fgm"][j],
             "longest_fg": lambda o, j: o["fg_long"][j],
             "punts": lambda o, j: o["punts"][j],
-            "first_downs": lambda o, j: o["first_downs"][j]}.get(market)
+            "first_downs": lambda o, j: o["first_downs"][j],
+            "team_touchdowns": lambda o, j: o["tds"][j],
+            "defensive_touchdowns": lambda o, j: o["opp_tds"][j]}.get(market)
     if stat is not None:
         if per != "FG":
             return {"status": "NO_MODEL", "reason": f"NO_MODEL: {market} priced full game only"}
