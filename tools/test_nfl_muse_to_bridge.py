@@ -110,7 +110,7 @@ class Convert(unittest.TestCase):
         self.assertIn("Parlay/SGP only", md)
         self.assertNotIn("Alt Spread", md.split("### Parlay/SGP only")[0])
         self.assertTrue(any("Alt Spread" in r["what"] and "-3.5 away" in r["what"] for r in alt))
-        self.assertTrue(any("Spread 2.5 away" in r["what"] for r in sides if not r["parlay_only"]))
+        self.assertTrue(any("Spread +2.5 away" in r["what"] for r in sides if not r["parlay_only"]))
         from models.nfl import runit_grade as G
         grade_rows = G.d2_rows({"rows": priced})
         self.assertEqual([r["market"] for r in grade_rows], ["Spread"]*2 + ["Alt Spread"]*2 +

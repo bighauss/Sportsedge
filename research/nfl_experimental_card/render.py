@@ -63,6 +63,7 @@ def prop_rows(u1):
 def game_rows(d2):
     out = []
     for r in d2.get("rows", []):
+        period = r.get("period") or "FG"
         original = r.get("original_market")
         parlay_only = original in ALT_MARKETS
         meta = {"original_market": original, "parlay_only": parlay_only}
@@ -70,7 +71,7 @@ def game_rows(d2):
             extra = f" ({r['params']})" if r.get("params") else ""
             side = f" {r['side']}" if r.get("side") else ""
             line = f" {r['line']}" if r.get("line") not in (None, "") else ""
-            base = f"{r['away']}@{r['home']} {r['period']} {r['market']}{side} {r['selection']}{line}{extra}"
+            base = f"{r['away']}@{r['home']} {period} {r['market']}{side} {r['selection']}{line}{extra}"
             out.append({**meta, "what": base + (f" [DK: {original}]" if original else ""), "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
                         "price": r["price_a"], "teams": {r["home"], r["away"]}})
             continue
@@ -79,14 +80,15 @@ def game_rows(d2):
         if r["market"] == "team_total":
             sa, sb = f"{r['side']} over", f"{r['side']} under"
         label = original or r["market"]
-        base = f"{r['away']}@{r['home']} {r['period']} {label}".strip()
+        base = f"{r['away']}@{r['home']} {period} {label}".strip()
         for s, p, nv, ev, price in ((sa, r["p_a"], r["market_a"], r["ev_a"], r["price_a"]),
                                     (sb, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"])):
-            line = r["line"] or ""
-            # Captured spreads keep distinct side identities, including alt rungs.
-            # PR #737 independently covers older rows without a capture label.
-            if original and r["market"] == "spread" and s == sb:
-                line = format(-Decimal(str(line)), "f")
+            line = r["line"] if r["line"] not in (None, "") else ""
+            # Complementary spreads carry the opposing handicap even when the
+            # older capture did not include an original DK label.
+            if r["market"] == "spread" and s == sb:
+                opposite = -Decimal(str(line))
+                line = "0" if opposite == 0 else format(opposite, "+f")
             what = f"{base} {line} {s}" if line != "" else f"{base} {s}"
             out.append({**meta, "what": what, "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
                         "teams": {r["home"], r["away"]}})

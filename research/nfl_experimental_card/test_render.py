@@ -23,7 +23,7 @@ def test_prop_ev_and_skips():
 
 def test_game_both_sides_and_ranked_output():
     md = R.render(U1, D2)
-    assert "LV@KC FG spread -7.5 away" in md and "EXPERIMENTAL" in md
+    assert "LV@KC FG spread +7.5 away" in md and "EXPERIMENTAL" in md
     first = md.split("| 1 |")[1].split("\n")[0]
     assert "A Over" in first          # highest EV first
     assert "'NO_MODEL': 1" in md
@@ -81,3 +81,38 @@ def test_special_row_labels_preserve_side_and_line():
     assert "home" in labels[0] and "280" in labels[0]
     assert "away" in labels[1] and "281.5" in labels[1]
     assert labels[0] != labels[1]
+
+
+def test_board_to_render_multi_game_spread_identity():
+    # Synthetic rehearsal: board -> actual D2 pricer -> renderer. Not real odds.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nfl_drive_sim"))
+    import d2_board as B
+
+    sims = [{"pts": [[7, 7, 3, 7, 0], [3, 3, 7, 0, 0]]},
+            {"pts": [[0, 3, 0, 7, 0], [7, 7, 7, 7, 0]]}]
+    board = [
+        {"home": "KC", "away": "LV", "market": "spread", "period": "FG",
+         "side": "home", "line": "-7.5", "price_a": "-105", "price_b": "-115"},
+        {"home": "DEN", "away": "LAC", "market": "spread", "period": "1H",
+         "side": "away", "line": "+3", "price_a": "+120", "price_b": "-140"},
+        {"home": "MIA", "away": "CHI", "market": "spread", "period": "",
+         "side": "home", "line": "0", "price_a": "-110", "price_b": "-110"},
+        {"home": "DEN", "away": "LAC", "market": "spread", "period": "1H",
+         "side": "away", "line": "nan", "price_a": "-110", "price_b": "-110"},
+    ]
+    priced, skipped = B.price_board(board, lambda home, away: sims)
+    assert len(priced) + len(skipped) == len(board)
+    rows, skips = R.game_rows({"rows": priced, "skipped": skipped})
+    assert skips == {"LINE_INVALID": 1}
+    assert [r["what"] for r in rows] == [
+        "LV@KC FG spread -7.5 home", "LV@KC FG spread +7.5 away",
+        "LAC@DEN 1H spread +3 away", "LAC@DEN 1H spread -3 home",
+        "CHI@MIA FG spread 0 home", "CHI@MIA FG spread 0 away",
+    ]
+    for i, p in enumerate(priced):
+        a, b = rows[2 * i:2 * i + 2]
+        assert (a["price"], a["p"], a["ev"]) == (p["price_a"], p["p_a"], p["ev_a"])
+        assert (b["price"], b["p"], b["ev"]) == (p["price_b"], p["p_b"], p["ev_b"])
+    md = R.render([], {"rows": priced, "skipped": skipped}, hold_teams=["MIA"])
+    assert "QB change not modelled (MIA): 2 sides" in md
+    assert "CHI@MIA" not in md.split("### Withheld")[0]
