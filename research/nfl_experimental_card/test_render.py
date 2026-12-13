@@ -27,3 +27,12 @@ def test_game_both_sides_and_ranked_output():
     first = md.split("| 1 |")[1].split("\n")[0]
     assert "A Over" in first          # highest EV first
     assert "'NO_MODEL': 1" in md
+
+
+def test_one_sided_is_k_plus_ladder():
+    # DK one-sided rung "250+" = at least 250: P = P(>250) + P(=250); vig basis as runit_ledger (1.045)
+    rows, sk = R.prop_rows([{"player": "Q", "market": "pass_yds", "line": "250", "status": "PROJECTED",
+                             "p_over": "0.50", "p_under": "0.45", "p_push": "0.05", "price_over": "-110", "price_under": ""}])
+    assert sk == {} and len(rows) == 1 and "250+" in rows[0]["what"]
+    assert abs(rows[0]["p"] - 0.55) < 1e-9 and abs(rows[0]["ev"] - (0.55 * (1 + 100 / 110) - 1)) < 1e-9
+    assert abs(rows[0]["nv"] - (110 / 210) / 1.045) < 1e-9
