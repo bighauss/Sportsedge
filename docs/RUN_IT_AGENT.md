@@ -20,7 +20,8 @@ Board CSV header: `sport,home,away,period,market,line,price_a,price_b`.
 | TOTAL, TT_HOME, TT_AWAY | the line | Over | Under |
 
 Rules:
-- Every row has `period=FG`. First-half markets are `NO_MODEL`.
+- Full-game rows have `period=FG`. First-half rows use `period=1H` with the same columns (SPREAD = home 1H line).
+- 1H SPREAD/TOTAL/TT rows are priced by the frozen C1H challenger in a separate **SHADOW, not card** section (`models/cbb/cbb_c1h_shadow.py`; prereg `research/cbb_first_half/PREREG_cbb_1h.md`). They need the same game's FG main spread and total on the board (`NO_FG_ANCHOR` otherwise). 1H moneyline is `NO_MODEL_C1H_SCOPE`. The card of record stays full-game only.
 - Use CBBD's full team names where DK abbreviates (e.g. `Cal State Northridge` for CSUN). Never use a fuzzy match.
 - Team totals need a DK event ID (`dk_event_id`). Screenshots don't show one, so team totals from screenshots stay `EVENT_ID_REQUIRED`.
 

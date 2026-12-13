@@ -27,6 +27,7 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1]))
 import cbbd_paper_card as PC                       # noqa: E402
 import cbbd_paper_ledger as LG                     # noqa: E402
 import cbb_pricing as PR                           # noqa: E402
+import cbb_c1h_shadow as C1H                       # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
@@ -680,6 +681,10 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
         ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
         totals_order=lambda b: _totals_order(b, totals_order_verified))
     ladders_skipped = alts_refused + list(ladders_skipped)
+    # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
+    # so it reads the bound board before neutral realignment, after the owner price scope.
+    c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
+    c1h_rows, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)
@@ -692,7 +697,9 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
              "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
              "screenshot_bindings": screenshot_bindings,
-             "challenger_r1": R1.reprice(card, ladders, cfg)}
+             "challenger_r1": R1.reprice(card, ladders, cfg),
+             "c1h_shadow": {"status": C1H.STATUS, "fit_sha256": C1H.FIT_SHA256,
+                            "rows": c1h_rows, "skipped": c1h_skipped}}
     return card, names, extra
 
 NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
@@ -988,6 +995,22 @@ def render(card, names, extra):
             flag = " (blowout-excluded)" if L["blowout_excluded"] else ""
             o.append(f"| {a} @ {h} | {L['kind']}{flag} | {L['line']:g} | {L['sides'][i]} | {L['price'][i]:+d} | "
                      f"{L['model_prob'][i]:.3f} | {L['paper_ev'][i]*100:+.1f}% | {L['blend_ev'][i]*100:+.1f}% |")
+    c1h = extra.get("c1h_shadow") or {}
+    if c1h.get("rows") or c1h.get("skipped"):
+        o += ["", "## First half: C1H challenger (SHADOW, not card; PAPER / 0u)", "",
+              "Frozen C1H (research/cbb_first_half, PREREG_cbb_1h.md): 1H mean = fitted share of DK's own FG main "
+              "spread/total; fitted SDs. Exploratory DK check showed no edge; forward test counts receipted morning "
+              "captures from Dec 13. These rows are not plays.", "",
+              "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
+        for r in sorted(c1h.get("rows", []), key=lambda r: -max(r["ev_a"], r["ev_b"])):
+            sa, sb_ = ("home", "away") if r["market"] == "SPREAD" else ("over", "under")
+            i = r["ev_a"] >= r["ev_b"]
+            side, pr = (sa, r["price_" + sa]) if i else (sb_, r["price_" + sb_])
+            pm, pmk = (r["p_a"], r["market_a"]) if i else (r["p_b"], 1 - r["market_a"])
+            o.append(f"| {r['game']} | 1H {r['market']} | {r['line']:+g} | {side} | {pr:+.0f} | {pm:.3f} | {pmk:.3f} | "
+                     f"{max(r['ev_a'], r['ev_b'])*100:+.1f}% |")
+        for k in sorted({x["reason"] for x in c1h.get("skipped", [])}):
+            o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
     o += ["", "## Market intake coverage (all supplied rows)", "",
           "Counts describe input rows, not unique markets. No absent market is assumed captured.",
           "First-half pricing and player-prop forecasts are not implemented in this runner." if "half_fit" in extra else
@@ -1240,6 +1263,8 @@ def main(argv=None):
                 brec, erec, *([srec] if not x.fixture_dir else []), {"source": "dk_board", "bytes": len(board_raw), "sha256": sha(board_raw),
                              "observed_utc": x.board_captured_utc}]
     out = Path(x.out); out.mkdir(parents=True, exist_ok=True)
+    (out / "c1h_shadow.json").write_text(json.dumps({"label": "PAPER_0U_SHADOW_NOT_CARD", **extra["c1h_shadow"]},
+                                                    sort_keys=True, indent=1, allow_nan=False))
     if half_source is not None:
         from cbbd_half_evidence import fit_full_to_first_half, project_first_halves
         try:
