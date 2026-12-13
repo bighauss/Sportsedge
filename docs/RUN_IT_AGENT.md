@@ -63,3 +63,14 @@ python models/nfl/runit_nfl.py --board BOARD.json --history games.csv --asof-utc
 1. Send the owner the card file privately.
 2. Post counts only to the current coordination issue: plays, withheld by reason, input hashes, head SHA.
 3. Never post prices, the board, or a play list with prices in a public issue.
+
+## NFL experimental sections (U1 props, D2 game/period/team) — PAPER / 0u
+
+Run after the counted `models/nfl/runit_nfl.py` card; these never change it.
+1. Build two private CSVs from the DK screenshots:
+   - props `player,team,market,line` (prices may ride along; U1 never reads them);
+   - game rows `home,away,market,period,side,line,price_a,price_b` (spread/moneyline/total/team_total; FG/1H/2H/Q1-Q4).
+2. `python research/nfl_usage_props/cli.py --wh $WH --season 2026 --week 14 --freeze-utc <now> --lines props.csv --out u1.csv`
+3. `python research/nfl_drive_sim/d2_board.py --wh $WH --board games.csv --freeze-utc <now> --season 2026 --out d2.json`
+4. Render the two as "Experimental (unvalidated)" sections below the card. Never mix them into counted rows or
+   public posts (counts only). The warehouse must be refreshed (`research/nfl_warehouse`) before `--freeze-utc`.
