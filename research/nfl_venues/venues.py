@@ -59,7 +59,7 @@ def load():
 
 def to_csv(path):
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, ["team", "stadium_id", "roof", "lat", "lon"])
+        w = csv.DictWriter(f, ["team", "stadium_id", "roof", "lat", "lon"], lineterminator="\n")
         w.writeheader()
         for team, v in sorted(VENUES.items()):
             w.writerow({"team": team, **v})
