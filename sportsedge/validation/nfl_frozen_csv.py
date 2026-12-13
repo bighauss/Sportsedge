@@ -46,8 +46,8 @@ def _final(root, game, spec, kickoff, asof):
                          captured_utc=captured.isoformat(), kickoff_utc=kickoff.isoformat())
     comp, = ledger.strict_json(raw)['header']['competitions']
     sides = {part['homeAway']: part['team']['abbreviation'] for part in comp['competitors']}
-    # ESPN abbreviates Washington WSH. The frozen v3 exporter uses WAS.
-    codes = [({'WSH': 'WAS'}.get(sides[k], sides[k])) for k in ('away', 'home')]
+    # ESPN abbreviates Washington WSH and the Rams LAR; the card codes (nflverse) are WAS and LA.
+    codes = [({'WSH': 'WAS', 'LAR': 'LA'}.get(sides[k], sides[k])) for k in ('away', 'home')]
     if '@'.join(codes) != game:
         raise ledger.Blocked('FROZEN_TEAM_CODES_MISMATCH')
     return final['candidate']

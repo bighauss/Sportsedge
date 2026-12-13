@@ -244,3 +244,36 @@ class ExperimentalCbbParityCard(unittest.TestCase):
         self.assertEqual(res["config"]["experimental_card_weight"], 0.25)
         self.assertIn("experimental_card", res)
         self.assertIn("experimental_withheld", res)
+
+
+class SlateInputsFromHistory(unittest.TestCase):
+    """R2's validated QB-change, rest and roof inputs come from the nflverse row of the upcoming game when the
+    board does not carry them, instead of silently defaulting (QB change 0, rest 7, outdoors)."""
+    COLS = "game_id,season,week,gameday,gametime,away_team,home_team,away_score,home_score,away_rest,home_rest,roof,away_qb_id,home_qb_id\n"
+
+    def hist(self, rows):
+        d = tempfile.mkdtemp()
+        p = Path(d) / "games.csv"
+        p.write_text(self.COLS + "".join(",".join(map(str, r)) + "\n" for r in rows))
+        return str(p)
+
+    def test_flags_rest_roof_and_notes(self):
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "PIT", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1"))
+        slate = [{"away": "PIT", "home": "JAX"}]
+        out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-13T15:00:00Z")
+        g = out[0]
+        self.assertEqual((g["away_qb_new"], g["home_qb_new"]), (1, 0))   # JAX has no 3-game history: no flag
+        self.assertEqual((g["away_rest"], g["home_rest"], g["roof"]), (8, 8, "dome"))
+        self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
+        self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
+
+    def test_board_values_win_and_unknown_game_is_noted(self):
+        rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
+        slate = [{"away": "PIT", "home": "JAX", "away_rest": 7, "roof": "outdoors", "away_qb_new": 0},
+                 {"away": "NE", "home": "BUF"}]
+        out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-13T15:00:00Z")
+        self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
+        self.assertEqual(out[0]["home_rest"], 8)
+        self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
