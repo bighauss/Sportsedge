@@ -38,7 +38,7 @@ PROPS = {"Passing Yards": "pass yds", "Passing TDs": "pass tds", "Pass Attempts"
          "Completions": "pass completions", "Receiving Yards": "rec yds", "Receptions": "receptions",
          "Rushing Yards": "rush yds", "Rush + Rec Yards": "rush+rec yds", "Anytime TD": "anytime td",
          "Interceptions": "interceptions", "Rushing Attempts": "rush attempts"}
-G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
+G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b", "source_market"]
 P_HDR = ["player", "team", "market", "line", "price_over", "price_under"]
 
 
@@ -74,16 +74,16 @@ def convert(cap_rows, inactive_rows):
             # orientation check: the main spread's first price must be the home side (home line = capture line)
             if ms is None:
                 skip("SPREAD_NO_MAIN_LINE"); continue
-            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u])
+            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u, mk])
         elif mk in ("Total", "Alt Total"):
-            games.append([home, away, "total", "FG", "home", line, o, u])
+            games.append([home, away, "total", "FG", "home", line, o, u, mk])
         elif mk == "Moneyline":
-            games.append([home, away, "moneyline", "FG", "home", "", o, u])
+            games.append([home, away, "moneyline", "FG", "home", "", o, u, mk])
         elif mk in ("Team Total", "Alt Team Total"):
             t = code(r.get("team"))
             if t not in (home, away):
                 skip("TEAM_TOTAL_TEAM"); continue
-            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u])
+            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u, mk])
         elif mk in PROPS:
             t = code(r.get("team"))
             if not r.get("player", "").strip() or t not in (home, away):
