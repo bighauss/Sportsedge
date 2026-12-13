@@ -49,7 +49,12 @@ RUN IT CBB
   - `props_csv` header `player,team,market,line,price_over,price_under` (U1 format; markets like `pass yds`,
     `rec yds`, `receptions`, `rush yds`, `rush+rec yds`, `pass tds`, `pass attempts`, `pass completions`,
     `anytime td`; blank `price_under` = one-sided).
-  - From a Muse capture CSV: map `Passing Yards`→`pass yds`, `Receiving Yards`→`rec yds`, `Rushing Yards`→`rush yds`,
+  - **Easiest:** `python tools/nfl_muse_to_bridge.py --capture CAP.csv --inactives INACT.csv --captured-utc T
+    --week 14 --hold-teams NO,MIA --request-id nfl-YYYY-MM-DD-x --out-dir DIR` writes ready comments
+    `DIR/request_part_N.md` covering every captured market (spreads, totals, ML, team totals, alt lines, props)
+    and the inactive list; it prints counts and skip reasons only. Post each part as its own comment.
+    Known gap: NFL rows carry no kickoff time, so only post games that have not started.
+  - By hand from a Muse capture CSV: map `Passing Yards`→`pass yds`, `Receiving Yards`→`rec yds`, `Rushing Yards`→`rush yds`,
     `Rush + Rec Yards`→`rush+rec yds`, `Passing TDs`→`pass tds`, `Pass Attempts`→`pass attempts`,
     `Completions`→`pass completions`, `Anytime TD`→`anytime td`; `over_price/under_price`→`price_over/price_under`.
     Pass the official inactive list as `"inactive_players": ["Chris Godwin Jr.|TB", ...]` (part 1); their
