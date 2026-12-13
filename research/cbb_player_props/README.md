@@ -88,3 +88,27 @@ Read honestly:
 - **Verdict:** CI wholly below 0 = SUPPORTED (a proposal only; owner word and RISK_POLICY gates A-E
   required); wholly above 0 = KILLED; else INCONCLUSIVE.
 - PAPER / 0u throughout. No CLV.
+
+## Private canonical-card sidecar (no enrollment)
+
+`python -m research.cbb_player_props.cp1_card_sidecar --card cbb_card.json --offers private-offers.json --receipt private-offers-receipt.json --history PRIVATE_CAPTURE_DIR --out private-cp1.json`
+
+This consumes the unchanged canonical CBB card and writes a separate, 0600 research report.
+The private offer array is an operator-normalized handoff, **not** a sportsbook connector or
+source-authentication service. Independently verify and retain the original capture, one-to-one
+DK/CBBD event and player identities, current-team evidence, and availability before asserting
+these fields. The receipt supplies `source: DraftKings`, `sha256` of the exact array bytes and
+`observed_utc`. Each offer defines `game_id`, `team_id`, `opponent_id`, `team`, `opponent`,
+`cbbd_player_id`, `dk_event_id`, `dk_player_id`, `tipoff_utc`, `captured_utc`, `availability`,
+`availability_observed_utc`, exact `market`, `period`, `offer_type`, `line`, and paired
+`side_a`/`price_a`, `side_b`/`price_b`. UTC Z timestamps only. A main FG offer uses
+OVER/UNDER (YES/NO for binary offers); binary has no numeric line. A hash over this handoff
+does not authenticate its upstream claims, and `CONFIRMED` is an operator attestation.
+
+The adapter matches fixture orientation and tip to the canonical card, requires admissible
+pre-freeze clocks and CP1 current-season team history, excludes same-slate-day history,
+retains every attempted row by status, and leaves alternates parlay-only and first-half
+props unpriced. It reuses CP1's committed parameters and distribution functions. Outputs
+probabilities (side A/B plus push), not displayed odds, rankings or EV. No official picks,
+H1 or CP1 forward-test rows, or private board data are published. Missing capture is NO_PRICE;
+do not manufacture timestamps, roster evidence, or prices to get a row through.
