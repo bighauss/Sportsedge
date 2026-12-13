@@ -10,8 +10,8 @@ Officially inactive players go into the request's inactive_players, which the br
 
 python tools/nfl_muse_to_bridge.py --capture cap.csv --inactives inact.csv --captured-utc 2026-12-13T16:24:00Z \
     --week 14 --hold-teams NO,MIA --request-id nfl-2026-12-13-noon --out-dir DIR
-Writes DIR/request_part_N.md (each one comment for issue #583) and prints counts only (no prices).
-Outputs hold DK prices: keep them private.
+Writes DIR/request_part_N.md for an authorized private run; prints counts only.
+Outputs hold DK prices: do not post them to public issue #583.
 """
 from __future__ import annotations
 
@@ -38,8 +38,9 @@ PROPS = {"Passing Yards": "pass yds", "Passing TDs": "pass tds", "Pass Attempts"
          "Completions": "pass completions", "Receiving Yards": "rec yds", "Receptions": "receptions",
          "Rushing Yards": "rush yds", "Rush + Rec Yards": "rush+rec yds", "Anytime TD": "anytime td",
          "Interceptions": "interceptions", "Rushing Attempts": "rush attempts"}
-G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
-P_HDR = ["player", "team", "market", "line", "price_over", "price_under"]
+SOURCE = ["game", "source_family", "capture_row"]
+G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b", *SOURCE]
+P_HDR = ["player", "team", "market", "line", "price_over", "price_under", *SOURCE]
 
 
 def code(t):
@@ -63,32 +64,33 @@ def convert(cap_rows, inactive_rows):
     for r in cap_rows:
         if r["market"] == "Spread":
             main_spread[game_teams(r["game"])] = r
-    for r in cap_rows:
+    for capture_row, r in enumerate(cap_rows, 2):
         mk = r["market"].strip()
         home, away = game_teams(r["game"])
         if not home or not away:
             skip("NO_GAME"); continue
+        provenance = [f"{away} @ {home}", mk, str(capture_row)]
         o, u, line = r.get("over_price", "").strip(), r.get("under_price", "").strip(), r.get("line", "").strip()
         if mk in ("Spread", "Alt Spread"):
             ms = main_spread.get((home, away))
             # orientation check: the main spread's first price must be the home side (home line = capture line)
             if ms is None:
                 skip("SPREAD_NO_MAIN_LINE"); continue
-            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u])
+            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u, *provenance])
         elif mk in ("Total", "Alt Total"):
-            games.append([home, away, "total", "FG", "home", line, o, u])
+            games.append([home, away, "total", "FG", "home", line, o, u, *provenance])
         elif mk == "Moneyline":
-            games.append([home, away, "moneyline", "FG", "home", "", o, u])
+            games.append([home, away, "moneyline", "FG", "home", "", o, u, *provenance])
         elif mk in ("Team Total", "Alt Team Total"):
             t = code(r.get("team"))
             if t not in (home, away):
                 skip("TEAM_TOTAL_TEAM"); continue
-            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u])
+            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u, *provenance])
         elif mk in PROPS:
             t = code(r.get("team"))
             if not r.get("player", "").strip() or t not in (home, away):
                 skip("PROP_IDENTITY"); continue
-            props.append([r["player"].strip(), t, PROPS[mk], line, o, u])
+            props.append([r["player"].strip(), t, PROPS[mk], line, o, u, *provenance])
         else:
             skip("UNSUPPORTED_MARKET:" + mk)
     inactive = sorted({f"{r['player'].strip()}|{code(r['team'])}" for r in inactive_rows

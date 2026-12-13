@@ -81,3 +81,13 @@ def test_special_row_labels_preserve_side_and_line():
     assert "home" in labels[0] and "280" in labels[0]
     assert "away" in labels[1] and "281.5" in labels[1]
     assert labels[0] != labels[1]
+
+
+def test_muse_alternate_team_total_never_enters_ranked_straight_section():
+    base = {**D2["rows"][0], "home": "BAL", "away": "TB", "market": "team_total",
+            "line": "23.5", "ev_a": 0.08, "ev_b": -0.08}
+    md = R.render([], {"rows": [{**base, "line": "19.5", "source_family": "Alt Team Total"},
+                                {**base, "source_family": "Team Total"}]})
+    assert "23.5" in md
+    assert "19.5" not in md
+    assert "Kept separate: 2 alternate sides" in md

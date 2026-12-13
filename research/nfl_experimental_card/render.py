@@ -59,13 +59,14 @@ def prop_rows(u1):
 def game_rows(d2):
     out = []
     for r in d2.get("rows", []):
+        alt = r.get("source_family") in {"Alt Spread", "Alt Total", "Alt Team Total"}
         if r.get("selection") is not None:
             extra = f" ({r['params']})" if r.get("params") else ""
             side = f" {r['side']}" if r.get("side") else ""
             line = f" {r['line']}" if r.get("line") not in (None, "") else ""
             base = f"{r['away']}@{r['home']} {r['period']} {r['market']}{side} {r['selection']}{line}{extra}"
             out.append({"what": base, "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
-                        "price": r["price_a"], "teams": {r["home"], r["away"]}})
+                        "price": r["price_a"], "teams": {r["home"], r["away"]}, "alternate": alt})
             continue
         sa = r["side"] if r["market"] != "total" else "over"
         sb = {"home": "away", "away": "home"}.get(sa, "under")
@@ -75,7 +76,7 @@ def game_rows(d2):
         for s, p, nv, ev, price in ((sa, r["p_a"], r["market_a"], r["ev_a"], r["price_a"]),
                                     (sb, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"])):
             out.append({"what": f"{base} {s}", "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
-                        "teams": {r["home"], r["away"]}})
+                        "teams": {r["home"], r["away"]}, "alternate": alt})
     skipped = {}
     for s in d2.get("skipped", []):
         k = s["reason"].split(":")[0]
@@ -92,12 +93,16 @@ def render(u1, d2, top=40, hold_teams=()):
     # fail closed: a row whose team is missing cannot be cleared of a held QB change
     qb = [r for r in allr if hold and ({team_code(t) for t in r["teams"]} & (hold | {""}))]
     held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
-    rows = [r for r in allr if r not in held and r not in qb]
+    eligible = [r for r in allr if r not in held and r not in qb]
+    alternates = [r for r in eligible if r.get("alternate")]
+    rows = [r for r in eligible if not r.get("alternate")]
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
              f"Priced sides: {len(rows)} (U1 {len(pr)}, D2 {len(gr)}). Skipped U1: {ps or 0}. Skipped D2: {gs or 0}.", "",
              "| # | Selection | Model | DK | Model p | No-vig p | EV/u |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows[:top], 1):
         lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {'-' if r['nv'] is None else format(r['nv'], '.3f')} | {r['ev']:+.3f} |")
+    if alternates:
+        lines += ["", f"Kept separate: {len(alternates)} alternate sides (research only, no joint SGP price)."]
     if held:
         lines += ["", f"### Withheld: model vs DK gap > {GAP:.2f} (check QB/injury/role before any use)", ""]
         lines += [f"- {r['what']} ({r['model']}, DK {r['price']}): model {r['p']:.3f} vs DK {r['nv']:.3f}"

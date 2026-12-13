@@ -169,3 +169,12 @@ def test_special_market_valid_stat_push_and_multiway_single_selection():
     assert (p[0]["p_a"], p[0]["p_b"], p[0]["p_push"]) == (0.0, 0.0, 1.0)
     assert p[1]["ev_b"] is None and p[1]["p_a"] == 0.0
     assert p[2]["p_a"] == 1.0
+
+
+def test_capture_lineage_preserves_alternate_family_in_d2_results():
+    row = {"home": "KC", "away": "LV", "market": "team_total", "period": "FG", "side": "home",
+           "line": "21.5", "price_a": "bad", "price_b": "-110",
+           "game": "LV @ KC", "source_family": "Alt Team Total", "capture_row": "17"}
+    result = B._id(row)
+    assert {k: result[k] for k in ("game", "source_family", "capture_row")} == {
+        "game": "LV @ KC", "source_family": "Alt Team Total", "capture_row": "17"}

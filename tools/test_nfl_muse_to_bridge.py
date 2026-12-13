@@ -29,10 +29,26 @@ class Convert(unittest.TestCase):
         g, p, ina, skipped = C.convert(ROWS, INACT)
         self.assertEqual(len(g) + len(p) + sum(skipped.values()), len(ROWS))
         self.assertEqual(skipped, {"UNSUPPORTED_MARKET:Longest Reception": 1, "PROP_IDENTITY": 1})
-        self.assertIn(["BAL", "TB", "spread", "FG", "home", "-2.5", "-108", "-111"], g)
-        self.assertIn(["BAL", "TB", "spread", "FG", "home", "3.5", "+180", "-230"], g)
-        self.assertIn(["BAL", "TB", "team_total", "FG", "away", "17.5", "+200", "-260"], g)
+        self.assertIn(["BAL", "TB", "spread", "FG", "home", "-2.5", "-108", "-111"], [r[:8] for r in g])
+        self.assertIn(["BAL", "TB", "spread", "FG", "home", "3.5", "+180", "-230"], [r[:8] for r in g])
+        self.assertIn(["BAL", "TB", "team_total", "FG", "away", "17.5", "+200", "-260"], [r[:8] for r in g])
         self.assertEqual(ina, ["Chris Godwin Jr.|TB"])
+
+    def test_dk_source_family_and_fixture_survive_bridge_normalization(self):
+        import csv, io, json
+        g, p, ina, _ = C.convert(ROWS, INACT)
+        reqs = C.requests(g, p, ina, request_id="nfl-lineage-1", captured_utc="2026-12-13T16:24:00Z",
+                         week=14, hold_teams="")
+        st, acc = M.prepare([(None, r) for r in reqs], datetime(2026,12,13,16,30,tzinfo=timezone.utc))
+        self.assertEqual(st, "ok")
+        inp = json.loads(acc["input"])
+        games = list(csv.DictReader(io.StringIO(inp["games_csv"])))
+        alt = next(r for r in games if r["market"] == "team_total" and r["side"] == "away")
+        self.assertEqual((alt["source_family"], alt["game"], alt["capture_row"]),
+                         ("Alt Team Total", "TB @ BAL", "7"))
+        proj = next(csv.DictReader(io.StringIO(inp["props_csv"])))
+        self.assertEqual((proj["game"], proj["source_family"], proj["capture_row"]),
+                         ("TB @ BAL", "Receiving Yards", "9"))
 
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])

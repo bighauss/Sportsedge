@@ -250,6 +250,7 @@ def _id(r):
     keys = ("home", "away", "market", "period", "side", "line")
     if r.get("market") in SELECTION or r.get("market") in STAT_OU:
         keys += ("selection", "params")
+    keys += tuple(k for k in ("game", "source_family", "capture_row") if r.get(k))
     return {k: r.get(k) for k in keys}
 
 
