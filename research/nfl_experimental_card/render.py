@@ -12,6 +12,7 @@ import csv
 import json
 from pathlib import Path
 
+ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
 LABEL = "EXPERIMENTAL / UNVALIDATED / PAPER 0u"
 
 
@@ -29,10 +30,16 @@ def prop_rows(u1):
             skipped[r.get("status") or "UNKNOWN"] = skipped.get(r.get("status") or "UNKNOWN", 0) + 1
             continue
         try:
-            do, du = dec(r["price_over"]), dec(r["price_under"])
             po, pu = float(r["p_over"]), float(r["p_under"])
+            do = dec(r["price_over"])
+            du = dec(r["price_under"]) if str(r.get("price_under") or "").strip() else None
         except (KeyError, ValueError, TypeError):
             skipped["PRICE_INVALID"] = skipped.get("PRICE_INVALID", 0) + 1
+            continue
+        if du is None:   # one-sided DK rung "k+" = at least k (owner: priced); vig basis as runit_ledger
+            p = po + float(r.get("p_push") or 0)
+            out.append({"what": f"{r['player']} {r['line']}+ {r['market']} (1-sided)", "model": "U1",
+                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"]})
             continue
         nv = (1 / do) / (1 / do + 1 / du)
         for side, p, q, d, price in (("Over", po, pu, do, r["price_over"]), ("Under", pu, po, du, r["price_under"])):
@@ -67,7 +74,7 @@ def render(u1, d2, top=40):
              f"Priced sides: {len(rows)} (U1 {len(pr)}, D2 {len(gr)}). Skipped U1: {ps or 0}. Skipped D2: {gs or 0}.", "",
              "| # | Selection | Model | DK | Model p | No-vig p | EV/u |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows[:top], 1):
-        lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {r['nv']:.3f} | {r['ev']:+.3f} |")
+        lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {'-' if r['nv'] is None else format(r['nv'], '.3f')} | {r['ev']:+.3f} |")
     return "\n".join(lines) + "\n"
 
 
