@@ -94,16 +94,16 @@ NFL,"team, drive and play",Team passing yards,no,RESEARCH_ONLY,research/nfl_driv
 NFL,"team, drive and play",Team rushing yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",First scoring team,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",First scoring method,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
-NFL,"team, drive and play",First drive outcome,no,NO_MODEL,,
-NFL,"team, drive and play",Drive result,no,NO_MODEL,,
-NFL,"team, drive and play",Drive yards,no,NO_MODEL,,
-NFL,"team, drive and play",Next score,no,NO_MODEL,,
-NFL,"team, drive and play",Next touchdown,no,NO_MODEL,,
-NFL,"team, drive and play",Next play result,no,NO_MODEL,,
+NFL,"team, drive and play",First drive outcome,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Drive result,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Drive yards,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next score,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next touchdown,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next play result,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
 NFL,"team, drive and play",First downs,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",Turnovers,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
 NFL,"team, drive and play",Longest scoring play,no,NO_MODEL,,
-NFL,"team, drive and play",Longest fourth-down conversion,no,NO_MODEL,,
+NFL,"team, drive and play",Longest fourth-down conversion,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
 NFL,futures,Super Bowl winner,no,NOT_CAPTURED,,futures: no capture path
 NFL,futures,Conference winner,no,NOT_CAPTURED,,futures: no capture path
 NFL,futures,Division winner,no,NOT_CAPTURED,,futures: no capture path

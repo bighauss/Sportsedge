@@ -170,6 +170,10 @@ STATE = {
     for m in ("Points", "Rebounds", "Assists", "Three-pointers made", "Steals", "Blocks", "Turnovers",
               "Points + rebounds", "Points + assists", "Rebounds + assists", "Points + rebounds + assists",
               "Steals + blocks", "Double-double", "Triple-double")},
+ # Owner-approved exclusions from the NFL pregame build queue (Dec 13).
+ **{("NFL", "team, drive and play", f): ("OWNER_EXCLUDED", "", "owner excluded from pregame scope (Dec 13)")
+    for f in ("First drive outcome", "Drive result", "Drive yards", "Next score", "Next touchdown",
+              "Next play result", "Longest fourth-down conversion")},
  **{("NFL", sec, f): ("RESEARCH_ONLY", D2, "experimental (owner: all NFL priced Dec 13)") for sec, f in (
     ("game", "Winning margin"), ("game", "Exact score"), ("game", "Regulation three-way result"),
     ("game", "Odd/even scoring"), ("game", "Highest-scoring half"), ("game", "Highest-scoring quarter"),
