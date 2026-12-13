@@ -29,3 +29,19 @@ def test_fetch_failure_fails_closed():
 
 def test_missing_coordinates():
     assert F.game_flag({**ROW, "lat": ""}, {}, [])["status"] == "NO_DATA"
+
+def test_retractable_is_roof_unknown_not_indoor():
+    def boom(u): raise AssertionError("fetched")
+    for roof in ("retractable", "open-retractable", "Retractable "):
+        r = F.game_flag({**ROW, "roof": roof}, {}, [], om_get=boom, nws_get=boom)
+        assert r["status"] == "ROOF_UNKNOWN", roof
+
+def test_blank_or_unrecognized_roof_is_roof_unknown():
+    def boom(u): raise AssertionError("fetched")
+    for roof in ("", None, "  ", "tbd"):
+        r = F.game_flag({**ROW, "roof": roof}, {}, [], om_get=boom, nws_get=boom)
+        assert r["status"] == "ROOF_UNKNOWN", roof
+
+def test_known_indoor_roofs():
+    for roof in ("dome", "closed", "fixed"):
+        assert F.game_flag({**ROW, "roof": roof}, {}, [])["status"] == "INDOOR"
