@@ -118,6 +118,51 @@ class Convert(unittest.TestCase):
         self.assertEqual([r["selection"] for r in grade_rows[2:4]], ["BAL 3.5", "TB -3.5"])
         self.assertEqual(grade_rows[-1]["selection"], "BAL D/ST Anytime TD")
 
+    def test_existing_u1_td_and_combo_market_capture_to_pricing(self):
+        labels = {"Rushing TDs": "rush_tds", "Rushing Touchdowns": "rush_tds",
+                  "Receiving TDs": "rec_tds", "Receiving Touchdowns": "rec_tds",
+                  "Pass + Rush Yards": "pass_rush_yds", "Passing + Rushing Yards": "pass_rush_yds"}
+        rows = [cap(label, "20.5" if "Yards" in label else "0.5", "-105", "+105",
+                    team="BAL", player=f"Example Player {i}") for i, label in enumerate(labels)]
+        g, p, ina, skipped = C.convert([cap("Total", "44.5"), *rows], [])
+        self.assertEqual(skipped, {})
+        req = C.requests(g, p, ina, request_id="nfl-u1-expanded", captured_utc="2026-12-13T16:24:00Z",
+                         week=14, hold_teams="")[0]
+        text, excluded, counts = B.normalize_nfl(req["games_csv"], req["props_csv"], req["captured_utc"],
+                                                datetime(2026, 12, 13, 16, 30, tzinfo=timezone.utc))
+        self.assertEqual((excluded, counts["props_kept"]), ([], len(labels)))
+        board = list(csv.DictReader(io.StringIO(json.loads(text)["props_csv"])))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_usage_props"))
+        import cli as U1
+        class Projection:
+            meta = {str(i): {"name": f"Example Player {i}", "team": "BAL"} for i in range(len(labels))}
+            def project(self, pid, team):
+                return {"rtd": .4, "ctd": .25, "pyd": 120., "ryd": 30.}, {}
+        priced = U1.price_rows(Projection(), board, U1.U.DEFAULT)
+        self.assertEqual([r["status"] for r in priced], ["PROJECTED"] * len(labels))
+        self.assertEqual({r["original_market"]: r["u1_market"] for r in priced}, labels)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/nfl_experimental_card"))
+        import render as R
+        sides, rejected = R.prop_rows(priced)
+        self.assertEqual(rejected, {})
+        self.assertEqual(len(sides), 2 * len(labels))
+        self.assertEqual({r["price"] for r in sides}, {"-105", "+105"})
+
+    def test_new_receiving_and_passing_combo_aliases_respect_teammate_hold(self):
+        rows = [cap("Total", "44.5"), cap("Receptions", "2.5", team="BAL", player="Inactive Player"),
+                cap("Receiving TDs", "0.5", team="BAL", player="Example Receiver"),
+                cap("Passing + Rushing Yards", "20.5", team="BAL", player="Example QB"),
+                cap("Receiving TDs", "0.5", team="TB", player="Unrelated Player")]
+        g, p, ina, skipped = C.convert(rows, [{"player": "Inactive Player", "team": "BAL"}])
+        self.assertEqual(skipped, {})
+        req = C.requests(g, p, ina, request_id="nfl-new-prop-hold", captured_utc="2026-12-13T16:24:00Z",
+                         week=14, hold_teams="")[0]
+        text, excluded, counts = B.normalize_nfl(req["games_csv"], req["props_csv"], req["captured_utc"],
+                                                datetime(2026, 12, 13, 16, 30, tzinfo=timezone.utc), ina)
+        self.assertEqual(counts["props_kept"], 1)
+        self.assertEqual([r["reason"] for r in excluded], ["PROP_PLAYER_INACTIVE", *["PROP_TEAMMATE_OF_INACTIVE_HELD"]*2])
+        self.assertEqual(list(csv.DictReader(io.StringIO(json.loads(text)["props_csv"])))[0]["team"], "TB")
+
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])
         self.assertEqual((g, skipped), ([], {"SPREAD_NO_MAIN_LINE": 1}))

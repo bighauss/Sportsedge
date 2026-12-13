@@ -38,7 +38,10 @@ CODE_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX"}
 PROPS = {"Passing Yards": "pass yds", "Passing TDs": "pass tds", "Pass Attempts": "pass attempts",
          "Completions": "pass completions", "Receiving Yards": "rec yds", "Receptions": "receptions",
          "Rushing Yards": "rush yds", "Rush + Rec Yards": "rush+rec yds", "Anytime TD": "anytime td",
-         "Interceptions": "interceptions", "Rushing Attempts": "rush attempts"}
+         "Interceptions": "interceptions", "Rushing Attempts": "rush attempts",
+         "Rushing TDs": "rush tds", "Rushing Touchdowns": "rush tds",
+         "Receiving TDs": "rec tds", "Receiving Touchdowns": "rec tds",
+         "Pass + Rush Yards": "pass+rush yds", "Passing + Rushing Yards": "pass+rush yds"}
 G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b", "selection", "original_market"]
 P_HDR = ["player", "team", "market", "line", "price_over", "price_under", "original_market"]
 
