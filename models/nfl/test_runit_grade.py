@@ -102,6 +102,22 @@ class RunitGrade(unittest.TestCase):
         self.assertEqual([r["market"] for r in rep["csv_rows"]],
                          ["Alt Spread"]*2 + ["Alt Total"]*2 + ["Alt Team Total"]*2 + ["Anytime TD"])
 
+    def test_duplicate_espn_event_receipts_cannot_silently_overwrite(self):
+        first = summary("401", "NYJ", "DEN", "20", "7", [7, 7, 0, 10], [3, 7, 3, 7])
+        good = self.espn["401"]
+        espn = [(self.write("conflicting401.json", json.dumps(first).encode()),
+                 "2026-12-14T02:30:00Z"),
+                (self.write("valid401.json", json.dumps(good).encode()),
+                 "2026-12-14T03:00:00Z")]
+        espn += [(self.write(f"valid{k}.json", json.dumps(v).encode()),
+                  "2026-12-14T03:00:00Z") for k,v in self.espn.items() if k != "401"]
+        gp = (self.write("games.csv", self.games), "2026-12-14T03:30:00Z")
+        for i, receipts in enumerate((espn, list(reversed(espn)), espn + [espn[1]])):
+            with self.subTest(order=i):
+                plan = G.prepare(self.run, "experimental", gp, receipts, self.tmp / f"grade{i}")
+                got = {r["csv_row"]: r["status"] for r in self.grade(plan)["csv_rows"]}
+                self.assertEqual(got, {1: "PICK_EVIDENCE_BLOCKED", 2: "W", 3: "L"})
+
     def test_second_source_disagreement_holds(self):
         games = self.games.replace(b"DEN,20,NYJ,21", b"DEN,20,NYJ,24")
         got = {r["csv_row"]: r["status"] for r in self.grade(self.prepare(games=games))["csv_rows"]}

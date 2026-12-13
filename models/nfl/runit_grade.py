@@ -139,11 +139,18 @@ def prepare(run_dir, stream, games_csv, espn_summaries, out_dir):
     graw = Path(games_csv[0]).read_bytes()
     plan["nflverse_games"] = _private(out, "games.csv", graw, games_csv[1])
     table = list(csv.DictReader(io.StringIO(graw.decode("utf-8-sig"))))
-    summaries = {}
+    summaries, duplicate_events = {}, set()
     for path, captured in espn_summaries:
         b = Path(path).read_bytes()
         doc = json.loads(b)
-        summaries[str(doc["header"]["id"])] = (b, captured, doc)
+        eid = str(doc["header"]["id"])
+        # Do not select a final by file order when multiple receipts claim the
+        # same event. Keep unrelated games eligible; quarantine all copies.
+        if eid in summaries or eid in duplicate_events:
+            duplicate_events.add(eid)
+            summaries.pop(eid, None)
+            continue
+        summaries[eid] = (b, captured, doc)
     games = {}
     for game in dict.fromkeys(r["game"] for r in rows):
         away, home = game.split("@")
