@@ -1,0 +1,162 @@
+{
+ "freeze_utc": "2026-12-13T03:00:00Z",
+ "model": "D2",
+ "params": {
+  "eoh_seconds": 120,
+  "pool_k": 150.0,
+  "recent_window": 1500,
+  "season_decay": 0.5,
+  "shrink_m": 200
+ },
+ "status": "PAPER / 0u",
+ "tune_seasons": [
+  2020,
+  2024
+ ],
+ "tuning_grid": [
+  {
+   "drive_logloss": 1.465554,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 25
+  },
+  {
+   "drive_logloss": 1.462505,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 25
+  },
+  {
+   "drive_logloss": 1.462823,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 25
+  },
+  {
+   "drive_logloss": 1.464922,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 25
+  },
+  {
+   "drive_logloss": 1.460833,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 50
+  },
+  {
+   "drive_logloss": 1.459532,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 50
+  },
+  {
+   "drive_logloss": 1.460437,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 50
+  },
+  {
+   "drive_logloss": 1.462715,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 50
+  },
+  {
+   "drive_logloss": 1.457235,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 100
+  },
+  {
+   "drive_logloss": 1.456828,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 100
+  },
+  {
+   "drive_logloss": 1.457995,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 100
+  },
+  {
+   "drive_logloss": 1.460293,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 100
+  },
+  {
+   "drive_logloss": 1.455721,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 200
+  },
+  {
+   "drive_logloss": 1.45531,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 200
+  },
+  {
+   "drive_logloss": 1.456137,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 200
+  },
+  {
+   "drive_logloss": 1.458061,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 200
+  },
+  {
+   "drive_logloss": 1.45607,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 400
+  },
+  {
+   "drive_logloss": 1.455392,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 400
+  },
+  {
+   "drive_logloss": 1.455519,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 400
+  },
+  {
+   "drive_logloss": 1.456634,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 400
+  },
+  {
+   "drive_logloss": 1.457225,
+   "drives": 18914,
+   "season_decay": 0.25,
+   "shrink_m": 800
+  },
+  {
+   "drive_logloss": 1.456511,
+   "drives": 18914,
+   "season_decay": 0.5,
+   "shrink_m": 800
+  },
+  {
+   "drive_logloss": 1.45614,
+   "drives": 18914,
+   "season_decay": 0.75,
+   "shrink_m": 800
+  },
+  {
+   "drive_logloss": 1.456383,
+   "drives": 18914,
+   "season_decay": 1.0,
+   "shrink_m": 800
+  }
+ ]
+}
