@@ -5,6 +5,7 @@ Every captured market maps to a priced family, or is listed as skipped with a re
   Total / Alt Total    -> D2 total     (over_price = Over)
   Moneyline            -> D2 moneyline (first price = home)
   Team Total / Alt TT  -> D2 team_total (team column = the side)
+  team D/ST Anytime TD -> D2 defensive_touchdowns (one-sided, at least one non-offensive TD)
   player markets       -> U1 props     (names mapped to U1 aliases; blank under = one-sided)
 Officially inactive players go into the request's inactive_players, which the bridge excludes.
 
@@ -38,7 +39,7 @@ PROPS = {"Passing Yards": "pass yds", "Passing TDs": "pass tds", "Pass Attempts"
          "Completions": "pass completions", "Receiving Yards": "rec yds", "Receptions": "receptions",
          "Rushing Yards": "rush yds", "Rush + Rec Yards": "rush+rec yds", "Anytime TD": "anytime td",
          "Interceptions": "interceptions", "Rushing Attempts": "rush attempts"}
-G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
+G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b", "selection"]
 P_HDR = ["player", "team", "market", "line", "price_over", "price_under"]
 
 
@@ -74,16 +75,28 @@ def convert(cap_rows, inactive_rows):
             # orientation check: the main spread's first price must be the home side (home line = capture line)
             if ms is None:
                 skip("SPREAD_NO_MAIN_LINE"); continue
-            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u])
+            games.append([home, away, "spread", "FG", "home", line.lstrip("+"), o, u, ""])
         elif mk in ("Total", "Alt Total"):
-            games.append([home, away, "total", "FG", "home", line, o, u])
+            games.append([home, away, "total", "FG", "home", line, o, u, ""])
         elif mk == "Moneyline":
-            games.append([home, away, "moneyline", "FG", "home", "", o, u])
+            games.append([home, away, "moneyline", "FG", "home", "", o, u, ""])
         elif mk in ("Team Total", "Alt Team Total"):
             t = code(r.get("team"))
             if t not in (home, away):
                 skip("TEAM_TOTAL_TEAM"); continue
-            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u])
+            games.append([home, away, "team_total", "FG", "home" if t == home else "away", line, o, u, ""])
+        elif mk == "Anytime TD" and (r.get("player") or "").strip().endswith(" D/ST"):
+            # D2 counts non-offensive TDs for the scoring team, not player TDs.
+            t = code(r["player"].strip().removesuffix(" D/ST"))
+            declared = code(r.get("team"))
+            if t not in (home, away) or (declared and declared != t):
+                skip("DST_IDENTITY"); continue
+            # Anytime is the binary 1+ event; do not reinterpret other rungs
+            # or silently discard a complementary quote the renderer cannot show.
+            if line not in ("", "0.5", "1", "1.0") or not o or u:
+                skip("DST_QUOTE"); continue
+            games.append([home, away, "defensive_touchdowns", "FG",
+                          "home" if t == home else "away", "0.5", o, "", "over"])
         elif mk in PROPS:
             t = code(r.get("team"))
             if not r.get("player", "").strip() or t not in (home, away):
