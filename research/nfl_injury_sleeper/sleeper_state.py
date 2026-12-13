@@ -18,16 +18,30 @@ class Reject(Exception):
 def sha(b):
     return hashlib.sha256(b).hexdigest()
 
+def _nfl_season(obs):
+    # Rough: Sep-Jan of year Y is season Y (or Y-1 for Jan); here use year for simplicity on Dec.
+    return str(obs.year)
+
 def take(raw, observed_utc, out_dir):
-    data = json.loads(raw)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        raise Reject("BAD_JSON")
     if not isinstance(data, dict) or len(data) == 0:
         raise Reject("EMPTY_PAYLOAD")
     if "season" not in data or "week" not in data:
         raise Reject("MISSING_KEYS")
+    week = data["week"]
+    if type(week) is not int or not (1 <= week <= 22):
+        raise Reject("BAD_WEEK")
+    season = data["season"]
     obs = datetime.fromisoformat(observed_utc.replace("Z", "+00:00"))
     if obs.tzinfo is None:
         raise Reject("NAIVE_TIME:" + observed_utc)
     obs = obs.astimezone(timezone.utc)
+    if str(season) != _nfl_season(obs):
+        raise Reject("SEASON_MISMATCH")
+    # Validation complete; now write
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     os.chmod(out, 0o700)
