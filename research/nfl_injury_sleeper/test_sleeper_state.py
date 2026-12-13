@@ -63,5 +63,19 @@ class TestSleeperState(unittest.TestCase):
             self.assertEqual((Path(d) / "state_receipts.jsonl").read_text(), prior)
             self.assertEqual(len(list(Path(d).glob("sleeper_state_*.json"))), 1)
 
+    def test_january_playoff_rollover(self):
+        # January 2027 playoff capture must accept season 2026 and reject 2027.
+        good = json.dumps({"season": "2026", "week": 18}).encode()
+        bad = json.dumps({"season": "2027", "week": 18}).encode()
+        with tempfile.TemporaryDirectory() as d:
+            r = ss.take(good, "2027-01-10T18:00:00Z", d)
+            self.assertEqual(r["season"], "2026")
+            self.assertEqual(r["week"], 18)
+            self.assertTrue(Path(d, r["file"]).exists())
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ss.Reject) as cm:
+                ss.take(bad, "2027-01-10T18:00:00Z", d)
+            self.assertEqual(str(cm.exception), "SEASON_MISMATCH")
+
 if __name__ == "__main__":
     unittest.main()
