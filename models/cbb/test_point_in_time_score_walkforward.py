@@ -113,6 +113,17 @@ class CBBWalkforwardTests(unittest.TestCase):
         self.assertIn("DUPLICATE_EVENT_ALL_COPIES",report["rows"][0]["reason"])
         self.assertEqual(report["walkforward_evaluated_n"],1)
 
+    def test_malformed_identity_does_not_abort_unrelated_games(self):
+        rows = slate()
+        for field, value in (("game_id", []), ("season", {}), ("season", 2026.0)):
+            with self.subTest(field=field, value=value):
+                bad = copy.deepcopy(rows[0])
+                bad["prediction"][field] = value
+                result = audit(rows + [bad])
+                self.assertEqual(result["rows"][-1]["status"], "BLOCKED")
+                self.assertEqual(result["rows"][0]["status"], "VALID_SCORE_RECEIPTS_UNAUTHENTICATED")
+                self.assertEqual(result["walkforward_evaluated_n"], 2)
+
     def test_wrong_season_or_final_team_invalid(self):
         rows=[make()]
         rows[0]["final"]["season"]=2027
