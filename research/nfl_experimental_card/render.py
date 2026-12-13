@@ -59,11 +59,12 @@ def prop_rows(u1):
 def game_rows(d2):
     out = []
     for r in d2.get("rows", []):
+        period = r.get("period") or "FG"
         if r.get("selection") is not None:
             extra = f" ({r['params']})" if r.get("params") else ""
             side = f" {r['side']}" if r.get("side") else ""
             line = f" {r['line']}" if r.get("line") not in (None, "") else ""
-            base = f"{r['away']}@{r['home']} {r['period']} {r['market']}{side} {r['selection']}{line}{extra}"
+            base = f"{r['away']}@{r['home']} {period} {r['market']}{side} {r['selection']}{line}{extra}"
             out.append({"what": base, "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
                         "price": r["price_a"], "teams": {r["home"], r["away"]}})
             continue
@@ -71,9 +72,17 @@ def game_rows(d2):
         sb = {"home": "away", "away": "home"}.get(sa, "under")
         if r["market"] == "team_total":
             sa, sb = f"{r['side']} over", f"{r['side']} under"
-        base = f"{r['away']}@{r['home']} {r['period']} {r['market']} {r['line'] or ''}".strip()
-        for s, p, nv, ev, price in ((sa, r["p_a"], r["market_a"], r["ev_a"], r["price_a"]),
-                                    (sb, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"])):
+        line_a = r["line"] if r["line"] not in (None, "") else ""
+        line_b = line_a
+        if r["market"] == "spread":
+            # D2 line and price_a bind to the selected side. Its complement
+            # has the opposite handicap, not the same handicap for both teams.
+            opposite = -float(line_a)
+            line_b = ("0" if opposite == 0 else
+                      f"{int(opposite):+d}" if opposite.is_integer() else f"{opposite:+}")
+        for s, line, p, nv, ev, price in ((sa, line_a, r["p_a"], r["market_a"], r["ev_a"], r["price_a"]),
+                                          (sb, line_b, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"])):
+            base = f"{r['away']}@{r['home']} {period} {r['market']} {line}".strip()
             out.append({"what": f"{base} {s}", "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
                         "teams": {r["home"], r["away"]}})
     skipped = {}
