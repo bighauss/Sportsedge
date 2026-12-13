@@ -85,7 +85,7 @@ def test_bad_board_rows_skip_without_contaminating_valid_rows():
 
 def test_selection_markets_two_and_one_sided():
     sims = [sim([7, 7, 3, 7], [3, 3, 7, 0])] * 3 + [sim([0, 3, 0, 7], [7, 7, 7, 7])]
-    rows = [row(market="winning_margin", side="", selection="yes", params="lo=7;hi=13", price_a="300", price_b=""),
+    rows = [row(market="winning_margin", side="home", selection="yes", params="lo=7;hi=13", price_a="300", price_b=""),
             row(market="odd_even", side="", selection="odd", price_a="-110", price_b="-110"),
             row(market="race_to", side="", selection="home", params="points=10", price_a="-150", price_b=""),
             row(market="halftime_fulltime", side="", selection="home/home", price_a="150", price_b="")]
@@ -122,3 +122,50 @@ def test_board_team_without_history_is_no_data_not_league_average(monkeypatch):
 def test_board_dk_alias_maps_to_warehouse_code(monkeypatch):
     f = _engine_f(monkeypatch)
     assert f("LAR", "BBB") == f("LA", "BBB")
+
+# Separate special-market rows must not be silently coerced into another offer.
+def _special_sims():
+    s = sim([7, 7, 3, 7], [3, 3, 7, 0])
+    s.update(pass_yds=[180, 160], rush_yds=[100, 80])
+    return [s]
+
+
+def test_special_market_rejects_malformed_or_ambiguous_identity():
+    cases = [
+        (row(market="team_yards", period="Q1", line="280", selection="over"), "NO_MODEL"),
+        (row(market="team_yards", line="280", selection="push"), "SELECTION_INVALID"),
+        (row(market="team_yards", line="280", selection="", side="home"), "SELECTION_INVALID"),
+        (row(market="team_yards", line="280", selection="over", side=""), "SIDE_INVALID"),
+        (row(market="odd_even", period="1H", selection="odd"), "NO_MODEL"),
+        (row(market="winning_margin", selection="yes", params="lo=7"), "PARAMS_INVALID"),
+        (row(market="winning_margin", selection="yes", params="lo=7;hi=13;period=1H"), "PARAMS_INVALID"),
+        (row(market="winning_margin", selection="yes", params="lo=7;lo=8;hi=13"), "PARAMS_INVALID"),
+        (row(market="winning_margin", selection="yes", params="lo=nan;hi=13"), "PARAMS_INVALID"),
+        (row(market="winning_margin", selection="yes", params="lo=13;hi=7"), "PARAMS_INVALID"),
+        (row(market="winning_margin", selection="yes", params="lo=7;hi=13", side=""), "SIDE_INVALID"),
+        (row(market="reach_x", selection="yes", params="points=10;mode=typo"), "PARAMS_INVALID"),
+        (row(market="race_to", selection="home", params="points=-1", price_b=""), "PARAMS_INVALID"),
+        (row(market="exact_score", selection="yes", params="home=24;away=13.5"), "PARAMS_INVALID"),
+        (row(market="three_way", selection="win", price_b="-110"), "MULTIWAY_COMPLEMENT_UNVERIFIED"),
+        (row(market="both_halves", selection="yes", side="", params="mode=win"), "SIDE_INVALID"),
+        (row(market="highest_scoring_half", selection="1H"), "MULTIWAY_COMPLEMENT_UNVERIFIED"),
+    ]
+    for bad, reason in cases:
+        p, s = run([bad, row(market="moneyline")], lambda h, a: _special_sims())
+        assert len(p) == len(s) == 1, (bad, p, s)
+        assert s[0]["reason"].startswith(reason), (bad, s)
+        assert s[0]["selection"] == bad.get("selection")
+        assert s[0]["params"] == bad.get("params")
+
+
+def test_special_market_valid_stat_push_and_multiway_single_selection():
+    valid = [
+        row(market="team_yards", line="280", selection="over"),
+        row(market="three_way", selection="draw", price_b=""),
+        row(market="exact_score", selection="yes", params="home=24;away=13", price_b=""),
+    ]
+    p, s = run(valid, lambda h, a: _special_sims())
+    assert not s and len(p) == 3
+    assert (p[0]["p_a"], p[0]["p_b"], p[0]["p_push"]) == (0.0, 0.0, 1.0)
+    assert p[1]["ev_b"] is None and p[1]["p_a"] == 0.0
+    assert p[2]["p_a"] == 1.0
