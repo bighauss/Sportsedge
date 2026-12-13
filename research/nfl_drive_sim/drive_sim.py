@@ -425,7 +425,9 @@ def period_points(o, k, period, ot_in_2h=True):
         return p[0] + p[1]
     if period == "2H":
         return p[2] + p[3] + (p[4] if ot_in_2h else 0)
-    if period in ("Q1", "Q2", "Q3", "Q4"):
+    if period == "Q4":   # DK football: OT counts toward the 4th quarter and 2nd half
+        return p[3] + (p[4] if ot_in_2h else 0)
+    if period in ("Q1", "Q2", "Q3"):
         return p[int(period[1]) - 1]
     raise KeyError(period)
 
