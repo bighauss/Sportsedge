@@ -788,14 +788,21 @@ def run_card(inputs, out_dir=None, min_ev=0.0):
             mkt_mean = solve_mean(fn, nv_over, 0.001, max(mmean * 6, 3))
             blend_mean = W["prop_model_weight"] * mmean + (1 - W["prop_model_weight"]) * mkt_mean
             p_over = fn(blend_mean)
-            for sel, p, nvp, price in (("over", p_over, nv_over, po["over_price"]),
-                                       ("under", 1 - p_over, nv_under, po["under_price"])):
+            push = 0.0
+            if abs(line - round(line)) < 1e-9:   # whole line: P(X == line) pushes, never an under win
+                _LINE[0] = line - 0.5
+                push = max(fn(blend_mean) - p_over, 0.0)
+                _LINE[0] = line
+            p_under = max(1 - p_over - push, 0.0)
+            denom = 1 - push
+            for sel, p, nvp, price in (("over", p_over / denom, nv_over, po["over_price"]),
+                                       ("under", p_under / denom, nv_under, po["under_price"])):
                 row = {"game_id": gid, "game": f"{g['away']}@{g['home']}", "type": "prop", "market": po["market"],
                        "book": str(po.get("book") or "").strip().upper(),
                        "selection": sel, "line": line, "price": int(float(price)), "player": label,
                        "projection": round(blend_mean, 2), "model_mean": round(mmean, 2),
                        "market_mean": round(mkt_mean, 2), "signal_side": sigside}
-                row.update(ev_row(p, price, nvp))
+                row.update(ev_row(p, price, nvp, push=push))
                 card.append(row)
     # filter + rank
     kept = [r for r in card if not (r["market"] in ("TOTAL", "TT_AWAY", "TT_HOME", "F5_TOTAL") or r["type"] == "prop")
