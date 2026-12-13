@@ -77,5 +77,19 @@ class TestSleeperState(unittest.TestCase):
                 ss.take(bad, "2027-01-10T18:00:00Z", d)
             self.assertEqual(str(cm.exception), "SEASON_MISMATCH")
 
+    def test_february_postseason_rollover(self):
+        # February 2027 Super Bowl / postseason must accept season 2026 and reject 2027.
+        good = json.dumps({"season": "2026", "week": 22}).encode()
+        bad = json.dumps({"season": "2027", "week": 22}).encode()
+        with tempfile.TemporaryDirectory() as d:
+            r = ss.take(good, "2027-02-14T18:00:00Z", d)
+            self.assertEqual(r["season"], "2026")
+            self.assertEqual(r["week"], 22)
+            self.assertTrue(Path(d, r["file"]).exists())
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ss.Reject) as cm:
+                ss.take(bad, "2027-02-14T18:00:00Z", d)
+            self.assertEqual(str(cm.exception), "SEASON_MISMATCH")
+
 if __name__ == "__main__":
     unittest.main()
