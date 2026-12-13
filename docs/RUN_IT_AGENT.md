@@ -72,5 +72,5 @@ Run after the counted `models/nfl/runit_nfl.py` card; these never change it.
    - game rows `home,away,market,period,side,line,price_a,price_b` (spread/moneyline/total/team_total; FG/1H/2H/Q1-Q4).
 2. `python research/nfl_usage_props/cli.py --wh $WH --season 2026 --week 14 --freeze-utc <now> --lines props.csv --out u1.csv`
 3. `python research/nfl_drive_sim/d2_board.py --wh $WH --board games.csv --freeze-utc <now> --season 2026 --out d2.json`
-4. Render the two as "Experimental (unvalidated)" sections below the card. Never mix them into counted rows or
+4. `python research/nfl_experimental_card/render.py --u1 u1.csv --d2 d2.json --out experimental.md` (props CSV carries `price_over,price_under`). Paste it below the card. Never mix them into counted rows or
    public posts (counts only). The warehouse must be refreshed (`research/nfl_warehouse`) before `--freeze-utc`.
