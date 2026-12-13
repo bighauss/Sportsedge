@@ -3,7 +3,27 @@
 ChatGPT cannot dispatch workflows or push to main. It **can** post issue comments,
 so a comment is the request and a reply comment is the result.
 
-## Request (ChatGPT does this when the owner says RUN IT)
+## NFL: private execution only
+
+Never paste an NFL board, prop file or card into public issue #583. Both hosted queue modes reject NFL
+before the model runs. For a private regular-season game-board run, retrieve the request and original
+capture from an authorized private location, verify their bytes, and refresh the private warehouse
+before running. Set the request's `captured_utc` from the capture receipt, not the current clock.
+The private route checks the captured schedule and refuses ambiguous, completed, or already-started games.
+
+```sh
+umask 077
+python tools/run_it_nfl_private.py --request PRIVATE_REQUEST.json --request-sha256 VERIFIED_SHA256 \
+  --warehouse PRIVATE_WAREHOUSE --out NEW_PRIVATE_OUTPUT
+```
+
+The private request uses the existing NFL schema with `games_csv` in D2 format, `week`, and optional
+`hold_teams`. Prop intake remains blocked here until fixture, roster and inactive source checks are wired.
+The existing D2 model produces `nfl_card.md` and the wrapper writes a hash-only
+`private_run_receipt.json`. Deliver the card only to the owner through an authorized private channel.
+A live warehouse refresh is not a historical replay of an earlier freeze.
+
+## Legacy CBB/CFB request
 1. Get odds: read the owner's screenshots/PDFs, or Muse's capture if the owner pointed to one.
 2. Transcribe every DK row exactly. Unreadable price → leave the row out and say so; never guess.
 3. Post ONE comment on queue issue **#583** (only that issue is read):
@@ -21,7 +41,7 @@ RUN IT CBB
 ````
 
 - `request_id`: lowercase letters/digits/dashes, 3–64 chars, **new for every request**.
-- `sport`: `CBB`, `CFB` or `NFL`.
+- `sport`: `CBB` or `CFB`; the public queue blocks NFL.
 - `capture_source`: `screenshot`, `pdf` or `muse`.
 - Side order is part of the contract: SPREAD/ALT_SPREAD/ML `price_a` = away, `price_b` = home;
   TOTAL/ALT_TOTAL/TT_HOME/TT_AWAY/BOTH_TEAM_TOTAL `price_a` = **Over**, `price_b` = Under;
@@ -41,26 +61,6 @@ RUN IT CBB
   PRA/PR/PA_AT_LEAST`). `SPREAD`/`TOTAL`/`ML` hold ONE main line per event: a newer capture of a moved
   line replaces the old line; `ALT_*`, `TT_*` and milestones are ladders and keep every line.
   One `dk_event_id` must always carry the same away/home/tip, or every row of that event is excluded.
-- NFL: instead of `board_csv`, send `"week": 14`, optional `"hold_teams": "NO,MIA"` (teams with an
-  unmodelled QB change; their sides are withheld), `"games_csv"` (required) and optional `"props_csv"`:
-  - `games_csv` header `home,away,market,period,side,line,price_a,price_b` (D2 board format: spread row
-    `side=home` with the home line, `price_a`=home; total `side=home`, `price_a`=Over; moneyline `price_a`=home;
-    `period` `FG` or `1H`; team codes like `DET`).
-  - `props_csv` header `player,team,market,line,price_over,price_under` (U1 format; markets like `pass yds`,
-    `rec yds`, `receptions`, `rush yds`, `rush+rec yds`, `pass tds`, `pass attempts`, `pass completions`,
-    `anytime td`; blank `price_under` = one-sided).
-  - From a Muse capture CSV: map `Passing Yards`→`pass yds`, `Receiving Yards`→`rec yds`, `Rushing Yards`→`rush yds`,
-    `Rush + Rec Yards`→`rush+rec yds`, `Passing TDs`→`pass tds`, `Pass Attempts`→`pass attempts`,
-    `Completions`→`pass completions`, `Anytime TD`→`anytime td`; `over_price/under_price`→`price_over/price_under`.
-    Pass the official inactive list as `"inactive_players": ["Chris Godwin Jr.|TB", ...]` (part 1); their
-    props are excluded as `PROP_PLAYER_INACTIVE`, matching names regardless of Jr./III/punctuation.
-    Teammates' workload is NOT redistributed by the model: treat their props with caution.
-  - Over 50 KB → parts (`"part"`/`"parts"`); each part may carry `games_csv` and/or `props_csv`; part 1 must
-    carry `games_csv`; a repeated header line in later parts is dropped.
-  - Runs the unmodified D2 drive sim (5,000 sims), U1 usage props and the experimental card renderer on the
-    nflverse warehouse (cached between runs, refreshed for the current season each run). Card = experimental,
-    unvalidated, PAPER 0u; EV > 20% or model-vs-DK gap > 0.15 is disagreement, not edge.
-- RUN IT ALL = one request per sport.
 
 ## Result (ChatGPT reads the same issue)
 - `ACCEPTED` within ~30 s with run ID and capture hash.

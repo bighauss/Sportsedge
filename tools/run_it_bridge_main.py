@@ -258,7 +258,7 @@ def cfbd_preflight(key, get=_http_get):
     return None, info
 
 
-def run_model(acc, workdir, repo):
+def run_model(acc, workdir, repo, *, frozen_nfl=None):
     """Run the unmodified runner. Returns (card_markdown | None, block_codes)."""
     env = dict(os.environ)
     run_id = env.get("GITHUB_RUN_ID", "local")
@@ -281,17 +281,19 @@ def run_model(acc, workdir, repo):
     elif acc["sport"] == "NFL":
         boards = json.loads(acc["input"])
         games, props = workdir / "games.csv", workdir / "props.csv"
-        wh = Path(env.get("NFL_WH_DIR") or priv / "nflwh")  # workflow caches this between runs
+        wh = (frozen_nfl[0] if frozen_nfl else
+              Path(env.get("NFL_WH_DIR") or priv / "nflwh"))
         games.write_text(boards["games_csv"])
         season = str(acc["season"])
         d2, u1, card_path = workdir / "d2.json", workdir / "u1.csv", workdir / "nfl_card.md"
-        cmds = [] if (wh / "schedules").is_dir() else [
+        cmds = [] if frozen_nfl or (wh / "schedules").is_dir() else [
             [sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", f"2019-{acc['season'] - 1}",
              "--out", str(wh)]]
-        cmds += [[sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", season, "--out", str(wh)]]
+        if not frozen_nfl:
+            cmds += [[sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", season, "--out", str(wh)]]
         # Freeze = after the warehouse refresh (point-in-time loaders ignore data captured after the
         # freeze). Still pregame: the bridge refuses started games before launch.
-        freeze = "@FREEZE@"
+        freeze = frozen_nfl[1] if frozen_nfl else "@FREEZE@"
         cmds += [
                 [sys.executable, "research/nfl_drive_sim/d2_board.py", "--wh", str(wh), "--board", str(games),
                  "--freeze-utc", freeze, "--season", season, "--sims", "5000", "--out", str(d2)]]
@@ -437,6 +439,13 @@ def handle(rid, parts, action, post, now, repo, model_sha, run_id, quiet_wait=Fa
         action = next_action(rid, parts, queue_state(comments), now)
         if action is None:
             return "SKIPPED_FRESH_STATE"
+    # Both hosted modes share this boundary. Refuse NFL even when its public
+    # multipart upload is incomplete; do not prepare inputs or publish a card.
+    if any(p.get("sport") == "NFL" for _, p in parts):
+        post(f"RUN IT bridge: request `{rid}` **BLOCKED** `BLOCK_NFL_PRIVATE_INTAKE_REQUIRED`. "
+             "Nothing was run. Do not post NFL boards or props here.\n"
+             f"<!-- run-it:terminal:{rid} -->")
+        return "BLOCKED"
     kind, attempt = action
     if kind == "expire":
         post(f"RUN IT bridge: request `{rid}` **EXPIRED** (no result within {EXPIRE}). Repost with a fresh capture and new request_id.\n<!-- run-it:terminal:{rid} -->")

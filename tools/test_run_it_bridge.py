@@ -1058,6 +1058,24 @@ class MainCli(unittest.TestCase):
         self.assertEqual(self.run_main("scan", [c] + bots), [])
         self.assertEqual(self.run_main("event", [c] + bots, {"issue": {"number": 583}, "comment": c}), [])
 
+    def test_nfl_public_queue_is_terminal_before_input_preparation(self):
+        from unittest.mock import patch
+
+        for mode, multipart in itertools.product(("event", "scan"), (False, True)):
+            with self.subTest(mode=mode, multipart=multipart):
+                c = dict(cmt(nfl_block(parts=2 if multipart else 1,
+                                       games_csv="SYNTHETIC_PRIVATE_BOARD_SENTINEL")), id=1)
+                event = {"issue": {"number": 583}, "comment": c} if mode == "event" else None
+                with patch.object(M, "prepare", side_effect=AssertionError("NFL board was prepared")):
+                    posted = self.run_main(mode, [c], event)
+                self.assertEqual(len(posted), 1)
+                self.assertIn("`BLOCK_NFL_PRIVATE_INTAKE_REQUIRED`", posted[0])
+                self.assertIn("<!-- run-it:terminal:nfl-test-1 -->", posted[0])
+                self.assertNotIn("SYNTHETIC_PRIVATE_BOARD_SENTINEL", posted[0])
+                self.assertNotIn("ACCEPTED", posted[0])
+                bots = [dict(cmt(posted[0], M.BOT), id=50)]
+                self.assertEqual(self.run_main(mode, [c] + bots, event), [])
+
     def test_other_issue_ignored(self):
         c = dict(cmt(block()), id=1)
         self.assertEqual(self.run_main("event", [c], {"issue": {"number": 57}, "comment": c}), [])
