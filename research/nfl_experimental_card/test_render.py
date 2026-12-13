@@ -58,7 +58,8 @@ def test_selection_rows_render_one_sided():
 
 def test_hold_teams_withholds_game_and_prop_rows():
     u1 = [{**U1[0], "team": "KC"}, {**U1[0], "player": "Z", "team": "DEN"}]
-    md = R.render(u1, D2, hold_teams=["KC"])
+    d2 = {**D2, "skipped": [*D2["skipped"], {"home": "NYJ", "away": "DEN", "reason": "LINE_INVALID"}]}
+    md = R.render(u1, d2, hold_teams=["KC"])
     ranked = md.split("### Withheld")[0]
     assert "LV@KC" not in ranked and "A Over" not in ranked and "Z Over" in ranked
     assert "QB change not modelled (KC): 4 sides" in md
@@ -68,8 +69,8 @@ def test_hold_teams_fails_closed_on_unnormalised_or_missing_team():
     u1 = [{**U1[0], "team": " no "}, {**U1[0], "player": "N", "team": ""}, {**U1[0], "player": "Z", "team": "DEN"}]
     md = R.render(u1, {}, hold_teams=["NO"])
     ranked = md.split("### Withheld")[0]
-    assert "A Over" not in ranked and "N Over" not in ranked and "Z Over" in ranked
-    assert "QB change not modelled (NO): 4 sides" in md
+    assert "A Over" not in ranked and "N Over" not in ranked and "Z Over" not in ranked
+    assert "QB change not modelled (NO): 6 sides" in md
 
 def test_special_row_labels_preserve_side_and_line():
     base = {"home": "KC", "away": "LV", "market": "team_yards", "period": "FG",
@@ -81,3 +82,27 @@ def test_special_row_labels_preserve_side_and_line():
     assert "home" in labels[0] and "280" in labels[0]
     assert "away" in labels[1] and "281.5" in labels[1]
     assert labels[0] != labels[1]
+
+
+def test_qb_hold_covers_opponent_from_skipped_board_fixture():
+    u1 = [{**U1[0], "player": "Opponent", "team": "CHI", "game": "CHI @ MIA"},
+          {**U1[0], "player": "Control", "team": "DEN", "game": "DEN @ NYJ"}]
+    d2 = {"rows": [], "skipped": [{"home": "MIA", "away": "CHI", "reason": "LINE_INVALID"},
+                                  {"home": "NYJ", "away": "DEN", "reason": "LINE_INVALID"}]}
+    md = R.render(u1, d2, hold_teams=["MIA"])
+    assert "Opponent Over" not in md and "Opponent Under" not in md
+    assert "Control Over" in md and "Control Under" in md
+    assert "QB change not modelled (MIA): 2 sides" in md
+
+
+def test_qb_hold_fails_closed_for_ambiguous_or_conflicting_fixture():
+    u1 = [{**U1[0], "player": "Ambiguous", "team": "CHI"},
+          {**U1[0], "player": "Conflicting", "team": "JAX", "game": "JAX @ MIA"},
+          {**U1[0], "player": "Unknown", "team": "DET"},
+          {**U1[0], "player": "Control", "team": "LAR", "game": "LAR @ SEA"}]
+    d2 = {"rows": [], "skipped": [{"home": h, "away": a, "reason": "LINE_INVALID"}
+                                 for h, a in [("MIA", "CHI"), ("NO", "CHI"), ("LV", "JAX"), ("SEA", "LA")]]}
+    md = R.render(u1, d2, hold_teams=["MIA"])
+    assert all(name + " Over" not in md for name in ("Ambiguous", "Conflicting", "Unknown"))
+    assert "Control Over" in md
+    assert "QB change not modelled (MIA): 6 sides" in md

@@ -46,13 +46,13 @@ def prop_rows(u1):
         if du is None:   # one-sided DK rung "k+" = at least k (owner: priced); vig basis as runit_ledger
             p = po + float(r.get("p_push") or 0)
             out.append({"what": f"{r['player']} {r['line']}+ {r['market']} (1-sided)", "model": "U1",
-                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
+                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}, "fixture_claim": r.get("game")})
             continue
         nv = (1 / do) / (1 / do + 1 / du)
         for side, p, q, d, price in (("Over", po, pu, do, r["price_over"]), ("Under", pu, po, du, r["price_under"])):
             out.append({"what": f"{r['player']} {side} {r['line']} {r['market']}", "model": "U1",
                         "p": p, "nv": nv if side == "Over" else 1 - nv, "ev": p * (d - 1) - q, "price": price,
-                        "teams": {r.get("team")}})
+                        "teams": {r.get("team")}, "fixture_claim": r.get("game")})
     return out, skipped
 
 
@@ -83,14 +83,49 @@ def game_rows(d2):
     return out, skipped
 
 
+def fixture_members(d2):
+    """Map a club to candidate pairs, including valid identities from unpriced D2 rows."""
+    by_team = {}
+    for section in ("rows", "skipped"):
+        for r in d2.get(section, []):
+            home, away = team_code(r.get("home")), team_code(r.get("away"))
+            if not home or not away or home == away:
+                continue
+            pair = frozenset((home, away))
+            for team in pair:
+                by_team.setdefault(team, set()).add(pair)
+    return by_team
+
+
+def qb_held(row, hold, by_team):
+    teams = {team_code(t) for t in row["teams"]}
+    if not hold:
+        return False
+    if teams & (hold | {""}):
+        return True
+    if row["model"] != "U1":
+        return False
+    team, = teams  # a U1 side initially identifies only the player's club
+    candidates = by_team.get(team, set())
+    if len(candidates) != 1:
+        return True  # can't verify that the opponent is outside the hold
+    pair, = candidates
+    claim = str(row.get("fixture_claim") or "").strip()
+    if claim:
+        parts = [team_code(x) for x in claim.split("@")]
+        if len(parts) != 2 or frozenset(parts) != pair:
+            return True
+    return bool(pair & hold)
+
+
 def render(u1, d2, top=40, hold_teams=()):
-    """hold_teams: teams with an unmodelled QB change (Out/Doubtful); every row touching them is withheld."""
+    """Hold both clubs in a QB-affected fixture, including opponent player props."""
     pr, ps = prop_rows(u1)
     gr, gs = game_rows(d2)
     allr = sorted(pr + gr, key=lambda x: -x["ev"])
     hold = {team_code(t) for t in hold_teams}
-    # fail closed: a row whose team is missing cannot be cleared of a held QB change
-    qb = [r for r in allr if hold and ({team_code(t) for t in r["teams"]} & (hold | {""}))]
+    by_team = fixture_members(d2) if hold else {}
+    qb = [r for r in allr if qb_held(r, hold, by_team)]
     held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
     rows = [r for r in allr if r not in held and r not in qb]
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
