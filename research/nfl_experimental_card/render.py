@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 
 ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
@@ -25,7 +26,7 @@ def team_code(t):
 
 def dec(a):
     a = float(a)
-    if -100 < a < 100:
+    if not math.isfinite(a) or not a.is_integer() or abs(a) < 100:
         raise ValueError(a)
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
