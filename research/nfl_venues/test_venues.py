@@ -13,5 +13,17 @@ class TestVenues(unittest.TestCase):
             self.assertTrue(-90 <= d["lat"] <= 90)
             self.assertTrue(-180 <= d["lon"] <= 180)
 
+    def test_la_alias(self):
+        self.assertEqual(venues.get("LAR")["stadium_id"], "sofi")
+        self.assertEqual(venues.get("LA")["stadium_id"], "sofi")
+
+    def test_unknown_raises(self):
+        with self.assertRaises(KeyError):
+            venues.get("XXX")
+
+    def test_shared_stadiums(self):
+        self.assertEqual(venues.get("LAC")["stadium_id"], venues.get("LA")["stadium_id"])
+        self.assertEqual(venues.get("NYG")["stadium_id"], venues.get("NYJ")["stadium_id"])
+
 if __name__ == "__main__":
     unittest.main()
