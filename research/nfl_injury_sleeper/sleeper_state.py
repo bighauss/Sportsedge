@@ -19,7 +19,10 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 def _nfl_season(obs):
-    # Rough: Sep-Jan of year Y is season Y (or Y-1 for Jan); here use year for simplicity on Dec.
+    # NFL season labeled by start year: Sep-Dec of year Y is season Y;
+    # Jan of year Y+1 (playoffs) is still season Y.
+    if obs.month == 1:
+        return str(obs.year - 1)
     return str(obs.year)
 
 def take(raw, observed_utc, out_dir):
