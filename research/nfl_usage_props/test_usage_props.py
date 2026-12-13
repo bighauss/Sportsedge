@@ -195,3 +195,32 @@ def test_committed_artifacts_are_aggregate_only():
     assert "price" not in rep.replace("p2s1_overlap", "") or "NO_DATA" in rep
     assert '"pid"' not in rep and "player_id" not in rep
     assert json.loads(rep)["status"] == U.STATUS
+
+
+def test_yard_integer_push_and_neighboring_half_lines():
+    means = {"ryd": 45.0}
+    over, push = U.prob_over("rush_yds", means, 45, P)
+    below, no_push_below = U.prob_over("rush_yds", means, 44.5, P)
+    above, no_push_above = U.prob_over("rush_yds", means, 45.5, P)
+    assert push > 0
+    assert no_push_below == no_push_above == 0
+    assert over == pytest.approx(above)
+    assert over + push == pytest.approx(below)
+    assert 0 < 1 - over - push < 1
+
+
+def test_yards_at_nonpositive_line_fail_closed_without_signed_tail_fit():
+    for line in (-1.5, -1, -0.5, 0):
+        with pytest.raises(U.NoData, match="SIGNED_YARD_TAIL"):
+            U.prob_over("rush_yds", {"ryd": 4.0}, line, P)
+    assert U.prob_over("rush_yds", {"ryd": 4.0}, 0.5, P)[1] == 0
+
+
+def test_cli_yard_tail_and_nonfinite_lines_do_not_abort_board():
+    e = C.engine_before(league(6), 2024, 7, P)
+    lines = [{"player": "wr", "team": "AAA", "market": "Rec Yds", "line": n}
+             for n in ("nan", "inf", "-0.5", "45", "45.5")]
+    out = C.price_rows(e, lines, P)
+    assert [r["status"] for r in out[:3]] == ["BAD_LINE", "BAD_LINE", "NO_MODEL: SIGNED_YARD_TAIL"]
+    assert all(r["status"] == "PROJECTED" for r in out[3:])
+    assert out[3]["p_push"] > 0 and out[4]["p_push"] == 0

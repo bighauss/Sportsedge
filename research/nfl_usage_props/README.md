@@ -87,3 +87,7 @@ except the .4 bin (pred .449, obs .375, n 496). Read honestly:
 - **Verdict:** CI wholly below 0 = SUPPORTED (a proposal only; promotion is the owner's word and
   RISK_POLICY gates A-E); wholly above 0 = KILLED; otherwise INCONCLUSIVE. Recorded either way.
 - PAPER / 0u throughout. DK is the only benchmark. No CLV.
+
+## Research pricing correction: integer yard lines
+
+Positive yards are bucketed to the nearest positive integer (a positive draw below 1.5 yards becomes 1). For a positive integer line `n`, the push mass is `F(n)-F(n-1)`; the adjacent half-lines share that same discrete CDF. A one-sided `n+` rung includes the push mass. The fitted atom represents all nonpositive yards, not an identified zero-versus-negative split: at lines at or below zero this pricer returns `NO_MODEL: SIGNED_YARD_TAIL`, until a signed tail is fitted using pregame-available training data. Nonfinite lines are rejected. The checked-in parameter/holdout artifacts are the pre-correction continuous distribution; the discretization is a structural research change, not a recalibration or a claim of improved holdout accuracy. It requires a fresh point-in-time rerun before any model promotion. PAPER / 0u.
