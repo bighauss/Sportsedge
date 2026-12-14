@@ -82,3 +82,22 @@ def test_registry_error_returns_fixed_status():
             result = submit_command(reg, "run it NFL")
         assert result["status"] == "REGISTRY_UNAVAILABLE"
         assert "private path" not in str(result)
+
+
+def test_exhausted_run_resubmit_reports_hold_without_requeue():
+    from unittest.mock import patch
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activate(root)
+        reg = RunRegistry(root)
+        rid = submit_command(reg, "run it NFL")["runs"][0]["run_id"]
+        for t in (100, 102, 104):
+            with patch("sportsedge.control_center.time.time", return_value=t):
+                assert reg.claim_next("worker", lease_seconds=1)
+        with patch("sportsedge.control_center.time.time", return_value=106):
+            assert reg.claim_next("worker") is None
+        result = submit_command(reg, "run it NFL")
+        assert result["status"] == "HELD"
+        assert result["blocked"] == {"NFL": "LEASE_RETRY_LIMIT"}
+        assert reg.get(rid)["generation"] == 3
+        assert len(reg.list_runs()) == 1
