@@ -239,3 +239,22 @@ only once in the attempted denominator. Private detail preserves the source
 table and one-based input row; `--summary` omits matched and unmatched
 offer details. This is coverage accounting, not source authentication, a
 market benchmark, a certified model, or MLB command admission.
+
+`sportsedge.control_center_mlb_intake.run_mlb_research` is an owner-local
+adapter for an explicit MLB RunSpec. It requires a clean exact checkout,
+owner-only staging and output directories outside the repository, and the
+existing schema-1 pinned input manifest. The model is
+`models/mlb/shared_inning_sim.py`. Pin all nine native CSVs listed by
+`load_inputs`, and use the original `odds` CSV digest as the snapshot pin.
+The complete input manifest independently binds the prop-offer CSV and the
+other source bytes. The `mlb_context` JSON provides an `observed` UTC clock
+for each native input; each game row has an explicit `first_pitch_utc`.
+Post-cutoff inputs, starts at or before cutoff, malformed CSVs and any
+non-DraftKings offer labels are refused before simulation.
+
+The adapter invokes the existing simulator with fixed research controls
+and verifies the complete offered-side census before writing one immutable
+private report per run ID. The returned summary carries the report digest
+and counts, not offers. It does not fetch or authenticate data, prove the
+declared clocks, register an accepted card, or enable `Run it MLB`. All
+output remains PAPER / 0u. MLB final settlement is a separate integration.
