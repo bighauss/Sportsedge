@@ -1,0 +1,90 @@
+{
+  "status": "RESEARCH_EXPORT_VERIFIED_WITH_MISSING_SOURCE_COLUMNS",
+  "source_commit": "0a5d68014300d1a5bb2b464cc8c6476138afb4bd",
+  "source_path": "nfl/research/data/nflverse_weekly_player_stats_2023_2026.csv",
+  "source_sha256": "b7a7845336a497599becaf4cd31bc477e309c8b228d02ca9ce790c894c9d016a",
+  "source_rows": 95536,
+  "total_rows": 24381,
+  "columns": [
+    "player_id",
+    "player_name",
+    "team",
+    "position",
+    "season",
+    "week",
+    "opponent_team",
+    "offense_snaps",
+    "offense_pct",
+    "targets",
+    "receptions",
+    "receiving_yards",
+    "carries",
+    "rushing_yards",
+    "attempts",
+    "completions",
+    "passing_yards",
+    "passing_tds",
+    "rushing_tds",
+    "receiving_tds"
+  ],
+  "parts": [
+    {
+      "path": "nfl/research/data/player_compact/part_01.csv",
+      "rows": 11640,
+      "bytes": 789960,
+      "sha256": "95ed5a178c57298f409908e2f81621d08fdbb85dc0597ddb1c5ec04a0c434974"
+    },
+    {
+      "path": "nfl/research/data/player_compact/part_02.csv",
+      "rows": 11616,
+      "bytes": 789942,
+      "sha256": "10c6fee6baea1903a855fbdc7387303ba8ac64a2430612f34c9aa36830998829"
+    },
+    {
+      "path": "nfl/research/data/player_compact/part_03.csv",
+      "rows": 1125,
+      "bytes": 76804,
+      "sha256": "cb001bf55a0c1a45e0aaebc73c5c15271a8312e76bec943d896e2cdf14f439fa"
+    }
+  ],
+  "counts": {
+    "source_rows": 95536,
+    "excluded_position_or_season": 69564,
+    "included": 24381,
+    "excluded_no_positive_offense_snaps": 1591,
+    "unresolved_player_id_retained": 53
+  },
+  "season_rows": {
+    "2023": 6797,
+    "2024": 6819,
+    "2025": 6759,
+    "2026": 4006
+  },
+  "position_rows": {
+    "TE": 6254,
+    "WR": 10006,
+    "RB": 5591,
+    "QB": 2530
+  },
+  "null_counts": {
+    "rushing_tds": 24381,
+    "receiving_tds": 24381,
+    "targets": 2969,
+    "receptions": 2969,
+    "receiving_yards": 2969,
+    "carries": 2969,
+    "rushing_yards": 2969,
+    "attempts": 2969,
+    "completions": 2969,
+    "passing_yards": 2969,
+    "passing_tds": 2969,
+    "player_id": 53
+  },
+  "missing_source_columns": [
+    "rushing_tds",
+    "receiving_tds"
+  ],
+  "policy": "No download or imputation. Missing touchdown columns blank; snap-only source observations remain blank. Unresolved GSIS IDs retained as blank; exclude from GSIS-based training. Exact source positions QB/RB/WR/TE and offense_snaps >= 1.",
+  "format": "UTF-8 CSV; integer counts/yardage, offense_pct fraction with three decimals; blank means unavailable. Each part <800000 bytes including header.",
+  "mode": "PAPER / 0u / NON_COUNTED"
+}

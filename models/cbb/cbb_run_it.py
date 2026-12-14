@@ -27,7 +27,11 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1]))
 import cbbd_paper_card as PC                       # noqa: E402
 import cbbd_paper_ledger as LG                     # noqa: E402
 import cbb_pricing as PR                           # noqa: E402
+import cbb_c1h_shadow as C1H                       # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
+sys.path.insert(0, str(HERE.parent / "common"))
+import owner_price_scope as OS                     # noqa: E402
+import cbb_r1_challenger as R1                     # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -322,6 +326,137 @@ def align_neutral_totals(board_rows, slate_rows, registry_rows, freeze_utc):
     return out, audit
 
 
+SCREENSHOT_TT_TOLERANCE = 2.0   # points; DK team totals sit within ~1.5 of DK's own spread/total
+
+
+def bind_screenshot_events(board_rows):
+    """Screenshot boards carry no DK event id. Bind one game's FG rows to an audited SCREENSHOT- key
+    (never a DK id) only when every row says source=screenshot with a tip time, the game has exactly
+    one SPREAD, TOTAL, TT_HOME and TT_AWAY, and DK's own team totals agree with DK's spread and total
+    within SCREENSHOT_TT_TOLERANCE. Rows with a real event id, other sources, or failed checks are
+    returned unchanged. Input rows are never mutated."""
+    groups = {}
+    for i, b in enumerate(board_rows):
+        if (b.get("sport") != "CBB" or str(b.get("source") or "").strip().lower() != "screenshot"
+                or board_event_id(b) or not PR.full_game_period(b)):
+            continue
+        try:
+            tip = board_tip(b)
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if tip is None:
+            continue
+        groups.setdefault((norm(b["away"]), norm(b["home"]), utcz(tip)), []).append(i)
+    out, audit = list(board_rows), []
+    for (away, home, tip), idx in sorted(groups.items()):
+        name = f"{board_rows[idx[0]]['away']} @ {board_rows[idx[0]]['home']}"
+        by = {}
+        for i in idx:
+            by.setdefault(board_rows[i]["market"], []).append(i)
+        status = None
+        for m in ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY"):
+            if len(by.get(m, [])) == 0:
+                status = status or "NOT_BOUND:MISSING_" + m
+            elif len(by[m]) > 1:
+                status = status or "NOT_BOUND:DUPLICATE_" + m
+        if any(len(v) > 1 for v in by.values()):
+            status = status or "NOT_BOUND:DUPLICATE_" + next(k for k, v in by.items() if len(v) > 1)
+        if status is None:
+            try:
+                sp, tot, th, ta = (float(board_rows[by[m][0]]["line"]) for m in ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY"))
+            except (TypeError, ValueError):
+                status = "NOT_BOUND:LINE_UNPARSABLE"
+            else:
+                d_margin, d_total = abs((th - ta) + sp), abs((th + ta) - tot)
+                if max(d_margin, d_total) > SCREENSHOT_TT_TOLERANCE:
+                    status = f"NOT_BOUND:TT_INCONSISTENT(margin {d_margin:.1f}, total {d_total:.1f})"
+        key = None
+        if status is None:
+            key = "SCREENSHOT-" + hashlib.sha256(f"{away}|{home}|{tip}".encode()).hexdigest()[:12]
+            for i in idx:
+                out[i] = dict(board_rows[i], event_id=key)
+            status = "BOUND"
+        audit.append({"game": name, "tip_utc": tip, "status": status, "key": key, "rows": len(idx)})
+    return out, audit
+
+
+def align_neutral_sides(board_rows, slate_rows, registry_rows, freeze_utc):
+    """Side-dependent companion to align_neutral_totals. On a game BOTH providers call neutral (same
+    pre-freeze ESPN registry evidence), a board row with a bound event id and tip whose home/away
+    designation is the reverse of CBBD's is re-expressed exactly in CBBD orientation: SPREAD line sign
+    flips and prices swap, ML prices swap, TT_HOME <-> TT_AWAY. Neutral site => no HCA, so the bet is
+    unchanged. Totals are left to align_neutral_totals; input rows are never mutated."""
+    reg_counts = Counter(r["game_id"] for r in registry_rows)
+    eligible = set()
+    for r in registry_rows:
+        if reg_counts[r["game_id"]] != 1 or r.get("neutral") != "1" or r.get("source") != "ESPN":
+            continue
+        try:
+            if parse_z(r["captured_utc"]) <= freeze_utc < parse_z(r["tipoff_utc"]):
+                eligible.add(r["game_id"])
+        except (ValueError, TypeError, KeyError):
+            continue
+    out, audit = list(board_rows), []
+    for i, b in enumerate(board_rows):
+        if (b.get("sport") != "CBB" or not PR.full_game_period(b)
+                or b.get("market") not in ("SPREAD", "ML", "TT_HOME", "TT_AWAY") or not board_event_id(b)):
+            continue
+        try:
+            if board_tip(b) is None:
+                continue
+        except (ValueError, TypeError, AttributeError):
+            continue
+        g, why = _match(slate_rows, b["home"], b["away"], b)
+        if g or why != "home/away orientation mismatch":
+            continue
+        g, _ = _match(slate_rows, b["away"], b["home"], b)
+        if not g or g.get("neutral") != "1" or g["game_id"] not in eligible:
+            continue
+        n = dict(b, home=b["away"], away=b["home"])
+        if b["market"] == "SPREAD":
+            try:
+                line = -float(b["line"])
+            except (TypeError, ValueError):
+                continue
+            n.update(line=f"{line:g}", price_a=b["price_b"], price_b=b["price_a"])
+        elif b["market"] == "ML":
+            n.update(price_a=b["price_b"], price_b=b["price_a"])
+        else:
+            n["market"] = "TT_AWAY" if b["market"] == "TT_HOME" else "TT_HOME"
+        out[i] = n
+        audit.append({"input_index": i, "game_id": g["game_id"], "market": b["market"],
+                      "realigned_as": n["market"], "event_id": board_event_id(b)})
+    return out, audit
+
+
+def resolve_cbbd_neutral(slate_rows, games, registry_rows):
+    """CBBD neutral=False is corrected to neutral only when (a) ESPN's registry row for that game says
+    neutral and (b) CBBD itself flags another game at the same venue (venue+city+state) on the same
+    Central-time day neutral. Any other disagreement still fails closed in build_card."""
+    esp = {r["game_id"]: r.get("neutral") for r in registry_rows}
+    def vkey(g):
+        v = tuple(str(g.get(k) or "").strip().lower() for k in ("venue", "city", "state"))
+        return v if all(v) else None
+    neutral_venue_days = Counter()
+    for g in games:
+        k = vkey(g)
+        if k and g.get("neutralSite") is True and g.get("startDate"):
+            neutral_venue_days[(k, parse_z(g["startDate"]).astimezone(CT).date())] += 1
+    by_id = {str(g.get("id")): g for g in games}
+    out, audit = [], []
+    for r in slate_rows:
+        g = by_id.get(r["game_id"])
+        k = vkey(g) if g else None
+        if (r.get("neutral") == "0" and esp.get(r["game_id"]) == "1" and k
+                and neutral_venue_days[(k, parse_z(g["startDate"]).astimezone(CT).date())] >= 1):
+            out.append(dict(r, neutral="1"))
+            audit.append({"game_id": r["game_id"], "venue": " / ".join(k),
+                          "evidence": "ESPN neutral + CBBD flags another game at this venue today neutral"})
+        else:
+            out.append(r)
+    return out, audit
+
+
 def main_quote_sanity(pa, pb):
     """Same price-pair admission rules ladder rungs already get (PR._rung).
 
@@ -380,8 +515,17 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
         if g:
             ev_games.setdefault(e, set()).add(g["game_id"])
             game_evs.setdefault(g["game_id"], set()).add(e)
+    # The bridge reconciles legitimate updates before this adapter. A direct
+    # board must have at most one full-game quote per matched primary market,
+    # including copies that would later fail price validation.
+    slot_counts = Counter((g["game_id"], b["market"]) for b, g, _ in matched)
     out = []
     for b, g, order in matched:
+        market = b["market"]
+        if slot_counts[(g["game_id"], market)] > 1:
+            unmatched.append((f"{b['away']} @ {b['home']}", market,
+                              f"DUPLICATE_FG_{market}_SLOT: all copies withheld"))
+            continue
         e = board_event_id(b)
         if (e and (len(ev_games[e]) > 1 or len(game_evs[g["game_id"]]) > 1)) or (
                 not e and game_evs.get(g["game_id"])):
@@ -484,6 +628,22 @@ def board_coverage(board_rows):
             for (p, m, s), n in sorted(census.items())]
 
 
+# Owner pricing scope for CBB (2026-12-12): full-game and 1H spread, total, team totals, ML.
+SCOPE_FAMILIES = tuple((p, m) for p in ("FG", "1H") for m in ("SPREAD", "TOTAL", "ML", "TT_HOME", "TT_AWAY"))
+
+
+def missing_families(board_rows):
+    """In-scope (period, market) families with no CBB row on the board: reported NOT_SUPPLIED,
+    so an absent family is named instead of vanishing from the census. Report only."""
+    seen = set()
+    for b in board_rows:
+        if b.get("sport") != "CBB":
+            continue
+        period = "FG" if PR.full_game_period(b) else b.get("period")
+        seen.add((period, b.get("market")))
+    return [f for f in SCOPE_FAMILIES if f not in seen]
+
+
 def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ratings_receipt,
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
           totals_order_verified=False, config=None, diagnostic_repeat=False):
@@ -494,10 +654,18 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     s = slate(games, day, now_utc, season, slate_miss)
     pg, pcensus = prior_games(games, boxes, observed_utc, season)
     reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
+    s, neutral_resolved = resolve_cbbd_neutral(s, games, reg)
+    if neutral_resolved:
+        reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
-    aligned_board, neutral_total_audit = align_neutral_totals(board_rows, s, reg, now_utc)
+    bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
+    aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
+    aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
+    aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
+                                    else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
                                      totals_order_verified=totals_order_verified)
+    unmatched = scope_refused + list(unmatched)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
@@ -508,9 +676,30 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                              ratings_body=ratings_body, ratings_receipt=ratings_receipt,
                              prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
                              input_sha256={"espn_scoreboard": espn_sha})
+    ladder_board, alts_refused = (aligned_board, []) if PRICE_CBB_ALTS else exclude_cbb_alts(aligned_board)
     ladders, ladders_skipped = PR.price_ladders(
-        aligned_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
+        ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
         totals_order=lambda b: _totals_order(b, totals_order_verified))
+    ladders_skipped = alts_refused + list(ladders_skipped)
+    # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
+    # so it reads the bound board before neutral realignment, after the owner price scope.
+    c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
+    c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
+    c1h_why = {}
+    for b in c1h_board:
+        is_1h = b.get("period") == "1H"
+        is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
+        if b.get("sport") == "CBB" and (is_1h or is_anchor):
+            g, why = _match(s, b.get("home"), b.get("away"), b)
+            if g:
+                b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
+            elif is_1h:
+                c1h_why[(b.get("away"), b.get("home"))] = why
+    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_rows = [r for r in c1h_all if r.get("game_id")]
+    c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
+                     "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
+                    for r in c1h_all if not r.get("game_id")]
     ledger = None
     if ledger_path:
         entry_builder = diagnostic_ledger_entries(card) if diagnostic_repeat else LG.card_entries(card)
@@ -519,12 +708,58 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
-             "board_coverage": board_coverage(board_rows), "neutral_total_realignments": neutral_total_audit}
+             "board_coverage": board_coverage(board_rows),
+             "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
+             "screenshot_bindings": screenshot_bindings,
+             "challenger_r1": R1.reprice(card, ladders, cfg),
+             "c1h_shadow": {"status": C1H.STATUS, "fit_sha256": C1H.FIT_SHA256,
+                            "rows": c1h_rows, "skipped": c1h_skipped}}
     return card, names, extra
+
+NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
+ALT_MARKETS = ("ALT_SPREAD", "ALT_TOTAL")
+APPLY_OWNER_PRICE_SCOPE = True   # owner rule: stays True. Only the ladder-validator test module sets it False.
+PRICE_CBB_ALTS = False   # owner rule: stays False. Only the alt-mechanics test module sets it True.
+
+
+def exclude_cbb_alts(board_rows):
+    """Split board rows: alternate spread/total rungs are refused (counted with a reason, never priced)."""
+    kept, refused = [], []
+    for b in board_rows:
+        if b.get("market") in ALT_MARKETS:
+            refused.append((f"{b.get('away')} @ {b.get('home')}", b["market"], NO_ALTS_REASON))
+        else:
+            kept.append(b)
+    return kept, refused
+
+
+def apply_owner_price_scope(board_rows):
+    """Owner scope: moneylines only in -179..+199; no price longer than +250; games of excluded teams
+    (Tennessee, Illinois colleges; checked on every alias the matcher would accept) are not priced.
+    Refusals carry a reason."""
+    kept, refused = [], []
+    for b in board_rows:
+        names = [c for t in (b.get("away"), b.get("home")) if t for c in cands(t, dated=True)]
+        why = (OS.EXCLUSION_REASON if any(OS.excluded(c) for c in names) else
+               OS.refusal((b.get("price_a"), b.get("price_b")), moneyline=b.get("market") == "ML"))
+        if why:
+            refused.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), why))
+        else:
+            kept.append(b)
+    return kept, refused
+
 
 def _best(m):
     ev = m["paper_ev_per_1u_at_price"]; side = max(ev, key=ev.get)
     return side, ev[side]
+
+# Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
+# market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
+EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
+               "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
+
 
 def ev_report_rows(card, extra):
     """Read-only presentation of existing estimates, never change the frozen card.
@@ -542,6 +777,8 @@ def ev_report_rows(card, extra):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
                          captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         model_prob=pm, push=push, market_novig=mk,
+                         ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
                          guard="BLOWOUT_EXCLUDED" if excluded else "UNVALIDATED",
                          external_consensus="BLOCKED_NO_EXTERNAL_CONSENSUS", approved_stake_u=0))
@@ -563,7 +800,46 @@ def ev_report_rows(card, extra):
             append(m["game_id"], m["kind"], line, side, m["price"][i], m["model_prob"][i],
                    m["push"], m["market_novig"][i], m["paper_ev"][i], m["captured_utc"],
                    "DraftKings (board)", m["blowout_excluded"])
+    # First half (C1H): on the card by owner ruling Dec 13 2026; UNVALIDATED, anchored on DK's FG lines.
+    for m in (extra.get("c1h_shadow") or {}).get("rows", []):
+        for i, side in enumerate(m["sides"]):
+            line = m["line"]
+            if line is not None and m["market"] == "SPREAD" and side == "away":
+                line = -line
+            price = m["price_" + side]
+            append(m["game_id"], C1H_MARKETS[m["market"]], line, side, int(price) if price == int(price) else price,
+                   m["p_a"] if i == 0 else m["p_b"], m["p_push"], m["market_a"] if i == 0 else 1 - m["market_a"],
+                   m["ev_a"] if i == 0 else m["ev_b"], m["captured_utc"], "DraftKings (board)", False)
+            rows[-1]["ev_basis"] = "DK_FG_LINE_ANCHORED"
     return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
+
+
+# Owner lane caps (Dec 12 2026, #687): among ranked positive-EV plays, at most 3 per game and one per
+# (game, cluster). Capped plays are listed with a named reason; the all-priced-sides table is unchanged.
+MAX_PLAYS_PER_GAME = 3
+
+
+def cbb_cluster(row):
+    side = row["side"]
+    if side in ("home", "away"):
+        return row["game_id"], f"SIDE|{side}"
+    return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
+
+
+def cbb_lane_caps(rows):
+    """rows best-first (ev_report_rows order). Returns (ranked positive plays, [(row, reason)])."""
+    ranked, capped, seen, per_game = [], [], set(), {}
+    for x in rows:
+        if x["independent_ev"] <= 0:
+            continue
+        c = cbb_cluster(x)
+        if c in seen:
+            capped.append((x, "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play")); continue
+        if per_game.get(x["game_id"], 0) >= MAX_PLAYS_PER_GAME:
+            capped.append((x, f"STACK_CAP_GAME: game already has {MAX_PLAYS_PER_GAME} ranked plays")); continue
+        seen.add(c); per_game[x["game_id"]] = per_game.get(x["game_id"], 0) + 1
+        ranked.append(x)
+    return ranked, capped
 
 
 def render_ev_report(card, names, extra):
@@ -575,6 +851,8 @@ def render_ev_report(card, names, extra):
          "Quotes are historical at their displayed capture times, not verified live prices. "
          "Independent EV uses the existing unvalidated model; the nine weights below are "
          "same-book diagnostics, NOT independent external Vegas consensus.",
+         "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
+         "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
          "External-consensus hybrid EV: BLOCKED_NO_EXTERNAL_CONSENSUS. No stars or staking authorization.", ""]
     def name(r):
         a,h,tip=names.get(r["game_id"], ("?", "?", None))
@@ -583,23 +861,27 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += ["### Highest positive independent estimates (maximum 12; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Independent EV | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|"]
-    for r in [x for x in rows if x["independent_ev"] > 0][:12]:
+    o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
+    ranked, capped = cbb_lane_caps(rows)
+    for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+    if capped:
+        o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Independent EV | "
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
           + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
+          "|---|---|---|---|---:|---|---:|---|---:|---|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
     for r in rows:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | "
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
                  + " | ".join(pct(v) for v in r["grid"]) + f" | {r['state']} / {r['guard']} |")
     return o + [""]
 
@@ -741,6 +1023,23 @@ def render(card, names, extra):
             flag = " (blowout-excluded)" if L["blowout_excluded"] else ""
             o.append(f"| {a} @ {h} | {L['kind']}{flag} | {L['line']:g} | {L['sides'][i]} | {L['price'][i]:+d} | "
                      f"{L['model_prob'][i]:.3f} | {L['paper_ev'][i]*100:+.1f}% | {L['blend_ev'][i]*100:+.1f}% |")
+    c1h = extra.get("c1h_shadow") or {}
+    if c1h.get("rows") or c1h.get("skipped"):
+        o += ["", "## First half detail: C1H (on card, unvalidated; PAPER / 0u)", "",
+              "Frozen C1H (research/cbb_first_half, PREREG_cbb_1h.md): 1H mean = fitted share of DK's own FG main "
+              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and ranked with the same lane caps. "
+              "UNVALIDATED: the Dec 5-11 exploratory DK check showed no edge; the forward test starts Dec 13. "
+              "1H moneyline assumes a tied half pushes.", "",
+              "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
+        for r in sorted(c1h.get("rows", []), key=lambda r: -max(r["ev_a"], r["ev_b"])):
+            sa, sb_ = r["sides"]
+            i = r["ev_a"] >= r["ev_b"]
+            side, pr = (sa, r["price_" + sa]) if i else (sb_, r["price_" + sb_])
+            pm, pmk = (r["p_a"], r["market_a"]) if i else (r["p_b"], 1 - r["market_a"])
+            o.append(f"| {r['game']} | 1H {r['market']} | {'—' if r['line'] is None else format(r['line'], '+g')} | {side} | {pr:+.0f} | {pm:.3f} | {pmk:.3f} | "
+                     f"{max(r['ev_a'], r['ev_b'])*100:+.1f}% |")
+        for k in sorted({x["reason"] for x in c1h.get("skipped", [])}):
+            o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
     o += ["", "## Market intake coverage (all supplied rows)", "",
           "Counts describe input rows, not unique markets. No absent market is assumed captured.",
           "First-half pricing and player-prop forecasts are not implemented in this runner." if "half_fit" in extra else
@@ -749,7 +1048,19 @@ def render(card, names, extra):
     for c in extra.get("board_coverage", []):
         clean = lambda v: str(v).replace("|", "/").replace("\\n", " ").replace("\\r", " ")
         o.append(f"| {clean(c['period'])} | {clean(c['market'])} | {c['state']} | {c['rows']} |")
-    o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. Side-dependent rows are not realigned.", "", "## Withheld", ""]
+    o += [f"| {p} | {m} | NOT_SUPPLIED | 0 |" for p, m in extra.get("missing_families", [])]
+    o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. "
+          f"Confirmed-neutral side-dependent realignments (spread sign/prices, ML prices, TT home/away swapped exactly): "
+          f"{len(extra.get('neutral_side_realignments', []))}."]
+    for a in extra.get("neutral_resolved", []):
+        o.append(f"- Neutral resolved for game {a['game_id']} ({a['venue']}): {a['evidence']}.")
+    sb = extra.get("screenshot_bindings", [])
+    if sb:
+        o.append(f"Screenshot bindings (audited SCREENSHOT- keys, never DK ids; team totals must agree with the spread "
+                 f"and total within {SCREENSHOT_TT_TOLERANCE:g} pts): "
+                 f"{sum(a['status'] == 'BOUND' for a in sb)} of {len(sb)} games bound.")
+        o += [f"- {a['game']}: {a['status']}" for a in sb if a["status"] != "BOUND"]
+    o += ["", "## Withheld", ""]
     o += [f"- {g} {mk}: ladder row skipped ({why})" for g, mk, why in extra.get("ladders_skipped", [])]
     for r in card["rows"]:
         a, h, _ = names.get(r["game_id"], ("?", "?", ""))
@@ -981,6 +1292,8 @@ def main(argv=None):
                 brec, erec, *([srec] if not x.fixture_dir else []), {"source": "dk_board", "bytes": len(board_raw), "sha256": sha(board_raw),
                              "observed_utc": x.board_captured_utc}]
     out = Path(x.out); out.mkdir(parents=True, exist_ok=True)
+    (out / "c1h_shadow.json").write_text(json.dumps({"label": "PAPER_0U_C1H_ON_CARD_UNVALIDATED", **extra["c1h_shadow"]},
+                                                    sort_keys=True, indent=1, allow_nan=False))
     if half_source is not None:
         from cbbd_half_evidence import fit_full_to_first_half, project_first_halves
         try:
@@ -1032,6 +1345,21 @@ def main(argv=None):
                                        "historical_players": 0, "confirmed_activity": False, "approved_stake_u": 0}
     (out / "cbb_card.json").write_text(json.dumps(card, indent=1, sort_keys=True))
     (out / "receipts.json").write_text(json.dumps(receipts, indent=1))
+    from research.cbb_calibration import cal_r1 as CAL
+    cal_rows, cal_skipped = [], []
+    for ev in ev_report_rows(card, extra):
+        if ev["market"] not in CAL.FAMILY:
+            continue
+        try:
+            cal_rows.append(CAL.private_row(ev, sha(board_raw)))
+        except ValueError as exc:
+            cal_skipped.append([ev["game_id"], ev["market"], ev["side"], str(exc)])
+    (out / "challenger_cal_r1.json").write_text(json.dumps(   # private: p_rep + K reveal the DK price
+        {"label": "CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", "K": CAL.K, "approved_stake_u": 0,
+         "rows": cal_rows, "skipped": cal_skipped}, sort_keys=True, indent=1, allow_nan=False))
+    (out / "challenger_cbb_r1.json").write_text(json.dumps(
+        {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
+         "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))
     if x.factorial_sidecar:
         if x.fixture_dir or x.now:
             print("FACTORIAL_SIDECAR BLOCK_FIXTURE_OR_OVERRIDE", file=sys.stderr)
@@ -1042,7 +1370,10 @@ def main(argv=None):
                 print("FACTORIAL_SIDECAR", result["state"], result["forecasts_written"])
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 print("FACTORIAL_SIDECAR BLOCK_SOURCE_CONTRACT", type(exc).__name__, file=sys.stderr)
-    md = render(card, names, extra) + "\n## Source receipts\n\n" + "\n".join(
+    md = render(card, names, extra) + (
+        f"\n## CBB-R1a challenger (paper, 0u, NOT the card)\n\n{len(extra['challenger_r1'])} team-total rows repriced at "
+        f"team SD = total SD x {R1.TEAM_TOTAL_SD_FACTOR} in challenger_cbb_r1.json; preregistered forward test, "
+        "research/cbb_r1/PREREG_CBB_R1.md.\n") + "\n## Source receipts\n\n" + "\n".join(
         f"- {r['source']}: sha256 {str(r['sha256']).replace('sha256:', '')[:16]}…" for r in receipts) + "\n"
     (out / "cbb_card.md").write_text(md)
     _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger)

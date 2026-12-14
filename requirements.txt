@@ -5,3 +5,4 @@ nba_api
 polars
 pandas
 requests
+beautifulsoup4

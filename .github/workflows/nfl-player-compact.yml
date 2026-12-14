@@ -1,0 +1,47 @@
+name: Compact committed NFL player data
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tools/split_nflverse_player_compact.py
+      - .github/workflows/nfl-player-compact.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nfl-player-compact-pr605
+  cancel-in-progress: false
+jobs:
+  split:
+    if: github.ref == 'refs/heads/research/nflverse-weekly-player-stats-20261129' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/nflverse-weekly-player-stats-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Split and verify existing source without re-download
+        run: |
+          set -euo pipefail
+          git show 0a5d68014300d1a5bb2b464cc8c6476138afb4bd:nfl/research/data/nflverse_weekly_player_stats_2023_2026.csv > "$RUNNER_TEMP/player-source.csv"
+          python3 tools/split_nflverse_player_compact.py --source "$RUNNER_TEMP/player-source.csv" --out "$RUNNER_TEMP/player_compact"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-compact-${{ github.run_id }}
+          path: ${{ runner.temp }}/player_compact/*
+          if-no-files-found: error
+      - name: Publish verified files to the research branch
+        run: |
+          set -euo pipefail
+          git fetch origin research/nflverse-weekly-player-stats-20261129
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
+          test ! -e nfl/research/data/player_compact
+          mkdir -p nfl/research/data/player_compact
+          cp "$RUNNER_TEMP/player_compact/"* nfl/research/data/player_compact/
+          git add nfl/research/data/player_compact
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Research: commit compact player data parts and SHA manifest [skip ci]"
+          git push origin HEAD:refs/heads/research/nflverse-weekly-player-stats-20261129
+          git rev-parse HEAD

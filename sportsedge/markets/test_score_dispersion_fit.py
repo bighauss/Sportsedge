@@ -52,7 +52,7 @@ class TrainingOnlyFitter(unittest.TestCase):
     def setUp(self):
         # Ensure every synthetic final comes before fit; no historical source.
         self.today=datetime.now(timezone.utc).replace(microsecond=0)
-        self.base=self.today-timedelta(days=40)
+        self.base=(self.today-timedelta(days=40)).replace(hour=0, minute=0, second=0, microsecond=0)
         self.cutoff=stamp(self.today-timedelta(days=10))
         self.rows=records(self.base)
 

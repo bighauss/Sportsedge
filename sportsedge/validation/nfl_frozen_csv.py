@@ -6,22 +6,32 @@ import re
 
 from sportsedge.markets.allmarkets_research import Market
 from sportsedge.validation import espn_final_evidence as espn, paper_grade_batch as batch, paper_ledger as ledger
+from sportsedge.validation import nflverse_second_source as second
 
 SCHEMA = 'sportsedge-nfl-v3-frozen-csv-v1'
 HEADER = 'game,market,selection,odds,model_p,raw_ev,blended_ev,note,status'.split(',')
 STATUSES = {'on_card', 'deduped_same_signal', 'negative_ev', 'below_2pct',
             'filtered_contradicts_projection', 'held_outlier_ev_gt_25pct'}
 GAME_MARKETS = {'Spread': 'SPREAD', 'Moneyline': 'ML', 'Total': 'TOTAL',
-                '1H Spread': 'SPREAD', '1H ML': 'ML', '1H Total': 'TOTAL'}
+                '1H Spread': 'SPREAD', '1H ML': 'ML', '1H Total': 'TOTAL',
+                'Alt Spread': 'SPREAD', 'Alt Total': 'TOTAL',
+                'Team Total': 'TEAM_TOTAL', 'Alt Team Total': 'TEAM_TOTAL'}
 PROPS = {'Rec Yds', 'Receptions', 'Rush Yds', 'Rush+Rec Yds', 'Pass TDs', 'Pass Yds'}
 
 
-def _market(row, event_id):
+def _market(row, event_id, spec=None):
     away, home = row['game'].split('@')
     half = row['market'].startswith('1H ')
     kind = GAME_MARKETS[row['market']]
     prefix = '1H ' if half else ''
     number = r'([+-]?[0-9]+(?:\.[0-9]+)?)'
+    if kind == 'TEAM_TOTAL':
+        match = re.fullmatch('([A-Z]+) (Over|Under) ' + number, row['selection'])
+        if not match or spec is None or match[1] not in (home, away):
+            raise ledger.Blocked('INVALID_CSV_SELECTION')
+        return Market('NFL', event_id, kind, 'FG', match[2].upper(), line=match[3],
+                      team_id=spec['home_id'] if match[1] == home else spec['away_id'],
+                      settlement='POSTED_RULES')
     if kind == 'TOTAL':
         match = re.fullmatch(prefix + '(Over|Under) ' + number, row['selection'])
     else:
@@ -45,16 +55,19 @@ def _final(root, game, spec, kickoff, asof):
                          captured_utc=captured.isoformat(), kickoff_utc=kickoff.isoformat())
     comp, = ledger.strict_json(raw)['header']['competitions']
     sides = {part['homeAway']: part['team']['abbreviation'] for part in comp['competitors']}
-    # ESPN abbreviates Washington WSH. The frozen v3 exporter uses WAS.
-    codes = [({'WSH': 'WAS'}.get(sides[k], sides[k])) for k in ('away', 'home')]
+    # ESPN abbreviates Washington WSH and the Rams LAR; the card codes (nflverse) are WAS and LA.
+    codes = [({'WSH': 'WAS', 'LAR': 'LA'}.get(sides[k], sides[k])) for k in ('away', 'home')]
     if '@'.join(codes) != game:
         raise ledger.Blocked('FROZEN_TEAM_CODES_MISMATCH')
     return final['candidate']
 
 
 def grade(root, plan, asof):
-    if set(plan) != {'schema', 'csv', 'games'} or not isinstance(plan['games'], dict):
+    if set(plan) - {'nflverse_games'} != {'schema', 'csv', 'games'} or not isinstance(plan['games'], dict):
         raise ledger.Blocked('INVALID_CSV_MANIFEST')
+    table = None
+    if 'nflverse_games' in plan:
+        table, second_captured = second.load(root, plan['nflverse_games'], asof)
     raw, observed, digest = ledger.source_bytes(root, plan['csv'])
     if observed > asof:
         raise ledger.Blocked('FUTURE_CSV_CAPTURE')
@@ -70,7 +83,7 @@ def grade(root, plan, asof):
             statuses[row['status']] += 1
             if row['status'] != 'on_card':
                 continue
-            detail = {'csv_row': index, 'status': 'PICK_EVIDENCE_BLOCKED'}
+            detail = {'csv_row': index, 'status': 'PICK_EVIDENCE_BLOCKED', 'market': row['market']}
             details.append(detail)
             try:
                 game = row['game']
@@ -84,7 +97,10 @@ def grade(root, plan, asof):
                 if row['market'] in PROPS:
                     detail['status'] = 'PLAYER_ID_BLOCKED'
                     continue
-                market = _market(row, spec['event_id'])
+                if row['market'] in ('Anytime TD', 'UNKNOWN_ORIGINAL_MARKET'):
+                    detail['status'] = 'NO_GRADER'
+                    continue
+                market = _market(row, spec['event_id'], spec)
                 identities[market.identity()] += 1
                 admitted.append((game, spec, kickoff, market, detail))
             except batch.BAD_INPUT:
@@ -101,9 +117,17 @@ def grade(root, plan, asof):
             if game not in finals:
                 finals[game] = _final(root, game, spec, kickoff, asof)
             final = finals[game]
-            detail['status'] = ledger._settle_final(final, market) if final is not None else 'PENDING_FINAL'
+            verdict = None
+            if final is not None and table is not None:
+                verdict = (second.confirm(final, table) if second_captured > kickoff
+                           else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
+            if verdict not in (None, 'SECOND_SOURCE_AGREES'):
+                detail['status'] = verdict
+            else:
+                detail['status'] = ledger._settle_final(final, market) if final is not None else 'PENDING_FINAL'
         except batch.BAD_INPUT:
             detail['status'] = 'FINAL_OR_SETTLEMENT_BLOCKED'
     return dict(csv_sha256=digest, candidate_rows=sum(statuses.values()), candidate_statuses=dict(statuses),
                 manifest_entries=len(details), results=dict(Counter(d['status'] for d in details)),
+                second_source=second.LABEL if table is not None else 'NOT_SUPPLIED',
                 official_counted=0, approved_stake_u=0), details

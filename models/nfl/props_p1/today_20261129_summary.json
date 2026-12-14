@@ -1,0 +1,23 @@
+{
+ "note": "DK 7:42 AM CT props, Week 12 Sun Nov 29 2026. p_mkt = one-sided price / assumed 1.045 vig (no paired unders yet). Leans = EV 2-25% and |p_model - p_mkt| <= 12pp. PAPER / 0u.",
+ "priced": 354,
+ "held_gap_gt_12pp": 117,
+ "leans_ev_2_25pct": 58,
+ "top_leans": [
+  {"player": "John Metchie III", "team": "CAR", "stat": "receiving_yards", "line": 10, "odds": -115, "proj": 23.3, "p_model": 0.628, "p_mkt": 0.512, "ev": 0.173},
+  {"player": "Tyler Shough", "team": "NO", "stat": "passing_tds", "line": 2, "odds": 166, "proj": 1.4, "p_model": 0.441, "p_mkt": 0.36, "ev": 0.172},
+  {"player": "Alvin Kamara", "team": "NO", "stat": "receptions", "line": 2, "odds": -142, "proj": 2.9, "p_model": 0.682, "p_mkt": 0.562, "ev": 0.163},
+  {"player": "Quinshon Judkins", "team": "CLE", "stat": "receiving_yards", "line": 8, "odds": -114, "proj": 17.6, "p_model": 0.619, "p_mkt": 0.51, "ev": 0.162},
+  {"player": "Tyler Allgeier", "team": "ARI", "stat": "receptions", "line": 2, "odds": 136, "proj": 1.7, "p_model": 0.492, "p_mkt": 0.405, "ev": 0.162},
+  {"player": "Alvin Kamara", "team": "NO", "stat": "receiving_yards", "line": 10, "odds": 105, "proj": 17.4, "p_model": 0.563, "p_mkt": 0.467, "ev": 0.155},
+  {"player": "Kirk Cousins", "team": "MIN", "stat": "rushing_yards", "line": 1, "odds": -112, "proj": 3.0, "p_model": 0.61, "p_mkt": 0.506, "ev": 0.155},
+  {"player": "Sam Darnold", "team": "SEA", "stat": "passing_tds", "line": 2, "odds": 148, "proj": 1.4, "p_model": 0.46, "p_mkt": 0.386, "ev": 0.141},
+  {"player": "Nate Boerkircher", "team": "JAX", "stat": "receiving_yards", "line": 11, "odds": -107, "proj": 21.6, "p_model": 0.588, "p_mkt": 0.495, "ev": 0.138},
+  {"player": "Tez Johnson", "team": "TB", "stat": "receiving_yards", "line": 15, "odds": 106, "proj": 25.1, "p_model": 0.551, "p_mkt": 0.465, "ev": 0.135},
+  {"player": "Michael Penix Jr.", "team": "ATL", "stat": "passing_yards", "line": 200, "odds": 101, "proj": 210.6, "p_model": 0.562, "p_mkt": 0.476, "ev": 0.129},
+  {"player": "Samaje Perine", "team": "CIN", "stat": "receiving_yards", "line": 10, "odds": 106, "proj": 16.3, "p_model": 0.547, "p_mkt": 0.465, "ev": 0.127},
+  {"player": "Mitchell Evans", "team": "CAR", "stat": "receptions", "line": 2, "odds": 125, "proj": 1.8, "p_model": 0.5, "p_mkt": 0.425, "ev": 0.126},
+  {"player": "Michael Penix Jr.", "team": "ATL", "stat": "passing_tds", "line": 1, "odds": -230, "proj": 1.1, "p_model": 0.783, "p_mkt": 0.667, "ev": 0.123},
+  {"player": "Elijah Higgins", "team": "ARI", "stat": "receiving_yards", "line": 10, "odds": -108, "proj": 19.0, "p_model": 0.583, "p_mkt": 0.497, "ev": 0.122}
+ ]
+}

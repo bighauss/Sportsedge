@@ -1,0 +1,26 @@
+{
+  "pull_time_utc": "2026-11-29T16:05:44Z",
+  "sources": {
+    "passing": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats release)",
+      "row_count": 376,
+      "sha256": "99ca8672989fe51c0cbbd51265d1cd51750f8d5d4cebf94ced923797fd3bd682",
+      "parts": [{"file": "part_00.csv", "rows": 376, "size_kb": 114.6}],
+      "note": "team_abbr remapped LAR->LA per #57 spec"
+    },
+    "rushing": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats release)",
+      "row_count": 380,
+      "sha256": "fc13088965dee03ede87acb83aaffd6dfba8ae679eda344939baf540976276dc",
+      "parts": [{"file": "part_00.csv", "rows": 380, "size_kb": 79.1}],
+      "note": "team_abbr remapped LAR->LA per #57 spec"
+    },
+    "receiving": {
+      "source_url": "https://github.com/nflverse/nflverse-data (nextgen_stats release)",
+      "row_count": 887,
+      "sha256": "79ab0e4e92a810c157336047a283f696334af11c7d52784b7c8fbb47221f54a8",
+      "parts": [{"file": "part_00.csv", "rows": 887, "size_kb": 184.0}],
+      "note": "team_abbr remapped LAR->LA per #57 spec"
+    }
+  }
+}

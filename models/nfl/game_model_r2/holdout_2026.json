@@ -1,0 +1,10 @@
+{
+ "note": "R2 frozen config (half_life 120, ridge 8, tuned 2018-20) walk-forward on the 2026 season, never used for fitting or tuning. Data: research/chatgpt-nfl-history-20261129 @ a01e896. Market = nflverse closing lines, not authenticated DK. ATS/O-U records count games where the model differs from the close by >= 2 pts, pushes excluded.",
+ "league_avg": {"n": 168, "margin_mae": 10.87, "total_mae": 11.55, "slope": null},
+ "points_only": {"n": 168, "margin_mae": 9.88, "total_mae": 11.39, "slope": 1.51},
+ "R2_full": {"n": 168, "margin_mae": 9.67, "total_mae": 11.34, "slope": 1.06},
+ "blend_30_70": {"n": 168, "margin_mae": 9.45, "total_mae": 10.74, "slope": 1.28},
+ "closing_market": {"n": 168, "margin_mae": 9.43, "total_mae": 10.57, "slope": 1.18},
+ "ats_vs_close_diff_ge2": {"w": 48, "l": 46},
+ "ou_vs_close_diff_ge2": {"w": 40, "l": 49}
+}

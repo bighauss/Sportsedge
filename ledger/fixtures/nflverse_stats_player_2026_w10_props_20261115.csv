@@ -1,0 +1,5 @@
+player_id,player_display_name,season,week,season_type,game_id,team,opponent_team,attempts,passing_yards,carries,rushing_yards,receptions,receiving_yards
+00-0037263,Tyler Allgeier,2026,10,REG,2026_10_LA_ARI,ARI,LA,0,0,5,14,0,0
+00-0037744,Trey McBride,2026,10,REG,2026_10_LA_ARI,ARI,LA,0,0,0,0,5,37
+00-0041561,Carson Beck,2026,10,REG,2026_10_LA_ARI,ARI,LA,18,108,1,1,0,0
+00-0041562,Fernando Mendoza,2026,10,REG,2026_10_SEA_LV,LV,SEA,29,143,6,22,0,0

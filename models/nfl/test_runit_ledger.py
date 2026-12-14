@@ -142,6 +142,19 @@ class MalformedInputTests(unittest.TestCase):
         self.assertEqual(reasons, ["invalid_odds:ml_h", "invalid_input:total",
                                    "invalid_input:teams", "invalid_input:not_a_mapping"])
 
+    def test_fractional_american_odds_fail_closed_without_repricing_valid_offers(self):
+        bad_game = dict(GAME, away="CCC", home="DDD", ml_h=-110.5)
+        props = [prop("Fractional Plus", 240, 110.5), prop("Fractional Minus", 240, -110.5),
+                 prop("Whole Float", 240, -110.0), prop("Whole Int", 240, 110)]
+        rows, summary = L.build_ledger([GAME, bad_game], props,
+                                       dict(PROJ, **{"CCC@DDD": (20, 21)}), ABBR)
+        self.assertEqual(summary["attempted_rows"], 12 + 1 + len(props))
+        held = [r for r in rows if r["status"] == "rejected_input"]
+        self.assertEqual([r["reject_reason"] for r in held],
+                         ["invalid_odds:ml_h", "invalid_odds:odds", "invalid_odds:odds"])
+        self.assertTrue(all(r["status"] != "rejected_input" for r in rows
+                            if r["selection"].startswith(("Whole Float", "Whole Int"))))
+
     def test_bad_projection_rejected(self):
         rows, s = L.build_ledger([GAME], [prop("P", 200, -110)],
                                  {"AAA@BBB": (float("nan"), 20)}, ABBR)
@@ -192,6 +205,21 @@ class LegacyRoundingBoundaryTests(unittest.TestCase):
     def test_default_is_legacy(self):
         rows, s = L.build_ledger([GAME], [], self.PROJ, ABBR)
         self.assertEqual(s["filter_basis"], "v3_note_1dp")
+
+
+class TeamAbbrTests(unittest.TestCase):
+    """Dec 12 2026: substring matching let 'LA' capture 'LAC' (LAC@LV props fell to game_not_on_slate)."""
+
+    def test_longest_key_wins_whatever_the_dict_order(self):
+        abbr = {"LA": "LA", "LAC": "LAC", "LV": "LV"}
+        self.assertEqual(L.team_abbr("LAC", abbr), "LAC")
+        self.assertEqual(L.team_abbr("LA", abbr), "LA")
+
+    def test_nickname_substring_still_maps(self):
+        self.assertEqual(L.team_abbr("New York Jets", {"Jets": "NYJ", "Bills": "BUF"}), "NYJ")
+
+    def test_two_different_teams_matching_equally_is_refused(self):
+        self.assertIsNone(L.team_abbr("Jets Rams", {"Jets": "NYJ", "Rams": "LA"}))
 
 
 if __name__ == "__main__":

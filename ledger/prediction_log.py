@@ -8,7 +8,7 @@ Later: grade(game, pick, result) with result in {W, L, P}.
 Audit: python ledger/prediction_log.py audit   (uses only rows logged before start_utc)
 CLV is intentionally not used (Isaac removed it).
 """
-import csv, math, os, sys
+import csv, math, os, re, sys
 from datetime import datetime, timezone
 
 PATH = os.path.join(os.path.dirname(__file__), "prediction_log.csv")
@@ -30,13 +30,46 @@ def _write(rows):
         w.writerows(rows)
 
 
+_AMERICAN = re.compile(r"[+-]?[0-9]{3,6}(?:\.0+)?")
+
+
+def _american(price):
+    """Strict American price: |price| >= 100, finite, ASCII digits; refuses bool/None/0/+-50/NaN (GROK-PROJ-D2)."""
+    if isinstance(price, bool) or price is None:
+        raise ValueError("AMERICAN_PRICE_INVALID")
+    if isinstance(price, (int, float)):
+        p = float(price)
+    else:
+        t = str(price).strip()
+        if not _AMERICAN.fullmatch(t):
+            raise ValueError("AMERICAN_PRICE_INVALID")
+        p = float(t)
+    if not math.isfinite(p) or abs(p) < 100 or abs(p) > 100000:
+        raise ValueError("AMERICAN_PRICE_INVALID")
+    return p
+
+
 def novig_two_way(price_a, price_b):
     """No-vig probability of side A from two American prices."""
     def imp(p):
-        p = float(p)
+        p = _american(p)
         return 100 / (p + 100) if p > 0 else -p / (-p + 100)
     a, b = imp(price_a), imp(price_b)
     return a / (a + b)
+
+
+def _utc(value):
+    """Timezone-aware ISO-8601 -> aware datetime; None if naive/unparseable (GROK-PROJ-D3)."""
+    try:
+        t = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo is not None else None
+
+
+def _pregame(r):
+    ts, start = _utc(r.get("ts_utc")), _utc(r.get("start_utc"))
+    return ts is not None and start is not None and ts < start
 
 
 def log_run(new_rows):
@@ -62,7 +95,7 @@ def grade(game, pick, result, market=None):
 
 
 def _profit(price, res):
-    p = float(price)
+    p = _american(price)
     if res == "P":
         return 0.0
     if res == "L":
@@ -73,7 +106,7 @@ def _profit(price, res):
 def audit(rows=None, edges=(0.0, 0.02, 0.05, 0.10, 1.0)):
     rows = rows if rows is not None else _read()
     clean = [r for r in rows if r["result"] in ("W", "L")
-             and r["start_utc"] and r["ts_utc"] < r["start_utc"]]  # pre-game only
+             and _pregame(r)]  # pre-game only, compared as aware datetimes
     print(f"graded pre-game rows: {len(clean)}")
     for lo, hi in zip(edges, edges[1:]):
         b = [r for r in clean if lo <= float(r["model_p"]) - float(r["market_p_novig"]) < hi]

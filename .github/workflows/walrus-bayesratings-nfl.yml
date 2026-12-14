@@ -1,0 +1,69 @@
+name: Walrus bayesRatings NFL weekly Stan research
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - nfl/research/run_bayesratings_walkforward.py
+      - .github/workflows/walrus-bayesratings-nfl.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: walrus-bayesratings-nfl-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned upstream and CmdStan
+        run: |
+          set -euo pipefail
+          git clone https://github.com/WalrusQuant/bayesratings-models.git "$RUNNER_TEMP/bayesratings"
+          git -C "$RUNNER_TEMP/bayesratings" checkout --detach d65026a5e8ef069e8a463156869f7418d274b559
+          python -m pip install -r "$RUNNER_TEMP/bayesratings/requirements.txt"
+          python -m pip install -e "$RUNNER_TEMP/bayesratings"
+          python -c 'import cmdstanpy; assert cmdstanpy.install_cmdstan(version="2.37.0", cores=4); print(cmdstanpy.cmdstan_path())'
+      - name: Weekly fits, tuning only on 2018–2020, unscored holdout
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bayes-output"
+          curl --fail --location --retry 2 https://raw.githubusercontent.com/nflverse/nfldata/fe9beb0c30711f799a94e9d83fabcb1da907a182/data/games.csv -o "$RUNNER_TEMP/nflverse.csv"
+          sha256sum "$RUNNER_TEMP/nflverse.csv"
+          python -u nfl/research/run_bayesratings_walkforward.py --history "$RUNNER_TEMP/nflverse.csv" --out "$RUNNER_TEMP/bayes-output" --upstream-sha d65026a5e8ef069e8a463156869f7418d274b559
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bayesratings-nfl-${{ github.run_id }}
+          path: ${{ runner.temp }}/bayes-output/*
+          if-no-files-found: warn
+      - name: Commit successful output to research PR branch only
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_BRANCH" != research/walrus-bayesratings-audit-20261129 ]]; then exit 0; fi
+          if [[ "$EVENT" == pull_request && "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then exit 0; fi
+          for name in bayesratings_walkforward_2021_2025.csv bayesratings_frozen_config.json bayesratings_fit_diagnostics.json; do
+            src="$RUNNER_TEMP/bayes-output/$name"
+            target="nfl/research/$name"
+            if [[ -e "$target" ]]; then cmp "$src" "$target"; else cp "$src" "$target"; fi
+            git add "$target"
+          done
+          sha256sum nfl/research/bayesratings_walkforward_2021_2025.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Research: publish unscored Stan holdout [skip ci]"
+            git push origin "HEAD:refs/heads/$HEAD_BRANCH"
+          fi
+          git rev-parse HEAD

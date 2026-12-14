@@ -35,6 +35,8 @@ def dk_dst(pa, sacks, ints, frec, tds, safeties=0):
     else: p -= 4
     return p
 
+RUSH_LOSS_MEAN = 0.12 * 2.0  # P(loss) * mean of uniform(0, 4)
+
 # ---------------- random helpers ----------------
 def poisson(rng, lam):
     if lam <= 0: return 0
@@ -57,6 +59,9 @@ def pick(rng, names, cum):
 def sim_team(rng, t, zg, zt, active):
     f_score = math.exp(0.22 * (0.55 * zg + 0.835 * zt) - 0.5 * 0.22 ** 2)
     f_vol = math.exp(0.08 * zg)
+    # Nov 29 2026 audit: sqrt(f_score) averaged ~0.982, a 1.8% low bias on pass /
+    # receiving yards. Same shock, half the log-scale, re-centred to mean 1.
+    f_yds = math.exp(0.11 * (0.55 * zg + 0.835 * zt) - 0.5 * 0.11 ** 2 * (0.55 ** 2 + 0.835 ** 2))
     stat = {}
     def S(n):
         return stat.setdefault(n, dict(py=0, ptd=0, ints=0, ry=0, rtd=0, rec=0, rcy=0, rctd=0, fum=0))
@@ -76,7 +81,7 @@ def sim_team(rng, t, zg, zt, active):
     for _ in range(att):
         r = pick(rng, tn, tc); prof = t["recv"].get(r, t["recv"]["_default"])
         if rng.random() < prof[0]:
-            y = rng.gammavariate(1.35, prof[1] * math.sqrt(f_score) / 1.35)
+            y = rng.gammavariate(1.35, prof[1] * f_yds / 1.35)
             s = S(r); s["rec"] += 1; s["rcy"] += y; S(qb)["py"] += y
             if rng.random() < p_td[r]:
                 s["rctd"] += 1; S(qb)["ptd"] += 1
@@ -87,7 +92,9 @@ def sim_team(rng, t, zg, zt, active):
     ratt = max(10, int(round(rng.gauss(t["rush_att"] * f_vol, 3.5))))
     for _ in range(ratt):
         r = pick(rng, rn, rc); ypc = t["ypc"].get(r, 4.0)
-        y = rng.gammavariate(1.1, ypc / 1.1) - (rng.random() < 0.12) * rng.uniform(0, 4)
+        # ypc is observed NET yards/carry (losses included). Add the mean loss back
+        # (0.12 * 2 yds) so the loss draw shapes the tail without biasing the mean.
+        y = rng.gammavariate(1.1, (ypc + RUSH_LOSS_MEAN) / 1.1) - (rng.random() < 0.12) * rng.uniform(0, 4)
         S(r)["ry"] += y
     rtw = {n: w for n, w in t["rush_td_w"].items() if active.get(n, True)}
     tn2, tc2 = picker(rtw)

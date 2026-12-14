@@ -1,0 +1,21 @@
+{
+  "upstream_sha": "d65026a5e8ef069e8a463156869f7418d274b559",
+  "history_sha256": "51139de0c24921bfe51bee786936cda8aa0d4daaf645c5b4a4119480e2e039cb",
+  "history_rows": 3028,
+  "tune": "2018-2020",
+  "test": "2021-2025",
+  "tune_brier": {
+    "120": 0.22094350982565378,
+    "180": 0.22046407712328772,
+    "240": 0.2215351815068493
+  },
+  "selected_half_life": 180,
+  "seed": 20261129,
+  "iter": 1000,
+  "warmup": 500,
+  "chains": 4,
+  "model": "upstream Bayesian Bradley-Terry Stan team pipeline, no Elo/player overlays",
+  "cutoff": "R2 day-strict; earliest kickoff UTC recorded",
+  "margin_sd": "not provided for hybrid forecast; blank",
+  "cohort_identity": "counts checked; exact R2 Drive extract byte hash / IDs need independent comparison"
+}

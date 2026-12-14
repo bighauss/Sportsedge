@@ -1,0 +1,24 @@
+name: full suite (every test file)
+# Every test file in the repo, collected by pytest per top-level directory. Hand-picked workflow
+# steps were missing new test files: on Dec 12 none of that day's new CFB/CBB/C1H/BO1 test files
+# ran in any workflow. Per-directory collection avoids cross-directory module-name clashes.
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  full-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [models, sportsedge, research, tools]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # research/freezes verifies git provenance of frozen files
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q --disable-pip-version-check pytest 'numpy>=1.24' cryptography==46.0.4 PyYAML==6.0.3
+      - run: python -m pytest -q -p no:cacheprovider ${{ matrix.dir }}

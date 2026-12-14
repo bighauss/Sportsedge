@@ -1,6 +1,8 @@
 """Loader PIT enforcement, sentinel validity, and §5 composite keys."""
 import pytest
 
+pytest.importorskip("pga_h2h_screen", reason="archived PGA H2H package not in repo")
+
 from pga_h2h_screen import loader
 from pga_h2h_screen.features import compute_features
 from pga_h2h_screen.loader import LoaderError, load_corpus, parse_event

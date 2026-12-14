@@ -1,0 +1,70 @@
+name: dk-splits-capture
+# Forward-only evidence for the splits lane (approved Dec 12): DK Network public betting splits, three
+# snapshots a day. Original page bytes + parsed rows (they carry DK odds) are encrypted; only counts are public.
+# PAPER / 0u: nothing here prices, picks or grades.
+on:
+  schedule:
+    - cron: "17 15 * * *"   # ~9:17 CT morning board
+    - cron: "43 20 * * *"   # ~14:43 CT before afternoon tips
+    - cron: "13 0 * * *"    # ~18:13 CT before night tips
+  workflow_dispatch:
+  push:
+    paths: ["research/splits/**", ".github/workflows/dk-splits-capture.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m unittest -v research/splits/test_dk_splits.py
+  capture:
+    needs: test
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install --disable-pip-version-check cryptography==46.0.4
+      - name: Capture (private, 0600)
+        run: |
+          set -euo pipefail
+          umask 077
+          for lg in 92483 88808 87637; do
+            python research/splits/dk_splits.py capture --league "$lg" --out "$RUNNER_TEMP/splits/$lg" \
+              | tee -a "$RUNNER_TEMP/counts.jsonl"
+          done
+      - name: Public counts only
+        run: |
+          echo '### DK splits capture (counts only; PAPER/0u)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' "$RUNNER_TEMP/counts.jsonl" >> "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt
+        env:
+          SPORTSEDGE_ARCHIVE_FERNET_KEY: ${{ secrets.SPORTSEDGE_ARCHIVE_FERNET_KEY }}
+        run: |
+          python - <<'PY'
+          import io, os, pathlib, tarfile
+          from cryptography.fernet import Fernet
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]); src = root / "splits"
+          buf = io.BytesIO()
+          with tarfile.open(fileobj=buf, mode="w") as tar:
+              for p in sorted(src.rglob("*")):
+                  if p.is_symlink(): raise SystemExit("BLOCK_SYMLINK")
+                  if p.is_file():
+                      info = tarfile.TarInfo(str(p.relative_to(src))); info.size, info.mode = p.stat().st_size, 0o600
+                      tar.addfile(info, io.BytesIO(p.read_bytes()))
+          f = Fernet(os.environ["SPORTSEDGE_ARCHIVE_FERNET_KEY"].encode("ascii")); tok = f.encrypt(buf.getvalue())
+          assert f.decrypt(tok) == buf.getvalue(), "BLOCK_ENCRYPTION_ROUNDTRIP"
+          (root / "dk-splits.tar.fernet").write_bytes(tok)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dk-splits-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dk-splits.tar.fernet
+          retention-days: 90
+          if-no-files-found: error

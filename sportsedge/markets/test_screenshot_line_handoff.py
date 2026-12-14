@@ -44,6 +44,18 @@ def fixture(directory):
             {"sport": "NFL", "event_id": "NFL-TEST", "manifest": p},
         ],
     }
+    # Synthetic QB evidence, independent of the screenshot odds. Both teams
+    # are required to price NFL rows in the slate orchestrator.
+    asof = p["projection_ref"]["asof_utc"]
+    slate["nfl_qb_feeds"] = [
+        dict(game_id="NFL-TEST", kickoff_utc=start, side=side, team=team,
+             asof_utc=asof, expected_qb=pid, qb_flag="STARTER_EXPECTED",
+             players=[dict(position="QB", rank=1, player_id=pid,
+                           status="UNREPORTED", roster_match=True)],
+             sources={k:dict(retrieved_at=asof,sha256="a"*64)
+                      for k in ("depth","rosters","schedule","official")})
+        for side,team,pid in (("home","Alpha","QB-1"),("away","Beta","QB-2"))
+    ]
     # Synthetic fake PNG header, no actual visual contents: byte binding only.
     image = Path(directory)/"screen.png"
     image.write_bytes(bytes.fromhex("89504e470d0a1a0a") + b"SYNTHETIC-FIXTURE")
@@ -87,6 +99,19 @@ class ScreenshotOnlyHandoffTest(unittest.TestCase):
                 self.assertTrue(all(x["guard_state"] == "BLOCK"
                                     for x in nfl["research_rows"]))
             self.assertEqual(out["orientations"][0]["counts"]["expected"], 1)
+
+    def test_screenshot_cannot_clear_missing_qb_evidence(self):
+        with TemporaryDirectory() as d:
+            slate, snap, now = fixture(d)
+            del slate["nfl_qb_feeds"]
+            out = run_line_capture(slate, snap, now=now)
+            self.assertEqual(out["paired_markets"], 2)
+            for orientation in out["orientations"]:
+                e=orientation["events"][0]
+                self.assertIn("QB_FEED_MISSING",e["reasons"])
+                self.assertEqual(e["research_priced"],0)
+                self.assertEqual(e["research_blocked"],2)
+                self.assertTrue(all(r["raw_ev_unverified"] is None for r in e["research_rows"]))
 
     def test_broken_opposite_line_blocks_not_autofilled(self):
         with TemporaryDirectory() as d:

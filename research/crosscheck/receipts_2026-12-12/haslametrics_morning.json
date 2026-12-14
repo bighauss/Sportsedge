@@ -1,0 +1,16 @@
+{
+ "source": "haslametrics",
+ "url": "https://haslametrics.com/ratings.xml",
+ "pulled_at_utc": "2026-12-12T19:52:53.010137Z",
+ "pull_local_time": "13:52",
+ "as_of_local_date": "2026-12-12",
+ "as_of_timezone": "America/Chicago",
+ "bytes": 16716,
+ "sha256": "2beb71d393268075b240e714b2c0e119c4d7b62bf37b937aeb119c65c4a0bc43",
+ "raw_xml_bytes": 1198975,
+ "raw_xml_sha256": "871ac0861ba4a85a8029b78fe8c5c3e0223a253bcbbc8deb773953069614fbe8",
+ "team_rows": 365,
+ "evidence_state": "verified-by-pull",
+ "route": "Owner order Dec 12 2026; cross-check only, not a pricing input",
+ "last_modified": "Sat, 12 Dec 2026 05:52:31 GMT"
+}

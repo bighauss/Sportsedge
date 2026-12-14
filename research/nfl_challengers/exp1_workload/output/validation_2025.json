@@ -1,0 +1,248 @@
+{
+ "summary": {
+  "RB": {
+   "n_player_games": 1442,
+   "K_games": 256,
+   "largest_cluster_share": 0.004160887656033287,
+   "ESS_rho1": 250.76748673420164,
+   "mean_log_ch": -2.5358797960184614,
+   "mean_log_b": -3.0585735675426458,
+   "paired_log_diff": 0.5226937715241844,
+   "paired_log_diff_ci95": [
+    0.4300740641269532,
+    0.619945535372694
+   ],
+   "pit_mean_ch": 0.5392988904299584,
+   "cov50_ch": 0.658113730929265,
+   "cov80_ch": 0.8675450762829403,
+   "cov95_ch": 0.9549237170596394,
+   "above90_ch": 0.11234396671289876,
+   "below10_ch": 0.02011095700416089,
+   "mae_ch": 3.269710818307906,
+   "pit_mean_b": 0.5675752427184466,
+   "cov50_b": 0.45423023578363386,
+   "cov80_b": 0.6199722607489597,
+   "cov95_b": 0.7746185852981969,
+   "above90_b": 0.27461858529819694,
+   "below10_b": 0.10540915395284327,
+   "mae_b": 3.4113432732316227
+  },
+  "WR": {
+   "n_player_games": 1443,
+   "K_games": 256,
+   "largest_cluster_share": 0.004158004158004158,
+   "ESS_rho1": 253.03791469194312,
+   "mean_log_ch": -2.4670665530011813,
+   "mean_log_b": -2.6335692089768514,
+   "paired_log_diff": 0.16650265597567027,
+   "paired_log_diff_ci95": [
+    0.1027655438814119,
+    0.23094936570910787
+   ],
+   "pit_mean_ch": 0.5277678447678448,
+   "cov50_ch": 0.6112266112266113,
+   "cov80_ch": 0.8711018711018711,
+   "cov95_ch": 0.9688149688149689,
+   "above90_ch": 0.08593208593208593,
+   "below10_ch": 0.042966042966042964,
+   "mae_ch": 2.347643104643105,
+   "pit_mean_b": 0.56896534996535,
+   "cov50_b": 0.5148995148995149,
+   "cov80_b": 0.7470547470547471,
+   "cov95_b": 0.9071379071379071,
+   "above90_b": 0.1794871794871795,
+   "below10_b": 0.07345807345807345,
+   "mae_b": 2.4067248787248787
+  },
+  "TE": {
+   "n_player_games": 1464,
+   "K_games": 256,
+   "largest_cluster_share": 0.004098360655737705,
+   "ESS_rho1": 254.24626334519573,
+   "mean_log_ch": -1.7742150735703441,
+   "mean_log_b": -1.9251991083359192,
+   "paired_log_diff": 0.1509840347655752,
+   "paired_log_diff_ci95": [
+    0.08378375383371761,
+    0.224232641581367
+   ],
+   "pit_mean_ch": 0.5432506830601093,
+   "cov50_ch": 0.755464480874317,
+   "cov80_ch": 0.9269125683060109,
+   "cov95_ch": 0.985655737704918,
+   "above90_ch": 0.0703551912568306,
+   "below10_ch": 0.00273224043715847,
+   "mae_ch": 1.415228825136612,
+   "pit_mean_b": 0.5299320355191256,
+   "cov50_b": 0.6728142076502732,
+   "cov80_b": 0.8490437158469946,
+   "cov95_b": 0.9371584699453552,
+   "above90_b": 0.1168032786885246,
+   "below10_b": 0.03415300546448088,
+   "mae_b": 1.4074747267759564
+  },
+  "QB": {
+   "n_player_games": 1335,
+   "K_games": 256,
+   "largest_cluster_share": 0.0044943820224719105,
+   "ESS_rho1": 250.98225602027884,
+   "mean_log_ch": -1.9647728404643352,
+   "mean_log_b": -4.611098524139158,
+   "paired_log_diff": 2.6463256836748226,
+   "paired_log_diff_ci95": [
+    2.5446631832565685,
+    2.74661803483751
+   ],
+   "pit_mean_ch": 0.5079988764044944,
+   "cov50_ch": 0.750561797752809,
+   "cov80_ch": 0.8749063670411985,
+   "cov95_ch": 0.9752808988764045,
+   "above90_ch": 0.09887640449438202,
+   "below10_ch": 0.026217228464419477,
+   "mae_ch": 5.265747565543071,
+   "pit_mean_b": 0.2390940074906367,
+   "cov50_b": 0.21273408239700375,
+   "cov80_b": 0.33632958801498125,
+   "cov95_b": 0.4209737827715356,
+   "above90_b": 0.06591760299625468,
+   "below10_b": 0.597752808988764,
+   "mae_b": 7.433226217228464
+  },
+  "ALL": {
+   "n_player_games": 5684,
+   "K_games": 256,
+   "largest_cluster_share": 0.00422237860661506,
+   "ESS_rho1": 254.97881743852005,
+   "mean_log_ch": -2.1880961139279025,
+   "mean_log_b": -3.0234010340041615,
+   "paired_log_diff": 0.8353049200762591,
+   "paired_log_diff_ci95": [
+    0.7975982221381045,
+    0.8740802060948407
+   ],
+   "pit_mean_ch": 0.5300379134412386,
+   "cov50_ch": 0.6929978888106967,
+   "cov80_ch": 0.8854679802955665,
+   "cov95_ch": 0.9711470795214637,
+   "above90_ch": 0.09166080225193525,
+   "below10_ch": 0.02287121745249824,
+   "mae_ch": 3.0267839549612945,
+   "pit_mean_b": 0.48108224841660796,
+   "cov50_b": 0.46921182266009853,
+   "cov80_b": 0.6446164672765659,
+   "cov95_b": 0.7670654468684025,
+   "above90_b": 0.16080225193525685,
+   "below10_b": 0.19458128078817735,
+   "mae_b": 3.5847925756509507
+  },
+  "ordering_RB": {
+   "n_team_games": 497,
+   "realized_freq_RB2_gt_RB1": 0.10663983903420524,
+   "mean_p_ch": 0.19152917505030181,
+   "mean_p_b": 0.11083501006036217,
+   "brier_ch": 0.0957566277665996,
+   "brier_b": 0.10322503621730383
+  },
+  "team_volume_carries": {
+   "n": 497,
+   "pit_mean": 0.5382444668008048,
+   "pit_sd": 0.293623780784905,
+   "frac_below_0.05": 0.0482897384305835,
+   "frac_above_0.95": 0.06841046277665996,
+   "mean_sim_sd": 7.37353652518407
+  }
+ },
+ "halts": [
+  {
+   "game": "2025_10_ATL_IND",
+   "team": "ATL",
+   "group": "RB",
+   "error": "OVERCLAIM HALT ATL RB state=lead: state-matched empirical shares sum to 1.056 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_10_PIT_LAC",
+   "team": "PIT",
+   "group": "RB",
+   "error": "OVERCLAIM HALT PIT RB state=lead: state-matched empirical shares sum to 1.041 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_11_CIN_PIT",
+   "team": "PIT",
+   "group": "RB",
+   "error": "OVERCLAIM HALT PIT RB state=lead: state-matched empirical shares sum to 1.036 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_12_ATL_NO",
+   "team": "ATL",
+   "group": "RB",
+   "error": "OVERCLAIM HALT ATL RB state=lead: state-matched empirical shares sum to 1.046 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_12_NE_CIN",
+   "team": "CIN",
+   "group": "RB",
+   "error": "OVERCLAIM HALT CIN RB state=lead: state-matched empirical shares sum to 1.047 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_12_PIT_CHI",
+   "team": "PIT",
+   "group": "RB",
+   "error": "OVERCLAIM HALT PIT RB state=lead: state-matched empirical shares sum to 1.035 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_13_ATL_NYJ",
+   "team": "ATL",
+   "group": "RB",
+   "error": "OVERCLAIM HALT ATL RB state=lead: state-matched empirical shares sum to 1.038 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_13_GB_DET",
+   "team": "DET",
+   "group": "RB",
+   "error": "OVERCLAIM HALT DET RB state=lead: state-matched empirical shares sum to 1.068 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_16_ATL_ARI",
+   "team": "ATL",
+   "group": "RB",
+   "error": "OVERCLAIM HALT ATL RB state=lead: state-matched empirical shares sum to 1.038 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_16_CIN_MIA",
+   "team": "MIA",
+   "group": "RB",
+   "error": "OVERCLAIM HALT MIA RB state=lead: state-matched empirical shares sum to 1.031 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_17_LA_ATL",
+   "team": "ATL",
+   "group": "RB",
+   "error": "OVERCLAIM HALT ATL RB state=lead: state-matched empirical shares sum to 1.030 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_03_PIT_NE",
+   "team": "PIT",
+   "group": "RB",
+   "error": "OVERCLAIM HALT PIT RB state=lead: state-matched empirical shares sum to 1.059 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_05_MIN_CLE",
+   "team": "MIN",
+   "group": "RB",
+   "error": "OVERCLAIM HALT MIN RB state=lead: state-matched empirical shares sum to 1.075 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_07_TB_DET",
+   "team": "DET",
+   "group": "RB",
+   "error": "OVERCLAIM HALT DET RB state=lead: state-matched empirical shares sum to 1.033 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  },
+  {
+   "game": "2025_09_IND_PIT",
+   "team": "PIT",
+   "group": "RB",
+   "error": "OVERCLAIM HALT PIT RB state=lead: state-matched empirical shares sum to 1.082 (> 1.05); refusing to rescale silently. Detail: posterior mean shares exceed 1.02 even after contemporaneous windowing \u2014 i"
+  }
+ ],
+ "n_rows": 5684
+}

@@ -146,6 +146,21 @@ class GradingTest(LedgerBase):
         res = self.attach([("9001", 2, 1, 70, 80)])
         self.assertTrue(any("FINAL_IDENTITY_MISMATCH" in k for k in res["census"]))
 
+    def test_non_ascii_or_oversized_card_season_blocked(self):
+        # regression: isdecimal() let a "\uff12\uff10\uff12\uff17" card season attach a final; a 5000-digit
+        # season was blocked only by an int() limit message. Both must be CARD_SEASON_INVALID.
+        from cbbd_paper_card import card_digest
+        for i, bad in enumerate(("\uff12\uff10\uff12\uff17", "9" * 5000)):
+            self.ledger = self.dir / f"ledger_{i}.jsonl"
+            card = self.make_card(sub=f"s{i}")
+            for r in card["rows"]:
+                r["season"] = bad
+            card["card_sha256"] = card_digest(card)
+            self.freeze(card)
+            res = self.attach([("9001", 1, 2, 70, 80)], name=f"s{i}")
+            self.assertEqual(res["appended"], 0)
+            self.assertEqual(res["census"].get("blocked:CARD_SEASON_INVALID"), 1)
+
     def test_future_or_not_final_game_not_attached(self):
         self.freeze(self.make_card())
         res = self.attach([("9001", 1, 2, 70, 80)], observed="2026-11-21T22:00:00.000000Z")
@@ -267,3 +282,35 @@ class CloseAndEvaluateTest(LedgerBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecondSourceGradingTest(LedgerBase):
+    """Live grading: a CBBD final attaches only when an independent ESPN completed game confirms it."""
+    def espn(self, *scores, tip=None):
+        import cbb_second_source as SS
+        ev = [{"id": str(800 + i), "date": tip or TIP, "competitions": [{"status": {"type": {"completed": True}},
+               "competitors": [{"homeAway": "home", "score": str(h)}, {"homeAway": "away", "score": str(a)}]}]}
+              for i, (h, a) in enumerate(scores)]
+        return SS.espn_events([json.dumps({"events": ev}).encode()])
+
+    def attach2(self, results, second):
+        f, rp, mp = self.finals(results)
+        return L.append(self.ledger, L.final_entries(f, rp, mp, second_source=second), clock=lambda: T_LATER)
+
+    def test_confirmed_attaches_disagreeing_held(self):
+        self.freeze(self.make_card())
+        res = self.attach2([("9001", 1, 2, 80, 77), ("9002", 3, 4, 70, 65)], self.espn((80, 77), (70, 66)))
+        self.assertEqual(res["census"]["attached"], 1)
+        self.assertEqual(res["census"]["held:SECOND_SOURCE_UNCONFIRMED"], 1)
+        attached = [e["payload"]["game_id"] for e in L.read(self.ledger) if e["kind"] == "FINAL_ATTACHED"]
+        self.assertEqual(attached, ["9001"])
+
+    def test_reversed_held(self):
+        self.freeze(self.make_card())
+        res = self.attach2([("9001", 1, 2, 80, 77)], self.espn((77, 80)))
+        self.assertEqual(res["census"]["held:SECOND_SOURCE_HOME_AWAY_REVERSED"], 1)
+        self.assertNotIn("attached", res["census"])
+
+    def test_cli_flag_wired(self):
+        import inspect
+        self.assertIn("--espn-scoreboard", inspect.getsource(L.main))

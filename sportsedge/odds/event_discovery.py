@@ -120,7 +120,8 @@ def discover_events(sport, private_dir, *, key=None, opener=None, now=None):
             server_date=None
     def quota_header(name):
         value=headers.get(name) if headers is not None else None
-        return value if isinstance(value,str) and value.isdecimal() and len(value)<=12 else None
+        # ASCII digits only: isdecimal() also accepted full-width/Arabic-Indic digits ("５００") as a provider claim.
+        return value if isinstance(value,str) and value.isascii() and value.isdecimal() and len(value)<=12 else None
     manifest={
         "schema":"sportsedge-oddsapi-provider-event-catalog-v1",
         "state":"PAPER_0U_EVENT_DISCOVERY_NOT_ORIGINAL_BOOK_EVIDENCE",

@@ -2,11 +2,21 @@
 
 Run: python3 test_cbb.py   (stdlib only, network off) -> prints card and ALL TESTS PASSED.
 """
-import csv, os, socket, sys, tempfile
+import contextlib, csv, os, socket, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-socket.socket = None  # hard network OFF
 import sportsedge_cbb_model as m
+
+
+@contextlib.contextmanager
+def network_off():
+    """Hard network OFF for the duration of main() only (never at import: GROK-PROJ-D1)."""
+    saved = socket.socket
+    socket.socket = None
+    try:
+        yield
+    finally:
+        socket.socket = saved
 
 SAMPLES = os.path.join(HERE, "samples")
 
@@ -59,9 +69,15 @@ def make_samples():
 
 
 def main():
+    with network_off():
+        _main()
+
+
+def _main():
     inputs = make_samples()
     out = tempfile.mkdtemp()
-    res = m.run_card(inputs, out_dir=out)
+    import cbb_card_display as display  # Risk Lock option B: display policy outside the frozen engine
+    res = display.run_card(inputs, out_dir=out)
     rows, projs = res["rows"], res["projections"]
     g1, p1 = projs["C1"]; g2, p2 = projs["C2"]
     assert p1["margin"] > 0, p1                       # strong home team favored
@@ -108,17 +124,28 @@ def main():
     evs = [r["blend_ev"] for r in rows]
     assert evs == sorted(evs, reverse=True) and all(e > 0 for e in evs)
     for r in rows:
-        assert 1 <= r["stars"] <= 5
+        assert r["stars"] == display.display_stars(r["blend_ev"]) and 1 <= r["stars"] <= 5
+        assert r["flame"] == (r["stars"] >= 4)
+        assert "confidence_label" not in r and "status" not in r  # owner: no per-play validation/status labels
         assert abs(r["blend_p"] - (0.3 * r["model_p"] + 0.7 * r["market_p"])) < 1e-9
         assert not m.contradicts(r["side"], r["line"], r["proj"]), r
     assert not any(r["bet"].startswith("Star Beta") for r in rows), "OUT player must not get a prop"
     card = list(csv.DictReader(open(os.path.join(out, "cbb_card.csv"))))
     assert len(card) == len(rows)
+    assert all(int(c["stars"]) == r["stars"] and int(c["flame"]) == int(r["flame"]) for c, r in zip(card, rows))
+    # Frozen engine keeps its original tiers; the display wrapper applies the documented thresholds.
+    assert [m.stars(ev) for ev in (0, .015, .03, .05, .08, .365)] == [1, 2, 3, 4, 5, 5]
+    assert [display.display_stars(ev) for ev in (0, .0149, .015, .03, .05, .08, 1.0)] == [1, 1, 2, 3, 4, 5, 5]
     md = open(os.path.join(out, "cbb_card.md")).read()
     assert "SportsEdge CBB Run It Card" in md
+    assert "PAPER / 0u" in md and "\u2605" in md
+    assert ("\U0001F525" in md) == any(r["flame"] for r in rows)
+    assert "UNVALIDATED" not in md and "PAPER_0U" not in md
     print(md)
     print("ALL TESTS PASSED: %d plays, %d dropped" % (len(rows), len(res["dropped"])))
 
 
 if __name__ == "__main__":
     main()
+    import subprocess
+    subprocess.run([sys.executable, "-m", "unittest", "-v", "test_cbb_roster_continuity"], cwd=HERE, check=True)

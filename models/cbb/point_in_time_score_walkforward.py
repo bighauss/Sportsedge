@@ -246,8 +246,17 @@ def audit(rows, *, min_prior=30, max_quote_age_hours=24):
         raise ValueError("MIN_PRIOR_MUST_BE_AT_LEAST_30_PRE_REGISTERED")
     if isinstance(max_quote_age_hours, bool) or not isinstance(max_quote_age_hours, (float,int)) or not 0 < max_quote_age_hours <= 168:
         raise ValueError("MAX_QUOTE_AGE_HOURS_INVALID")
-    dup = Counter((r["prediction"].get("season"),r["prediction"].get("game_id"))
-                  for r in rows if isinstance(r,dict) and isinstance(r.get("prediction"),dict))
+    # Only well-typed event identities belong in the duplicate census. Invalid
+    # identities are blocked individually by _parse_prediction, not allowed to
+    # crash the census or alias a valid integer season (e.g. 2026.0).
+    dup = Counter()
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("prediction"), dict):
+            continue
+        pred = row["prediction"]
+        season, event = pred.get("season"), pred.get("game_id")
+        if type(season) is int and isinstance(event, str) and event.strip():
+            dup[(season, event)] += 1
     all_reports, valid = [], []
     for i, r in enumerate(rows):
         report, parsed = _one(r,i,dup,max_quote_age_hours)

@@ -227,5 +227,18 @@ class DiscoverTests(unittest.TestCase):
         self.assertIsNone(out["provider_credits_last_claim"])
         self.assertNotIn(KEY,(self.root/out["manifest_filename"]).read_text())
 
+    def test_non_ascii_digit_quota_headers_never_written(self):
+        # regression: str.isdecimal() accepted full-width / Arabic-Indic digits as a provider quota claim.
+        for bad in ("\uff15\uff10\uff10","\u0665\u0660\u0660"):
+            class BadHeaders(Response):
+                def __init__(self,raw):
+                    super().__init__(raw)
+                    self.headers["x-requests-remaining"]=bad
+            self.root=self.root.parent/("p_"+str(ord(bad[0])))
+            out=self.run_discovery(opener=lambda req,timeout:BadHeaders(json.dumps([event()]).encode()))
+            self.assertIsNone(out["provider_credits_remaining_claim"])
+            self.assertEqual(out["provider_credits_last_claim"],"0")
+
+
 if __name__=="__main__":
     unittest.main()

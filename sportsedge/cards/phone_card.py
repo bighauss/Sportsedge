@@ -134,7 +134,9 @@ def validate_card(card,root):
         finite(p.get("win_probability"),minimum=0,maximum=1)
         finite(p.get("ev_estimate_pct"),minimum=-100,maximum=1000)
         finite(p.get("projection"),minimum=0,maximum=500)
-        if type(p.get("stars"))!=int or not 1<=p["stars"]<=5:
+        if game["sport"]=="CBB" and p.get("stars") is None:
+            pass  # CBB paper rows may omit the deprecated raw-EV rating.
+        elif type(p.get("stars"))!=int or not 1<=p["stars"]<=5:
             raise InvalidCard("Invalid star rating")
     if any(p.get("status")=="PAPER_0U" for p in plays):
         values=[p["ev_estimate_pct"] for p in plays if p["status"]=="PAPER_0U"]

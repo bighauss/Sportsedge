@@ -1,0 +1,19 @@
+{
+  "pull_time_utc": "2026-11-29T16:17:47Z",
+  "source": "nflverse load_pbp(seasons=2026)",
+  "season": 2026,
+  "row_count": 336,
+  "sha256": "9d7e2172035f179d50b4e412ea2d5e8fbc2102aa6b5b81787ef1515dac239cb3",
+  "columns": [
+    "season",
+    "week",
+    "team",
+    "opponent",
+    "plays",
+    "off_epa_play",
+    "off_success",
+    "off_pass_epa",
+    "off_rush_epa"
+  ],
+  "notes": "Team codes match nflverse (LA for Rams). Week 0 not included; weekly only. For pre-kickoff opponent adjustment."
+}

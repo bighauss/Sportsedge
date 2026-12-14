@@ -17,6 +17,7 @@ Quote intake (both normalised to one two-sided row per book/market):
 """
 from __future__ import annotations
 
+import re
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -102,9 +103,26 @@ def _num_or_none(value):
     return f
 
 
+# American prices are bounded by decimal_odds() to 100 <= |price| <= 100000, i.e. at most 6 digits.
+# Bounding the digit run keeps int() away from CPython's int-max-str-digits limit (ValueError at >4300 digits).
+_MAX_PRICE_DIGITS = 6
+_ASCII_PRICE = re.compile(r"[+-]?[0-9]{1,%d}" % _MAX_PRICE_DIGITS)
+_ASCII_SEASON = re.compile(r"[0-9]{4}")  # slate season: exactly four ASCII digits (2000-2100 range checked by build_card)
+
+
 def _price(value):
-    if isinstance(value, str) and value.strip().lstrip("+-").isdecimal():
-        value = int(value.strip())
+    # ASCII-only: str.isdecimal()/int() also accept Unicode decimal digits
+    # (full-width "１５０", Arabic-Indic "١٥٠"), which operator feeds never emit.
+    # Any malformed string -> Pass (never an uncaught exception), so one bad quote is
+    # quarantined by normalise_quote() and cannot abort the other rows (compatible with #635).
+    if isinstance(value, str):
+        token = value.strip()
+        if not _ASCII_PRICE.fullmatch(token):
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER")
+        try:
+            value = int(token)
+        except ValueError as exc:  # defensive; unreachable with the bounded regex
+            raise Pass("AMERICAN_ODDS_NOT_INTEGER") from exc
     decimal_odds(value)  # validates type and range
     return value
 
@@ -328,7 +346,8 @@ def build_card(*, freeze_utc, built_utc, season, slate_path, registry_path,
                 raise Pass("GAME_ID_NONCANONICAL")
             if dup[g["game_id"]] > 1:
                 raise Pass("DUPLICATE_GAME_ID_ALL_COPIES")
-            if not g["season"].isdecimal() or int(g["season"]) != season:
+            # ASCII 4-digit only: isdecimal() also accepted "２０２７"/"٢٠٢٧", and a 5000-digit season crashed the whole card in int().
+            if not (isinstance(g["season"], str) and _ASCII_SEASON.fullmatch(g["season"])) or int(g["season"]) != season:
                 raise Pass("WRONG_SEASON")
             tip = utc(g["tipoff_utc"], "tipoff_utc")
             if season_of(tip) != season:

@@ -1,0 +1,62 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 586,
+  "base_commit": "5a740ffab73e7d002fe54431c52bb0b52f9d754e",
+  "protected_paths": [
+    "models/cfb/cfb_run_it.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "CFB runner capture_cfbd: 240 s read timeout for slow CFBD season aggregates and one bounded retry on timeout/5xx/429 only; auth and other 4xx never retried. Fixes live #583 advanced-stats timeout with quota available. No model, coefficient or gate change.",
+  "assumptions": [
+    "Live preflight showed remaining_calls 786, so a single retry cannot exhaust the free quota.",
+    "Server-side slowness, not entitlement, caused the advanced-stats failures.",
+    "The bridge 900 s subprocess cap still bounds the whole run."
+  ],
+  "agent_identity": "Claude",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "cfb-run-it-live-capture-success",
+    "before": null,
+    "unit": "runs",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest tools.test_run_it_bridge models.cfb.test_cfb_run_it -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "5a740ffab73e7d002fe54431c52bb0b52f9d754e",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 614,
+  "base_commit": "6541e665bcc37534872d2b1fdc21c246a194f18a",
+  "protected_paths": [
+    "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/test_cfb_grade_prop_side.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/57",
+  "change_summary": "CFB RUN IT grader: Over/Under side parsed from the trailing 'Over|Under <line>' token of the pick; props no longer hard-coded as Over; unparseable side fails closed as PICK_SIDE_UNPARSED. Grading only; no model, probability, coefficient or gate change.",
+  "assumptions": [
+    "Frozen card picks for totals/TT/props end with 'Over <line>' or 'Under <line>' (true for the current cfb_run_it emitter)."
+  ],
+  "agent_identity": "Claude",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "cfb-grade-side-regression-tests",
+    "before": null,
+    "unit": "tests_passing_of_4",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest models.cfb.test_cfb_grade_prop_side models.cfb.test_cfb_run_it_grade -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "6541e665bcc37534872d2b1fdc21c246a194f18a",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

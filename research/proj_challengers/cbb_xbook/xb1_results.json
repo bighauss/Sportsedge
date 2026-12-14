@@ -1,0 +1,381 @@
+{
+ "schema": "xb1-results-v1",
+ "status": "PAPER / 0u / NON_COUNTED",
+ "events": 27513,
+ "unmatched_by_season": {
+  "2021": 145,
+  "2022": 205,
+  "2023": 212,
+  "2024": 184,
+  "2025": 184,
+  "2026": 109
+ },
+ "primary": {
+  "spread_fg": {
+   "T": 1.0,
+   "train": {
+    "n_matched": 12032,
+    "n_bets": 219,
+    "mae_consensus": 8.7836,
+    "mae_dk": 8.7828,
+    "mae_diff_cons_minus_dk": [
+     0.0008,
+     -0.0051,
+     0.0069
+    ],
+    "W": 106,
+    "L": 107,
+    "P": 6,
+    "roi": -0.0594,
+    "roi_ci95": [
+     -0.1676,
+     0.0566
+    ],
+    "logloss_model": 0.70246,
+    "logloss_dk_novig": 0.69638,
+    "brier_model": 0.25447,
+    "brier_dk_novig": 0.2516,
+    "calib_slope_model": -0.18,
+    "roi_by_season": {
+     "2021": -0.1401,
+     "2022": -0.0821,
+     "2023": -0.0162
+    },
+    "n_by_season": {
+     "2021": 11,
+     "2022": 123,
+     "2023": 85
+    }
+   },
+   "test": {
+    "n_matched": 10711,
+    "n_bets": 139,
+    "mae_consensus": 8.7848,
+    "mae_dk": 8.7911,
+    "mae_diff_cons_minus_dk": [
+     -0.0063,
+     -0.0138,
+     0.0013
+    ],
+    "W": 84,
+    "L": 55,
+    "P": 0,
+    "roi": 0.131,
+    "roi_ci95": [
+     -0.0071,
+     0.2807
+    ],
+    "logloss_model": 0.67509,
+    "logloss_dk_novig": 0.68988,
+    "brier_model": 0.24101,
+    "brier_dk_novig": 0.24837,
+    "calib_slope_model": 2.856,
+    "roi_by_season": {
+     "2024": 0.1741,
+     "2025": 0.0672,
+     "2026": 0.0
+    },
+    "n_by_season": {
+     "2024": 83,
+     "2025": 56,
+     "2026": 0
+    }
+   },
+   "verdict": "REJECT (n<200)"
+  },
+  "total_fg": {
+   "T": 1.0,
+   "train": {
+    "n_matched": 11978,
+    "n_bets": 1128,
+    "mae_consensus": 12.9914,
+    "mae_dk": 13.0049,
+    "mae_diff_cons_minus_dk": [
+     -0.0135,
+     -0.0231,
+     -0.0044
+    ],
+    "W": 614,
+    "L": 497,
+    "P": 17,
+    "roi": 0.0343,
+    "roi_ci95": [
+     -0.0204,
+     0.089
+    ],
+    "logloss_model": 0.6885,
+    "logloss_dk_novig": 0.69153,
+    "brier_model": 0.24768,
+    "brier_dk_novig": 0.24919,
+    "calib_slope_model": 2.336,
+    "roi_by_season": {
+     "2021": 0.1638,
+     "2022": 0.0552,
+     "2023": -0.0525
+    },
+    "n_by_season": {
+     "2021": 75,
+     "2022": 759,
+     "2023": 294
+    }
+   },
+   "test": {
+    "n_matched": 10704,
+    "n_bets": 393,
+    "mae_consensus": 12.7827,
+    "mae_dk": 12.78,
+    "mae_diff_cons_minus_dk": [
+     0.0026,
+     -0.006,
+     0.0113
+    ],
+    "W": 193,
+    "L": 198,
+    "P": 2,
+    "roi": -0.0695,
+    "roi_ci95": [
+     -0.1682,
+     0.0231
+    ],
+    "logloss_model": 0.69661,
+    "logloss_dk_novig": 0.69373,
+    "brier_model": 0.2517,
+    "brier_dk_novig": 0.25029,
+    "calib_slope_model": -0.622,
+    "roi_by_season": {
+     "2024": -0.1328,
+     "2025": 0.0516,
+     "2026": 0.0
+    },
+    "n_by_season": {
+     "2024": 258,
+     "2025": 135,
+     "2026": 0
+    }
+   },
+   "verdict": "REJECT"
+  },
+  "spread_h1": {
+   "T": 0.5,
+   "train": {
+    "n_matched": 0,
+    "n_bets": 0
+   },
+   "test": {
+    "n_matched": 10374,
+    "n_bets": 2512,
+    "mae_consensus": 7.1957,
+    "mae_dk": 7.1925,
+    "mae_diff_cons_minus_dk": [
+     0.0031,
+     -0.0031,
+     0.0098
+    ],
+    "W": 1255,
+    "L": 1200,
+    "P": 57,
+    "roi": -0.056,
+    "roi_ci95": [
+     -0.0909,
+     -0.0209
+    ],
+    "logloss_model": 0.69361,
+    "logloss_dk_novig": 0.69389,
+    "brier_model": 0.25023,
+    "brier_dk_novig": 0.25037,
+    "calib_slope_model": -0.299,
+    "roi_by_season": {
+     "2024": -0.0621,
+     "2025": -0.0394,
+     "2026": 0.0
+    },
+    "n_by_season": {
+     "2024": 1833,
+     "2025": 679,
+     "2026": 0
+    }
+   },
+   "verdict": "REJECT"
+  },
+  "total_h1": {
+   "T": 0.5,
+   "train": {
+    "n_matched": 0,
+    "n_bets": 0
+   },
+   "test": {
+    "n_matched": 10191,
+    "n_bets": 3430,
+    "mae_consensus": 7.7808,
+    "mae_dk": 7.787,
+    "mae_diff_cons_minus_dk": [
+     -0.0062,
+     -0.0145,
+     0.0022
+    ],
+    "W": 1796,
+    "L": 1565,
+    "P": 69,
+    "roi": -0.0149,
+    "roi_ci95": [
+     -0.044,
+     0.0154
+    ],
+    "logloss_model": 0.69114,
+    "logloss_dk_novig": 0.69199,
+    "brier_model": 0.24897,
+    "brier_dk_novig": 0.24942,
+    "calib_slope_model": 0.354,
+    "roi_by_season": {
+     "2024": -0.006,
+     "2025": -0.0359,
+     "2026": 0.0
+    },
+    "n_by_season": {
+     "2024": 2411,
+     "2025": 1019,
+     "2026": 0
+    }
+   },
+   "verdict": "REJECT"
+  }
+ },
+ "sweep": {
+  "0.5": {
+   "spread_fg": {
+    "n_bets": 1702,
+    "roi": -0.0298,
+    "roi_ci95": [
+     -0.0738,
+     0.0154
+    ]
+   },
+   "total_fg": {
+    "n_bets": 2341,
+    "roi": -0.0544,
+    "roi_ci95": [
+     -0.0925,
+     -0.019
+    ]
+   },
+   "spread_h1": {
+    "n_bets": 2512,
+    "roi": -0.056,
+    "roi_ci95": [
+     -0.0909,
+     -0.0209
+    ]
+   },
+   "total_h1": {
+    "n_bets": 3430,
+    "roi": -0.0149,
+    "roi_ci95": [
+     -0.044,
+     0.0154
+    ]
+   }
+  },
+  "1.0": {
+   "spread_fg": {
+    "n_bets": 139,
+    "roi": 0.131,
+    "roi_ci95": [
+     -0.0071,
+     0.2807
+    ]
+   },
+   "total_fg": {
+    "n_bets": 393,
+    "roi": -0.0695,
+    "roi_ci95": [
+     -0.1682,
+     0.0231
+    ]
+   },
+   "spread_h1": {
+    "n_bets": 165,
+    "roi": -0.0724,
+    "roi_ci95": [
+     -0.2049,
+     0.068
+    ]
+   },
+   "total_h1": {
+    "n_bets": 427,
+    "roi": 0.0252,
+    "roi_ci95": [
+     -0.0665,
+     0.1171
+    ]
+   }
+  },
+  "1.5": {
+   "spread_fg": {
+    "n_bets": 33,
+    "roi": 0.2956,
+    "roi_ci95": [
+     0.0133,
+     0.5665
+    ]
+   },
+   "total_fg": {
+    "n_bets": 64,
+    "roi": -0.0705,
+    "roi_ci95": [
+     -0.3025,
+     0.1558
+    ]
+   },
+   "spread_h1": {
+    "n_bets": 24,
+    "roi": -0.3,
+    "roi_ci95": [
+     -0.7346,
+     0.0914
+    ]
+   },
+   "total_h1": {
+    "n_bets": 40,
+    "roi": 0.1398,
+    "roi_ci95": [
+     -0.1705,
+     0.4438
+    ]
+   }
+  },
+  "2.0": {
+   "spread_fg": {
+    "n_bets": 22,
+    "roi": 0.4327,
+    "roi_ci95": [
+     0.1404,
+     0.6939
+    ]
+   },
+   "total_fg": {
+    "n_bets": 15,
+    "roi": -0.2334,
+    "roi_ci95": [
+     -0.7426,
+     0.2763
+    ]
+   },
+   "spread_h1": {
+    "n_bets": 6,
+    "roi": -0.3768,
+    "roi_ci95": [
+     -1.0,
+     0.2464
+    ]
+   },
+   "total_h1": {
+    "n_bets": 13,
+    "roi": -0.4467,
+    "roi_ci95": [
+     -0.8615,
+     -0.0152
+    ]
+   }
+  }
+ }
+}

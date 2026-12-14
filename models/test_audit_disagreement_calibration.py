@@ -290,4 +290,10 @@ class Tests(unittest.TestCase):
     main([str(src),"--output",str(outalias)])
    self.assertEqual(report.read_text(),"PROTECTED")
 
+class PairedForecastBenchmarkCI(unittest.TestCase):
+ def test_paired_forecast_suite(self):
+  import subprocess, sys
+  root = Path(__file__).resolve().parents[1]
+  subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(root / 'research' / 'audit'), '-p', 'test_paired_forecast_benchmark.py', '-v'], check=True, cwd=root)
+
 if __name__=="__main__":unittest.main()

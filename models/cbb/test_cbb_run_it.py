@@ -191,6 +191,19 @@ class CliFixture(unittest.TestCase):
                 if r["source"] != "dk_board":
                     self.assertIn(str(r["sha256"]).replace("sha256:", ""), archived)   # every receipt has archived bytes
             self.assertEqual(len(LG.read(str(Path(d) / "priv" / "ledger.jsonl"))), 1)
+            r1 = json.loads((Path(d) / "out" / "challenger_cbb_r1.json").read_text())   # CBB-R1a sidecar, never the card
+            self.assertEqual((r1["label"], r1["team_total_sd_factor"], r1["approved_stake_u"]),
+                             ("CHALLENGER_CBB_R1A_PAPER_0U_NOT_CARD", 0.60, 0))
+            self.assertIsInstance(r1["rows"], list)
+            self.assertIn("CBB-R1a challenger", md)
+            cal = json.loads((Path(d) / "out" / "challenger_cal_r1.json").read_text())   # CAL-R1 private rows (encrypted bundle only)
+            self.assertEqual((cal["label"], cal["K"], cal["approved_stake_u"]), ("CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", 0.5, 0))
+            self.assertTrue(cal["rows"]); dk = [r for r in rec if r["source"] == "dk_board"][0]
+            for row in cal["rows"]:
+                self.assertEqual(row["capture_sha256"], str(dk["sha256"]).replace("sha256:", ""))
+                self.assertIn(row["family"], ("moneyline", "spread", "total", "team_total"))
+                self.assertTrue(0 < row["p_rep"] < 1)
+            self.assertNotIn("p_rep", md)
 
     def test_main_without_key_blocks(self):
         os.environ.pop("CBBD_API_KEY", None)
@@ -541,6 +554,31 @@ class EVReporting(unittest.TestCase):
         md="\n".join(R.render_ev_report({"rows":[]},{},{}))
         self.assertIn("Unpriced markets are not evaluated",md)
         self.assertIn("approved bets: 0",md)
+
+
+class EVBasisAndFullList(unittest.TestCase):
+    def test_moneyline_labeled_market_anchored_and_no_cap(self):
+        with tempfile.TemporaryDirectory() as d:
+            card,names,extra=run(d)
+            rows=R.ev_report_rows(card,extra)
+            for row in rows:
+                want="MARKET_ANCHORED" if row["market"]=="moneyline" else "MODEL_INDEPENDENT"
+                self.assertEqual(row["ev_basis"],want)
+            self.assertTrue(any(r["market"]=="moneyline" for r in rows))
+            md="\n".join(R.render_ev_report(card,names,extra))
+            self.assertIn("MARKET_ANCHORED",md)
+            self.assertIn("No stars or staking authorization",md)
+            self.assertNotIn("maximum 12",md)
+    def test_every_positive_estimate_listed(self):
+        from cbbd_native_score_model import ev_per_unit
+        ladders=[]
+        for k in range(15):
+            ladders.append(dict(game_id=str(100+k),kind="alt_total",line=140.5+k,sides=("over","under"),
+                price=(+150,-190),model_prob=(.6,.4),push=0.0,market_novig=(.4,.6),
+                paper_ev=(ev_per_unit(.6,0,150),ev_per_unit(.4,0,-190)),captured_utc=OBS,blowout_excluded=False))
+        md=R.render_ev_report({"rows":[]},{},{"ladders":ladders})
+        sec="\n".join(md).split("### All priced sides")[0]
+        self.assertEqual(sum(1 for l in sec.splitlines() if l.startswith("| ?")),15)
 
 
 class PricingConfigValidation(unittest.TestCase):

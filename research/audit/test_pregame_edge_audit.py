@@ -3,6 +3,8 @@ import unittest
 import csv
 from pathlib import Path
 from pregame_edge_audit import audit_rows, audit_file
+from test_historical_data_census import CensusTests  # existing audit CI runs this suite
+
 
 H='a'*64
 B='b'*64
