@@ -82,9 +82,15 @@ def grade_nfl_replay(registry: RunRegistry, run_id: str, games: Evidence,
                         key=lambda item: (item[0]["sha256"], item[0]["observed_utc"]))
         _need(len({p["sha256"] for p, _ in finals}) == len(finals),
               "REPLAY_GRADE_DUPLICATE_EVIDENCE")
-        identity = {"schema": 1,"run_id":run_id,"run_receipt_sha256":row["artifact_sha256"],
+        identity = {"schema": 2,"run_id":run_id,"run_receipt_sha256":row["artifact_sha256"],
                     "stream":"experimental","nflverse":game_pin,"espn":[p for p,_ in finals]}
-        grade_id = _hash(_pack(identity))
+        identity["plan_builder_sha256"] = _hash(Path(runit_grade.__file__).read_bytes())
+        # A grade receipt is keyed by original bytes; an observation stamp is
+        # evidence metadata, not a route to a different grade of those bytes.
+        grade_id = _hash(_pack({
+            **identity, "nflverse": game_pin["sha256"],
+            "espn": [pin["sha256"] for pin, _ in finals],
+        }))
         output = root / run_id / str(row["generation"]) / "outputs"
         grade_root = root / "nfl-replay-grades"
         grade_root.mkdir(mode=0o700, exist_ok=True)

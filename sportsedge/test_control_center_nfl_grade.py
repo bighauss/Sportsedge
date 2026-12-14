@@ -112,3 +112,20 @@ def test_concurrent_receipt_publication():
             list(pool.map(lambda _: _publish(root, "receipt.json", b"same"), range(32)))
         assert list(root.iterdir()) == [root / "receipt.json"]
         assert (root / "receipt.json").read_bytes() == b"same"
+
+
+def test_same_bytes_retimestamps_across_requests_cannot_mint_another_receipt():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        reg, spec, artifacts, games, final = stage(root)
+        with patch("sportsedge.control_center_nfl_grade.read_accepted_receipt",
+                   return_value={"sport": "NFL", "artifacts": artifacts}):
+            grade_nfl_replay(reg, spec.run_id, games, [final], now=NOW)
+            later = Evidence(final.raw,final.sha256,"2026-12-14T03:31:00Z")
+            try:
+                grade_nfl_replay(reg, spec.run_id, games, [later], now=NOW)
+            except IntakeError as exc:
+                assert str(exc) == "REPLAY_GRADE_RECEIPT_DRIFT"
+            else:
+                raise AssertionError("same bytes with a new clock must not mint a receipt")
+        assert len(list((root/"nfl-replay-grades").glob("*.json"))) == 1

@@ -118,6 +118,16 @@ class RunitGrade(unittest.TestCase):
                 got = {r["csv_row"]: r["status"] for r in self.grade(plan)["csv_rows"]}
                 self.assertEqual(got, {1: "PICK_EVIDENCE_BLOCKED", 2: "W", 3: "L"})
 
+    def test_sunday_night_pregame_freeze_after_utc_midnight(self):
+        # Dec 14 in UTC, still Dec 13 at the NFL's Eastern schedule date.
+        (self.run / "manifest.json").write_text(json.dumps({"asof_utc": "2026-12-14T01:03:00Z"}))
+        final = summary("401", "NYJ", "DEN", "20", "7", [7,7,0,7], [3,7,3,7])
+        final["header"]["competitions"][0]["date"] = "2026-12-14T01:20:00Z"
+        rep = self.grade(self.prepare(espn={"401": final}))
+        got = {r["csv_row"]: r["status"] for r in rep["csv_rows"]}
+        self.assertEqual(got[1], "W")
+        self.assertEqual(got[2], "PICK_EVIDENCE_BLOCKED")
+
     def test_second_source_disagreement_holds(self):
         games = self.games.replace(b"DEN,20,NYJ,21", b"DEN,20,NYJ,24")
         got = {r["csv_row"]: r["status"] for r in self.grade(self.prepare(games=games))["csv_rows"]}

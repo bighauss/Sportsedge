@@ -121,10 +121,13 @@ def _within_days(gameday, asof, days):
     """The card's game is played on its card date or within `days` after it."""
     try:
         d = datetime.fromisoformat(gameday).date()
-    except (TypeError, ValueError):
+        stamp = datetime.fromisoformat(asof.replace("Z","+00:00"))
+        if stamp.utcoffset() is None:
+            return False
+    except (AttributeError, TypeError, ValueError):
         return False
-    a = datetime.fromisoformat(asof.replace("Z", "+00:00")).date()
-    return 0 <= (d - a).days <= days
+    # nflverse gameday is the Eastern civil date, not the UTC date of kickoff.
+    return 0 <= (d - stamp.astimezone(ET).date()).days <= days
 
 
 def prepare(run_dir, stream, games_csv, espn_summaries, out_dir):

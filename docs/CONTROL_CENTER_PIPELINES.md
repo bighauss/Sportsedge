@@ -123,3 +123,13 @@ disagreeing evidence is not a settled pick. Each evidence-set identity gets
 one create-only metadata receipt; a different evidence snapshot has a new
 identity and does not overwrite the original. Nothing is transmitted to a
 book or public destination. No live results retrieval or scheduling is wired.
+
+The grade receipt uses the original evidence digests, accepted-run digest,
+and grade-plan-builder fingerprint for its identity. Re-presenting identical
+source bytes with different observation clocks cannot create a second receipt:
+it conflicts with the first receipt if those clocks differ. The first receipt
+retains the original clocks. A corrected grade-plan implementation receives a
+new versioned identity without overwriting an older receipt. Schedule dates are
+interpreted in Eastern Time; an evening pregame cutoff after UTC midnight still
+matches that day's game. Pregame timestamps and settlement evidence clocks
+continue to be compared as instants.
