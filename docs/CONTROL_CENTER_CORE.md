@@ -1,0 +1,76 @@
+# Control Center — inactive metadata registry (first slice)
+
+## TASK / PLAN
+Build one shared local registry for the five active sports, separate from
+pricing. Reuse existing `docs/RUN_IT_AGENT.md` and the authorized private
+execution path; do not change `tools/run_it_bridge.py`, models, roster inputs,
+quote files or release rules. No new service, package, AI API, telemetry or CI
+workflow. Python standard library SQLite only.
+
+The caller must resolve the canonical commit, model digest, DK snapshot digest,
+remaining private input manifest digest (including cutoff/config/availability),
+and exact UTC cutoff **before** submission. Two requests using these same
+immutable pins converge on the same run ID, regardless of caller alias.
+"Run it" expands to NFL, CBB, CFB, MLB and PGA; every sport requires a pinned
+spec, and missing or duplicate specs abort the entire submission. Different
+snapshots/cutoffs/models intentionally generate new IDs.
+
+## Local API (synthetic example)
+Run from a checkout on a POSIX machine. Create an owner-only directory outside
+the repository; never copy the database to GitHub, Jetpost, shared fixtures or
+ordinary hosted logs.
+
+```python
+from pathlib import Path
+from sportsedge.control_center import RunRegistry, RunSpec
+
+# Illustrative digest strings only; not real data or evidence.
+root = Path.home() / ".sportsedge-private"
+root.mkdir(mode=0o700, exist_ok=True)
+registry = RunRegistry(root)
+spec = RunSpec("NFL", "a"*40, "b"*64, "c"*64, "d"*64,
+               "2026-12-13T23:00:00Z")
+run_id, = registry.submit("run it NFL", [spec])
+assert registry.submit("sportsedge run nfl", [spec]) == (run_id,)
+claim = registry.claim_next("worker-a", 60)
+# No actual model execution or publication here.
+if claim is not None:
+    registry.quarantine(claim, "NO_DATA")
+```
+
+The queue states are QUEUED → CLAIMED → DONE or QUARANTINED. An expired claim
+may be recovered; every claim receives a new fencing generation. A stale or
+expired worker cannot complete the run. DONE records one digest once.
+This does not provide exactly-once *external* side effects: a timed-out worker
+could still be running, so the future adapter must use isolated per-attempt
+directories and publish only the accepted digest after independent audit.
+Quarantine is terminal for this pinned spec and cannot be overridden here.
+
+## VERIFY / REVIEW
+Run `python -m unittest discover -s tests -p test_control_center.py -v`.
+Requirements: duplicate/concurrent submission produces one ID; two concurrent
+claims produce one winner; expired generations cannot finalize; invalid pins
+and incomplete all-sport requests fail; only the first terminal receipt is
+accepted; store denies group/other-readable paths. These are synthetic tests,
+not source authenticity or model release evidence.
+
+## CHECKPOINT / next dependencies
+- Core: add an authorized shared command transport on top of the registry;
+  agents on different machines cannot coordinate through separate SQLite files.
+- Integration: pin private snapshots and invoke existing governed sport
+  runners (including grading). Verify original bytes and complete market
+  dispositions, not just supplied hashes. No quotes/cards in public messages.
+- QA: independently verify exact-head tests, concurrent/process recovery,
+  clock failure, bounded retries, private directory assumptions and artifact
+  promotion. A claim or DONE receipt is never evidence of betting eligibility.
+- Supervisor: evaluation of legitimate renewable free providers/local
+  llama.cpp; deny by default and keep credentials outside agent state.
+- Dashboard: read sanitized status only after transport/auth is verified.
+
+## BLOCKED
+No always-on host, remote authentication or private execution adapter is
+provided by this slice. Local SQLite does not make existing chat agents
+connected. No production wagering or frozen-model promotion; preserve
+`RISK_POLICY.md` and issue #10. Exact-head CI and independent review required
+before merge. If the open-PR cap is reached, retain the isolated branch and
+do not open a new PR or close unrelated ones without authority.
