@@ -199,3 +199,59 @@ def price_traced_fixture(*, ctx, n, rule, fixture, seed, **kwargs):
         raise PoolError("DRAW_COUNT_INVALID")
     draws = T.simulate(ctx, n, D.game_seed(fixture["game_id"], seed), rule)
     return price_fixture(draws=draws, fixture=fixture, seed=seed, **kwargs)
+
+
+def price_archived_fixture(*, wh, freeze_utc, game_id, game_rows, prop_rows,
+                           verified_positions, n=20000, seed=20261213):
+    """Opt-in private single-season rehearsal, not the counted card.
+
+    verified_positions must come from the separate official fixture verifier;
+    this function cannot authenticate that caller-supplied assertion.
+    """
+    import hashlib
+    import json
+    from pathlib import Path
+    from . import opportunity_roster as R, usage_props as U
+
+    ctx, receipt, eligible = T.prepare_fixture(wh, freeze_utc=freeze_utc, game_id=game_id)
+    roster, roster_receipt = R.for_fixture(wh, game_id=game_id, freeze_utc=freeze_utc)
+    if roster_receipt["schedule_sha256"] != receipt["schedule_sha256"]:
+        raise PoolError("SCHEDULE_RECEIPT_MISMATCH")
+    binding_error = None
+    try:
+        bindings = R.bind_inactives(roster, verified_positions)
+    except PoolError as exc:
+        bindings, binding_error = {}, str(exc)
+    season, week = receipt["season"], receipt["week"]
+    table = f"stats_player_week_{season}"
+    got = D.WH.as_of(wh, table, freeze_utc)
+    if got is None or got[0]["url"] != D.WH.catalog([season])[table]:
+        raise PoolError("PLAYER_STATS_SOURCE_MISSING")
+    history = []
+    seen = set()
+    for row in U.parse_stats(got[1]):
+        if row["season"] != season or row["stype"] != "REG" or row["week"] >= week:
+            continue
+        game = eligible.get(row["game_id"])
+        if game is None or row["team"] not in (game["home_team"],game["away_team"]):
+            raise PoolError("PLAYER_STATS_FIXTURE_UNVERIFIED")
+        identity = (row["game_id"],row["pid"])
+        if identity in seen:
+            raise PoolError("DUPLICATE_PLAYER_GAME")
+        seen.add(identity)
+        history.append(row)
+    history = U.attach(history)
+    params_raw = Path(__file__).with_name("params.json").read_bytes()
+    params = json.loads(params_raw)
+    u1 = U.Engine(params)
+    for rows in U.by_week(history):
+        u1.update(rows)
+    out = price_traced_fixture(ctx=ctx,n=n,rule=D.ot_rule(season),fixture=receipt["fixture"],
+        seed=seed,game_rows=game_rows,prop_rows=prop_rows,history=history,u1=u1,target=(season,week),
+        bindings=bindings,decay=params["lam_player"])
+    out["receipt"] = {**receipt, "roster_sha256":roster_receipt["roster_sha256"],
+                      "player_stats_sha256":got[0]["sha256"],
+                      "u1_params_sha256":hashlib.sha256(params_raw).hexdigest(),
+                      "binding_error":binding_error,"history_scope":"single_season_prior_week",
+                      "historical_pit_certified":False}
+    return out

@@ -133,15 +133,13 @@ def simulate(ctx, n, seed, rule):
     return out
 
 
-def rehearse(wh, *, freeze_utc, game_id, draws, seed):
+def prepare_fixture(wh, *, freeze_utc, game_id):
     """Read only hash-checked warehouse inputs, from the target season only."""
     from datetime import datetime
     import hashlib
     import json
     from pathlib import Path
     from zoneinfo import ZoneInfo
-
-    from research.nfl_usage_props.shared_shadow import d2_team_means
 
     freeze = D.WH._utc(freeze_utc)
     schedule = D.WH.as_of(wh, "schedules", freeze_utc)
@@ -157,9 +155,11 @@ def rehearse(wh, *, freeze_utc, game_id, draws, seed):
         tzinfo=ZoneInfo("America/New_York"))
     if freeze >= kickoff:
         raise D.NoData("D2_OPPORTUNITY_FREEZE_NOT_PREGAME")
+    if sch_rec["url"] != D.WH.catalog([])["schedules"]:
+        raise D.NoData("D2_OPPORTUNITY_SCHEDULE_SOURCE")
     season = int(game["season"])
     pbp = D.WH.as_of(wh, f"pbp_{season}", freeze_utc)
-    if pbp is None:
+    if pbp is None or pbp[0]["url"] != D.WH.catalog([season])[f"pbp_{season}"]:
         raise D.NoData("D2_OPPORTUNITY_PBP_MISSING")
     pb_rec, pb_raw = pbp
     eligible = {}
@@ -173,7 +173,7 @@ def rehearse(wh, *, freeze_utc, game_id, draws, seed):
     if len(games) != len(eligible):
         raise D.NoData("D2_OPPORTUNITY_PRIOR_FINALS_COVERAGE")
     params = Path(__file__).with_name("params.json").read_bytes()
-    engine = D.Engine(json.loads(params))
+    engine = D.Engine(json.loads(params)["params"])
     for g in games:
         source = eligible[g["game_id"]]
         if (g["home"], g["away"], g["date"]) != (
@@ -183,8 +183,20 @@ def rehearse(wh, *, freeze_utc, game_id, draws, seed):
         g["neutral"] = source["location"] == "Neutral"
         engine.add_game(g)
     ctx = engine.context(game["home_team"], game["away_team"], game["location"] == "Neutral", season)
+    receipt = {"game_id":game_id, "season":season, "week":int(game["week"]),
+               "fixture":{"game_id":game_id,"home":game["home_team"],"away":game["away_team"]},
+               "fixture_kickoff":kickoff.isoformat(), "freeze_utc":freeze_utc,
+               "prior_games":len(games), "prior_drives":sum(len(g["drives"]) for g in games),
+               "schedule_sha256":sch_rec["sha256"], "pbp_sha256":pb_rec["sha256"],
+               "d2_params_sha256":hashlib.sha256(params).hexdigest()}
+    return ctx, receipt, eligible
+
+
+def rehearse(wh, *, freeze_utc, game_id, draws, seed):
+    from research.nfl_usage_props.shared_shadow import d2_team_means
+    ctx, receipt, _ = prepare_fixture(wh, freeze_utc=freeze_utc, game_id=game_id)
     seed = D.game_seed(game_id, seed)
-    rule = D.ot_rule(season)
+    rule = D.ot_rule(receipt["season"])
     original = D.simulate(ctx, draws, seed, rule)
     traced = simulate(ctx, draws, seed, rule)
     if original != [{k: v for k, v in x.items() if k != "opportunities"} for x in traced]:
@@ -194,10 +206,7 @@ def rehearse(wh, *, freeze_utc, game_id, draws, seed):
         "game_id": game_id, "opportunity_means": {
             side: d2_team_means(traced, side=side) for side in ("home", "away")
         },
-        "prior_games": len(games), "prior_drives": sum(len(g["drives"]) for g in games),
-        "unchanged_d2_draws": draws, "frozen_prices_changed": False,
-        "freeze_utc": freeze_utc, "schedule_sha256": sch_rec["sha256"], "pbp_sha256": pb_rec["sha256"],
-        "d2_params_sha256": hashlib.sha256(params).hexdigest(), "enrolled": 0,
+        **receipt, "unchanged_d2_draws": draws, "frozen_prices_changed": False, "enrolled": 0,
     }
 
 
