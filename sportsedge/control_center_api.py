@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sqlite3
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 
@@ -109,13 +110,15 @@ class _Handler(BaseHTTPRequestHandler):
         if self.headers.get_all("Host") != [allowed] or self.headers.get_all("Origin"):
             return self._reply(400, {"status": "HOST_OR_ORIGIN_REJECTED"})
         auth = self.headers.get_all("Authorization")
-        if not auth or len(auth) != 1 or not hmac.compare_digest(
-                auth[0].encode("latin-1"), self.server.expected):
+        if not auth or len(auth) != 1 or not auth[0].isascii() or not hmac.compare_digest(
+                auth[0].encode("ascii"), self.server.expected):
             return self._reply(401, {"status": "AUTH_REQUIRED"})
         if self.path != "/v1/commands":
             return self._reply(404, {"status": "ROUTE_NOT_FOUND"})
         if not self.server.allowed_rate():
             return self._reply(429, {"status": "RATE_LIMITED"})
+        if self.headers.get_all("Expect"):
+            return self._reply(417, {"status": "EXPECT_UNSUPPORTED"})
         size = self.headers.get_all("Content-Length")
         if (self.headers.get_all("Transfer-Encoding") or not size or len(size) != 1
                 or re.fullmatch(r"[0-9]{1,9}", size[0]) is None):
@@ -135,7 +138,10 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (OSError, ValueError, RecursionError):
             return self._reply(400, {"status": "COMMAND_BODY_INVALID"})
-        result = submit_command(self.server.registry, doc["command"])
+        try:
+            result = submit_command(self.server.registry, doc["command"])
+        except (OSError, sqlite3.Error, ValueError, RuntimeError):
+            return self._reply(503, {"status": "COMMAND_SERVICE_UNAVAILABLE"})
         code = {"RESOLVED": 200, "HELD": 409, "COMMAND_UNSUPPORTED": 422,
                 "REGISTRY_UNAVAILABLE": 503, "PIN_CATALOG_REJECTED": 503}.get(result["status"], 500)
         self._reply(code, result)
@@ -155,7 +161,7 @@ def main(argv=None):
     try:
         with create_server(a.root, port=a.port) as server:
             server.serve_forever()
-    except (OSError, ValueError):
+    except (OSError, ValueError, sqlite3.Error):
         print("LOCAL_API_START_FAILED")
         return 1
     except KeyboardInterrupt:
