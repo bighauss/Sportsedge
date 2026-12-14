@@ -33,6 +33,11 @@ def dec(a):
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
 
+def decisive_probability(p, q):
+    """P(win | not a push), the basis of the quoted no-vig price."""
+    return p / (p + q) if p + q > 0 else None
+
+
 def prop_rows(u1):
     out, skipped = [], {}
     for r in u1:
@@ -62,12 +67,12 @@ def prop_rows(u1):
             what = (f"{r['player']} {label} (1-sided)" if original in ("2+ TDs", "2+ Touchdowns") and r.get("line") == "2"
                     else f"{r['player']} {r['line']}+ {label} (1-sided)")
             out.append({"original_market": original, "what": what, "model": "U1",
-                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
+                        "p": p, "decisive_p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
             continue
         nv = (1 / do) / (1 / do + 1 / du)
         for side, p, q, d, price in (("Over", po, pu, do, r["price_over"]), ("Under", pu, po, du, r["price_under"])):
             out.append({"original_market": original, "what": f"{r['player']} {side} {r['line']} {label}", "model": "U1",
-                        "p": p, "nv": nv if side == "Over" else 1 - nv, "ev": p * (d - 1) - q, "price": price,
+                        "p": p, "decisive_p": decisive_probability(p, q), "nv": nv if side == "Over" else 1 - nv, "ev": p * (d - 1) - q, "price": price,
                         "teams": {r.get("team")}})
     return out, skipped
 
@@ -136,7 +141,9 @@ def game_rows(d2):
             for selection, prob, nv, ev, price in sides:
                 base = f"{r['away']}@{r['home']} {period} {r['market']}{side} {selection}{line}{extra}"
                 out.append({**meta, "what": base + (f" [DK: {original}]" if original else ""),
-                            "model": "D2", "p": prob, "nv": nv, "ev": ev, "price": price,
+                            "model": "D2", "p": prob,
+                            "decisive_p": decisive_probability(prob, r["p_b"] if selection == r["selection"] else r["p_a"]),
+                            "nv": nv, "ev": ev, "price": price,
                             "teams": {r["home"], r["away"]}})
             continue
         sa = r["side"] if r["market"] != "total" else "over"
@@ -154,7 +161,8 @@ def game_rows(d2):
                 opposite = -Decimal(str(line))
                 line = "0" if opposite == 0 else format(opposite, "+f")
             what = f"{base} {line} {s}" if line != "" else f"{base} {s}"
-            out.append({**meta, "what": what, "model": "D2", "p": p, "nv": nv, "ev": ev, "price": price,
+            out.append({**meta, "what": what, "model": "D2", "p": p,
+                        "decisive_p": decisive_probability(p, r["p_b"] if s == sa else r["p_a"]), "nv": nv, "ev": ev, "price": price,
                         "teams": {r["home"], r["away"]}})
     for s in d2.get("skipped", []):
         k = s["reason"].split(":")[0]
@@ -170,13 +178,17 @@ def render(u1, d2, top=40, hold_teams=()):
     hold = {team_code(t) for t in hold_teams}
     # fail closed: a row whose team is missing cannot be cleared of a held QB change
     qb = [r for r in allr if hold and ({team_code(t) for t in r["teams"]} & (hold | {""}))]
-    held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
-    parlay = [r for r in allr if r.get("parlay_only") and r not in held and r not in qb]
-    rows = [r for r in allr if r not in held and r not in qb and not r.get("parlay_only")]
+    no_decisive = [r for r in allr if r not in qb and r["decisive_p"] is None]
+    held = [r for r in allr if r not in qb and r not in no_decisive and r["nv"] is not None
+            and abs(r["decisive_p"] - r["nv"]) > GAP]
+    eligible = [r for r in allr if r not in held and r not in qb and r not in no_decisive]
+    parlay = [r for r in eligible if r.get("parlay_only")]
+    rows = [r for r in eligible if not r.get("parlay_only")]
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
              f"Priced sides: {len(rows)} eligible for the experimental singles section (U1 {len(pr)}, D2 {len(gr)} total before holds). Skipped U1: {ps or 0}. Skipped D2: {gs or 0}.", "",
              "D2 game-model EV is model/market disagreement, not a validated edge.", "",
              *([f"**Challenger run, not production D2:** {d2['venue_challenger']}", ""] if d2.get("venue_challenger") else []),
+             "Model p is unconditional win mass; DK no-vig p and the gap hold compare probabilities conditional on a decisive result. EV includes pushes.", "",
              "| # | Selection | Model | DK | Model p | No-vig p | EV/u |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows[:top], 1):
         lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {'-' if r['nv'] is None else format(r['nv'], '.3f')} | {r['ev']:+.3f} |")
@@ -185,9 +197,11 @@ def render(u1, d2, top=40, hold_teams=()):
         lines += [f"- {r['what']} (DK {r['price']}): model p {r['p']:.3f}, disagreement EV {r['ev']:+.3f}"
                   for r in parlay]
     if held:
-        lines += ["", f"### Withheld: model vs DK gap > {GAP:.2f} (check QB/injury/role before any use)", ""]
-        lines += [f"- {r['what']} ({r['model']}, DK {r['price']}): model {r['p']:.3f} vs DK {r['nv']:.3f}"
+        lines += ["", f"### Withheld: model vs DK gap > {GAP:.2f} (conditional on decisive result): {len(held)} sides (check QB/injury/role before any use)", ""]
+        lines += [f"- {r['what']} ({r['model']}, DK {r['price']}): conditional model {r['decisive_p']:.3f} vs DK {r['nv']:.3f}"
                   for r in held if r["ev"] > 0]
+    if no_decisive:
+        lines += ["", f"### Withheld: NO_DECISIVE_MASS: {len(no_decisive)} sides"]
     if qb:
         lines += ["", f"### Withheld: QB change not modelled ({', '.join(sorted(hold))}): {len(qb)} sides"]
     return "\n".join(lines) + "\n"
