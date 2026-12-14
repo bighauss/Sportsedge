@@ -80,3 +80,35 @@ def test_conflicting_finals_remain_unsettled():
         assert r["status"] == "PAPER_REPLAY_HAS_UNSETTLED_ROWS"
         assert r["settled"] == 0
         assert r["counts"] == {"SECOND_SOURCE_SCORE_MISMATCH":1}
+
+
+def test_duplicate_and_invalid_evidence_clocks_rejected():
+    import pytest
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        reg, spec, artifacts, games, final = stage(root)
+        with patch("sportsedge.control_center_nfl_grade.read_accepted_receipt",
+                   return_value={"sport": "NFL", "artifacts": artifacts}):
+            for evidence, code in (
+                ([final, final], "REPLAY_GRADE_DUPLICATE_EVIDENCE"),
+                ([final, Evidence(final.raw, final.sha256, "2026-12-14T03:31:00Z")],
+                 "REPLAY_GRADE_DUPLICATE_EVIDENCE"),
+                ([Evidence(final.raw, final.sha256, spec.cutoff_utc)],
+                 "REPLAY_GRADE_PRE_CUTOFF_EVIDENCE"),
+                ([Evidence(final.raw, final.sha256, "2026-12-15T00:00:00Z")],
+                 "REPLAY_GRADE_FUTURE_EVIDENCE"),
+            ):
+                with pytest.raises(IntakeError, match=code):
+                    grade_nfl_replay(reg, spec.run_id, games, evidence, now=NOW)
+        assert not list((root / "nfl-replay-grades").glob("*.json"))
+
+
+def test_concurrent_receipt_publication():
+    from concurrent.futures import ThreadPoolExecutor
+    from sportsedge.control_center_nfl_grade import _publish
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(lambda _: _publish(root, "receipt.json", b"same"), range(32)))
+        assert list(root.iterdir()) == [root / "receipt.json"]
+        assert (root / "receipt.json").read_bytes() == b"same"
