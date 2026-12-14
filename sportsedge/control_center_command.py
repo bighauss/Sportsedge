@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sportsedge.control_center import SPORTS, RunRegistry, RunSpec, parse_run_command
 from sportsedge.control_center_capabilities import command_holds
-from sportsedge.control_center_pipeline import _json, _need, _private, read_accepted_receipt
+from sportsedge.control_center_pipeline import PIPELINES, _json, _need, _private, read_accepted_receipt
 
 _CATALOG = "approved-paper-runs.json"
 _MODE = "PAPER_REPLAY_ONLY"
@@ -79,12 +79,15 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
                 return report("HELD", blocked={sport: row["reason"] or "QUARANTINED"},
                               runs=[{"sport": sport, "run_id": rid, "state": state,
                                      "generation": row["generation"]}])
+            entry = {"sport": sport, "run_id": rid, "state": state}
             if state == "DONE":
                 try:
-                    read_accepted_receipt(registry, rid, registry.path.parent)
-                except (OSError, ValueError, RuntimeError):
+                    receipt = read_accepted_receipt(registry, rid, registry.path.parent)
+                    entry["receipt_sha256"] = row["artifact_sha256"]
+                    entry["card_sha256"] = receipt["artifacts"][PIPELINES[sport].card]
+                except (OSError, KeyError, ValueError, RuntimeError):
                     return report("HELD", blocked={sport: "ACCEPTED_ARTIFACT_DRIFT"})
-            entries.append({"sport": sport, "run_id": rid, "state": state})
+            entries.append(entry)
     except sqlite3.Error:
         return report("REGISTRY_UNAVAILABLE")
     return report("RESOLVED", runs=entries)

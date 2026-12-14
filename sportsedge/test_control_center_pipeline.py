@@ -1,3 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+from threading import Thread
 import csv
 import hashlib
 import os
@@ -7,6 +10,7 @@ import tempfile
 import unittest
 
 from sportsedge.control_center import RunSpec, RunRegistry
+from sportsedge.control_center_api import create_server
 from sportsedge.control_center_pipeline import verify_attempt, accept_attempt, read_accepted_receipt, PIPELINES, IntakeError
 
 def digest(raw):
@@ -97,20 +101,89 @@ class PipelineTests(unittest.TestCase):
             f.chmod(0o600)
         spec=RunSpec("NFL","a"*40,digest(model.read_bytes()),digest(b.read_bytes()),digest(m.read_bytes()),
                      "2025-12-01T17:00:00Z")
-        rid,=self.registry.submit("run it NFL",[spec])
+        # Two independent localhost clients use the existing shared owner token.
+        # This is a replay test, not a test of separate agent identities.
+        token = "A" * 43
+        catalog = self.root/"approved-paper-runs.json"
+        catalog.write_bytes(pack({"schema":1, "mode":"PAPER_REPLAY_ONLY",
+                                  "sports": {"NFL": {k:v for k,v in vars(spec).items() if k!="sport"}}}))
+        token_path = self.root/"command-api.token"
+        token_path.write_text(token)
+        for f in (catalog, token_path):
+            f.chmod(0o600)
+
+        def pair(server):
+            def submit(command):
+                c = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+                try:
+                    c.request("POST", "/v1/commands", pack({"command":command}),
+                              {"Content-Type":"application/json", "Authorization":"Bearer "+token})
+                    r = c.getresponse()
+                    return r.status, json.loads(r.read())
+                finally:
+                    c.close()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                return list(pool.map(submit, ("run it NFL","SportsEdge run NFL")))
+
+        def start(server):
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            return thread
+
         from unittest.mock import patch
         from sportsedge.control_center_worker import run_nfl_once
+        import subprocess
         checkout = Path(native.__file__).resolve().parents[2]
-        # CI exercises the real subprocess, using a synthetic commit pin.
-        with patch("sportsedge.control_center_worker.check_checkout"):
-            self.assertEqual(run_nfl_once(self.registry,rid,stage,checkout,"worker"),
-                             "ACCEPTED_PAPER_REPLAY")
+        with create_server(self.root, port=0) as server:
+            th = start(server)
+            try:
+                queued = pair(server)
+                expected = {"sport":"NFL", "run_id":spec.run_id,"state":"QUEUED"}
+                self.assertTrue(all(code==200 and body["runs"]==[expected] for code,body in queued))
+            finally:
+                server.shutdown()
+                th.join()
+
+        # Actual runner subprocess. Only checkout attestation is mocked because
+        # the fixture commit is synthetic; all input/artifact hash checks run.
+        with patch("sportsedge.control_center_worker.check_checkout"), patch(
+            "sportsedge.control_center_worker.subprocess.run", wraps=subprocess.run
+        ) as launch:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                states = list(pool.map(lambda name: run_nfl_once(
+                    RunRegistry(self.root),spec.run_id,stage,checkout,name), ("A","B")))
+            self.assertEqual(states.count("ACCEPTED_PAPER_REPLAY"),1)
+            self.assertEqual(launch.call_count,1)
         reopened = RunRegistry(self.root)
-        self.assertEqual(run_nfl_once(reopened,rid,stage,checkout,"worker"),"ALREADY_ACCEPTED")
-        attempt=self.root/rid/"1"
-        receipt=read_accepted_receipt(reopened,rid,self.root)
+        self.assertEqual(run_nfl_once(reopened,spec.run_id,stage,checkout,"worker"),"ALREADY_ACCEPTED")
+        self.assertEqual(len(reopened.list_runs()),1)
+        self.assertEqual(reopened.get(spec.run_id)["generation"],1)
+        attempt = self.root/spec.run_id/"1"
+        receipt = read_accepted_receipt(reopened,spec.run_id,self.root)
         self.assertEqual(len(receipt["artifacts"]),3)
         self.assertEqual(len((attempt/"outputs"/"ledger.jsonl").read_bytes().splitlines()),24)
+        card = attempt/"outputs"/"experimental_card.json"
+        self.assertEqual(receipt["model_sha256"],spec.model_sha256)
+        self.assertEqual(receipt["snapshot_sha256"],spec.snapshot_sha256)
+        self.assertEqual(receipt["inputs_sha256"],spec.inputs_sha256)
+        with create_server(self.root, port=0) as server:
+            th = start(server)
+            try:
+                completed = pair(server)
+                self.assertEqual(completed[0],completed[1])
+                code, body = completed[0]
+                self.assertEqual(code,200)
+                self.assertEqual(body["runs"],[{
+                    **expected,"state":"DONE","receipt_sha256":digest((attempt/"verified.json").read_bytes()),
+                    "card_sha256":digest(card.read_bytes())}])
+                card.write_bytes(card.read_bytes()+b" ")
+                for code, body in pair(server):
+                    self.assertEqual(code,409)
+                    self.assertEqual(body["blocked"],{"NFL":"ACCEPTED_ARTIFACT_DRIFT"})
+                    self.assertEqual(body["runs"],[])
+            finally:
+                server.shutdown()
+                th.join()
 
     def test_all_sports_routes_and_no_fake_card(self):
         self.assertEqual(set(PIPELINES), {"NFL","CBB","CFB","MLB","PGA"})
