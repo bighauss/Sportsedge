@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import base64
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 import os
@@ -318,8 +318,15 @@ def accept_attempt(registry: RunRegistry, claim: Claim, root: Path) -> bool:
         raise IntakeError("NATIVE_ARTIFACT_UNREADABLE") from None
 
 
-def read_accepted_receipt(registry: RunRegistry, run_id: str, root: Path):
-    """Return only verified metadata, never card bytes; rehash on every read."""
+@dataclass(frozen=True)
+class OwnerCard:
+    run_id: str
+    receipt_sha256: str
+    card_sha256: str
+    card_bytes: bytes = field(repr=False)
+
+
+def _read_accepted(registry: RunRegistry, run_id: str, root: Path, *, retain_card=False):
     try:
         row = registry.get(run_id)
         _need(row and row["state"]=="DONE", "NO_ACCEPTED_ARTIFACT")
@@ -334,8 +341,32 @@ def read_accepted_receipt(registry: RunRegistry, run_id: str, root: Path):
         current = verify_attempt(spec,attempt)
         h, raw = _file(attempt,"verified.json",retain=True)
         _need(h==row["artifact_sha256"] and _pack(current)==raw,"ACCEPTED_ARTIFACT_DRIFT")
+        if retain_card:
+            name = PIPELINES[spec.sport].card
+            _need(name is not None and name in current["artifacts"], "NO_CANONICAL_CARD")
+            digest, data = _file(attempt/"outputs", name, retain=True)
+            _need(digest == current["artifacts"][name], "ACCEPTED_ARTIFACT_DRIFT")
+            latest = registry.get(run_id)
+            _need(latest and all(latest[k] == row[k] for k in
+                  ("state", "generation", "artifact_sha256", "manifest")), "ACCEPTED_ARTIFACT_DRIFT")
+            return OwnerCard(run_id, h, digest, data)
         return current
     except IntakeError:
         raise
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
         raise IntakeError("NATIVE_ARTIFACT_UNREADABLE") from None
+
+
+
+def read_accepted_receipt(registry: RunRegistry, run_id: str, root: Path):
+    """Return only verified metadata, never card bytes; rehash on every read."""
+    return _read_accepted(registry, run_id, root)
+
+
+def prepare_owner_card(registry: RunRegistry, run_id: str, root: Path) -> OwnerCard:
+    """Prepare verified bytes inside the trusted owner process, never an HTTP route.
+
+    Does not publish or select a recipient. Delivery must separately verify the
+    owner destination and preserve the run/receipt identity on retry.
+    """
+    return _read_accepted(registry, run_id, root, retain_card=True)

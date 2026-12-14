@@ -225,6 +225,42 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(IntakeError):
             read_accepted_receipt(self.registry,spec.run_id,self.root)
 
+    def test_owner_delivery_prepares_only_the_accepted_canonical_bytes(self):
+        from sportsedge.control_center_pipeline import prepare_owner_card
+        spec, claim, attempt = self.fixture("NFL")
+        with self.assertRaisesRegex(IntakeError, "NO_ACCEPTED_ARTIFACT"):
+            prepare_owner_card(self.registry, spec.run_id, self.root)
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        prepared = prepare_owner_card(self.registry, spec.run_id, self.root)
+        card = attempt/"outputs"/PIPELINES["NFL"].card
+        self.assertEqual(prepared.card_bytes, card.read_bytes())
+        self.assertEqual(prepared.card_sha256, digest(prepared.card_bytes))
+        self.assertEqual(prepared.receipt_sha256, digest((attempt/"verified.json").read_bytes()))
+        self.assertEqual(prepared.run_id, spec.run_id)
+        self.assertNotIn("card_bytes", repr(prepared))
+        self.assertNotIn("card_bytes", read_accepted_receipt(self.registry, spec.run_id, self.root))
+        elsewhere = attempt/"outputs"/"other.json"
+        card.rename(elsewhere)
+        card.symlink_to(elsewhere)
+        with self.assertRaises(IntakeError):
+            prepare_owner_card(self.registry, spec.run_id, self.root)
+
+    def test_owner_delivery_rejects_bytes_changed_after_receipt_verification(self):
+        from unittest.mock import patch
+        from sportsedge import control_center_pipeline as pipeline
+        spec, claim, attempt = self.fixture("NFL")
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        card = attempt/"outputs"/PIPELINES["NFL"].card
+        original_file = pipeline._file
+        def changed(directory, name, **kwargs):
+            result = original_file(directory, name, **kwargs)
+            if name == "verified.json":
+                card.write_bytes(card.read_bytes() + b" ")
+            return result
+        with patch.object(pipeline, "_file", side_effect=changed):
+            with self.assertRaisesRegex(IntakeError, "ACCEPTED_ARTIFACT_DRIFT"):
+                pipeline.prepare_owner_card(self.registry, spec.run_id, self.root)
+
     def test_model_bytes_must_match(self):
         spec,claim,path=self.fixture("NFL")
         (path/"inputs"/"model.raw").write_bytes(b"other")
