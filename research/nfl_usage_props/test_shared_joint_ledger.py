@@ -63,3 +63,22 @@ class Joint(unittest.TestCase):
         self.assertEqual(columns[("GB",None,"unassigned_touchdowns")].tolist(), [0,1])
         self.assertEqual(columns[("GB","00-0000001","receiving_tds")].tolist(), [1,0])
         self.assertNotIn(("GB","00-0000001","touchdowns"), columns)
+
+    def test_touchdown_score_bound_does_not_double_count_pass_and_catch(self):
+        fixture = dict(home="GB", away="BUF", game_id="g")
+        inputs = {}
+        for t,p,q in (("GB","00-0000001","00-0000002"),("BUF","00-0000003","00-0000004")):
+            inputs[t] = dict(qb=dict(starter_binding=dict(gsis_id=q,game_id="g",team=t),
+                roster_roles={q:"QB",p:"WR"},inactive_ids=[],attempt_share=1),
+                reception_counts=[{p:2,None:0}]*2,yards_per_reception={p:10,None:10},
+                td_weights={p:1,None:0})
+        draw = dict(gross_pass=dict(attempts=(3,3),completions=(2,2),pass_tds=(2,0),yards=(20,20)),
+                    pts=((6,6,0,0,0),(0,0,0,0,0)),tds=(2,0),opp_tds=(0,0),first_td=0)
+        impossible = {**draw, "pts": ((6,5,0,0,0),(0,0,0,0,0))}
+        cols = build([draw, draw], fixture, inputs, 31)
+        self.assertEqual(cols[("GB","00-0000002","pass_tds")].tolist(), [2,2])
+        self.assertEqual(cols[("GB","00-0000001","receiving_tds")].tolist(), [2,2])
+        self.assertEqual(joint_price(cols, [(("GB","00-0000001","touchdowns"),"ge",2),
+                                            (("GB",None,"points"),"le",11)])["probability"], 0)
+        with self.assertRaisesRegex(ValueError, "TDS_EXCEED_TEAM_SCORE"):
+            build([draw, impossible], fixture, inputs, 31)

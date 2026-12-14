@@ -9,6 +9,10 @@ def build(draws, fixture, inputs, seed):
         raise ValueError("EMPTY_DRAWS")
     rng = Random(seed)
     for d in draws:
+        # Team TDs count scoring plays once, even when both QB and receiver
+        # get a stat. The two-point try never contributes a touchdown here.
+        if any(6 * d["tds"][i] > sum(d["pts"][i]) for i in (0, 1)):
+            raise ValueError("TDS_EXCEED_TEAM_SCORE")
         if any(d["gross_pass"]["pass_tds"][i] > d["tds"][i]-d["opp_tds"][i] for i in (0,1)):
             raise ValueError("PASS_TDS_EXCEED_OFFENSIVE_BUDGET")
     if set(inputs) != {fixture["home"], fixture["away"]} or fixture["home"] == fixture["away"]:
