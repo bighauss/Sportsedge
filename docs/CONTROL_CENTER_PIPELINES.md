@@ -201,6 +201,28 @@ Existing dome-only bundles still work.
 
 These pins check byte integrity and consistency, not who captured the response
 or whether the declared observation time is authentic. Do not fetch today's
-forecast for a historical replay. NWS input, live validation, settlement and
-postseason opt-outs are not covered. CFB command admission remains gated on an
-authorized source replay. All results are private, PAPER / 0u.
+forecast for a historical replay. NWS input, live validation and postseason
+opt-outs are not covered. CFB command admission remains gated on an authorized
+source replay. All results are private, PAPER / 0u.
+
+### CFB replay settlement
+
+The owner-local `grade_cfb_replay` function takes one accepted run and exact
+CFBD game ID, a crosswalk digest, and two existing `Evidence` inputs (original
+CFBD final games list and ESPN event summary, with SHA-256 and observation
+clocks). The owner-only file `cfb-crosswalks/RUN_ID-CFBD_GAME_ID.json` contains
+schema 1, `run_id`, `run_receipt_sha256`, and `reviewed_binding`: CFBD
+`cfbd_game_id`, `cfbd_home_id`, `cfbd_away_id`; ESPN `espn_event_id`,
+`espn_home_id`, `espn_away_id`; `kickoff_utc` and `reviewed_utc`.
+IDs in the crosswalk are strings and the stated review precedes kickoff.
+
+The adapter rehashes the accepted card and retained schedule, verifies exact
+provider event/team orientation and kickoff, and requires both sources' final
+scores to agree. First-half rows additionally need matching first-half
+period scores. It reuses the native row grader. Props remain held. A private
+immutable receipt records every selected card row's disposition without
+writing a ledger; concurrent retries of the same bytes and mapping reuse one
+receipt. Changing only an observation or review timestamp cannot create
+another receipt. Genuine revised evidence can create another candidate
+receipt; canonical revision selection and source/clock authentication are
+still outside this integration. No command or live settlement is enabled.

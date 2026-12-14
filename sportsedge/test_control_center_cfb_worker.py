@@ -1,4 +1,5 @@
 import base64
+from copy import deepcopy
 
 import pytest
 
@@ -22,13 +23,19 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def stage_cfb(root, *, stamp=BEFORE, dome=True, forecasts=None):
+def stage_cfb(root, *, stamp=BEFORE, dome=True, forecasts=None, half=False):
     cap=fixture()
     cap.pop("_weather")
     cap["venues"][0]["dome"]=dome
+    cap["games"][0].update(homeId=10, awayId=20)
     cap["venues"][1]["dome"]=True
     data={k:_pack(v) for k,v in cap.items()}
-    data["operator_lines"]=_pack({**INTAKE,"book":"DraftKings"})
+    intake = deepcopy(INTAKE)
+    if half:
+        for key in ("overUnder", "overOdds", "underOdds"):
+            del intake["lines"][0][key]
+        intake["lines"][0].update(h1Total=16.5, h1Over=-110, h1Under=-110)
+    data["operator_lines"]=_pack({**intake,"book":"DraftKings"})
     context={"observed":{k:stamp for k in data}}
     if forecasts is not None:
         context["open_meteo"]=forecasts
