@@ -79,3 +79,9 @@ Synthetic cases cover native NFL/CBB/CFB-shaped receipts, input and model
 tampering, nonpaper stake, source mismatch, post-cutoff receipts, symlink
 refusal, active-generation acceptance, accepted-artifact drift, and explicit
 MLB/PGA holds. Not authenticated production replays or model validation.
+
+One integration regression runs the actual canonical NFL R2 runner on a
+deterministic synthetic history and board, then verifies its three native
+outputs and the accepted receipt (24 ledger rows). It uses the runner's
+existing NumPy dependency; the adapter itself remains standard-library only.
+No actual pregame board or official result is part of this test.

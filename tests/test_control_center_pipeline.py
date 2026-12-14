@@ -1,4 +1,6 @@
+import csv
 import hashlib
+import os
 import json
 from pathlib import Path
 import tempfile
@@ -65,6 +67,52 @@ class PipelineTests(unittest.TestCase):
                   "rows":[],"withheld":[],"receipts":receipts}})
             write("outputs", "cfb_card.md", b"synthetic PAPER card")
         return spec, claim, attempt
+
+    def test_real_nfl_r2_runner_to_receipt(self):
+        # Actual canonical runner, deterministic synthetic historical rows. No provider.
+        from models.nfl import runit_nfl as native
+        stage=self.root/"stage"; stage.mkdir(mode=0o700)
+        h=stage/"history.raw"; b=stage/"board.raw"; model=stage/"model.raw"
+        hdr=["game_id","season","game_type","week","gameday","gametime","away_team","away_score",
+             "home_team","home_score","location","away_rest","home_rest","spread_line","total_line",
+             "roof","temp","wind","away_qb_id","home_qb_id"]
+        teams=["BUF","NYJ","KC","LV"]
+        with h.open("w",newline="") as stream:
+            w=csv.writer(stream); w.writerow(hdr)
+            for wk in range(1,15):
+                for a,home in [(teams[wk%4],teams[(wk+1)%4]),(teams[(wk+2)%4],teams[(wk+3)%4])]:
+                    w.writerow([f"2025_{wk}_{a}_{home}",2025,"REG",wk,f"2025-09-{wk+6:02d}","13:00",a,20,home,
+                                30 if home in ("BUF","KC") else 17,"Home",7,7,-3,44,"outdoors",60,5,a+"QB",home+"QB"])
+        def game(a,h):
+            return dict(book="DK",away=a,home=h,spread=-3.5,sp_a=-110,sp_h=-110,total=44.5,o=-110,u=-110,
+                        ml_a=150,ml_h=-170,h1_spread=-1.5,h1_a=-110,h1_h=-110,h1_total=22.5,
+                        h1_o=-110,h1_u=-110,h1_ml_a=140,h1_ml_h=-160)
+        b.write_bytes(pack({"games":[game("NYJ","BUF"),game("LV","KC")],"props":[]}))
+        model.write_bytes((Path(native.__file__).parent/"game_model_r2"/"nfl_game_model.py").read_bytes())
+        m=stage/"manifest.json"
+        m.write_bytes(pack({"schema":1,"model":{"file":model.name,"sha256":digest(model.read_bytes())},
+                            "files":[{"source":source,"file":f.name,"sha256":digest(f.read_bytes())}
+                                     for source,f in [("board",b),("history",h)]]}))
+        for f in (h,b,model,m):
+            f.chmod(0o600)
+        spec=RunSpec("NFL","a"*40,digest(model.read_bytes()),digest(b.read_bytes()),digest(m.read_bytes()),
+                     "2025-12-01T17:00:00Z")
+        rid,=self.registry.submit("run it NFL",[spec])
+        claim=self.registry.claim_next("worker")
+        parent=self.root/rid; parent.mkdir(mode=0o700)
+        attempt=parent/str(claim.generation); attempt.mkdir(mode=0o700)
+        stage.rename(attempt/"inputs")
+        # Existing native create-only writer honors the private worker umask.
+        before=os.umask(0o077)
+        try:
+            native.main(["--board",str(attempt/"inputs"/b.name),"--history",str(attempt/"inputs"/h.name),
+                         "--asof-utc",spec.cutoff_utc,"--out",str(attempt/"outputs")])
+        finally:
+            os.umask(before)
+        self.assertTrue(accept_attempt(self.registry,claim,self.root))
+        receipt=read_accepted_receipt(self.registry,rid,self.root)
+        self.assertEqual(len(receipt["artifacts"]),3)
+        self.assertEqual(len((attempt/"outputs"/"ledger.jsonl").read_bytes().splitlines()),24)
 
     def test_all_sports_routes_and_no_fake_card(self):
         self.assertEqual(set(PIPELINES), {"NFL","CBB","CFB","MLB","PGA"})
