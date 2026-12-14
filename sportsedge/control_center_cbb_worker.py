@@ -34,17 +34,17 @@ def _stage(spec, stage):
     digest, manifest = _file(stage, "manifest.json", retain=True)
     _need(digest == spec.inputs_sha256)
     doc = _json(manifest)
-    _need(set(doc) == {"schema", "model", "files"} and type(doc["schema"]) is int
+    _need(isinstance(doc, dict) and set(doc) == {"schema", "model", "files"} and type(doc["schema"]) is int
           and doc["schema"] == 1 and isinstance(doc["files"], list))
     content = {"manifest.json": manifest}
     model = doc["model"]
-    _need(set(model) == {"file", "sha256"} and _sha(model["sha256"]) == spec.model_sha256)
+    _need(isinstance(model, dict) and set(model) == {"file", "sha256"} and _sha(model["sha256"]) == spec.model_sha256)
     digest, raw = _file(stage, model["file"], retain=True)
     _need(digest == spec.model_sha256 and model["file"] not in content)
     content[model["file"]] = raw
     data, hashes = {}, {}
     for f in doc["files"]:
-        _need(set(f) == {"source", "file", "sha256"} and f["source"] in _SOURCES
+        _need(isinstance(f, dict) and set(f) == {"source", "file", "sha256"} and f["source"] in _SOURCES
               and f["source"] not in data and f["file"] not in content)
         dig, b = _file(stage, f["file"], retain=True)
         _need(dig == _sha(f["sha256"]))
@@ -52,14 +52,15 @@ def _stage(spec, stage):
         hashes[f["source"]] = dig
     _need(set(data) == _SOURCES and hashes["dk_board"] == spec.snapshot_sha256)
     ctx = _json(data["cbb_context"])
-    _need(set(ctx) == {"season", "totals_order_verified", "ratings_receipt", "observed"}
+    _need(isinstance(ctx, dict) and set(ctx) == {"season", "totals_order_verified", "ratings_receipt", "observed"}
           and type(ctx["season"]) is int and 2000 <= ctx["season"] <= 2100
           and type(ctx["totals_order_verified"]) is bool
+          and isinstance(ctx["observed"], dict)
           and set(ctx["observed"]) == _SOURCES - {"cbb_context"})
     stamps = {k: _utc(v) for k, v in ctx["observed"].items()}
     _need(all(v <= spec.cutoff_utc for v in stamps.values()), "CBB_POST_FREEZE_SOURCE")
     rating = ctx["ratings_receipt"]
-    _need(_sha(rating["sha256"]) == hashes["cbbd_ratings_adjusted"]
+    _need(isinstance(rating, dict) and _sha(rating["sha256"]) == hashes["cbbd_ratings_adjusted"]
           and _utc(rating["observed_utc"]) == stamps["cbbd_ratings_adjusted"])
     stamps["cbb_context"] = spec.cutoff_utc
     return content, data, hashes, ctx, stamps
@@ -83,7 +84,7 @@ def _child(spec_json, inputs_path, outputs_path):
     card, names, extra = native.build(
         work=out/"work", season=ctx["season"], now_utc=datetime.fromisoformat(spec.cutoff_utc),
         games=_json(data["cbbd_games"]), boxes=_json(data["cbbd_games_teams"]),
-        observed_utc=obs["cbbd_games"], ratings_body=data["cbbd_ratings_adjusted"],
+        observed_utc=max(obs["cbbd_games"], obs["cbbd_games_teams"]), ratings_body=data["cbbd_ratings_adjusted"],
         ratings_receipt=ctx["ratings_receipt"], espn=_json(data["espn_scoreboard"]),
         espn_sha=hashes["espn_scoreboard"], espn_captured=obs["espn_scoreboard"],
         board_rows=board, board_captured_utc=obs["dk_board"], ledger_path=None,
