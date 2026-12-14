@@ -27,6 +27,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -127,6 +128,14 @@ def build_forecasts(base, adjustments=(), providers=()):
 
 # ---------------- 1b. R2 base projections (PR #601 model) ----------------
 
+def _schedule_day(asof_utc):
+    """nflverse schedule dates and kick times use US Eastern, not UTC."""
+    instant = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if instant.tzinfo is None:
+        raise ValueError("asof_utc must include a timezone")
+    return instant.astimezone(ZoneInfo("America/New_York")).date()
+
+
 def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     """Fill R2's validated pregame inputs that the board lacks from the upcoming game's own nflverse row:
     rest days, roof, and the QB-change flag (listed starter differs from the team's modal starter over its
@@ -136,7 +145,7 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     from collections import Counter, deque, defaultdict
     import nfl_game_model as G
     rows = list(_csv.DictReader(open(history_csv)))
-    day = asof_utc[:10]
+    day = _schedule_day(asof_utc).isoformat()
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
                    and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
     hist = defaultdict(lambda: deque(maxlen=window))
@@ -182,7 +191,7 @@ def r2_base_projections(history_csv, slate, asof_utc):
     import nfl_game_model as G
     slate, fill_notes = slate_inputs_from_history(history_csv, slate, asof_utc)
     hist = G.qb_change_flags(G.load(history_csv))
-    cut = dt.date.fromisoformat(asof_utc[:10]).toordinal()
+    cut = _schedule_day(asof_utc).toordinal()
     for g in hist:
         g["day"] = dt.date.fromisoformat(g["gameday"]).toordinal()
     train = [g for g in hist if g["day"] < cut]

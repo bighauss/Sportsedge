@@ -131,7 +131,16 @@ class Runner(unittest.TestCase):
                         hs = 30 if h in ("BUF", "KC") else 17
                         w.writerow([f"2025_{wk}_{a}_{h}", 2025, "REG", wk, f"2025-09-{wk + 6:02d}", "13:00", a, 20, h, hs,
                                     "Home", 7, 7, -3, 44, "outdoors", 60, 5, a + "QB", h + "QB"])
+                # Even if a replay source already carries a same-date final, the
+                # prior-Eastern-day fit must not learn it after UTC rolls over.
+                w.writerow(["same-day-final", 2025, "REG", 15, "2025-12-01", "20:15", "NYJ", 70, "BUF", 3,
+                            "Home", 7, 7, -3, 44, "outdoors", 60, 5, "NYJQB", "BUFQB"])
             base, notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-01T17:00:00Z")
+            after, after_notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-02T00:15:00Z")
+            self.assertEqual(notes, after_notes)
+            for key in base:
+                for side in ("home_pts", "away_pts"):
+                    self.assertEqual(base[key][side], after[key][side])
             self.assertEqual(set(base), {"NYJ@BUF", "LV@KC"})
             self.assertGreater(base["NYJ@BUF"]["home_pts"], base["NYJ@BUF"]["away_pts"])
             self.assertTrue(base["NYJ@BUF"]["source"].startswith("R2_"))
@@ -268,6 +277,17 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((g["away_rest"], g["home_rest"], g["roof"]), (8, 8, "dome"))
         self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
         self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
+
+    def test_eastern_evening_keeps_schedule_context_across_utc_midnight(self):
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "PIT", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "outdoors", "q2", "j1"))
+        slate = [{"away": "PIT", "home": "JAX"}]
+        path = self.hist(rows)
+        before = R.slate_inputs_from_history(path, slate, "2026-12-14T23:59:59Z")
+        after = R.slate_inputs_from_history(path, slate, "2026-12-15T00:15:00Z")
+        self.assertEqual(after, before)
+        self.assertEqual(after[0][0]["away_qb_new"], 1)
 
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
