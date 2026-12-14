@@ -527,17 +527,31 @@ def player_key(name):
     return " ".join(s.split())
 
 
-def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
+def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, official_inactive_positions=()):
     """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
 
     games: home,away,market,period,side,line,price_a,price_b[,selection,params] (d2_board format;
     price_b may be blank only for multiway selections). props: U1 lines format; price_under blank = one-sided.
-    Returns (json text {games_csv, props_csv}, exclusions, counts)."""
+    Returns (json text {games_csv, props_csv}, exclusions, counts).
+
+    Private callers may supply (player name, canonical team, position) triples
+    from the already verified official pregame list. They must match an
+    inactive identity to seed a team hold without a quoted player prop.
+    Position metadata is not accepted via the public request schema.
+    """
     _check_capture(captured_utc, now)
     out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
     # Teams whose inactive player had a DK prop: his workload is not redistributed by U1, so
     # teammates' receiving/passing props are held rather than priced on stale usage.
-    held_teams = set()
+    roles = {}
+    for name, team, position in official_inactive_positions:
+        identity = (player_key(name), team)
+        if identity in out_keys:
+            roles.setdefault(identity, set()).add(position)
+    # A listed inactive WR can change targets and passing volume even if
+    # there is no direct DraftKings quote. Unmatched/conflicting roles do not
+    # replace the existing quote-based behavior.
+    held_teams = {team for (_, team), positions in roles.items() if positions == {"WR"}}
     for r in list(csv.DictReader(io.StringIO(props_csv or "")))[:]:
         if (player_key(r.get("player", "")), (r.get("team") or "").strip()) in out_keys:
             held_teams.add(r["team"].strip())

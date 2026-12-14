@@ -20,6 +20,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -257,8 +258,11 @@ def _id(r):
 
 def engine_sims(wh, freeze_utc, season, n, seed, params):
     """Real path: fit the engine on every warehouse game finished before freeze, then simulate."""
+    # Use the league schedule's Eastern calendar date. Sunday-night freezes
+    # cross midnight UTC before kickoff, not the NFL same-day training gate.
+    league_date = D.WH._utc(freeze_utc).astimezone(ZoneInfo("America/New_York")).date().isoformat()
     games = [g for g in D.load_games(wh, freeze_utc, range(2019, season + 1))
-             if g.get("final") and g["date"] < freeze_utc[:10]]
+             if g.get("final") and g["date"] < league_date]
     eng = D.Engine(params)
     for g in games:
         eng.add_game(g)

@@ -169,3 +169,25 @@ def test_special_market_valid_stat_push_and_multiway_single_selection():
     assert (p[0]["p_a"], p[0]["p_b"], p[0]["p_push"]) == (0.0, 0.0, 1.0)
     assert p[1]["ev_b"] is None and p[1]["p_a"] == 0.0
     assert p[2]["p_a"] == 1.0
+
+
+def test_board_training_cutoff_uses_nfl_schedule_date_not_utc_date(monkeypatch):
+    seen = []
+    monkeypatch.setattr(B.D, "load_games", lambda *_: [
+        {"date": "2026-12-12", "final": (14, 7)},
+        {"date": "2026-12-13", "final": (21, 20)},
+        {"date": "2026-12-14", "final": (31, 20)},
+    ])
+
+    class Engine:
+        def __init__(self, _):
+            pass
+
+        def add_game(self, game):
+            seen.append(game["date"])
+
+    monkeypatch.setattr(B.D, "Engine", Engine)
+    # 6:05 p.m. CT Dec 13 is after midnight UTC, but today's NFL
+    # earlier finals are still on the target's league-calendar date.
+    B.engine_sims("synthetic", "2026-12-14T00:05:00Z", 2026, 10, 23, {})
+    assert seen == ["2026-12-12"]

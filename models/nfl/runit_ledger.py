@@ -92,22 +92,36 @@ GAME_ODDS = ("sp_a", "sp_h", "o", "u", "ml_a", "ml_h", "h1_a", "h1_h",
              "h1_o", "h1_u", "h1_ml_a", "h1_ml_h")
 
 
+def _full_game_only(g):
+    return g.get("market_scope") == "FULL_GAME_ONLY"
+
+
+def _unknown_half(g):
+    a, h = g["away"], g["home"]
+    return [("1H Spread", f"{h} 1H spread"), ("1H Spread", f"{a} 1H spread"),
+            ("1H Total", "1H Over"), ("1H Total", "1H Under"),
+            ("1H ML", f"{h} 1H ML"), ("1H ML", f"{a} 1H ML")]
+
+
 def _bad_game(g):
     """Return a rejection reason for a malformed game quote, else ''."""
     if not isinstance(g, dict):
         return "invalid_input:not_a_mapping"
-    miss = _missing(g, GAME_FIELDS)
+    full = _full_game_only(g)
+    if full and any(g.get(key) not in (None, "") for key in GAME_FIELDS[10:]):
+        return "ambiguous_capture_scope:first_half_present"
+    miss = _missing(g, GAME_FIELDS[:10] if full else GAME_FIELDS)
     if miss:
         return f"missing_input:{','.join(miss)}"
     if type(g["away"]) is not str or type(g["home"]) is not str or g["away"] == g["home"]:
         return "invalid_input:teams"
-    for f in GAME_ODDS:
+    for f in (GAME_ODDS[:6] if full else GAME_ODDS):
         if not _american(g[f]):
             return f"invalid_odds:{f}"
-    for f in ("spread", "h1_spread"):
+    for f in (("spread",) if full else ("spread", "h1_spread")):
         if not _num(g[f]):
             return f"invalid_input:{f}"
-    for f in ("total", "h1_total"):
+    for f in (("total",) if full else ("total", "h1_total")):
         if not _num(g[f]) or g[f] <= 0:
             return f"invalid_input:{f}"
     return ""
@@ -171,23 +185,30 @@ def game_rows(g, proj, legacy_note_rounding=True):
     pwh = 1 - N.cdf(-M / SD_MARGIN)
     out.append(_row(gm, "Moneyline", f"{h} ML", g["ml_h"], pwh, 0, mh, f"win% {pwh:.0%}"))
     out.append(_row(gm, "Moneyline", f"{a} ML", g["ml_a"], 1 - pwh, 0, ma, f"win% {1 - pwh:.0%}"))
-    M1, T1 = M * 0.5, T * 0.5
-    s1 = g["h1_spread"]
-    a1, h1 = nv(g["h1_a"], g["h1_h"])
-    w, p = cover(M1, SD_1H, -s1)
-    out.append(_row(gm, "1H Spread", f"{h} 1H {s1:+g}", g["h1_h"], w, p, h1, f"1H margin {M1:+.1f}"))
-    w, p = cover(-M1, SD_1H, s1)
-    out.append(_row(gm, "1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"], w, p, a1, f"1H margin {-M1:+.1f}"))
-    o1, u1 = nv(g["h1_o"], g["h1_u"])
-    w, p = cover(T1, SD_1H, g["h1_total"])
-    out.append(_row(gm, "1H Total", f"1H Over {g['h1_total']}", g["h1_o"], w, p, o1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
-    out.append(_row(gm, "1H Total", f"1H Under {g['h1_total']}", g["h1_u"], 1 - w - p, p, u1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
-    m1a, m1h = nv(g["h1_ml_a"], g["h1_ml_h"])
-    q = 1 - N.cdf(-M1 / SD_1H)
-    out.append(_row(gm, "1H ML", f"{h} 1H ML", g["h1_ml_h"], q * (1 - H1_TIE), H1_TIE, m1h, "1H tie ~7%"))
-    out.append(_row(gm, "1H ML", f"{a} 1H ML", g["h1_ml_a"], (1 - q) * (1 - H1_TIE), H1_TIE, m1a, "1H tie ~7%"))
+    if _full_game_only(g):
+        out.extend(dict(game=gm, kind="game", market=mkt, selection=sel,
+                        odds=None, model_p=None, status="held_not_captured",
+                        reject_reason="FIRST_HALF_QUOTE_NOT_CAPTURED", qualifies=False,
+                        on_image=False, display_rank=None)
+                   for mkt, sel in _unknown_half(g))
+    else:
+        M1, T1 = M * 0.5, T * 0.5
+        s1 = g["h1_spread"]
+        a1, h1 = nv(g["h1_a"], g["h1_h"])
+        w, p = cover(M1, SD_1H, -s1)
+        out.append(_row(gm, "1H Spread", f"{h} 1H {s1:+g}", g["h1_h"], w, p, h1, f"1H margin {M1:+.1f}"))
+        w, p = cover(-M1, SD_1H, s1)
+        out.append(_row(gm, "1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"], w, p, a1, f"1H margin {-M1:+.1f}"))
+        o1, u1 = nv(g["h1_o"], g["h1_u"])
+        w, p = cover(T1, SD_1H, g["h1_total"])
+        out.append(_row(gm, "1H Total", f"1H Over {g['h1_total']}", g["h1_o"], w, p, o1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
+        out.append(_row(gm, "1H Total", f"1H Under {g['h1_total']}", g["h1_u"], 1 - w - p, p, u1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
+        m1a, m1h = nv(g["h1_ml_a"], g["h1_ml_h"])
+        q = 1 - N.cdf(-M1 / SD_1H)
+        out.append(_row(gm, "1H ML", f"{h} 1H ML", g["h1_ml_h"], q * (1 - H1_TIE), H1_TIE, m1h, "1H tie ~7%"))
+        out.append(_row(gm, "1H ML", f"{a} 1H ML", g["h1_ml_a"], (1 - q) * (1 - H1_TIE), H1_TIE, m1a, "1H tie ~7%"))
     for r in out:
-        if r["market"] in ("Total", "1H Total"):
+        if r["market"] in ("Total", "1H Total") and r["status"] is None:
             over = "Over" in r["selection"]
             t = float(f"{r['proj_value']:.1f}") if legacy_note_rounding else r["proj_value"]
             ok = t > r["line"] if over else t < r["line"]
@@ -202,13 +223,19 @@ def game_rows(g, proj, legacy_note_rounding=True):
 def game_offers(g):
     """The 12 original offers of a well-formed game input, in game_rows order,
     without pricing: used to keep each known offer when the game is rejected."""
-    a, h, sp, s1 = g["away"], g["home"], g["spread"], g["h1_spread"]
-    return [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
+    a, h, sp = g["away"], g["home"], g["spread"]
+    rows = [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
             ("Total", f"Over {g['total']}", g["o"]), ("Total", f"Under {g['total']}", g["u"]),
-            ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"]),
-            ("1H Spread", f"{h} 1H {s1:+g}", g["h1_h"]), ("1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"]),
-            ("1H Total", f"1H Over {g['h1_total']}", g["h1_o"]), ("1H Total", f"1H Under {g['h1_total']}", g["h1_u"]),
-            ("1H ML", f"{h} 1H ML", g["h1_ml_h"]), ("1H ML", f"{a} 1H ML", g["h1_ml_a"])]
+            ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"])]
+    if _full_game_only(g):
+        return rows + [(mkt, sel, None) for mkt, sel in _unknown_half(g)]
+    s1 = g["h1_spread"]
+    return rows + [("1H Spread", f"{h} 1H {s1:+g}", g["h1_h"]),
+                   ("1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"]),
+                   ("1H Total", f"1H Over {g['h1_total']}", g["h1_o"]),
+                   ("1H Total", f"1H Under {g['h1_total']}", g["h1_u"]),
+                   ("1H ML", f"{h} 1H ML", g["h1_ml_h"]),
+                   ("1H ML", f"{a} 1H ML", g["h1_ml_a"])]
 
 
 def prop_row(x, gm, proj, market_total):
@@ -257,7 +284,7 @@ def team_abbr(name, abbr):
     return found.pop() if len(found) == 1 else None
 
 
-def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
+def build_ledger(games, props, projections, abbr, legacy_note_rounding=True, *, accepted_games=None):
     """games: list of dicts with GAME_FIELDS; props: list of dicts with PROP_FIELDS;
     projections: {'AWAY@HOME': (away_pts, home_pts)}; abbr: nickname->abbr map.
     Returns (rows, summary). len(rows) == 12*well_formed_games + malformed_games + len(props):
@@ -296,6 +323,8 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             malformed_games += 1
             continue
         seen_games.add(gm)
+        if accepted_games is not None:
+            accepted_games[gm] = g
         proj[gm], mtot[gm] = projections[gm], g["total"]
         rows.extend(built)
     seen_props = set()
