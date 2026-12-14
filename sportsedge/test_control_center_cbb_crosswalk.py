@@ -36,3 +36,18 @@ class PinnedCrosswalk(_Base):
                     grade_cbb_replay_pinned(reg,rid,"f"*64 if wrong else pin,
                                             original,manifest,e,now=T_LATER)
         assert not (reg.path.parent/"cbb-replay-grades").exists()
+
+
+    def test_per_game_crosswalk_filename_and_binding(self):
+        reg,rid,original,manifest,e,r=self.run_and_sources()
+        pin=self._pin(reg,rid)
+        folder=reg.path.parent/"cbb-crosswalks"
+        (folder/(rid+".json")).rename(folder/(rid+"-9001.json"))
+        with patch("sportsedge.control_center_cbb_grade.read_accepted_receipt",return_value=r):
+            out=grade_cbb_replay_pinned(reg,rid,pin,original,manifest,e,now=T_LATER,game_id="9001")
+            assert out["crosswalk_sha256"]==pin
+            (folder/(rid+"-9002.json")).write_bytes((folder/(rid+"-9001.json")).read_bytes())
+            (folder/(rid+"-9002.json")).chmod(0o600)
+            for gid in ("9002","../9001"):
+                with self.assertRaises(IntakeError):
+                    grade_cbb_replay_pinned(reg,rid,pin,original,manifest,e,now=T_LATER,game_id=gid)
