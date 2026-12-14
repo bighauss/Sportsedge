@@ -67,3 +67,27 @@ def test_future_capture_is_blocked_before_launch():
             "sportsedge.control_center_cbb_worker.subprocess.run") as launch:
             assert run_cbb_once(reg,spec.run_id,stage,checkout,"cbb")=="INPUT_REJECTED"
             launch.assert_not_called()
+
+
+def test_child_uses_latest_observation_for_joined_history():
+    from dataclasses import asdict
+    from sportsedge.control_center_cbb_worker import _child
+    from models.cbb import cbb_run_it
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        stage, spec = _fixture(root)
+        with patch("sportsedge.control_center_cbb_worker._stage") as staged:
+            staged.side_effect = None
+            data = {k: (stage / (k + ".raw")).read_bytes() for k in
+                    ("dk_board", "cbbd_ratings_adjusted", "cbbd_games",
+                     "cbbd_games_teams", "espn_scoreboard", "cbb_context")}
+            ctx = json.loads(data["cbb_context"])
+            hashes = {k: _sha(v) for k, v in data.items()}
+            obs = dict(ctx["observed"], cbb_context=spec.cutoff_utc)
+            obs["cbbd_games"] = "2026-11-21T12:00:00Z"
+            obs["cbbd_games_teams"] = "2026-11-21T13:00:00Z"
+            staged.return_value = ({}, data, hashes, ctx, obs)
+            with patch.object(cbb_run_it, "build", return_value=({}, {}, {})) as build, \
+                 patch.object(cbb_run_it, "render", return_value="test"):
+                _child(json.dumps(asdict(spec)), str(stage), str(root/"out"))
+                assert build.call_args.kwargs["observed_utc"] == obs["cbbd_games_teams"]
