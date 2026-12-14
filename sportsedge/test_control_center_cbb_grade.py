@@ -50,12 +50,17 @@ class CBBControlGrade(LedgerBase):
         assert one==two
         assert one["status"]=="PAPER_REPLAY_GRADED" and one["official_counted"]==0
         assert sum(one["market_census"].values())==3
+        assert len(one["market_grades"]) == 3
+        assert len({g["market"] for g in one["market_grades"]}) == 3
+        assert one["schema"] == 2 and len(one["adapter_sha256"]) == 64
+        stored = json.loads((self.dir/"cbb-replay-grades"/(one["grade_id"]+".json")).read_text())
+        assert stored["market_grades"] == one["market_grades"]
         assert len(list((self.dir/"cbb-replay-grades").glob("*.json")))==1
 
     def test_mismatched_scores_hold_and_wrong_espn_team_is_refused(self):
         reg,rid,original,manifest,e,verified=self.run_and_sources(home=81)
         with patch("sportsedge.control_center_cbb_grade.read_accepted_receipt",return_value=verified):
             r=grade_cbb_replay(reg,rid,GameBinding("9001","401","1001","1002"),original,manifest,e,now=T_LATER)
-            assert r["status"]=="PAPER_REPLAY_FINAL_HELD" and not r["market_census"]
+            assert r["status"]=="PAPER_REPLAY_FINAL_HELD" and not r["market_census"] and not r["market_grades"]
             with self.assertRaises(IntakeError):
                 grade_cbb_replay(reg,rid,GameBinding("9001","401","1002","1001"),original,manifest,e,now=T_LATER)
