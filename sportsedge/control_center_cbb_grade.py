@@ -70,13 +70,15 @@ def grade_cbb_replay(registry: RunRegistry, run_id: str, binding: GameBinding,
                                 "completed":True,"home":hp,"away":ap}],
             )([{"kind":"CARD_FROZEN","payload":{**card,"rows":[selected]}}],now)
         counts=dict(Counter(g["paper_result"] for _,p in outputs for g in p["grades"]))
-        core={"schema":1,"run_receipt_sha256":row["artifact_sha256"],"run_id":run_id,
+        core={"schema":2,"run_receipt_sha256":row["artifact_sha256"],"run_id":run_id,
               "binding_sha256":_hash(_pack(asdict(binding))),"cbbd_sha256":cb["sha256"],
-              "espn_sha256":ep["sha256"],"grader_sha256":_hash(Path(native.LG.__file__).read_bytes())}
+              "espn_sha256":ep["sha256"],"grader_sha256":_hash(Path(native.LG.__file__).read_bytes()),
+              "adapter_sha256":_hash(Path(__file__).read_bytes())}
         grade_id=_hash(_pack(core))
         result={**core,"grade_id":grade_id,
                 "status":"PAPER_REPLAY_GRADED" if outputs else "PAPER_REPLAY_FINAL_HELD",
                 "settlement_census":meta["census"],"market_census":counts,
+                "market_grades":[g for _, p in outputs for g in p["grades"]],
                 "cbbd_observed_utc":cb["observed_utc"],"espn_observed_utc":ep["observed_utc"],
                 "official_counted":0,"approved_stake_u":0}
         _publish(grade_root,grade_id+".json",_pack(result))
