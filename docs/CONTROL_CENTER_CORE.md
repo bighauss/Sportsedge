@@ -103,9 +103,29 @@ only the approved command, not a provider name or model/odds overrides. A
 single catalog read resolves the run; SQLite deduplicates equal pins under
 concurrency and restart. A new approved snapshot generates a new run.
 
-The response includes run IDs and registry states only. DONE alone is not an
-artifact integrity check; use the receipt verifier to retrieve any result.
+The response includes run IDs and registry states only. DONE runs are
+reverified before returning success. Consumers retrieving an artifact must
+reverify it at retrieval time as well.
 The current ingress queues only a pinned NFL paper replay. CBB/CFB are
 explicitly held for native workers; MLB/PGA are held without canonical cards.
 Run-all will not silently enqueue a partial slate. Cross-agent transport,
 live dispatch and artifact delivery are not enabled by this interface.
+
+### Loopback command API (not a public deployment)
+
+`python -m sportsedge.control_center_api --root PRIVATE_RUN_ROOT --port 8178`
+binds only to `127.0.0.1`. The operator provisions a separate owner-only,
+0600 `command-api.token` containing a high-entropy URL-safe token (for example,
+generate it locally with Python's `secrets.token_urlsafe(32)` without sending
+it to chat, logs, or GitHub). Rotate the file and restart to rotate access.
+
+`POST /v1/commands` accepts exactly a JSON object with one `command` string
+and a single `Authorization: Bearer <token>` header. It delegates to the
+existing shared ingress, returning metadata only. The service caps body
+size, concurrent connections, and accepted request rate. It rejects browser
+origins, non-loopback Host headers, transfer encoding, and unknown routes.
+It does not serve artifacts, accept model overrides, or launch jobs.
+
+Only local clients should use this prototype. Do not forward the port to the
+internet. Remote agent onboarding and a phone UI require an approved
+authenticated transport, individual revocable credentials and audit policy.
