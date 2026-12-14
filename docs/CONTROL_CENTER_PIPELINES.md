@@ -110,3 +110,16 @@ for that still-active claim. A repeated invocation after restart returns
 No auto-enrollment, source authentication, publication or settlement is
 implied. A timed-out process is quarantined; lease expiration after a worker
 crash remains subject to the three-claim recovery cap.
+
+## Private NFL experimental-replay grade receipt
+
+`grade_nfl_replay` in `sportsedge.control_center_nfl_grade` accepts a verified
+NFL run ID plus already retained, caller-pinned postgame ESPN and nflverse
+original bytes. It rechecks the accepted run, copies verified inputs to a
+private temporary directory, and uses the existing two-source grader. Only
+the existing experimental game-card stream is in scope, never the entire
+ledger, an independently registered cohort, or player props. Invalid or
+disagreeing evidence is not a settled pick. Each evidence-set identity gets
+one create-only metadata receipt; a different evidence snapshot has a new
+identity and does not overwrite the original. Nothing is transmitted to a
+book or public destination. No live results retrieval or scheduling is wired.
