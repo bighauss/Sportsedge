@@ -122,6 +122,22 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(report["row_dispositions"],[{"row":1,"status":"READY_FOR_NATIVE_CHECKS"}])
 
 class CheckoutTests(unittest.TestCase):
+    def test_cfb_exact_checkout_supported_without_cfb_muse_capture(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            def git(*args):
+                return subprocess.check_output(["git","-C",d,*args],stderr=subprocess.DEVNULL).decode().strip()
+            git("init","-q")
+            folder=root/"models/cfb"
+            folder.mkdir(parents=True)
+            model=folder/"sportsedge_cfb_model.py"; model.write_bytes(b"# model")
+            (folder/"cfb_run_it.py").write_bytes(b"# runner")
+            git("add",".")
+            git("-c","user.name=Test","-c","user.email=test@example.invalid","commit","-qm","fixture")
+            self.assertEqual(check_checkout(root,"CFB",git("rev-parse","HEAD"),digest(model.read_bytes()))["sport"],"CFB")
+            with self.assertRaises(CaptureError):
+                raw=csv_bytes([BASE]); rec(raw,sport="CFB")
+
     def test_clean_exact_checkout_and_dirty_refusal(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
