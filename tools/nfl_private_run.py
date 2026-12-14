@@ -25,6 +25,7 @@ from research.nfl_warehouse import warehouse as W
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nfl_private_inactive_fixture as inactive
+from tools import nfl_private_game_pairs as game_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 8_000_000
@@ -129,10 +130,11 @@ def d2_game_prob(draws, row):
     return {"p_win": p, "p_push": result[push]}
 
 
-def coverage_census(rows, *, tracker_count, pair_count, full_game_only):
+def coverage_census(rows, *, tracker_count, pair_count, full_game_only, game_pair_count=0):
     """Demand exactly one disposition per side, without calling gaps quotes."""
     board, tracker, pair = "DK_PUBLIC_BOARD", "DK_PUBLIC_TRACKER", "DK_BOUND_PAIR"
-    sources = {k: [] for k in (board, tracker, pair)}
+    gp = "DK_D2_GAME_PAIR"
+    sources = {k: [] for k in (board, tracker, pair, gp)}
     for row in rows:
         if (row.get("source") not in sources or row.get("status") not in {"HELD", "PAPER_PRICED"}
                 or row.get("approved_stake_u") != 0
@@ -156,6 +158,10 @@ def coverage_census(rows, *, tracker_count, pair_count, full_game_only):
     if Counter((r.get("observed_index"), r.get("side")) for r in sources[pair]) != Counter(
             (i, side) for i in range(1, pair_count + 1) for side in ("OVER", "UNDER")):
         raise ValueError("COVERAGE_PAIRED_SIDES")
+
+    if Counter((r.get("observed_index"), r.get("a_or_b")) for r in sources[gp]) != Counter(
+            (i, leg) for i in range(1, game_pair_count + 1) for leg in ("A", "B")):
+        raise ValueError("COVERAGE_GAME_PAIRED_SIDES")
 
     census = {}
     for source, group in sources.items():
@@ -194,6 +200,17 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
         pair_observed = W._utc(pair_receipt["observed_utc"])
         if not W._utc(request["model_freeze_utc"]) <= pair_observed <= now:
             raise ValueError("PAIRED_PROP_RECEIPT_CLOCK")
+    game_pair_receipt = request.get("paired_games")
+    game_pair_rows = []
+    if game_pair_receipt is not None:
+        if (game_pair_receipt.get("fixture_id"), game_pair_receipt.get("dk_event_id")) != (
+                game["game_id"], request["quote"].get("dk_event_id")):
+            raise ValueError("GAME_PAIR_MANIFEST_FIXTURE")
+        game_pair_rows = strict_json(artifact(manifest.parent, game_pair_receipt))
+        if not isinstance(game_pair_rows, list):
+            raise ValueError("GAME_PAIR_MANIFEST_SCHEMA")
+        if not W._utc(request["model_freeze_utc"]) <= W._utc(game_pair_receipt["observed_utc"]) <= now:
+            raise ValueError("GAME_PAIR_RECEIPT_CLOCK")
     board = strict_json(board_raw)
     quotes = board.get("games", [])
     if (len(quotes) != 1 or board.get("props") or quotes[0].get("book") != "DK"
@@ -253,7 +270,13 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
             dk_event_id=pair_receipt["dk_event_id"], observed_utc=pair_receipt["observed_utc"],
             decision_utc=now.isoformat(), kickoff=kickoff, bound_roster=bound,
             engine=engine, params=params))
+    if game_pair_receipt is not None:
+        coverage.extend(game_pairs.price(game_pair_rows, game_id=game["game_id"],
+            dk_event_id=game_pair_receipt["dk_event_id"], observed_utc=game_pair_receipt["observed_utc"],
+            decision_utc=now.isoformat(), kickoff=kickoff, home=home, away=away,
+            model_freeze_utc=freeze, draws=s, d2=D2.D))
     census = coverage_census(coverage, tracker_count=len(track), pair_count=len(pair_rows or ()),
+                             game_pair_count=len(game_pair_rows),
                              full_game_only=quotes[0].get("market_scope") == "FULL_GAME_ONLY")
     if source_manifest != model_source_receipts(wh, freeze, season):
         raise ValueError("MODEL_SOURCE_MANIFEST_CHANGED")
@@ -263,12 +286,13 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
     data = {"status": "PAPER_0U_RESEARCH_ONLY_NO_JOINT_MODEL", "game_id": game["game_id"],
             "model_freeze_utc": freeze, "run_finished_utc": done.isoformat(), "kickoff_utc": kickoff.isoformat(),
             "manifest_sha256": digest(raw_req), "schedule_sha256": srec["sha256"],
-            "input_sha256": {k: request[k]["sha256"] for k in ("quote", "prop_observation", "inactives", "paired_props") if k in request},
+            "input_sha256": {k: request[k]["sha256"] for k in ("quote", "prop_observation", "inactives", "paired_props", "paired_games") if k in request},
             "code_sha256": {**R2.code_hashes(), "d2_board.py": digest(Path(D2.__file__).read_bytes()),
                             "drive_sim.py": digest(Path(D2.D.__file__).read_bytes()),
                             "usage_props.py": digest(Path(U1.U.__file__).read_bytes()),
                             "nfl_private_run.py": digest(Path(__file__).read_bytes()),
-                            "private_pairs.py": digest(Path(private_pairs.__file__).read_bytes())},
+                            "private_pairs.py": digest(Path(private_pairs.__file__).read_bytes()),
+                            "nfl_private_game_pairs.py": digest(Path(game_pairs.__file__).read_bytes())},
             "parameter_sha256": {"d2": digest(params2), "u1": digest(params1)},
             "warehouse_receipts": source_manifest, "roster_proof": roster_proof,
             "official_inactive_count": len(names), "r2": r2["forecast_audit"]["final"], "r2_input_notes": notes,
@@ -277,7 +301,8 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
             "u1_projections": u1, "coverage": coverage,
             "coverage_counts": dict(Counter(x["status"] for x in coverage)),
             "coverage_census": census,
-            "unobserved_families": ["ADDITIONAL_PERIOD_AND_TEAM_MARKETS", "PLAYER_SPECIALS", "SGP"],
+            "unobserved_families": (["UNCAPTURED_PERIOD_AND_TEAM_MARKETS"] if game_pair_rows else ["ADDITIONAL_PERIOD_AND_TEAM_MARKETS"])
+            + ["PLAYER_SPECIALS", "SGP"],
             "approved_stake_u": 0}
     payload = json.dumps(data, indent=2, allow_nan=False).encode() + b"\n"
     fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

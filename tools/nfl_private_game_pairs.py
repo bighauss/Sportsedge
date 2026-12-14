@@ -1,0 +1,85 @@
+"""Supplemental paper-only DK scores markets from the same retained D2 draws."""
+from collections import Counter
+from datetime import timedelta
+
+from research.nfl_warehouse.warehouse import _utc
+from research.nfl_usage_props.private_pairs import OPAQUE, implied, line_of, odds_valid
+
+
+def identity(row):
+    market, period, side = (row.get(k) for k in ("market", "period", "side"))
+    if market == "team_total" and period in ("FG", "1H", "2H", "Q1", "Q2", "Q3", "Q4") and side in ("home", "away"):
+        line = line_of(row.get("line"))
+    elif period in ("2H", "Q1", "Q2", "Q3", "Q4") and market == "total" and side == "game":
+        line = line_of(row.get("line"))
+    elif period in ("2H", "Q1", "Q2", "Q3", "Q4") and market == "spread" and side == "home":
+        a, b = row.get("line"), row.get("opposite_line")
+        if type(a) not in (int, float) or type(b) not in (int, float) or b != -a:
+            return None
+        if line_of(abs(a)) is None:
+            return None
+        line = float(a)
+    else:
+        return None
+    return None if line is None else (market, period, side, line)
+
+
+def price(rows, *, game_id, dk_event_id, home, away, observed_utc, decision_utc,
+          kickoff, model_freeze_utc, draws, d2):
+    if not isinstance(dk_event_id, str) or not OPAQUE.fullmatch(dk_event_id):
+        raise ValueError("GAME_PAIR_EVENT_ID")
+    observed, decision, freeze = map(_utc, (observed_utc, decision_utc, model_freeze_utc))
+    if not freeze <= observed <= decision < kickoff or decision - observed > timedelta(minutes=90):
+        raise ValueError("GAME_PAIR_RECEIPT_CLOCK")
+    out = []
+    valid = [r if isinstance(r, dict) else {} for r in rows]
+    keys = Counter(identity(r) for r in valid)
+    ids = Counter(r["offer_id"] for r in valid if isinstance(r.get("offer_id"), str))
+    for i, r in enumerate(valid, 1):
+        key = identity(r)
+        oid = r.get("offer_id")
+        a, b = r.get("price_a"), r.get("price_b")
+        reason, prob = None, None
+        if not isinstance(oid, str) or not OPAQUE.fullmatch(oid):
+            reason = "GAME_PAIR_ID_MISSING"
+        elif ids[oid] > 1 or (key is not None and keys[key] > 1):
+            reason = "DUPLICATE_GAME_PAIR_ALL_COPIES_HELD"
+        elif (r.get("book"), r.get("game_id"), r.get("dk_event_id"), r.get("home"), r.get("away")) != (
+                "DK", game_id, dk_event_id, home, away):
+            reason = "GAME_PAIR_EVENT_OR_ORIENTATION_MISMATCH"
+        elif key is None:
+            reason = "GAME_PAIR_MARKET_PERIOD_OR_LINE_UNSUPPORTED"
+        elif r.get("settlement") != "DK_NFL_SCORE_PAIR" or r.get("capture_kind") not in ("MAIN", "ALT_STRAIGHT"):
+            reason = "GAME_PAIR_SETTLEMENT_UNVERIFIED"
+        elif not odds_valid(a) or not odds_valid(b) or not .995 <= implied(a) + implied(b) <= 1.25:
+            reason = "GAME_PAIR_NEEDS_BOTH_PRICES"
+        else:
+            try:
+                captured = _utc(r["captured_utc"])
+            except (KeyError, TypeError, ValueError, AttributeError):
+                reason = "GAME_PAIR_CAPTURE_CLOCK"
+            else:
+                if not freeze <= captured <= observed or decision - captured > timedelta(minutes=90):
+                    reason = "GAME_PAIR_CAPTURE_CLOCK"
+            if reason is None:
+                market, period, side, line = key
+                prob = d2.price(draws, market, period=period, side=side, line=line)
+                if "status" in prob:
+                    reason, prob = "GAME_PAIR_NO_D2_FORECAST", None
+        for j, leg in enumerate(("A", "B")):
+            sel = ("HOME", "AWAY") if r.get("market") == "spread" else ("OVER", "UNDER")
+            row = {"source": "DK_D2_GAME_PAIR", "observed_index": i, "offer_id": oid,
+                   "a_or_b": leg, "selection": sel[j], "market": r.get("market"),
+                   "period": r.get("period"), "team_side": r.get("side"),
+                   "line": (key[-1] * (-1 if j and key[0] == "spread" else 1)) if key else None,
+                   "status": "PAPER_PRICED" if prob else "HELD", "reason": reason,
+                   "approved_stake_u": 0}
+            if prob:
+                sides = ("cover", "lose") if key[0] == "spread" else ("over", "under")
+                win, loss, push = prob[sides[j]], prob[sides[1-j]], prob["push"]
+                quote = (a, b)[j]
+                profit = quote / 100 if quote > 0 else -100 / quote
+                row.update(p_win=win, p_push=push, odds=quote, paper_ev=win*profit-loss,
+                           market_p_novig=implied(quote)/(implied(a)+implied(b)))
+            out.append(row)
+    return out

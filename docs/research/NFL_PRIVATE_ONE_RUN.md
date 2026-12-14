@@ -71,3 +71,20 @@ and both Over and Under dispositions for every paired input, including
 rejected inputs. A missing, duplicated, or invalid disposition blocks output.
 Source-level counts are not a market-unique count: an offer can be observed
 in both the public tracker and a separately received exact pair.
+
+## Optional paired score markets
+
+A separate `paired_games` receipt can carry already verified DraftKings
+team totals (full game and modeled periods) and second-half/quarter totals
+and spreads. It has the same fixture/event and digest fields as paired
+props. Each row carries `offer_id`, `book=DK`, `game_id`, `dk_event_id`,
+oriented `home` and `away`, `captured_utc`, `market`, `period`, `side`,
+`line`, `price_a`, `price_b`, `settlement=DK_NFL_SCORE_PAIR` and an
+observed `capture_kind` (`MAIN` or `ALT_STRAIGHT`, not parlay-only).
+Spread A is home, B is away, and `opposite_line` must mirror `line`;
+totals use Over A, Under B, and team totals need the exact home or away team.
+
+Both dispositions come from the same pregame D2 draws and retain pushes.
+This is supplemental research coverage only, not a canonical R2 change.
+Do not turn an unsupported game special, SGP-only quote or one-sided
+observation into a two-sided straight market.
