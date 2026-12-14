@@ -1,0 +1,81 @@
+# Control Center — private native artifact intake
+
+This is an inactive local integration slice on the Control Center core branch.
+It does not start a model or provider, issue a public bridge comment, write a
+ledger, grade a game, certify a card or publish anything. It accepts a
+**PAPER / 0u, source-unverified** receipt only.
+
+## Existing paths inspected
+
+| Sport | Existing intake/card | Existing grading route | Status here |
+| --- | --- | --- | --- |
+| NFL | `models/nfl/runit_nfl.py`: manifest, complete ledger JSONL, separate experimental card | `models/nfl/runit_grade.py` produces a grading plan; existing `sportsedge.validation.espn_paper_grade_bridge` executes independent-source grading | private native artifacts checked; grade not run |
+| CBB | `models/cbb/cbb_run_it.py`: card JSON, receipts, markdown | `models/cbb/cbbd_paper_ledger.py` (original CBBD + ESPN evidence) | private native artifacts checked; grade not run |
+| CFB | `models/cfb/cfb_run_it.py`: combined card/projections JSON and rechecked markdown | `models/cfb/cfb_run_it_grade.py` (existing frozen paper ledger) | private native artifacts checked; grade not run |
+| MLB | `models/mlb/shared_inning_run.py` (research only) | `sportsedge/validation/mlb_statsapi_grader.py` (StatsAPI and ESPN identity/settlement) | NO_CANONICAL_CARD; no fabricated artifact |
+| PGA | `models/pga/tournament_sim.py` (unvalidated simulation) | `models/pga/forward_eval.py` (research evaluator, not official settlement) | NO_CANONICAL_CARD; no fabricated artifact |
+
+Neither the public issue #583 bridge nor any hosted private data runner is
+invoked here. Its price-bearing issue-comment example conflicts with the
+stricter private-only rules. Use existing authorized private execution.
+The current NFL artifact contract does not absorb experimental D2/U1/DFS;
+CBB sidecars and CFB challenger research remain separate.
+
+## Worker handoff, no external side effects
+
+Use an existing owner-only private root, outside GitHub and the checkout.
+Each claim has an isolated directory `ROOT/<run_id>/<generation>/`, with
+`inputs/` and `outputs/`; dirs 0700, files 0600. The worker retains exact
+native source bytes (flattened uniquely into direct filenames), exact model
+source bytes, and native output files; never rewrite originals. Never pass
+private input or output bytes through this interface's logs.
+
+Before submitting `RunSpec`, SHA-256 hash the exact bytes of its private
+`inputs/manifest.json`. Example schema (illustrative values, not evidence):
+
+```json
+{"schema":1,"model":{"file":"model.raw","sha256":"<model SHA256>"},"files":[{"source":"board","file":"board.raw","sha256":"<board SHA256>"},{"source":"history","file":"history.raw","sha256":"<history SHA256>"}]}
+```
+
+Use native runner source names: NFL `board` and `history` (R2), all additional
+native input manifest entries; CBB `dk_board`, `cbbd_ratings_adjusted`,
+`cbbd_games`, `cbbd_games_teams`, `espn_scoreboard`, all supplemental receipts;
+CFB `operator_lines` plus the complete CFBD endpoint receipt set (advanced
+may use the documented full conference split), any weather/injury receipts.
+The snapshot pin is the exact original board digest and model pin the exact
+native model source digest. Verify cutoffs/receipt clocks and pin the actual
+runner checkout separately; the native outputs do not attest the Git SHA.
+If a runner adds a source first observed after its declared cutoff (e.g.
+CFB weather), intake refuses it; do not backdate observations or repair
+historical output. Resolve the native source clock contract prospectively.
+A missing native receipt is not a zero-market finding.
+
+`verify_attempt(spec, attempt)` checks retained input/model bytes and the
+native manifest/receipt census and paper/card structure. It returns only
+metadata. `accept_attempt(registry, claim, root)` creates a private
+`verified.json` receipt and completes the existing fence with its digest.
+`read_accepted_receipt(registry, run_id, root)` rechecks all accepted bytes
+against that digest, refuses drift, and returns metadata only. The registry's
+DONE means accepted byte-consistency receipt, NOT source authentication,
+official bet eligibility, or grade completion. Do not send card content
+based on that status. These checks assume a trusted single-user private
+filesystem; a separate process can still alter files, so never rely on a
+previous inspection as enduring authorization.
+
+Native card Markdown is hashed, not re-rendered and compared; full offered
+slate denominator and provider-original authentication require the existing
+runner evidence audit. Actual checkout attestation, immutable artifact
+promotion, native worker invocation and native grader orchestration remain
+unbound. The grade route inventory does not launch them. No API key, network
+or cost is introduced; no frozen model file or release gate was edited.
+
+## Verify
+
+```sh
+python -m unittest discover -s tests -p 'test_control_center*.py' -v
+```
+
+Synthetic cases cover native NFL/CBB/CFB-shaped receipts, input and model
+tampering, nonpaper stake, source mismatch, post-cutoff receipts, symlink
+refusal, active-generation acceptance, accepted-artifact drift, and explicit
+MLB/PGA holds. Not authenticated production replays or model validation.
