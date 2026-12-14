@@ -67,3 +67,37 @@ def test_api_refuses_world_readable_token():
             pass
         else:
             raise AssertionError("an insecure token file must prevent startup")
+
+
+def test_local_api_rejects_expect_and_masks_backend_failure():
+    from unittest.mock import patch
+    import sqlite3
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activate(root)
+        p = root / "command-api.token"
+        p.write_text(TOKEN)
+        p.chmod(0o600)
+        with create_server(root, port=0) as server:
+            t = Thread(target=server.serve_forever)
+            t.start()
+            def request(extra):
+                c = HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+                try:
+                    c.request("POST", "/v1/commands", b'{"command":"Run it NFL"}',
+                              {"Authorization": "Bearer " + TOKEN,
+                               "Content-Type": "application/json", **extra})
+                    response = c.getresponse()
+                    return response.status, json.loads(response.read())
+                finally:
+                    c.close()
+            try:
+                assert request({"Expect": "100-continue"})[0] == 417
+                assert request({"Authorization": "Bearer " + "\u00e9" * 43})[0] == 401
+                with patch("sportsedge.control_center_api.submit_command",
+                           side_effect=sqlite3.OperationalError("private path")):
+                    assert request({}) == (503, {"status": "COMMAND_SERVICE_UNAVAILABLE"})
+                assert RunRegistry(root).list_runs() == []
+            finally:
+                server.shutdown()
+                t.join()
