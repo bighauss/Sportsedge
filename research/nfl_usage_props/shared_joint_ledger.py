@@ -60,6 +60,8 @@ def build(draws, fixture, inputs, seed):
                     for stat, value in (("receiving_yards",yards.get(pid,0)),("receptions",catches.get(pid,0))):
                         columns.setdefault((team,pid,stat), []).append(value)
         columns[(team,None,"points")] = [sum(d["pts"][i]) for d in draws]
+    unclassified = [any(d["tds"][i]-d["opp_tds"][i]-d["gross_pass"]["pass_tds"][i]
+                        for d in draws) for i in (0, 1)]
     for j,d in enumerate(draws):
         # Assign receiving TDs to distinct completed passes; residual remains explicit.
         for i,team in enumerate((fixture["home"],fixture["away"])):
@@ -72,16 +74,16 @@ def build(draws, fixture, inputs, seed):
             weights=cfg["td_weights"]
             if None not in weights or any(not np.isfinite(w) or w<0 for w in weights.values()) or sum(weights.values())<=0:
                 raise ValueError("TD_WEIGHTS_INVALID")
-            # Non-pass offensive TD attribution is not classified as rushing
-            # until official play types and carries are reconciled.
-            labels=sorted((p for p in weights if p is not None))+[None]
-            other=rng.choices(labels,weights=[weights[p] for p in labels],k=rushing)
-            columns.setdefault((team,None,"unassigned_touchdowns"),[]).append(scored.count(None)+other.count(None))
+            # Unclassified non-pass TDs are not player scoring events. Keep
+            # those TDs in the residual and withhold the all-TD pricing column
+            # for the entire team batch rather than using selected draws.
+            columns.setdefault((team,None,"unassigned_touchdowns"),[]).append(scored.count(None)+rushing)
             columns.setdefault((team,None,"unassigned_receiving_tds"),[]).append(scored.count(None))
             for pid in (set(cfg["yards_per_reception"])|set(weights))-{None}:
                 rec_td=scored.count(pid)
                 columns.setdefault((team,pid,"receiving_tds"),[]).append(rec_td)
-                columns.setdefault((team,pid,"touchdowns"),[]).append(rec_td+other.count(pid))
+                if not unclassified[i]:
+                    columns.setdefault((team,pid,"touchdowns"),[]).append(rec_td)
     return {k:np.asarray(v) for k,v in columns.items()}
 
 def simulate_joint(ctx, fixture, inputs, n, seed, rule):
