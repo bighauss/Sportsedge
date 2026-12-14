@@ -91,3 +91,29 @@ class SharedFixturePrices(unittest.TestCase):
             sum(x["mean_carries"] or 0 for x in result["player_projections"] if x["team"]=="AAA")
             + result["residual_means"]["AAA"]["car"])
         self.assertFalse(result["joint_pricing_validated"])
+
+    def test_archive_adapter_loads_only_prior_games_and_holds_without_inactives(self):
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        from research.nfl_usage_props import shared_fixture_prices as P
+        from research.nfl_usage_props import opportunity_roster as R
+        W=P.D.WH
+        fixture={"game_id":"2025_03_BBB_AAA","home":"AAA","away":"BBB"}
+        prior={"2025_02_BBB_AAA":{"home_team":"AAA","away_team":"BBB"}}
+        receipt={"fixture":fixture,"season":2025,"week":3,"schedule_sha256":"fixture"}
+        raw=("player_id,player_display_name,position,season,week,season_type,game_id,team,attempts,carries,targets,receptions\n"
+             f"{A},Player A,RB,2025,2,REG,2025_02_BBB_AAA,AAA,0,12,4,3\n"
+             f"{Q},Player Q,QB,2025,2,REG,2025_02_BBB_AAA,AAA,30,0,0,0\n"
+             f"{A},Player A,RB,2025,3,REG,2025_03_BBB_AAA,AAA,0,999,999,999\n").encode()
+        with TemporaryDirectory() as wh:
+            table="stats_player_week_2025"
+            W.capture(table,raw,"2025-09-20T12:00:00Z",W.catalog([2025])[table],wh)
+            with patch.object(P.T,"prepare_fixture",return_value=({},receipt,prior)), \
+                 patch.object(R,"for_fixture",return_value=({},{"schedule_sha256":"fixture","roster_sha256":"roster"})), \
+                 patch.object(P,"price_traced_fixture",side_effect=lambda **kw: {"history":kw["history"],"bindings":kw["bindings"]}):
+                r=P.price_archived_fixture(wh=wh,freeze_utc="2025-09-21T12:00:00Z",
+                     game_id=fixture["game_id"],game_rows=[],prop_rows=[],verified_positions=None)
+        self.assertEqual(len(r["history"]),2)
+        self.assertEqual(r["history"][0]["car"],12)
+        self.assertEqual(r["bindings"],{})
+        self.assertEqual(r["receipt"]["binding_error"],"NO_VERIFIED_OFFICIAL_INACTIVES")
