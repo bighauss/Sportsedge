@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import fcntl
+import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -23,12 +25,13 @@ def _hash(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _source(evidence, now):
+def _source(evidence, now, cutoff):
     _need(isinstance(evidence, Evidence) and isinstance(evidence.raw, bytes)
           and 0 < len(evidence.raw) <= paper_ledger.MAX_EVIDENCE_BYTES
           and _hash(evidence.raw) == evidence.sha256, "REPLAY_GRADE_EVIDENCE_INVALID")
     clock = _utc(evidence.observed_utc)
     _need(datetime.fromisoformat(clock.replace("Z", "+00:00")) <= now, "REPLAY_GRADE_FUTURE_EVIDENCE")
+    _need(clock > cutoff, "REPLAY_GRADE_PRE_CUTOFF_EVIDENCE")
     return {"sha256": evidence.sha256, "observed_utc": clock}
 
 
@@ -40,19 +43,25 @@ def _write(path, raw):
 
 def _publish(directory, name, raw):
     # Publish one complete immutable receipt atomically, never overwriting.
-    with NamedTemporaryFile(dir=directory, delete=False) as f:
-        temp = Path(f.name)
-        try:
-            f.write(raw)
-            f.flush()
-            os.fsync(f.fileno())
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        with NamedTemporaryFile(dir=directory, delete=False) as f:
+            temp = Path(f.name)
             try:
-                os.link(temp, directory / name, follow_symlinks=False)
-            except FileExistsError:
-                _, old = _file(directory, name, retain=True)
-                _need(old == raw, "REPLAY_GRADE_RECEIPT_DRIFT")
-        finally:
-            temp.unlink()
+                f.write(raw)
+                f.flush()
+                os.fsync(f.fileno())
+                try:
+                    os.link(temp, directory / name, follow_symlinks=False)
+                except FileExistsError:
+                    _, old = _file(directory, name, retain=True)
+                    _need(old == raw, "REPLAY_GRADE_RECEIPT_DRIFT")
+            finally:
+                temp.unlink()
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def grade_nfl_replay(registry: RunRegistry, run_id: str, games: Evidence,
@@ -67,9 +76,12 @@ def grade_nfl_replay(registry: RunRegistry, run_id: str, games: Evidence,
         row = registry.get(run_id)
         _need(isinstance(summaries, list) and 0 < len(summaries) <= 32,
               "REPLAY_GRADE_ESPN_REQUIRED")
-        game_pin = _source(games, now)
-        finals = sorted(((_source(e, now), e) for e in summaries),
+        cutoff = _utc(verified.get("cutoff_utc") or json.loads(row["manifest"])["cutoff_utc"])
+        game_pin = _source(games, now, cutoff)
+        finals = sorted(((_source(e, now, cutoff), e) for e in summaries),
                         key=lambda item: (item[0]["sha256"], item[0]["observed_utc"]))
+        _need(len({p["sha256"] for p, _ in finals}) == len(finals),
+              "REPLAY_GRADE_DUPLICATE_EVIDENCE")
         identity = {"schema": 1,"run_id":run_id,"run_receipt_sha256":row["artifact_sha256"],
                     "stream":"experimental","nflverse":game_pin,"espn":[p for p,_ in finals]}
         grade_id = _hash(_pack(identity))
