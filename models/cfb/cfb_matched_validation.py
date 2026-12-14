@@ -1,0 +1,209 @@
+"""Paired, chronology-checked evaluation of a supplied CFB archive, never promotion."""
+from collections import Counter, defaultdict
+from hashlib import sha256
+import math
+from statistics import mean
+
+from models.cfb import cfb_shared_score_challenger as S, sportsedge_cfb_model as F
+from sportsedge.control_center import _utc
+from sportsedge.control_center_pipeline import _json
+
+FROZEN_SHA = "1f24cf1a925147a1601d0ba2f04ada30c4cf25173ab6df73bcb16016cff735be"
+_MARKETS = {"moneyline":"home","spread":"home","total":"over","home_total":"over","away_total":"over"}
+_MODELS = ("frozen","shared","baseline","draftkings")
+
+
+def _points(h,a):
+    return {"home":h,"away":a,"margin":h-a,"total":h+a}
+
+
+def _final(game):
+    try:
+        f = game["final"]
+        h,a = f["home"],f["away"]
+        if type(h) is type(a) is int and min(h,a)>=0 and max(h,a)<=140 and h!=a:
+            observed = _utc(f["observed_utc"])
+            if observed > _utc(game["kickoff_utc"]):
+                return (h,a),observed
+    except (KeyError,ValueError,TypeError):
+        pass
+    return None
+
+
+def _prob(d, market, line):
+    c = d.price(market,_MARKETS[market],line)
+    n = c["win"]+c["loss"]
+    return (c["win"]/n if n else None,c["push"]/c["draws"])
+
+
+def _frozen(market, line, h, a):
+    m = {"moneyline":(h-a,0,F.SD_MARGIN),"spread":(h-a,-line if line is not None else 0,F.SD_MARGIN),
+         "total":(h+a,line,F.SD_TOTAL),"home_total":(h,line,F.SD_TT),"away_total":(a,line,F.SD_TT)}
+    return F.pgt(*m[market]),0.0
+
+
+def _mk_key(q):
+    if not isinstance(q,dict):
+        return None
+    market = q.get("market")
+    if not isinstance(market,str) or market not in _MARKETS:
+        return None
+    line = q.get("line")
+    if market=="moneyline":
+        return (market,None) if line is None else None
+    return market,S._line(line,signed=market=="spread")/2
+
+
+def _summarize(rows):
+    pushes = sum(r[0]=="P" for r in rows)
+    def model(label):
+        binary = [(p[label][0], y=="W") for y,p in rows if y!="P"]
+        # A single model at P(push)=1 cannot be compared conditionally, so
+        # only compare nonpush rows where all four forecasts are defined.
+        all_binary = [(p[label][0],y=="W") for y,p in rows if y!="P"
+                      and all(p[k][0] is not None for k in _MODELS)]
+        include_push = [(p[label][1], y=="P") for y,p in rows if p[label][1] is not None]
+        out = {}
+        if all_binary:
+            out["brier"] = mean((p-y)**2 for p,y in all_binary)
+            out["log_loss"] = mean(-math.log(max(1e-12, p if y else 1-p)) for p,y in all_binary)
+            bins = defaultdict(list)
+            for p,y in all_binary:
+                bins[min(int(10*p),9)].append((p,y))
+            out["calibration"] = [{"bin":k,"n":len(v),"mean_p":mean(p for p,_ in v),
+                                   "observed":mean(y for _,y in v)} for k,v in sorted(bins.items())]
+        if include_push:
+            out["push_brier"] = mean((p-y)**2 for p,y in include_push)
+        if out:
+            out.update(decisions=len(all_binary),decision_holds=len(binary)-len(all_binary),
+                       push_sample=len(include_push))
+        return out or None
+    return {"pairs":len(rows),"pushes":pushes,"models":{k:model(k) for k in _MODELS}}
+
+
+def _inspect(game, training, min_prior, draws):
+    try:
+        freeze = _utc(game["freeze_utc"])
+        if freeze >= _utc(game["kickoff_utc"]) or _utc(game["forecast"]["observed_utc"]) > freeze:
+            return None,"FORECAST_NOT_PRE_FREEZE"
+    except (KeyError,TypeError,ValueError):
+        return None,"FORECAST_NOT_PRE_FREEZE"
+    if game["forecast"].get("model_sha256") != FROZEN_SHA:
+        return None,"FROZEN_MODEL_PIN_MISMATCH"
+    result = _final(game)
+    if result is None:
+        return None,"MISSING_VERIFIABLE_FINAL"
+    past = [score for score,when in training if when<freeze]
+    if len(past)<min_prior:
+        return None,"INSUFFICIENT_PRIOR_FINALS"
+    f = game["forecast"]
+    try:
+        joint = S.simulate(f["home"],f["away"],draws=draws,
+                           seed=int.from_bytes(sha256(game["game_id"].encode()).digest()[:8],"big"))
+    except (ValueError,KeyError,TypeError):
+        return None,"INVALID_FROZEN_FORECAST"
+    score,_ = result
+    return (freeze,(f["home"],f["away"]),joint,S.ScoreDistribution(past),S.ScoreDistribution([score])),None
+
+
+def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
+    """Emit scores only on matched archives; the caller still attests upstream evidence."""
+    if not isinstance(raw,bytes) or len(raw)>64*1024*1024 or sha256(raw).hexdigest()!=expected_sha256:
+        raise ValueError("BUNDLE_HASH_MISMATCH")
+    if type(min_prior) is not int or min_prior<1 or type(draws) is not int or not 1<=draws<=100000:
+        raise ValueError("INVALID_EVALUATION_SETTINGS")
+    doc = _json(raw)
+    if doc.get("schema") != 1 or not isinstance(doc.get("games"),list):
+        raise ValueError("BUNDLE_SCHEMA_INVALID")
+    cutoff = _utc(doc["holdout_utc"])
+    ids, training, test = set(),[],[]
+    for g in doc["games"]:
+        gid = g["game_id"]
+        if not isinstance(gid,str) or not gid.strip() or gid in ids:
+            raise ValueError("DUPLICATE_GAME_ID")
+        ids.add(gid)
+        if _utc(g["kickoff_utc"]) < cutoff:
+            result = _final(g)
+            if result and result[1]<cutoff:
+                training.append(result)
+        else:
+            test.append(g)
+    held = Counter()
+    score_holds = Counter()
+    score_errors = defaultdict(lambda: defaultdict(list))
+    markets = defaultdict(list)
+    attempted = score_games = 0
+    missing_boards = 0
+    for game in test:
+        board = game.get("board")
+        if not isinstance(board,dict) or not isinstance(board.get("pairs"),list):
+            missing_boards += 1
+            quotes = []
+        else:
+            quotes = board["pairs"]
+        declared = board.get("expected_pairs") if isinstance(board,dict) else None
+        declared = declared if type(declared) is int and declared >= 0 else len(quotes)
+        attempted += max(len(quotes),declared)
+        status,why = _inspect(game,training,min_prior,draws)
+        if not status:
+            score_holds[why] += 1
+        if status:
+            freeze,(h,a),joint,baseline,actual = status
+            score_games += 1
+            teams = {"frozen":(h,a),"shared":tuple(map(mean,zip(*joint.pairs))),
+                     "baseline":tuple(map(mean,zip(*baseline.pairs)))}
+            final = _points(*actual.pairs[0])
+            for label, estimates in teams.items():
+                for metric,p in _points(*estimates).items():
+                    score_errors[label][metric].append(p-final[metric])
+        if not (isinstance(board,dict) and board.get("complete") is True
+                and type(board.get("expected_pairs")) is int and declared==len(quotes)):
+            held["BOARD_NOT_COMPLETE"] += max(len(quotes),declared)
+            continue
+        if why:
+            held[why] += len(quotes)
+            continue
+        keys = []
+        for q in quotes:
+            try:
+                keys.append(_mk_key(q))
+            except (ValueError,TypeError):
+                keys.append(None)
+        counts = Counter(keys)
+        for q,key in zip(quotes,keys):
+            if not key:
+                held["UNSUPPORTED_MARKET" if not isinstance(q,dict) or not isinstance(q.get("market"),str)
+                     or q.get("market") not in _MARKETS
+                     else "INVALID_MARKET_LINE"] += 1
+                continue
+            if counts[key] != 1:
+                held["DUPLICATE_MARKET_PAIR"] += 1
+                continue
+            p1,p2 = q.get("price_main"),q.get("price_complement")
+            if q.get("book") not in ("DK","DraftKings") or any(
+                    type(p) is not int or not 100<=abs(p)<=100000 for p in (p1,p2)):
+                held["MALFORMED_OR_ONE_SIDED_QUOTE"] += 1
+                continue
+            try:
+                valid = _utc(q["captured_utc"])<=freeze
+            except (KeyError,TypeError,ValueError):
+                valid = False
+            if not valid:
+                held["QUOTE_NOT_PRE_FREEZE"] += 1
+                continue
+            market,line = key
+            y = actual.price(market,_MARKETS[market],line)
+            outcome = "W" if y["win"] else "P" if y["push"] else "L"
+            markets[market].append((outcome,{"frozen":_frozen(market,line,h,a),
+                "shared":_prob(joint,market,line),"baseline":_prob(baseline,market,line),
+                "draftkings":(F.novig(p1,p2)[0],None)}))
+    scored = sum(map(len,markets.values()))
+    assert scored+sum(held.values())==attempted
+    return {"status":"MATCHED_RESEARCH_NOT_VALIDATED","source_authenticated":False,
+            "bundle_sha256":expected_sha256,"holdout_utc":cutoff,"missing_boards":missing_boards,
+            "coverage":{"attempted_pairs":attempted,"scored_pairs":scored,
+                        "held_pairs":attempted-scored,"attempted_games":len(test),"score_games":score_games},
+            "reason_counts":{k:v for k,v in sorted(held.items()) if v},"score_holds":dict(score_holds),
+            "scores":{k:{kind:{"mae":mean(map(abs,errors)),"bias":mean(errors),"n":len(errors)}
+                         for kind,errors in v.items()} for k,v in score_errors.items()},
+            "markets":{k:_summarize(v) for k,v in markets.items()},"official_counted":0}
