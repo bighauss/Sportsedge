@@ -222,9 +222,23 @@ jobs:
           if not files:
               raise SystemExit('BLOCK_EMPTY_EVIDENCE')
           if os.environ['MODEL_OUTCOME'] == 'success':
-              for required in ('card/cbb_card.json', 'card/cbb_card.md', 'card/receipts.json', 'board.csv', 'capture/ledger.jsonl'):
+              for required in ('card/cbb_card.json', 'card/cbb_card.md', 'card/receipts.json', 'board.csv',
+                                   'capture/ledger.jsonl', 'card/half_research.json',
+                                   'capture/half_forecast_retention.raw.json', 'capture/half_training_manifest.raw.json',
+                                   'capture/games/cbbd_games_season.raw.json'):
                   if not files.get(required):
                       raise SystemExit('BLOCK_REQUIRED_EVIDENCE_MISSING')
+              retention = json.loads(files['capture/half_forecast_retention.raw.json'])
+              if (retention.get('schema') != 'CBB_HALF_FORECAST_RETENTION_V1'
+                  or retention.get('run_id') != os.environ['GITHUB_RUN_ID']
+                  or retention.get('clock_basis') != 'LOCAL_CLOCK_UNATTESTED'):
+                  raise SystemExit('BLOCK_HALF_RETENTION_SCHEMA')
+              for key, path in {'cbb_card.json': 'card/cbb_card.json',
+                                'half_research.json': 'card/half_research.json',
+                                'training_manifest': 'capture/half_training_manifest.raw.json',
+                                'training_source': 'capture/games/cbbd_games_season.raw.json'}.items():
+                  if retention.get('sha256', {}).get(key) != hashlib.sha256(files[path]).hexdigest():
+                      raise SystemExit('BLOCK_HALF_RETENTION_HASH')
               card = json.loads(files['card/cbb_card.json'])
               if card.get('sport') != 'CBB' or not isinstance(card.get('rows'), list):
                   raise SystemExit('BLOCK_CARD_SCHEMA')

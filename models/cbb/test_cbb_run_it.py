@@ -166,6 +166,32 @@ class Adapters(unittest.TestCase):
         self.assertNotIn("9001", [r["game_id"] for r in s]); self.assertIn(("9001", "CBBD neutral-site flag unknown"), miss)
 
 class CliFixture(unittest.TestCase):
+    def test_retention_partitions_at_actual_completion_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, archive = Path(d) / "out", Path(d) / "archive"
+            out.mkdir()
+            archive.mkdir()
+            for name in ("cbb_card.json", "half_research.json"):
+                (out / name).write_bytes(b"{}")
+            raw = b"[]"
+            source = raw, {"source_sha256": R.sha(raw), "source_bytes": len(raw)}
+            card = {"season": S.SEASON, "freeze_utc": "2026-11-21T14:50:00Z", "rows": [
+                {"game_id": "1", "tipoff_utc": "2026-11-21T15:00:00Z"},
+                {"game_id": "2", "tipoff_utc": "2026-11-21T15:01:00Z"}]}
+            rows = [{"game_id": str(i), "status": "PROJECTED_HALF_MEAN_RESEARCH"} for i in (1, 2)]
+            def retain():
+                R.retain_half_forecast(archive, out, card, rows, source, frozen_run_id="test",
+                                       retained_at=NOW, fixture=False)
+            retain()
+            index_path = archive / "half_forecast_retention.raw.json"
+            original = index_path.read_bytes()
+            index = json.loads(original)
+            self.assertEqual(index["locally_pre_tip_game_ids"], ["2"])
+            self.assertEqual(index["non_pretip_game_ids"], ["1"])
+            with self.assertRaises(FileExistsError):
+                retain()
+            self.assertEqual(index_path.read_bytes(), original)
+
     def test_main_end_to_end_from_fixture_dir(self):
         import csv as _csv
         with tempfile.TemporaryDirectory() as d:
@@ -191,6 +217,16 @@ class CliFixture(unittest.TestCase):
             self.assertEqual(h["fit"]["admitted"], 56)
             self.assertEqual(h["fit"]["source_observed_utc"], OBS)
             self.assertTrue(any(r["status"] == "PROJECTED_HALF_MEAN_RESEARCH" for r in h["rows"]))
+            archive = Path(d) / "half-private"
+            out = Path(d) / "half"
+            retained = json.loads((archive / "half_forecast_retention.raw.json").read_bytes())
+            self.assertEqual(retained["clock_basis"], "FIXTURE_ONLY")
+            self.assertEqual(retained["locally_pre_tip_game_ids"], [])
+            self.assertFalse(retained["source_authenticated"])
+            for name in ("half_research.json", "cbb_card.json"):
+                self.assertEqual(retained["sha256"][name], R.sha((out / name).read_bytes()))
+            self.assertEqual(retained["sha256"]["training_source"], R.sha(half_raw))
+            self.assertEqual(json.loads((archive / "half_training_manifest.raw.json").read_bytes()), half_manifest)
             (fx / "half_games.json").write_bytes(half_raw + b" ")
             self.assertEqual(half_cli("tampered"), 2)
             self.assertFalse((Path(d) / "tampered" / "half_research.json").exists())
