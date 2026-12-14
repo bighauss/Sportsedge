@@ -126,9 +126,28 @@ size, concurrent connections, and accepted request rate. It rejects browser
 origins, non-loopback Host headers, transfer encoding, and unknown routes.
 It does not serve artifacts, accept model overrides, or launch jobs.
 
-Only local clients should use this prototype. Do not forward the port to the
-internet. Remote agent onboarding and a phone UI require an approved
-authenticated transport, individual revocable credentials and audit policy.
+Explicit agent mode is `python -m sportsedge.control_center_api --root PRIVATE_RUN_ROOT --agent-auth`.
+It uses the owner-only 0600 `command-api-agents.json` under the same private root.
+Schema 1 maps each distinct agent name to a SHA-256 digest of its own randomly
+generated 256-bit bearer token, an allowed sport list, and permissions
+(`submit`, `capabilities`, or both). Store only digests in the catalog.
+Provision the corresponding tokens through an approved private credential
+store, never through GitHub, logs, or chat. Tests use synthetic identities.
+
+Update the catalog by atomically replacing it with another owner-only file.
+The service reloads it for each request: removing one agent or changing its
+digest revokes the old token for future authentication without restarting or
+cancelling an already accepted canonical run. Missing or invalid catalogs
+never fall back to the legacy owner token in agent mode. Authorization
+happens before queue submission; a request spanning an unauthorized sport
+cannot partially enqueue. A completed command reports only checked SHA-256
+fingerprints, not card bytes or download links.
+
+Use the same private registry and canonical worker. Keep the port on loopback;
+do not forward it to the internet. Real remote agent onboarding still requires
+an approved authenticated connection to this backend and a separate owner-bound
+private delivery adapter. Do not pass caller-supplied recipient IDs, raw cards,
+or private odds through the public queue or command API.
 
 ### Five-sport capability view
 

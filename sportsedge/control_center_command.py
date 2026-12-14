@@ -37,7 +37,7 @@ def _resolve(registry):
     return specs
 
 
-def submit_command(registry: RunRegistry, command: str) -> dict:
+def submit_command(registry: RunRegistry, command: str, *, allowed_sports=None) -> dict:
     """Resolve one shared catalog snapshot and enqueue once for all requested sports.
 
     This function is only for an authorized local server/operator. The API
@@ -55,6 +55,9 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
         sports = parse_run_command(command)
     except ValueError:
         return report("COMMAND_UNSUPPORTED")
+
+    if allowed_sports is not None and not set(sports).issubset(allowed_sports):
+        return report("AGENT_SCOPE_DENIED")
 
     # Keep declared integration status explicit. Readiness is not validation.
     blocked = command_holds(sports)

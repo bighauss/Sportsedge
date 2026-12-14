@@ -101,29 +101,32 @@ class PipelineTests(unittest.TestCase):
             f.chmod(0o600)
         spec=RunSpec("NFL","a"*40,digest(model.read_bytes()),digest(b.read_bytes()),digest(m.read_bytes()),
                      "2025-12-01T17:00:00Z")
-        # Two independent localhost clients use the existing shared owner token.
-        # This is a replay test, not a test of separate agent identities.
-        token = "A" * 43
+        # Fixture credentials prove distinct local identities, not deployment
+        # or connectivity from external agent runtimes.
+        tokens = {"dot":"D"*43,"chatgpt":"C"*43}
         catalog = self.root/"approved-paper-runs.json"
         catalog.write_bytes(pack({"schema":1, "mode":"PAPER_REPLAY_ONLY",
                                   "sports": {"NFL": {k:v for k,v in vars(spec).items() if k!="sport"}}}))
-        token_path = self.root/"command-api.token"
-        token_path.write_text(token)
+        token_path = self.root/"command-api-agents.json"
+        token_path.write_bytes(pack({"schema":1,"agents":{
+            name:{"token_sha256":digest(token.encode()),"sports":["NFL"],"permissions":["submit"]}
+            for name,token in tokens.items()}}))
         for f in (catalog, token_path):
             f.chmod(0o600)
 
         def pair(server):
-            def submit(command):
+            def submit(request):
+                actor, command = request
                 c = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
                 try:
                     c.request("POST", "/v1/commands", pack({"command":command}),
-                              {"Content-Type":"application/json", "Authorization":"Bearer "+token})
+                              {"Content-Type":"application/json", "Authorization":"Bearer "+tokens[actor]})
                     r = c.getresponse()
                     return r.status, json.loads(r.read())
                 finally:
                     c.close()
             with ThreadPoolExecutor(max_workers=2) as pool:
-                return list(pool.map(submit, ("run it NFL","SportsEdge run NFL")))
+                return list(pool.map(submit, (("dot","run it NFL"),("chatgpt","SportsEdge run NFL"))))
 
         def start(server):
             thread = Thread(target=server.serve_forever, daemon=True)
@@ -134,7 +137,7 @@ class PipelineTests(unittest.TestCase):
         from sportsedge.control_center_worker import run_nfl_once
         import subprocess
         checkout = Path(native.__file__).resolve().parents[2]
-        with create_server(self.root, port=0) as server:
+        with create_server(self.root, port=0, agent_auth=True) as server:
             th = start(server)
             try:
                 queued = pair(server)
@@ -166,13 +169,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(receipt["model_sha256"],spec.model_sha256)
         self.assertEqual(receipt["snapshot_sha256"],spec.snapshot_sha256)
         self.assertEqual(receipt["inputs_sha256"],spec.inputs_sha256)
-        with create_server(self.root, port=0) as server:
+        with create_server(self.root, port=0, agent_auth=True) as server:
             th = start(server)
             try:
                 completed = pair(server)
-                self.assertEqual(completed[0],completed[1])
-                code, body = completed[0]
-                self.assertEqual(code,200)
+                self.assertEqual({code for code,_ in completed},{200})
+                self.assertEqual({body["authenticated_agent"] for _,body in completed},{"dot","chatgpt"})
+                self.assertEqual(completed[0][1]["runs"],completed[1][1]["runs"])
+                _, body = completed[0]
                 self.assertEqual(body["runs"],[{
                     **expected,"state":"DONE","receipt_sha256":digest((attempt/"verified.json").read_bytes()),
                     "card_sha256":digest(card.read_bytes())}])
