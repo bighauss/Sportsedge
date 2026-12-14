@@ -201,8 +201,9 @@ def price_traced_fixture(*, ctx, n, rule, fixture, seed, **kwargs):
     return price_fixture(draws=draws, fixture=fixture, seed=seed, **kwargs)
 
 
-def price_archived_fixture(*, wh, freeze_utc, game_id, game_rows, prop_rows,
-                           verified_positions, n=20000, seed=20261213):
+def price_archived_fixture(*, wh, freeze_utc, game_id, verified_positions,
+                           game_rows=(), prop_rows=(), capture_rows=None, capture_utc=None,
+                           n=20000, seed=20261213):
     """Opt-in private single-season rehearsal, not the counted card.
 
     verified_positions must come from the separate official fixture verifier;
@@ -217,6 +218,16 @@ def price_archived_fixture(*, wh, freeze_utc, game_id, game_rows, prop_rows,
     roster, roster_receipt = R.for_fixture(wh, game_id=game_id, freeze_utc=freeze_utc)
     if roster_receipt["schedule_sha256"] != receipt["schedule_sha256"]:
         raise PoolError("SCHEDULE_RECEIPT_MISMATCH")
+    capture_intake = None
+    if capture_rows is not None:
+        if game_rows or prop_rows:
+            raise PoolError("MIXED_BOARD_INPUTS")
+        if (capture_utc is None or D.WH._utc(capture_utc) > D.WH._utc(freeze_utc)
+                or D.WH._utc(capture_utc) >= D.WH._utc(receipt["fixture_kickoff"])):
+            raise PoolError("BOARD_CAPTURE_TIME_INVALID")
+        from .shared_board_intake import normalize_capture
+        capture_intake = normalize_capture(capture_rows,fixture=receipt["fixture"],roster=roster)
+        game_rows, prop_rows = capture_intake["games"],capture_intake["props"]
     binding_error = None
     try:
         bindings = R.bind_inactives(roster, verified_positions)
@@ -254,4 +265,8 @@ def price_archived_fixture(*, wh, freeze_utc, game_id, game_rows, prop_rows,
                       "u1_params_sha256":hashlib.sha256(params_raw).hexdigest(),
                       "binding_error":binding_error,"history_scope":"single_season_prior_week",
                       "historical_pit_certified":False}
+    if capture_intake is not None:
+        out["capture_intake"] = {"capture_utc":capture_utc,"attempted":capture_intake["attempted"],
+                                 "held":capture_intake["held"],
+                                 "normalized_games":len(game_rows),"normalized_props":len(prop_rows)}
     return out
