@@ -407,8 +407,10 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     forecasts, faudit = build_forecasts(base, adjustments, providers)
     games, bad_games = split_book(board.get("games", []), cfg["book"])
     props, bad_props = split_book(board.get("props", []), cfg["book"])
+    gk = {}  # Bind repricing/policy to the same quote the ledger admitted.
     rows, summary = L.build_ledger([g for _, g in games], [p for _, p in props], forecasts,
-                                   abbr or board.get("abbr", {}), cfg["legacy_note_rounding"])
+                                   abbr or board.get("abbr", {}), cfg["legacy_note_rounding"],
+                                   accepted_games=gk)
     for kind, bad in (("game", bad_games), ("prop", bad_props)):
         for i, x in bad:
             rows.append(dict(game=(f"{x.get('away')}@{x.get('home')}" if kind == "game" and isinstance(x, dict)
@@ -416,7 +418,6 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                              odds=None, status="rejected_input",
                              reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
                              qualifies=False, on_image=False, display_rank=None, model_p=None))
-    gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])

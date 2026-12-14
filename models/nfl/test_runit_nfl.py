@@ -277,3 +277,39 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
         self.assertEqual(out[0]["home_rest"], 8)
         self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
+
+
+def test_explicit_full_game_board_prices_only_verified_pairs_and_accounts_for_every_half_side():
+    full = game("NYJ", "BUF", -3.5, 44.5)
+    partial = {k: v for k, v in full.items() if not k.startswith("h1_")}
+    partial["market_scope"] = "FULL_GAME_ONLY"
+    baseline = R.run({"games": [full]}, BASE)
+    out = R.run({"games": [partial]}, BASE)
+    matches = lambda r: [(x["selection"], x["model_p"], x["p_push"], x["raw_ev"])
+                        for x in r["rows"] if x["market"] in ("Moneyline", "Spread", "Total")]
+    assert len(matches(out)) == 6
+    assert matches(baseline) == matches(out)
+    assert out["forecast_audit"]["final"] == baseline["forecast_audit"]["final"]
+    missing = [x for x in out["rows"] if x.get("reject_reason") == "FIRST_HALF_QUOTE_NOT_CAPTURED"]
+    assert len(missing) == 6 and all(x["odds"] is None and x["model_p"] is None for x in missing)
+    assert out["ledger_summary"]["attempted_rows"] == 12
+
+
+def test_absent_halves_require_explicit_scope_and_mixed_capture_is_refused():
+    full = game("NYJ", "BUF", -3.5, 44.5)
+    g = {k: v for k, v in full.items() if not k.startswith("h1_")}
+    out = R.run({"games": [g]}, BASE)
+    assert all(x.get("model_p") is None for x in out["rows"])
+    out = R.run({"games": [dict(g, market_scope="FULL_GAME_ONLY", h1_a=-110)]}, BASE)
+    assert all(x.get("model_p") is None for x in out["rows"])
+
+
+def test_partial_board_rejected_duplicate_cannot_change_its_accepted_quote():
+    g = {k: v for k, v in game("NYJ", "BUF", -3.5, 44.5).items() if not k.startswith("h1_")}
+    g["market_scope"] = "FULL_GAME_ONLY"
+    only = R.run({"games": [g]}, BASE)
+    both = R.run({"games": [g, dict(g, spread=-20.5, total=55.5)]}, BASE)
+    a = [x for x in only["rows"] if x.get("model_p") is not None]
+    assert len(a) == 6
+    assert a == [x for x in both["rows"] if x.get("model_p") is not None]
+    assert both["ledger_summary"]["attempted_rows"] == 24
