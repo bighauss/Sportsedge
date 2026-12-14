@@ -239,7 +239,7 @@ def check_checkout(root: Path, sport: str, approved_commit: str, approved_model_
     This does not discover which commit is approved, authenticate the caller,
     execute a runner, or assert that a future run occurred on these bytes.
     """
-    _require(sport in (_SPORTS | {"CFB", "MLB"}) and _digest(approved_commit,40)
+    _require(sport in (_SPORTS | {"CFB", "MLB", "PGA"}) and _digest(approved_commit,40)
              and _digest(approved_model_sha256),"APPROVAL_PINS_REQUIRED")
     pipe=PIPELINES[sport]
     try:
