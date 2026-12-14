@@ -261,6 +261,62 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(IntakeError, "ACCEPTED_ARTIFACT_DRIFT"):
                 pipeline.prepare_owner_card(self.registry, spec.run_id, self.root)
 
+    def test_private_delivery_claim_resumes_without_duplicate_send(self):
+        from unittest.mock import Mock
+        from sportsedge.control_center_delivery import OwnerRoute, deliver_owner_card
+        spec, claim, attempt = self.fixture("NFL")
+        route = OwnerRoute("test-owner", "test-private-room")
+        upload, send = Mock(return_value="library-file"), Mock(return_value="message-id")
+        def invoke(owner_context=route):
+            return deliver_owner_card(RunRegistry(self.root), spec.run_id, self.root,
+                                      configured_owner=route, verified_private_context=owner_context,
+                                      upload=upload, send=send)
+        self.assertEqual(invoke(OwnerRoute("test-owner","wrong-room"))["status"], "OWNER_ROUTE_DENIED")
+        self.assertEqual(invoke()["status"], "CARD_NOT_READY")
+        upload.assert_not_called()
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda _: invoke(), range(2)))
+        result = invoke()
+        self.assertEqual(result["status"], "DELIVERY_ACCEPTED")
+        self.assertEqual(result["message_id"], "message-id")
+        upload.assert_called_once()
+        self.assertEqual(upload.call_args.args[0].card_bytes,
+                         (attempt/"outputs"/PIPELINES["NFL"].card).read_bytes())
+        send.assert_called_once_with(route, "library-file")
+
+    def test_uncertain_delivery_is_not_retried_or_reuploaded(self):
+        from unittest.mock import Mock
+        from sportsedge.control_center_delivery import OwnerRoute, deliver_owner_card
+        spec, claim, _ = self.fixture("NFL")
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        route = OwnerRoute("test-owner", "test-private-room")
+        upload = Mock(return_value="library-file")
+        send = Mock(side_effect=TimeoutError("provider outcome unknown"))
+        for _ in range(2):
+            result = deliver_owner_card(RunRegistry(self.root), spec.run_id, self.root,
+                                        configured_owner=route, verified_private_context=route,
+                                        upload=upload, send=send)
+            self.assertEqual(result["status"], "DELIVERY_UNCERTAIN")
+        upload.assert_called_once()
+        send.assert_called_once()
+
+    def test_card_changed_after_upload_is_never_dispatched(self):
+        from unittest.mock import Mock
+        from sportsedge.control_center_delivery import OwnerRoute, deliver_owner_card
+        spec, claim, attempt = self.fixture("NFL")
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        def upload(_):
+            p = attempt/"outputs"/PIPELINES["NFL"].card
+            p.write_bytes(p.read_bytes()+b" ")
+            return "library-file"
+        route = OwnerRoute("test-owner", "test-private-room")
+        send = Mock(return_value="message-id")
+        self.assertEqual(deliver_owner_card(self.registry, spec.run_id, self.root,
+                                           configured_owner=route, verified_private_context=route,
+                                           upload=upload, send=send)["status"], "CARD_CHANGED_BEFORE_SEND")
+        send.assert_not_called()
+
     def test_model_bytes_must_match(self):
         spec,claim,path=self.fixture("NFL")
         (path/"inputs"/"model.raw").write_bytes(b"other")
