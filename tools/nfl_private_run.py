@@ -127,17 +127,28 @@ def model_source_receipts(wh, freeze_utc, season):
 
 
 def d2_game_prob(draws, row):
+    name = row["market"]
+    period = "1H" if name.startswith("1H ") else "FG"
+    name = name.removeprefix("1H ")
     f = {"Spread": ("spread", "cover", "push"), "Total": ("total", "over", "push"),
-         "Moneyline": ("moneyline", "win", "tie")}.get(row["market"])
+         "Moneyline": ("moneyline", "win", "tie"), "ML": ("moneyline", "win", "tie")}.get(name)
     if f is None or row.get("model_p") is None:
         return None
     family, win, push = f
-    sel = row["selection"]
-    side = "away" if sel.startswith(row["game"].split("@")[0]+" ") else "home"
+    sel = row["selection"].removeprefix("1H ")
+    token = sel.split()[0] if sel.split() else ""
+    if family == "total":
+        if token not in ("Over", "Under"):
+            return None
+        side, win = "game", token.lower()
+    else:
+        away, home = row["game"].split("@")
+        if token not in (away, home):
+            return None
+        side = "away" if token == away else "home"
     line = None if family == "moneyline" else float(sel.split()[-1])
-    result = D2.D.price(draws, family, side=side, line=line)
-    p = result["under"] if family == "total" and sel.startswith("Under ") else result[win]
-    return {"p_win": p, "p_push": result[push]}
+    result = D2.D.price(draws, family, period=period, side=side, line=line)
+    return {"p_win": result[win], "p_push": result[push]}
 
 
 def coverage_census(rows, *, tracker_count, pair_count, full_game_only, game_pair_count=0):

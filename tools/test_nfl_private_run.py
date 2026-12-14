@@ -109,3 +109,27 @@ def test_fresh_optional_pair_receipt_passes_preflight():
     start = datetime(2026, 12, 14, 0, 30, tzinfo=timezone.utc)
     N.paired_receipt_clock({"observed_utc": "2026-12-14T00:00:00Z"},
                            "2026-12-13T17:15:45Z", start, "GAME_PAIR_RECEIPT_CLOCK")
+
+
+@pytest.mark.parametrize("market,selection,p_win,p_push", [
+    ("1H Spread", "GB 1H -3", 0.5, 0.5),
+    ("1H Spread", "BUF 1H +3", 0, 0.5),
+    ("1H ML", "GB 1H ML", 1, 0),
+    ("1H ML", "BUF 1H ML", 0, 0),
+    ("1H Total", "1H Under 17", 0.5, 0.5),
+    ("1H Total", "1H Over 17", 0, 0.5),
+    ("Total", "Over 17", 1, 0),
+])
+def test_d2_board_emits_exact_period_and_side(market, selection, p_win, p_push):
+    # GB leads at halftime in both draws but loses both games.
+    # Halftime score pairs are 10–7 and 10–0, versus high-scoring regulation.
+    draws = [{"pts": [[3, 7, 0, 0, 0], [0, 7, 21, 0, 0]]},
+             {"pts": [[3, 7, 0, 0, 0], [0, 0, 21, 0, 0]]}]
+    row = {"market": market, "selection": selection, "game": "BUF@GB", "model_p": .5}
+    assert N.d2_game_prob(draws, row) == {"p_win": p_win, "p_push": p_push}
+    assert N.d2_game_prob(draws, row | {"model_p": None}) is None
+
+
+def test_unknown_team_selection_is_not_guessed_home():
+    row = {"market": "Spread", "selection": "NYJ +3.5", "game": "BUF@GB", "model_p": .5}
+    assert N.d2_game_prob([{"pts": [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]}], row) is None

@@ -14,7 +14,7 @@ def identity(row):
     market, period, side = (row.get(k) for k in ("market", "period", "side"))
     game_periods = ("2H", "Q1", "Q2", "Q3", "Q4")
     if row.get("capture_kind") == "ALT_RESEARCH":
-        game_periods += ("FG",)
+        game_periods += ("FG", "1H")
     if market == "team_total" and period in ("FG", "1H", "2H", "Q1", "Q2", "Q3", "Q4") and side in ("home", "away"):
         line = line_of(row.get("line"))
     elif period in game_periods and market == "total" and side == "game":

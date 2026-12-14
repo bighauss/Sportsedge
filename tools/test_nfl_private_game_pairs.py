@@ -120,3 +120,11 @@ def test_unlabeled_alt_and_missing_opposite_stay_held():
     cases = [(row, "ALT_ORIGINAL_LABEL_MISMATCH"),
              (row | {"original_market": "Alt Total", "price_b": None}, "GAME_PAIR_NEEDS_BOTH_PRICES")]
     assert all(all(r["reason"] == reason for r in run([x])) for x, reason in cases)
+
+
+def test_half_ladder_reports_only_the_half_not_full_game():
+    a,b=run([BASE | {"market": "total", "side": "game", "line": 0,
+                     "original_market": "Alt Total", "capture_kind": "ALT_RESEARCH", "period": "1H"}])
+    assert a["status"] == b["status"] == "MODEL_ONLY_ALTERNATE"
+    assert (a["p_win"],b["p_win"],a["p_push"],b["p_push"]) == (0,0,1,1)
+    assert not ({"odds", "paper_ev", "market_p_novig"} & a.keys())

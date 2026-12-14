@@ -97,3 +97,9 @@ It is counted as `MODEL_ONLY_ALTERNATE`; only each side's marginal win/push
 probabilities are reported. No quote, market benchmark, EV, SGP or staking
 decision is emitted for it. Missing side, wrong original label, duplicated
 research rung or mirrored spread mismatch all hold the row.
+
+Exact first-half main lines in a complete canonical board now report a
+separate half D2 marginal beside R2, including the half tie for moneyline
+and the integer-line push for totals/spreads. Research-only first-half
+ladder pairs also use only first-half points. Partial full-game-only
+boards still emit no D2 probabilities for uncaptured half rows.
