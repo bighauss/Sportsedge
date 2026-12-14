@@ -146,10 +146,16 @@ def coverage_census(rows, *, tracker_count, pair_count, full_game_only, game_pai
     gp = "DK_D2_GAME_PAIR"
     sources = {k: [] for k in (board, tracker, pair, gp)}
     for row in rows:
-        if (row.get("source") not in sources or row.get("status") not in {"HELD", "PAPER_PRICED"}
+        if (row.get("source") not in sources or row.get("status") not in {"HELD", "PAPER_PRICED", game_pairs.ALT_STATUS}
                 or row.get("approved_stake_u") != 0
                 or (row["status"] == "HELD" and not row.get("reason"))):
             raise ValueError("COVERAGE_INVALID_DISPOSITION")
+        if row["status"] == game_pairs.ALT_STATUS and (
+                row["source"] != gp or row.get("capture_kind") != "ALT_RESEARCH"
+                or {"odds", "paper_ev", "market_p_novig", "joint_probability"} & row.keys()):
+            raise ValueError("COVERAGE_ALT_MARKET_POLICY")
+        if row.get("capture_kind") == "ALT_RESEARCH" and row["status"] == "PAPER_PRICED":
+            raise ValueError("COVERAGE_ALT_MARKET_POLICY")
         sources[row["source"]].append(row)
     board_rows = sources[board]
     full = {"Spread", "Total", "Moneyline"}
@@ -178,8 +184,11 @@ def coverage_census(rows, *, tracker_count, pair_count, full_game_only, game_pai
         missing = expected_missing if source == board else 0
         observed = len(group) - missing
         priced = sum(row["status"] == "PAPER_PRICED" for row in group)
+        modeled = sum(row["status"] == game_pairs.ALT_STATUS for row in group)
         census[source] = {"observed_sides": observed, "not_captured": missing,
-                          "priced": priced, "held_observed": observed - priced}
+                          "priced": priced, "held_observed": observed - priced - modeled}
+        if modeled:
+            census[source]["model_only"] = modeled
     return census
 
 

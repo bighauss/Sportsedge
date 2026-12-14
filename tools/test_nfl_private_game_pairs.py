@@ -75,3 +75,48 @@ def test_supplemental_rows_are_conserved_by_the_run_ledger():
     rows.pop()
     with pytest.raises(ValueError, match="COVERAGE_GAME_PAIRED_SIDES"):
         coverage_census(rows, tracker_count=1, pair_count=1, full_game_only=True, game_pair_count=1)
+
+
+@pytest.mark.parametrize("market,original,side,line,opposite", [
+    ("spread", "Alt Spread", "home", -3, 3),
+    ("total", "Alt Total", "game", 7, None),
+    ("team_total", "Alt Team Total", "home", 7, None),
+])
+def test_full_game_ladders_have_pushes_but_no_straight_or_joint_output(market, original, side, line, opposite):
+    alt = BASE | {"capture_kind": "ALT_RESEARCH", "original_market": original,
+                  "market": market, "side": side, "line": line, "opposite_line": opposite,
+                  "period": "FG", "price_a": -300, "price_b": 120}
+    a, b = run([alt])
+    assert {a["status"], b["status"]} == {"MODEL_ONLY_ALTERNATE"}
+    assert a["p_win"] + b["p_win"] + a["p_push"] == pytest.approx(1)
+    assert a["p_push"] == pytest.approx(1/3)
+    assert a["original_market"] == b["original_market"] == original
+    assert all(not ({"odds", "paper_ev", "market_p_novig", "joint_probability"} & r.keys()) for r in (a, b))
+
+
+def test_original_alt_label_cannot_enter_as_main():
+    rows = run([BASE | {"original_market": "Alt Spread"}])
+    assert all(x["status"] == "HELD" and x["reason"] == "ALT_LABEL_REQUIRES_EXPLICIT_SCOPE" for x in rows)
+
+
+def test_main_and_alt_team_total_same_line_both_accounted_without_changing_main():
+    main = BASE | {"market": "team_total", "side": "home", "period": "FG", "line": 7}
+    alt = main | {"capture_kind": "ALT_RESEARCH", "original_market": "Alt Team Total", "offer_id": "other"}
+    rows = run([main, alt])
+    assert [r["status"] for r in rows] == ["PAPER_PRICED"] * 2 + ["MODEL_ONLY_ALTERNATE"] * 2
+    summary = coverage_census(_coverage() + rows, tracker_count=1, pair_count=1,
+                              full_game_only=True, game_pair_count=2)["DK_D2_GAME_PAIR"]
+    assert summary == {"observed_sides": 4, "not_captured": 0,
+                       "priced": 2, "held_observed": 0, "model_only": 2}
+    rows[-1]["paper_ev"] = 1
+    with pytest.raises(ValueError, match="COVERAGE_ALT_MARKET_POLICY"):
+        coverage_census(_coverage() + rows, tracker_count=1, pair_count=1,
+                        full_game_only=True, game_pair_count=2)
+
+
+def test_unlabeled_alt_and_missing_opposite_stay_held():
+    row = BASE | {"market": "total", "side": "game", "period": "FG", "line": 7,
+                  "capture_kind": "ALT_RESEARCH"}
+    cases = [(row, "ALT_ORIGINAL_LABEL_MISMATCH"),
+             (row | {"original_market": "Alt Total", "price_b": None}, "GAME_PAIR_NEEDS_BOTH_PRICES")]
+    assert all(all(r["reason"] == reason for r in run([x])) for x, reason in cases)

@@ -88,3 +88,12 @@ Both dispositions come from the same pregame D2 draws and retain pushes.
 This is supplemental research coverage only, not a canonical R2 change.
 Do not turn an unsupported game special, SGP-only quote or one-sided
 observation into a two-sided straight market.
+
+For a captured ladder with no verified straight eligibility, set
+`capture_kind=ALT_RESEARCH` and preserve `original_market` as `Alt Spread`,
+`Alt Total` or `Alt Team Total`. A guarded full-game ladder can now be part
+of the same `paired_games` receipt and use the runner's original draw set.
+It is counted as `MODEL_ONLY_ALTERNATE`; only each side's marginal win/push
+probabilities are reported. No quote, market benchmark, EV, SGP or staking
+decision is emitted for it. Missing side, wrong original label, duplicated
+research rung or mirrored spread mismatch all hold the row.
