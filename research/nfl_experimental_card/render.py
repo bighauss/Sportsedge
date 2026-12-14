@@ -72,9 +72,31 @@ def prop_rows(u1):
     return out, skipped
 
 
+# Only exact binary selections have a known opposite. Multiway prices never
+# become arbitrary "not A" labels.
+STAT_OU = {"team_yards", "team_pass_yards", "team_rush_yards", "turnovers",
+           "fg_made", "longest_fg", "punts", "first_downs", "team_touchdowns",
+           "defensive_touchdowns"}
+YES_NO = {"overtime", "reach_x", "both_halves", "exact_score"}
+
+
+def _selection_opposite(market, selection):
+    if market in STAT_OU:
+        return {"over": "under", "under": "over"}.get(selection)
+    if market == "odd_even":
+        return {"odd": "even", "even": "odd"}.get(selection)
+    if market in YES_NO:
+        return {"yes": "no", "no": "yes"}.get(selection)
+    if market == "winning_margin" and selection in ("yes", "p"):
+        return "no"
+    return None
+
+
 def game_rows(d2):
     out, skipped = [], {}
     for r in d2.get("rows", []):
+        paired = r.get("selection") is None or (
+            r.get("price_b") is not None and bool(str(r["price_b"]).strip()))
         try:
             probs = [r["p_a"], r["p_b"], r["p_push"], r["market_a"]]
             if not all(isinstance(p, (int, float)) and not isinstance(p, bool)
@@ -84,14 +106,14 @@ def game_rows(d2):
                 raise ValueError("probability mass")
             if not math.isfinite(r["ev_a"]):
                 raise ValueError("invalid EV")
-            if r.get("selection") is None and not math.isfinite(r["ev_b"]):
+            if paired and not math.isfinite(r["ev_b"]):
                 raise ValueError("invalid EV")
         except (KeyError, ValueError, TypeError):
             skipped["PROBABILITY_INVALID"] = skipped.get("PROBABILITY_INVALID", 0) + 1
             continue
         try:
             dec(r["price_a"])
-            if r.get("selection") is None or str(r.get("price_b") or "").strip():
+            if paired:
                 dec(r["price_b"])
         except (KeyError, ValueError, TypeError):
             skipped["PRICE_INVALID"] = skipped.get("PRICE_INVALID", 0) + 1
@@ -104,9 +126,18 @@ def game_rows(d2):
             extra = f" ({r['params']})" if r.get("params") else ""
             side = f" {r['side']}" if r.get("side") else ""
             line = f" {r['line']}" if r.get("line") not in (None, "") else ""
-            base = f"{r['away']}@{r['home']} {period} {r['market']}{side} {r['selection']}{line}{extra}"
-            out.append({**meta, "what": base + (f" [DK: {original}]" if original else ""), "model": "D2", "p": r["p_a"], "nv": r["market_a"], "ev": r["ev_a"],
-                        "price": r["price_a"], "teams": {r["home"], r["away"]}})
+            opposite = _selection_opposite(r["market"], r["selection"]) if paired else None
+            if paired and opposite is None:
+                skipped["SELECTION_COMPLEMENT_UNVERIFIED"] = skipped.get("SELECTION_COMPLEMENT_UNVERIFIED", 0) + 1
+                continue
+            sides = [(r["selection"], r["p_a"], r["market_a"], r["ev_a"], r["price_a"])]
+            if paired:
+                sides.append((opposite, r["p_b"], 1 - r["market_a"], r["ev_b"], r["price_b"]))
+            for selection, prob, nv, ev, price in sides:
+                base = f"{r['away']}@{r['home']} {period} {r['market']}{side} {selection}{line}{extra}"
+                out.append({**meta, "what": base + (f" [DK: {original}]" if original else ""),
+                            "model": "D2", "p": prob, "nv": nv, "ev": ev, "price": price,
+                            "teams": {r["home"], r["away"]}})
             continue
         sa = r["side"] if r["market"] != "total" else "over"
         sb = {"home": "away", "away": "home"}.get(sa, "under")
