@@ -223,24 +223,33 @@ def captured_opposite(o, odds):
     l1 = _quote_line(raw_line, mk)
     candidate = []
     for r in odds:
-        if r is o or r.get("game_id") != gid or r.get("market") != mk or (r.get("side") or "").lower() != sides[side]:
+        if r is o or r.get("game_id") != gid or r.get("market") != mk:
             continue
-        rl = r.get("line")
+        other_side = (r.get("side") or "").lower()
+        if other_side not in (side, sides[side]):
+            continue
         try:
-            l2 = _quote_line(rl, mk)
+            l2 = _quote_line(r.get("line"), mk)
         except (ValueError, TypeError, OverflowError):
             continue
-        if (mk in ("spread", "h1_spread") and abs(l1 + l2) < 1e-9) or (mk not in ("spread", "h1_spread") and abs(l1 - l2) < 1e-9):
+        spread = mk in ("spread", "h1_spread")
+        if other_side == side:
+            if abs(l1 - l2) < 1e-9:
+                raise ValueError("AMBIGUOUS_SAME_SIDE_QUOTE")
+        elif abs(l1 + l2 if spread else l1 - l2) < 1e-9:
             candidate.append(r)
     if len(candidate) != 1:
         raise ValueError("MISSING_OR_AMBIGUOUS_OPPOSITE_QUOTE")
-    cp = candidate[0].get("price_american")
-    declared = o.get("opp_price_american")
-    # Prices are integral American odds. An actually captured quote must
-    # match the declared opposite exactly; no numerical tolerance belongs here.
-    if declared not in ("", None) and _american_price(declared) != _american_price(cp):
-        raise ValueError("DECLARED_OPPOSING_PRICE_MISMATCH")
+    opposite = candidate[0]
+    cp = opposite.get("price_american")
+    # Either side's declaration can invalidate the pair. Price comparisons
+    # are exact because captured American odds are integral.
+    for row, actual in ((o, cp), (opposite, o.get("price_american"))):
+        declared = row.get("opp_price_american")
+        if declared not in ("", None) and _american_price(declared) != _american_price(actual):
+            raise ValueError("DECLARED_OPPOSING_PRICE_MISMATCH")
     return cp
+
 
 def contradicts(side, line, proj_val):
     if proj_val is None: return False

@@ -64,6 +64,23 @@ def test_half_spread_pair_keeps_reciprocal_and_rejects_ambiguity():
     with pytest.raises(ValueError, match="MISSING_OR_AMBIGUOUS"):
         M.captured_opposite(home, H1 + [dict(away)])
     with pytest.raises(ValueError, match="DECLARED_OPPOSING_PRICE_MISMATCH"):
-        M.captured_opposite({**home,"opp_price_american":"-109"}, H1)
+        wrong = {**home,"opp_price_american":"-109"}
+        M.captured_opposite(wrong, [wrong, away])
     ml = [{**r, "market":"ml", "line":""} for r in H1]
     assert M.captured_opposite(ml[0], ml) == "-110"
+
+
+@pytest.mark.parametrize("bad_h1, reason", [
+    ([H1[0], {**H1[0], "price_american": "bad"}, H1[1]], "AMBIGUOUS_SAME_SIDE_QUOTE"),
+    ([H1[0], {**H1[1], "opp_price_american": "-109"}], "DECLARED_OPPOSING_PRICE_MISMATCH"),
+])
+def test_bad_pair_holds_both_sides_without_holding_distinct_rung(tmp_path, bad_h1, reason):
+    bad_h1 = [{**row, "line": "7.5" if row["side"] == "home" else "-7.5"} for row in bad_h1]
+    other = [{**H1[0], "line": "-7.5"}, {**H1[1], "line": "7.5"}]
+    actual = M.run_card(fixture(tmp_path, odds=bad_h1 + other, props=[PROP]), tmp_path / "actual")
+    expected = M.run_card(fixture(tmp_path, odds=other, props=[PROP]), tmp_path / "expected")
+    assert any(row["type"] == "game" for row in expected["rows"])
+    assert actual["rows"] == expected["rows"]
+    pair_drops = [row for row in actual["dropped"] if "NO_PRICE_PAIR:" in row]
+    assert len(pair_drops) == len(bad_h1)
+    assert any(reason in row for row in pair_drops)
