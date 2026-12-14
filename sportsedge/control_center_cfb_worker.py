@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import math
 from pathlib import Path
 
+from models.cfb.cfb_dk_csv_intake import norm
 from sportsedge.control_center import RunRegistry, RunSpec, _utc
 from sportsedge.control_center_cbb_worker import _read_pins, _run_offline, _write
 from sportsedge.control_center_pipeline import _cfb_weather_original, _json, _need, _pack
@@ -15,6 +16,20 @@ _ENDPOINTS = {"games", "advanced", "team_stats", "talent", "returning", "ratings
 _SOURCES = _ENDPOINTS | {"operator_lines", "cfb_context"}
 _CHILD = "import sys;sys.path.insert(0,sys.argv.pop(1));from sportsedge.control_center_cfb_worker import _child;_child(*sys.argv[1:])"
 _DK = ("DK", "DraftKings")
+
+
+def _unique_teams(raw, source):
+    rows = _json(raw)
+    _need(isinstance(rows, list), "CFB_TEAM_SOURCE_SHAPE_INVALID")
+    ids = set()
+    for row in rows:
+        team = row.get("team") if isinstance(row, dict) else None
+        key = norm(team) if isinstance(team, str) else ""
+        _need(key, "CFB_TEAM_IDENTITY_MISSING")
+        if source == "ratings" and team == "nationalAverages":
+            continue  # Frozen SP+ normalizer already excludes this sentinel.
+        _need(key not in ids, "CFB_DUPLICATE_" + source.upper() + "_TEAM")
+        ids.add(key)
 
 
 def _stage(spec, stage):
@@ -31,6 +46,16 @@ def _stage(spec, stage):
           "CFB_DK_OR_INJURY_INTAKE_REQUIRED")
     _need(all(isinstance(r,dict) and r.get("book",intake["book"]) in _DK
               for section in ("lines","props") for r in intake.get(section,[])), "CFB_BOOK_MISMATCH")
+    for source in ("advanced", "ratings"):
+        _unique_teams(data[source], source)
+    for section in ("lines", "props"):
+        for row in intake.get(section, []):
+            if "captured_utc" in row:
+                try:
+                    captured = _utc(row["captured_utc"])
+                except (TypeError, ValueError):
+                    raise ValueError("CFB_QUOTE_CLOCK_INVALID") from None
+                _need(captured <= obs["operator_lines"], "CFB_QUOTE_AFTER_BOARD_OBSERVATION")
     if intake["injuries"]:
         _need(_utc(intake["injuries_reviewed_utc"])<=spec.cutoff_utc,"CFB_FUTURE_INJURY_INPUT")
     forecasts = ctx.get("open_meteo", [])

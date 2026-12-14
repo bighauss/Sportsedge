@@ -23,18 +23,24 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def stage_cfb(root, *, stamp=BEFORE, dome=True, forecasts=None, half=False):
+def stage_cfb(root, *, stamp=BEFORE, dome=True, forecasts=None, half=False, defect=None):
     cap=fixture()
     cap.pop("_weather")
     cap["venues"][0]["dome"]=dome
     cap["games"][0].update(homeId=10, awayId=20)
     cap["venues"][1]["dome"]=True
+    if defect == "advanced_duplicate":
+        cap["advanced"].append(deepcopy(cap["advanced"][0]))
+    if defect == "ratings_duplicate":
+        cap["ratings"].append(deepcopy(cap["ratings"][0]))
     data={k:_pack(v) for k,v in cap.items()}
     intake = deepcopy(INTAKE)
     if half:
         for key in ("overUnder", "overOdds", "underOdds"):
             del intake["lines"][0][key]
         intake["lines"][0].update(h1Total=16.5, h1Over=-110, h1Under=-110)
+    if defect == "future_quote":
+        intake["lines"][0]["captured_utc"] = "2026-11-21T16:30:00.000001Z"
     data["operator_lines"]=_pack({**intake,"book":"DraftKings"})
     context={"observed":{k:stamp for k in data}}
     if forecasts is not None:
@@ -140,3 +146,22 @@ def test_cfb_output_verifier_checks_weather_receipt_against_pinned_input(tmp_pat
     cardpath.write_bytes(_pack(doc))
     with pytest.raises(IntakeError, match="CFB_WEATHER_RECEIPT_MISMATCH"):
         verify_attempt(spec, attempt)
+
+
+@pytest.mark.parametrize("defect,reason", [
+    ("advanced_duplicate", "CFB_DUPLICATE_ADVANCED_TEAM"),
+    ("ratings_duplicate", "CFB_DUPLICATE_RATINGS_TEAM"),
+    ("future_quote", "CFB_QUOTE_AFTER_BOARD_OBSERVATION"),
+])
+def test_replay_rejects_ambiguous_model_inputs_before_child(tmp_path, defect, reason):
+    from sportsedge.control_center_cfb_worker import _stage
+
+    stage,spec,checkout = stage_cfb(tmp_path,defect=defect)
+    with pytest.raises(IntakeError,match=reason):
+        _stage(spec,stage)
+    reg=RunRegistry(tmp_path)
+    reg.submit("run it CFB",[spec])
+    with patch("sportsedge.control_center_cbb_worker.check_checkout"), patch(
+            "sportsedge.control_center_cbb_worker.subprocess.run") as child:
+        assert run_cfb_once(reg,spec.run_id,stage,checkout,"cfb") == "INPUT_REJECTED"
+        child.assert_not_called()
