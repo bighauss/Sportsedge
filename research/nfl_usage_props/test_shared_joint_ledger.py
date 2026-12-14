@@ -17,6 +17,18 @@ class Joint(unittest.TestCase):
         p=joint_price(c,[(("GB","00-0000001","touchdowns"),"ge",1),(("GB",None,"points"),"ge",7),(("BUF",None,"points"),"le",0)],4)
         self.assertEqual(p["boosted_decimal"],5.5)
         self.assertEqual(p["probability"],1)
+    def test_actual_d2_trace_wires_joint(self):
+        from research.nfl_drive_sim.test_gross_trace import GrossTrace
+        from .shared_joint_ledger import simulate_joint
+        fixture=dict(home="AAA",away="BBB",game_id="g")
+        inputs={}
+        for t,p,q in (("AAA","00-0000001","00-0000002"),("BBB","00-0000003","00-0000004")):
+            inputs[t]=dict(qb=dict(starter_binding=dict(gsis_id=q,game_id="g",team=t), roster_roles={q:"QB"},inactive_ids=[],attempt_share=1),
+                reception_weights={p:1,None:0},yards_per_reception={p:10,None:10},td_weights={p:1,None:0})
+        c=simulate_joint(GrossTrace().ctx(),fixture,inputs,10,13,"both_possess")
+        self.assertEqual(len(c[("AAA","00-0000001","receiving_yards")]),10)
+        np.testing.assert_array_equal(c[("AAA","00-0000001","receptions")],c[("AAA","00-0000002","completions")])
+        np.testing.assert_array_equal(c[("AAA","00-0000001","touchdowns")],c[("AAA","00-0000002","pass_tds")])
     def test_joint_not_product(self):
         c={"a":np.array([1,0]),"b":np.array([0,1])}
         self.assertEqual(joint_price(c,[("a","ge",1),("b","ge",1)])["probability"],0)

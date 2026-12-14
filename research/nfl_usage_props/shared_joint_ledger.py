@@ -9,6 +9,9 @@ def build(draws, fixture, inputs, seed):
     if not draws:
         raise ValueError("EMPTY_DRAWS")
     rng = Random(seed)
+    for d in draws:
+        if any(d["gross_pass"]["pass_tds"][i] > d["tds"][i]-d["opp_tds"][i] for i in (0,1)):
+            raise ValueError("PASS_TDS_EXCEED_OFFENSIVE_BUDGET")
     columns = {}
     for i, team in enumerate((fixture["home"], fixture["away"])):
         cfg = inputs[team]
@@ -19,7 +22,16 @@ def build(draws, fixture, inputs, seed):
         for k, v in qb["starter"].items():
             columns[(team,qb["gsis_id"],k)] = v
         for j, d in enumerate(draws):
-            catches = cfg["reception_counts"][j]
+            if "reception_weights" in cfg:
+                weights = cfg["reception_weights"]
+                if None not in weights or any(not np.isfinite(w) or w < 0 for w in weights.values()) or sum(weights.values()) <= 0:
+                    raise ValueError("RECEPTION_WEIGHTS_INVALID")
+                labels = sorted((k for k in weights if k is not None)) + [None]
+                catches = dict.fromkeys(labels,0)
+                for p in rng.choices(labels,weights=[weights[k] for k in labels],k=pass_totals["completions"][j]):
+                    catches[p] += 1
+            else:
+                catches = cfg["reception_counts"][j]
             yards = allocate_receiving_yards(d["gross_pass"]["yards"][i],
                     pass_totals["completions"][j], catches, cfg["yards_per_reception"])
             for pid in cfg["yards_per_reception"]:
@@ -34,6 +46,15 @@ def build(draws, fixture, inputs, seed):
             for pid in a["supported_player_ids"][i]:
                 columns.setdefault((team,pid,"touchdowns"),[]).append(a["player_td_counts"][i].get(pid,0))
     return {k:np.asarray(v) for k,v in columns.items()}
+
+def simulate_joint(ctx, fixture, inputs, n, seed, rule):
+    """Opt-in actual D2 trace, requires caller-bound input assumptions."""
+    from research.nfl_drive_sim import opportunity_trace
+    if (ctx["home"],ctx["away"]) != (fixture["home"],fixture["away"]):
+        raise ValueError("FIXTURE_MISMATCH")
+    draws = opportunity_trace.simulate(ctx,n,seed,rule,gross_pass=True)
+    return build(draws,fixture,inputs,seed)
+
 
 def joint_price(columns, legs, decimal_quote=None):
     """Threshold-only, no pushes or void legs; evaluates aligned outcomes."""
