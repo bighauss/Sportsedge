@@ -72,10 +72,12 @@ or cost is introduced; no frozen model file or release gate was edited.
 ## Verify
 
 ```sh
-python -m unittest discover -s tests -p 'test_control_center*.py' -v
+python -m unittest sportsedge.test_control_center_pipeline -v
+python -m unittest discover -s tests -p test_control_center.py -v
 ```
 
-Synthetic cases cover native NFL/CBB/CFB-shaped receipts, input and model
+The integration test sits in sportsedge/ so the existing full-suite hosted
+pytest matrix actually collects it; no workflow changes. Synthetic cases cover native NFL/CBB/CFB-shaped receipts, input and model
 tampering, nonpaper stake, source mismatch, post-cutoff receipts, symlink
 refusal, active-generation acceptance, accepted-artifact drift, and explicit
 MLB/PGA holds. Not authenticated production replays or model validation.
