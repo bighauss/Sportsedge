@@ -1,0 +1,45 @@
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from sportsedge.control_center import RunRegistry
+from sportsedge.control_center_command import submit_command
+from sportsedge.control_center_pipeline import _pack
+
+
+def activate(root, *, snapshot="c"*64):
+    p = root / "approved-paper-runs.json"
+    p.write_bytes(_pack({"schema":1,"mode":"PAPER_REPLAY_ONLY","sports":{"NFL":{
+        "commit_sha":"a"*40,"model_sha256":"b"*64,"snapshot_sha256":snapshot,
+        "inputs_sha256":"d"*64,"cutoff_utc":"2026-12-13T18:00:00Z"}}}))
+    p.chmod(0o600)
+    return p
+
+
+def test_aliases_and_concurrent_clients_share_one_run_across_restart():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activate(root)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            reports = list(pool.map(lambda c: submit_command(RunRegistry(root),c),
+                                    ["Run it NFL","sportsedge run nfl"]*3))
+        assert len({r["runs"][0]["run_id"] for r in reports}) == 1
+        reg = RunRegistry(root)
+        assert len(reg.list_runs()) == 1
+        assert "snapshot_sha256" not in str(reports)
+        activate(root,snapshot="e"*64)
+        assert submit_command(reg,"run it nfl")["runs"][0]["run_id"] != reports[0]["runs"][0]["run_id"]
+
+
+def test_unsupported_run_all_and_untrusted_input_cannot_partially_enqueue():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        p = activate(root)
+        reg = RunRegistry(root)
+        assert submit_command(reg,"run it all")["status"] == "HELD"
+        assert submit_command(reg,"run it NFL --override-model")["status"] == "COMMAND_UNSUPPORTED"
+        assert submit_command(reg,"run it MLB")["blocked"]["MLB"] == "NO_CANONICAL_CARD"
+        assert reg.list_runs() == []
+        p.chmod(0o644)
+        assert submit_command(reg,"run it nfl")["status"] == "PIN_CATALOG_REJECTED"
+        assert reg.list_runs() == []

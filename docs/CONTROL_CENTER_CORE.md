@@ -83,3 +83,29 @@ This uses the existing persistent fencing generation, so it survives a
 restart and does not require a new SQLite schema. A valid third claim can
 still complete before its lease expires. Resubmitting the same pinned
 command does not create a new run or reset the retry count.
+
+### Shared local command ingress
+
+All future agent adapters call the same authenticated service around
+`sportsedge.control_center_command.submit_command`. This initial implementation
+is a local trusted interface; do not expose it over the network.
+
+```sh
+python -m sportsedge.control_center_command --root PRIVATE_RUN_ROOT "Run it NFL"
+```
+
+The owner-managed, 0600 `approved-paper-runs.json` lives beside the SQLite
+registry and must never contain odds or keys. It has schema 1, mode
+`PAPER_REPLAY_ONLY`, and a `sports` mapping from sport to the five existing
+RunSpec pin fields (commit, model, board snapshot, input manifest, UTC cutoff).
+Install catalog snapshots by private atomic replacement. A caller supplies
+only the approved command, not a provider name or model/odds overrides. A
+single catalog read resolves the run; SQLite deduplicates equal pins under
+concurrency and restart. A new approved snapshot generates a new run.
+
+The response includes run IDs and registry states only. DONE alone is not an
+artifact integrity check; use the receipt verifier to retrieve any result.
+The current ingress queues only a pinned NFL paper replay. CBB/CFB are
+explicitly held for native workers; MLB/PGA are held without canonical cards.
+Run-all will not silently enqueue a partial slate. Cross-agent transport,
+live dispatch and artifact delivery are not enabled by this interface.
