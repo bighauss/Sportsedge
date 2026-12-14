@@ -93,3 +93,22 @@ except the .4 bin (pred .449, obs .375, n 496). Read honestly:
 ## Research pricing correction: integer yard lines
 
 Positive yards are bucketed to the nearest positive integer (a positive draw below 1.5 yards becomes 1). For a positive integer line `n`, the push mass is `F(n)-F(n-1)`; the adjacent half-lines share that same discrete CDF. A one-sided `n+` rung includes the push mass. The fitted atom represents all nonpositive yards, not an identified zero-versus-negative split: at lines at or below zero this pricer returns `NO_MODEL: SIGNED_YARD_TAIL`, until a signed tail is fitted using pregame-available training data. Nonfinite lines are rejected. The checked-in parameter/holdout artifacts are the pre-correction continuous distribution; the discretization is a structural research change, not a recalibration or a claim of improved holdout accuracy. It requires a fresh point-in-time rerun before any model promotion. PAPER / 0u.
+
+### Offline fixture-bound availability audit (research only)
+
+Pass `--availability-bundle PRIVATE_DIR --out NEW_PRIVATE_AUDIT.json` in place
+of `--lines`. Keep the ordinary warehouse and freeze arguments. The directory
+holds the retained `schedule.csv`, official NFL `inactives.html`, week-scoped
+`roster.csv` (season, week, team, gsis_id, full_name, position), and
+`receipts.json` with the exact `game_id`, `schedule_receipt`,
+`official_receipt` and `roster_receipt`. Each receipt must carry its original
+`sha256` and `observed_utc`; the official receipt must also carry `url`.
+
+The verifier binds one pregame fixture and checks raw bytes and observation
+times. The audit joins baseline U1 players to the matching week and team by
+GSIS ID. Official skill-position names must bind unambiguously to the retained
+roster. It outputs statuses and identity/hash evidence only, no projections,
+prices, implied active starters, or redistributed usage. A WR/TE absence holds
+same-team receiving and passing usage; unadjusted rows are not cleared to price.
+This optional audit does not replace the regular U1 output or the independent
+Week 15 redistribution study.

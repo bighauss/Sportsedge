@@ -14,6 +14,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import sys
 import unicodedata
 from pathlib import Path
@@ -136,7 +137,9 @@ def main(argv=None):
     a.add_argument("--season", type=int, required=True)
     a.add_argument("--week", type=int, required=True)
     a.add_argument("--freeze-utc", required=True)
-    a.add_argument("--lines")
+    mode = a.add_mutually_exclusive_group()
+    mode.add_argument("--lines")
+    mode.add_argument("--availability-bundle", type=Path, help="private official receipt bundle; write audit JSON only")
     a.add_argument("--out", required=True)
     a.add_argument("--params", default=str(HERE / "params.json"))
     x = a.parse_args(argv)
@@ -150,6 +153,20 @@ def main(argv=None):
         teams = {t for g in sched if g["season"] == str(x.season) and g["week"] == str(x.week)
                  for t in (g["away_team"], g["home_team"])}
         out = all_players(e, teams, params)
+    if x.availability_bundle:
+        sys.path.insert(0, str(HERE.parents[1] / "tools"))
+        from nfl_private_inactive_fixture import u1_availability
+        bundle = x.availability_bundle
+        receipts = json.loads((bundle / "receipts.json").read_text())
+        report = u1_availability(out, **receipts, asof_utc=x.freeze_utc, target_week=(x.season, x.week),
+                                 schedule_raw=(bundle / "schedule.csv").read_bytes(),
+                                 official_raw=(bundle / "inactives.html").read_bytes(),
+                                 roster_raw=(bundle / "roster.csv").read_bytes())
+        with os.fdopen(os.open(x.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            json.dump(report, f, sort_keys=True)
+            f.write("\n")
+        print(json.dumps({"status": report["status"], "counts": report["counts"]}, sort_keys=True))
+        return 0
     write_csv(x.out, out)
     print(json.dumps({"rows": len(out), "status": U.STATUS,
                       "by_status": {s: sum(1 for r in out if r["status"] == s) for s in {r["status"] for r in out}}}))

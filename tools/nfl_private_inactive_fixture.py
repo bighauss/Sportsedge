@@ -110,3 +110,72 @@ def normalize_verified_fixture(games_csv, props_csv, captured_utc, asof_utc, *,
                 raise ValueError('BOARD_FIXTURE_MISMATCH')
     return normalize_nfl(games_csv, props_csv, captured_utc, asof, inactive,
                          official_inactive_positions=positions)
+
+
+def u1_availability(projected, *, game_id, asof_utc, schedule_raw, schedule_receipt,
+                    official_raw, official_receipt, roster_raw, roster_receipt, target_week=None):
+    """Join existing no-lines U1 player IDs to a held/unchanged research census.
+
+    This does not certify starters, redistribute usage, or permit pricing.
+    Roster and official source receipts must come from the trusted intake.
+    """
+    (away, home, _), _, inactive = inputs(schedule_raw, schedule_receipt,
+                                           official_raw, official_receipt, game_id, asof_utc)
+    teams = {away, home}
+    roster = verified(roster_raw, roster_receipt['sha256'], 'ROSTER')
+    if utc(roster_receipt['observed_utc']) > utc(asof_utc):
+        raise ValueError('ROSTER_CLOCK')
+    fixture = next(r for r in csv.DictReader(StringIO(schedule_raw.decode('utf-8-sig')))
+                   if r['game_id'] == game_id)
+    if target_week is not None and (int(fixture['season']), int(fixture['week'])) != target_week:
+        raise ValueError('U1_FIXTURE_WEEK_MISMATCH')
+    ids, by_name = {}, defaultdict(list)
+    for row in csv.DictReader(StringIO(roster)):
+        if (row['season'], row['week']) != (fixture['season'], fixture['week']):
+            continue
+        pid, team = row['gsis_id'], row['team']
+        if team not in teams:
+            continue
+        if not re.fullmatch(r'[0-9]{2}-[0-9]{7}', pid or '') or pid in ids:
+            raise ValueError('ROSTER_ID_NOT_UNIQUE')
+        ids[pid] = team
+        by_name[(team, player_key(row['full_name']), row['position'])].append(pid)
+    if set(ids.values()) != teams:
+        raise ValueError('ROSTER_FIXTURE_TEAMS_MISSING')
+
+    held, unavailable = defaultdict(set), set()
+    for name, team, role in inactive:
+        matches = by_name[(team, player_key(name), role)]
+        if role in {'QB', 'RB', 'FB', 'WR', 'TE'}:
+            if len(matches) != 1:
+                raise ValueError('OFFICIAL_SKILL_ID_NOT_UNIQUE')
+            held[team].add(role)
+        unavailable.update(matches)
+
+    rows, seen, counts = [], set(), defaultdict(int)
+    for row in projected:
+        pid, team = row['player_id'], row['team']
+        if pid in seen:
+            raise ValueError('U1_PLAYER_ID_NOT_UNIQUE')
+        seen.add(pid)
+        if team not in teams:
+            status = 'OUTSIDE_FIXTURE'
+        elif ids.get(pid) != team:
+            status = 'ROSTER_TEAM_UNBOUND'
+        elif pid in unavailable:
+            status = 'PLAYER_INACTIVE'
+        elif 'QB' in held[team]:
+            status = 'TEAM_QB_USAGE_HELD'
+        elif held[team] & {'RB', 'FB'}:
+            status = 'TEAM_RUSH_AND_PASS_USAGE_HELD'
+        elif held[team] & {'WR', 'TE'}:
+            status = 'TEAM_PASS_USAGE_HELD'
+        else:
+            status = 'UNADJUSTED_RESEARCH_ONLY'
+        counts[status] += 1
+        if status != 'OUTSIDE_FIXTURE':
+            rows.append({'player_id': pid, 'team': team, 'status': status})
+    return {'game_id': game_id, 'asof_utc': asof_utc, 'status': 'PAPER_0U_HOLD_AUDIT_ONLY',
+            'source_sha256': {'schedule': schedule_receipt['sha256'], 'official': official_receipt['sha256'],
+                              'roster': roster_receipt['sha256']},
+            'counts': dict(counts), 'players': rows}
