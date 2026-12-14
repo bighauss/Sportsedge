@@ -64,3 +64,10 @@ Both sides stay paper-only. It holds unverified QBs, officially inactive
 players, changed-team roles, and teams with affected skill workloads until a
 validated redistribution path exists. It does not infer a complement from a
 one-sided tracker observation or price an SGP.
+
+The report's `coverage_census` separates observed sides from uncaptured
+first-half slots. It checks the 12 canonical slots, every tracker observation,
+and both Over and Under dispositions for every paired input, including
+rejected inputs. A missing, duplicated, or invalid disposition blocks output.
+Source-level counts are not a market-unique count: an offer can be observed
+in both the public tracker and a separately received exact pair.

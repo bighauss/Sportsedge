@@ -129,6 +129,44 @@ def d2_game_prob(draws, row):
     return {"p_win": p, "p_push": result[push]}
 
 
+def coverage_census(rows, *, tracker_count, pair_count, full_game_only):
+    """Demand exactly one disposition per side, without calling gaps quotes."""
+    board, tracker, pair = "DK_PUBLIC_BOARD", "DK_PUBLIC_TRACKER", "DK_BOUND_PAIR"
+    sources = {k: [] for k in (board, tracker, pair)}
+    for row in rows:
+        if (row.get("source") not in sources or row.get("status") not in {"HELD", "PAPER_PRICED"}
+                or row.get("approved_stake_u") != 0
+                or (row["status"] == "HELD" and not row.get("reason"))):
+            raise ValueError("COVERAGE_INVALID_DISPOSITION")
+        sources[row["source"]].append(row)
+    board_rows = sources[board]
+    full = {"Spread", "Total", "Moneyline"}
+    half = {"1H Spread", "1H Total", "1H ML"}
+    expected_missing = 6 if full_game_only else 0
+    if (Counter(r["market"] for r in board_rows) != Counter({m: 2 for m in full | half})
+            or len({(r["market"], r["selection"]) for r in board_rows}) != 12):
+        raise ValueError("COVERAGE_BOARD_SIDES")
+    for row in board_rows:
+        missing = row.get("reason") == "FIRST_HALF_QUOTE_NOT_CAPTURED"
+        if missing != (full_game_only and row["market"] in half) or (missing and row["status"] != "HELD"):
+            raise ValueError("COVERAGE_BOARD_CAPTURE")
+    if (Counter(r.get("observed_index") for r in sources[tracker]) != Counter(range(1, tracker_count + 1))
+            or any(r["status"] != "HELD" for r in sources[tracker])):
+        raise ValueError("COVERAGE_TRACKER_SIDES")
+    if Counter((r.get("observed_index"), r.get("side")) for r in sources[pair]) != Counter(
+            (i, side) for i in range(1, pair_count + 1) for side in ("OVER", "UNDER")):
+        raise ValueError("COVERAGE_PAIRED_SIDES")
+
+    census = {}
+    for source, group in sources.items():
+        missing = expected_missing if source == board else 0
+        observed = len(group) - missing
+        priced = sum(row["status"] == "PAPER_PRICED" for row in group)
+        census[source] = {"observed_sides": observed, "not_captured": missing,
+                          "priced": priced, "held_observed": observed - priced}
+    return census
+
+
 def run(manifest, wh, out, *, draws=5000, seed=20261213):
     if type(draws) is not int or not 1 <= draws <= 20000:
         raise ValueError("DRAW_COUNT")
@@ -215,6 +253,8 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
             dk_event_id=pair_receipt["dk_event_id"], observed_utc=pair_receipt["observed_utc"],
             decision_utc=now.isoformat(), kickoff=kickoff, bound_roster=bound,
             engine=engine, params=params))
+    census = coverage_census(coverage, tracker_count=len(track), pair_count=len(pair_rows or ()),
+                             full_game_only=quotes[0].get("market_scope") == "FULL_GAME_ONLY")
     if source_manifest != model_source_receipts(wh, freeze, season):
         raise ValueError("MODEL_SOURCE_MANIFEST_CHANGED")
     done = datetime.now(timezone.utc)
@@ -236,6 +276,7 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
             "u1_status": "HISTORICAL_USAGE_WITH_INACTIVE_EXCLUSIONS_NO_REDISTRIBUTION",
             "u1_projections": u1, "coverage": coverage,
             "coverage_counts": dict(Counter(x["status"] for x in coverage)),
+            "coverage_census": census,
             "unobserved_families": ["ADDITIONAL_PERIOD_AND_TEAM_MARKETS", "PLAYER_SPECIALS", "SGP"],
             "approved_stake_u": 0}
     payload = json.dumps(data, indent=2, allow_nan=False).encode() + b"\n"

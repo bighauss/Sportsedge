@@ -45,3 +45,51 @@ def test_snapshots_seen_after_decision_and_old_board_refuse(tmp_path):
     req["inactives"]["observed_utc"] = "2026-12-14T01:00:00Z"
     with pytest.raises(ValueError, match="PUBLIC_QUOTE_STALE"):
         N.preflight(tmp_path, req, now)
+
+
+def _coverage():
+    return [
+        dict(source="DK_PUBLIC_BOARD", market=market, selection=f"{market}-{i}",
+             status="HELD" if market.startswith("1H") else "PAPER_PRICED",
+             reason="FIRST_HALF_QUOTE_NOT_CAPTURED" if market.startswith("1H") else None,
+             approved_stake_u=0)
+        for market in ("Spread", "Total", "Moneyline", "1H Spread", "1H Total", "1H ML")
+        for i in range(2)
+    ] + [
+        dict(source="DK_PUBLIC_TRACKER", observed_index=1, status="HELD",
+             reason="NO_VERIFIED_TWO_SIDED_PLAYER_QUOTE", approved_stake_u=0),
+        *[dict(source="DK_BOUND_PAIR", observed_index=1, side=side,
+               status="HELD", reason="PAIR_ROSTER_ID", approved_stake_u=0)
+          for side in ("OVER", "UNDER")]
+    ]
+
+
+def test_coverage_counts_exclude_uncaptured_halves_from_observed_sides():
+    census = N.coverage_census(_coverage(), tracker_count=1, pair_count=1, full_game_only=True)
+    assert census["DK_PUBLIC_BOARD"] == {
+        "observed_sides": 6, "not_captured": 6, "priced": 6, "held_observed": 0}
+    assert census["DK_PUBLIC_TRACKER"]["held_observed"] == 1
+    assert census["DK_BOUND_PAIR"]["held_observed"] == 2
+
+
+@pytest.mark.parametrize("case", ("drop", "repeat_side", "repeat_selection", "phantom_quote",
+                                  "missing_reason", "positive_stake", "unknown_source"))
+def test_coverage_refuses_inconsistent_dispositions(case):
+    rows = _coverage()
+    if case == "drop":
+        rows.pop(12)
+    if case == "repeat_side":
+        rows[-1]["side"] = "OVER"
+    if case == "repeat_selection":
+        rows[1]["selection"] = rows[0]["selection"]
+    if case == "phantom_quote":
+        rows[6]["reason"] = None
+        rows[6]["status"] = "PAPER_PRICED"
+    if case == "missing_reason":
+        rows[-1]["reason"] = ""
+    if case == "positive_stake":
+        rows[0]["approved_stake_u"] = 1
+    if case == "unknown_source":
+        rows[-1]["source"] = "UNKNOWN"
+    with pytest.raises(ValueError, match="COVERAGE_"):
+        N.coverage_census(rows, tracker_count=1, pair_count=1, full_game_only=True)
