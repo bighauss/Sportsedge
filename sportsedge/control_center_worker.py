@@ -10,7 +10,7 @@ import sys
 from sportsedge.control_center import RunRegistry, RunSpec
 from sportsedge.control_center_capture import check_checkout
 from sportsedge.control_center_pipeline import (
-    PIPELINES, _file, _json, _need, _private, _sha, accept_attempt,
+    PIPELINES, _file, _json, _need, _private, _sha, accept_attempt, read_accepted_receipt,
 )
 
 
@@ -62,13 +62,20 @@ def run_nfl_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     if spec.run_id != run_id or spec.sport != "NFL":
         return "RUN_NOT_SUPPORTED"
     if row["state"] == "DONE":
+        try:
+            read_accepted_receipt(registry, run_id, root)
+        except (OSError, ValueError, RuntimeError):
+            return "ACCEPTED_ARTIFACT_DRIFT"
         return "ALREADY_ACCEPTED"
-    checkout = Path(checkout).resolve(strict=True)
-    stage = Path(stage).absolute()
-    # Keep retained odds and artifacts outside the Git checkout.
-    if root.is_relative_to(checkout) or stage.resolve().is_relative_to(checkout):
-        return "PRIVATE_ROOT_INSIDE_CHECKOUT"
-    claim = registry.claim_next(worker, timeout + 60, run_id=run_id)
+    try:
+        checkout = Path(checkout).resolve(strict=True)
+        stage = Path(stage).absolute()
+        # Keep retained odds and artifacts outside the Git checkout.
+        if root.is_relative_to(checkout) or stage.resolve().is_relative_to(checkout):
+            return "PRIVATE_ROOT_INSIDE_CHECKOUT"
+    except (OSError, ValueError, RuntimeError):
+        return "INPUT_REJECTED"
+    claim = registry.claim_next(worker, 300, run_id=run_id)
     if claim is None:
         return "NOT_CLAIMED"
 
@@ -92,6 +99,8 @@ def run_nfl_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     except (OSError, ValueError, TypeError, KeyError, RuntimeError):
         return reject("NO_PROVENANCE", "INPUT_REJECTED")
 
+    if not registry.renew(claim, timeout + 60):
+        return "LEASE_LOST"
     try:
         subprocess.run(
             [sys.executable, "-I", "-B", str(checkout / PIPELINES["NFL"].runner),
@@ -106,6 +115,8 @@ def run_nfl_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     except (OSError, subprocess.CalledProcessError):
         return reject("RUNNER_FAILED", "RUNNER_FAILED")
 
+    if not registry.renew(claim, 300):
+        return "LEASE_LOST"
     try:
         check_checkout(checkout, "NFL", spec.commit_sha, spec.model_sha256)
         return "ACCEPTED_PAPER_REPLAY" if accept_attempt(registry, claim, root) else "LEASE_LOST"
