@@ -72,11 +72,15 @@ class T(unittest.TestCase):
         with self.assertRaises(R.Fail):
             self.go(intake={k: v for k, v in INTAKE.items() if k != "injuries"})
 
-    def test_prop_priced_from_usage_one_sided(self):
-        with mock.patch.object(R, "PRICE_CFB_PROPS", True):   # mechanics only; owner rule refuses props
-            card, *_ = self.go(now="2026-11-21T15:00:00+00:00")
-        props = [r for r in card if r["market"].startswith("Prop")]
-        self.assertTrue(all("Under" not in r["pick"] for r in props))
+    def test_owner_prop_hold_does_not_silently_omit_market(self):
+        card, projs, held, _ = self.go()
+        self.assertEqual(len(projs), 1)
+        self.assertFalse(any(r["market"].startswith("Prop") for r in card))
+        self.assertCountEqual(
+            [reason for _, reason in held if reason.startswith("OWNER_RULE_NO_CFB_PROPS:")],
+            [f"{R.NO_PROPS_REASON}: Wayne Knight rush_yds",
+             f"{R.NO_PROPS_REASON}: Nobody Here rush_yds"],
+        )
 
     def test_cli_no_key_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:

@@ -95,9 +95,9 @@ def test_exhausted_run_resubmit_reports_hold_without_requeue():
             with patch("sportsedge.control_center.time.time", return_value=t):
                 assert reg.claim_next("worker", lease_seconds=1)
         with patch("sportsedge.control_center.time.time", return_value=106):
-            assert reg.claim_next("worker") is None
-        result = submit_command(reg, "run it NFL")
+            result = submit_command(reg, "run it NFL")
         assert result["status"] == "HELD"
         assert result["blocked"] == {"NFL": "LEASE_RETRY_LIMIT"}
+        assert result["runs"] == [{"sport": "NFL", "run_id": rid, "state": "QUARANTINED", "generation": 3}]
         assert reg.get(rid)["generation"] == 3
         assert len(reg.list_runs()) == 1

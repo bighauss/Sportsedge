@@ -76,7 +76,9 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
             row = registry.get(rid)
             state = row["state"]
             if state == "QUARANTINED":
-                return report("HELD", blocked={sport: row["reason"] or "QUARANTINED"})
+                return report("HELD", blocked={sport: row["reason"] or "QUARANTINED"},
+                              runs=[{"sport": sport, "run_id": rid, "state": state,
+                                     "generation": row["generation"]}])
             if state == "DONE":
                 try:
                     read_accepted_receipt(registry, rid, registry.path.parent)
@@ -91,8 +93,21 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, required=True)
-    p.add_argument("command")
+    p.add_argument("command", nargs="?")
+    p.add_argument("--retry-expired", metavar="RUN_ID")
+    p.add_argument("--expected-generation", type=int)
     args = p.parse_args(argv)
+    if args.retry_expired is not None:
+        if args.command is not None or args.expected_generation is None:
+            p.error("--retry-expired requires --expected-generation and no command")
+        try:
+            retried = RunRegistry(args.root).retry_expired(args.retry_expired, args.expected_generation)
+        except (OSError, ValueError, sqlite3.Error):
+            retried = False
+        print(json.dumps({"status": "REQUEUED" if retried else "RETRY_REFUSED"}))
+        return 0 if retried else 1
+    if args.command is None or args.expected_generation is not None:
+        p.error("provide a run command or an explicit retry")
     response = submit_command(RunRegistry(args.root), args.command)
     print(json.dumps(response, sort_keys=True))
     return 0 if response["status"] == "RESOLVED" else 1

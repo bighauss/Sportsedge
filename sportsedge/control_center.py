@@ -120,6 +120,15 @@ class RunRegistry:
                 )
             """)
 
+            con.execute("""
+                CREATE TABLE IF NOT EXISTS lease_retries (
+                    run_id TEXT NOT NULL,
+                    generation INTEGER NOT NULL,
+                    retried_at REAL NOT NULL,
+                    PRIMARY KEY (run_id, generation)
+                )
+            """)
+
     @contextmanager
     def _transaction(self):
         con = sqlite3.connect(self.path, timeout=10)
@@ -141,6 +150,7 @@ class RunRegistry:
         if len(by_sport) != len(specs) or set(by_sport) != set(sports):
             raise ValueError("need exactly one complete pinned spec per requested sport")
         with self._transaction() as con:
+            now = time.time()
             for sport in sports:
                 spec = by_sport[sport]
                 con.execute(
@@ -148,7 +158,20 @@ class RunRegistry:
                     "ON CONFLICT(run_id) DO NOTHING",
                     (spec.run_id, json.dumps(asdict(spec), sort_keys=True)),
                 )
+                self._quarantine_expired(con, now, spec.run_id)
         return tuple(by_sport[s].run_id for s in sports)
+
+    @staticmethod
+    def _quarantine_expired(con, now, target):
+        # Stop after three claims since the last explicit operator retry.
+        # Never reset generation: previous workers must remain fenced.
+        con.execute(
+            "UPDATE runs SET state='QUARANTINED',reason='LEASE_RETRY_LIMIT',lease_until=NULL "
+            "WHERE state='CLAIMED' AND lease_until<=? AND (? IS NULL OR run_id=?) "
+            "AND generation >= ? + COALESCE((SELECT MAX(generation) FROM lease_retries "
+            "WHERE lease_retries.run_id=runs.run_id), 0)",
+            (now, target, target, MAX_LEASE_ATTEMPTS),
+        )
 
     def claim_next(self, worker: str, lease_seconds: int = 60, *, run_id: str | None = None) -> Claim | None:
         if not isinstance(worker, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", worker):
@@ -157,14 +180,8 @@ class RunRegistry:
             raise ValueError("lease must be 1–3600 seconds")
         with self._transaction() as con:
             now = time.time()
-            # Generation is already a durable count of claims for this run.
-            # Stop reclaiming exhausted runs without invalidating a live claim.
-            con.execute(
-                "UPDATE runs SET state='QUARANTINED',reason='LEASE_RETRY_LIMIT',lease_until=NULL "
-                "WHERE state='CLAIMED' AND lease_until<=? AND generation>=?",
-                (now, MAX_LEASE_ATTEMPTS),
-            )
             target = _digest(run_id) if run_id is not None else None
+            self._quarantine_expired(con, now, target)
             row = con.execute(
                 "SELECT run_id,generation FROM runs WHERE (state='QUEUED' "
                 "OR (state='CLAIMED' AND lease_until<=?)) AND (? IS NULL OR run_id=?) "
@@ -178,6 +195,24 @@ class RunRegistry:
                 (worker, generation, now+lease_seconds, row["run_id"]),
             )
             return Claim(row["run_id"], worker, generation)
+
+    def retry_expired(self, run_id: str, expected_generation: int) -> bool:
+        """Owner-local retry of an exhausted offline lease, never a data hold."""
+        _digest(run_id)
+        if type(expected_generation) is not int or not 1 <= expected_generation < 2**63:
+            raise ValueError("invalid expected generation")
+        with self._transaction() as con:
+            changed = con.execute(
+                "UPDATE runs SET state='QUEUED',worker=NULL,reason=NULL "
+                "WHERE run_id=? AND generation=? AND state='QUARANTINED' "
+                "AND reason='LEASE_RETRY_LIMIT' AND lease_until IS NULL AND artifact_sha256 IS NULL",
+                (run_id, expected_generation),
+            )
+            if changed.rowcount != 1:
+                return False
+            con.execute("INSERT INTO lease_retries(run_id,generation,retried_at) VALUES (?,?,?)",
+                        (run_id, expected_generation, time.time()))
+            return True
 
     def renew(self, claim: Claim, lease_seconds: int) -> bool:
         """Extend only an active, matching claim; never resurrect expired work."""

@@ -138,5 +138,22 @@ admission. It never queues a job, checks private odds, or reads input files.
 This is not live health or a model-accuracy claim. NFL has a retained-data
 replay and one archived full-game settlement demonstration; CBB has an
 unmocked synthetic chain but still needs authorized CBBD input. CFB has
-a synthetic dome-only replay; MLB and PGA have no canonical card. All five are
+synthetic dome and pinned-forecast outdoor replays; MLB and PGA have no canonical card. All five are
 disabled for unattended live operation, and run-all is not partially admitted.
+
+### Recovering an exhausted replay lease
+
+Resubmitting the same pins after three expired claims returns
+`HELD / LEASE_RETRY_LIMIT`, with the run ID and generation. It does not
+requeue the run. After resolving the local worker issue, the registry owner
+can explicitly open another three-claim window:
+
+```shell
+python -m sportsedge.control_center_command --root PRIVATE_RUN_ROOT \
+  --retry-expired RUN_ID --expected-generation GENERATION
+```
+
+This local CLI operation is not an HTTP command. It atomically records the
+retry in the private registry, preserves the fencing generation and retained
+attempts, and refuses stale generations, active/accepted runs, and evidence
+quarantines. It does not authorize live execution or retry external effects.

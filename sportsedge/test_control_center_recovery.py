@@ -42,3 +42,44 @@ def test_third_attempt_can_complete_before_expiry():
         with patch("sportsedge.control_center.time.time", return_value=103):
             assert registry.claim_next("other", 1) is None
         assert registry.get(run_id)["state"] == "DONE"
+
+
+def test_owner_retry_preserves_fence_and_leaves_audit_record(capsys):
+    import sqlite3
+    from sportsedge.control_center_command import main
+
+    with TemporaryDirectory() as root:
+        registry = RunRegistry(Path(root))
+        (run_id,) = registry.submit("run it NFL", [_spec("NFL")])
+        for tick in range(100, 103):
+            with patch("sportsedge.control_center.time.time", return_value=tick):
+                old = registry.claim_next("worker", 1)
+                assert old is not None
+        with patch("sportsedge.control_center.time.time", return_value=103):
+            assert registry.claim_next("worker", 1) is None
+            assert not registry.retry_expired(run_id, 2)
+            assert main(["--root", root, "--retry-expired", run_id, "--expected-generation", "3"]) == 0
+            assert capsys.readouterr().out.strip() == '{"status": "REQUEUED"}'
+            assert not registry.retry_expired(run_id, old.generation)
+            assert registry.get(run_id)["generation"] == old.generation
+            new = registry.claim_next("worker", 1)
+            assert new is not None and new.generation == 4
+            assert not registry.complete(old, "e" * 64)
+        for tick in range(104, 106):
+            with patch("sportsedge.control_center.time.time", return_value=tick):
+                assert registry.claim_next("worker", 1) is not None
+        with patch("sportsedge.control_center.time.time", return_value=106):
+            assert registry.claim_next("worker", 1) is None
+            assert registry.get(run_id)["generation"] == 6
+        with sqlite3.connect(registry.path) as con:
+            assert con.execute("SELECT run_id,generation,retried_at FROM lease_retries").fetchall() == [(run_id, 3, 103)]
+
+
+def test_owner_retry_does_not_clear_a_data_quarantine():
+    with TemporaryDirectory() as root:
+        registry = RunRegistry(Path(root))
+        (run_id,) = registry.submit("run it NFL", [_spec("NFL")])
+        claim = registry.claim_next("worker")
+        assert registry.quarantine(claim, "NO_PROVENANCE")
+        assert not registry.retry_expired(run_id, claim.generation)
+        assert registry.get(run_id)["reason"] == "NO_PROVENANCE"
