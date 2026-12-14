@@ -129,3 +129,14 @@ It does not serve artifacts, accept model overrides, or launch jobs.
 Only local clients should use this prototype. Do not forward the port to the
 internet. Remote agent onboarding and a phone UI require an approved
 authenticated transport, individual revocable credentials and audit policy.
+
+### Five-sport capability view
+
+The authenticated loopback `GET /v1/capabilities` route returns static,
+metadata-only integration maturity and the same hold reasons as command
+admission. It never queues a job, checks private odds, or reads input files.
+This is not live health or a model-accuracy claim. NFL has a retained-data
+replay and one archived full-game settlement demonstration; CBB has an
+unmocked synthetic chain but still needs authorized CBBD input. CFB has
+artifact intake only; MLB and PGA have no canonical card. All five are
+disabled for unattended live operation, and run-all is not partially admitted.

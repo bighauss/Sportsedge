@@ -9,7 +9,8 @@ import sqlite3
 from pathlib import Path
 
 from sportsedge.control_center import SPORTS, RunRegistry, RunSpec, parse_run_command
-from sportsedge.control_center_pipeline import PIPELINES, _json, _need, _private, read_accepted_receipt
+from sportsedge.control_center_capabilities import command_holds
+from sportsedge.control_center_pipeline import _json, _need, _private, read_accepted_receipt
 
 _CATALOG = "approved-paper-runs.json"
 _MODE = "PAPER_REPLAY_ONLY"
@@ -56,8 +57,7 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
         return report("COMMAND_UNSUPPORTED")
 
     # Keep declared integration status explicit. Readiness is not validation.
-    blocked = {s: ("NO_CANONICAL_CARD" if PIPELINES[s].card is None else "NATIVE_WORKER_NOT_BOUND")
-               for s in sports if s != "NFL"}
+    blocked = command_holds(sports)
     if blocked:
         return report("HELD", blocked=blocked)
     try:

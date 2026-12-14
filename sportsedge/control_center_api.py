@@ -15,6 +15,7 @@ from time import monotonic
 
 from sportsedge.control_center import RunRegistry
 from sportsedge.control_center_command import submit_command
+from sportsedge.control_center_capabilities import capability_report
 from sportsedge.control_center_pipeline import _json, _pack, _private
 
 _MAX_BODY = 2048
@@ -102,17 +103,34 @@ class _Handler(BaseHTTPRequestHandler):
     def send_error(self, code, message=None, explain=None):
         self._reply(code, {"status": "REQUEST_REJECTED"})
 
-    def do_GET(self):
-        self._reply(404, {"status": "ROUTE_NOT_FOUND"})
-
-    def do_POST(self):
+    def _authorized(self):
         allowed = f"127.0.0.1:{self.server.server_port}"
         if self.headers.get_all("Host") != [allowed] or self.headers.get_all("Origin"):
-            return self._reply(400, {"status": "HOST_OR_ORIGIN_REJECTED"})
+            self._reply(400, {"status": "HOST_OR_ORIGIN_REJECTED"})
+            return False
         auth = self.headers.get_all("Authorization")
         if not auth or len(auth) != 1 or not auth[0].isascii() or not hmac.compare_digest(
                 auth[0].encode("ascii"), self.server.expected):
-            return self._reply(401, {"status": "AUTH_REQUIRED"})
+            self._reply(401, {"status": "AUTH_REQUIRED"})
+            return False
+        return True
+
+    def do_GET(self):
+        if not self._authorized():
+            return
+        if self.path != "/v1/capabilities":
+            return self._reply(404, {"status": "ROUTE_NOT_FOUND"})
+        if self.headers.get_all("Expect"):
+            return self._reply(417, {"status": "EXPECT_UNSUPPORTED"})
+        if self.headers.get_all("Transfer-Encoding") or self.headers.get_all("Content-Length") not in (None,["0"]):
+            return self._reply(400, {"status": "GET_BODY_NOT_ACCEPTED"})
+        if not self.server.allowed_rate():
+            return self._reply(429, {"status": "RATE_LIMITED"})
+        self._reply(200, capability_report())
+
+    def do_POST(self):
+        if not self._authorized():
+            return
         if self.path != "/v1/commands":
             return self._reply(404, {"status": "ROUTE_NOT_FOUND"})
         if not self.server.allowed_rate():
