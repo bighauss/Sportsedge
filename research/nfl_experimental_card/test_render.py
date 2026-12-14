@@ -185,3 +185,38 @@ def test_paired_specials_malformed_complement_is_held():
     assert len(rows) == 2
     assert sk == {"PROBABILITY_INVALID": 1, "SELECTION_COMPLEMENT_UNVERIFIED": 1}
     assert "overtime yes" in rows[0]["what"] and "overtime no" in rows[1]["what"]
+
+
+def test_push_bearing_u1_gap_compares_decisive_probability():
+    neutral = {**U1[0], "line": "50", "p_over": "0.30", "p_under": "0.30", "p_push": "0.40"}
+    md = R.render([neutral], {})
+    assert "Priced sides: 2 eligible" in md and "### Withheld" not in md
+    asymmetric = {**neutral, "p_over": "0.48", "p_under": "0.12"}
+    md = R.render([asymmetric], {})
+    assert "Priced sides: 0 eligible" in md and "2 sides" in md
+    rows, _ = R.prop_rows([neutral])
+    assert rows[0]["p"] == .30
+    assert abs(rows[0]["ev"] - (.30 * 100 / 110 - .30)) < 1e-9
+
+
+def test_d2_push_gap_paired_and_one_sided():
+    paired = {**D2["rows"][0], "market": "total", "line": "40",
+              "p_a": .30, "p_b": .30, "p_push": .40, "ev_a": -.0273, "ev_b": -.0273}
+    single = {**paired, "market": "fg_made", "selection": "over", "side": "home",
+              "line": "2", "price_b": "", "ev_b": None}
+    md = R.render([], {"rows": [paired, single]})
+    assert "Priced sides: 3 eligible" in md and "### Withheld" not in md
+    rows, _ = R.game_rows({"rows": [paired, single]})
+    assert all(r["p"] == .30 and r["ev"] == -.0273 for r in rows)
+
+
+def test_all_push_explicit_hold_and_binary_rung_unaffected():
+    all_push = {**U1[0], "line": "50", "p_over": "0", "p_under": "0", "p_push": "1"}
+    d2 = {**D2["rows"][0], "line": "0", "p_a": 0., "p_b": 0., "p_push": 1.,
+          "ev_a": 0., "ev_b": 0.}
+    rung = {**U1[0], "player": "Rung", "line": "50", "p_over": ".30",
+            "p_under": ".50", "p_push": ".20", "price_under": ""}
+    md = R.render([all_push, rung], {"rows": [d2]})
+    assert "Priced sides: 1 eligible" in md
+    assert "NO_DECISIVE_MASS" in md and "4 sides" in md
+    assert "Rung" in md.split("### Withheld")[0]
