@@ -150,7 +150,7 @@ class RunRegistry:
                 )
         return tuple(by_sport[s].run_id for s in sports)
 
-    def claim_next(self, worker: str, lease_seconds: int = 60) -> Claim | None:
+    def claim_next(self, worker: str, lease_seconds: int = 60, *, run_id: str | None = None) -> Claim | None:
         if not isinstance(worker, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", worker):
             raise ValueError("invalid local worker identifier")
         if type(lease_seconds) is not int or not 1 <= lease_seconds <= 3600:
@@ -164,9 +164,11 @@ class RunRegistry:
                 "WHERE state='CLAIMED' AND lease_until<=? AND generation>=?",
                 (now, MAX_LEASE_ATTEMPTS),
             )
+            target = _digest(run_id) if run_id is not None else None
             row = con.execute(
-                "SELECT run_id,generation FROM runs WHERE state='QUEUED' "
-                "OR (state='CLAIMED' AND lease_until<=?) ORDER BY rowid LIMIT 1", (now,)
+                "SELECT run_id,generation FROM runs WHERE (state='QUEUED' "
+                "OR (state='CLAIMED' AND lease_until<=?)) AND (? IS NULL OR run_id=?) "
+                "ORDER BY rowid LIMIT 1", (now, target, target),
             ).fetchone()
             if row is None:
                 return None

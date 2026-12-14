@@ -87,3 +87,26 @@ deterministic synthetic history and board, then verifies its three native
 outputs and the accepted receipt (24 ledger rows). It uses the runner's
 existing NumPy dependency; the adapter itself remains standard-library only.
 No actual pregame board or official result is part of this test.
+
+## One-shot NFL replay worker
+
+The local worker consumes an explicitly enqueued NFL `RunSpec` and an
+owner-only staging directory containing the schema-1 manifest, model, board
+and history bytes. The staging directory and run registry must be outside the
+runner checkout. This is an offline, operator-authorized replay, not live
+capture authorization. It does not add injury data or invoke a grader.
+
+```sh
+python -m sportsedge.control_center_worker --root PRIVATE_RUN_ROOT \
+  --checkout CLEAN_PINNED_NFL_CHECKOUT --stage PRIVATE_STAGE --run-id RUN_ID
+```
+
+The worker claims that exact run, checks the runner checkout and the full input
+digests, stages private create-only copies, then starts the fixed R2 command
+with a bounded timeout. It never accepts arbitrary commands or emits native
+console output. It rechecks the checkout and accepts only the verified receipt
+for that still-active claim. A repeated invocation after restart returns
+`ALREADY_ACCEPTED`; consult `read_accepted_receipt` to reverify accepted bytes.
+No auto-enrollment, source authentication, publication or settlement is
+implied. A timed-out process is quarantined; lease expiration after a worker
+crash remains subject to the three-claim recovery cap.

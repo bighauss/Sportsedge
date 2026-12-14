@@ -98,19 +98,17 @@ class PipelineTests(unittest.TestCase):
         spec=RunSpec("NFL","a"*40,digest(model.read_bytes()),digest(b.read_bytes()),digest(m.read_bytes()),
                      "2025-12-01T17:00:00Z")
         rid,=self.registry.submit("run it NFL",[spec])
-        claim=self.registry.claim_next("worker")
-        parent=self.root/rid; parent.mkdir(mode=0o700)
-        attempt=parent/str(claim.generation); attempt.mkdir(mode=0o700)
-        stage.rename(attempt/"inputs")
-        # Existing native create-only writer honors the private worker umask.
-        before=os.umask(0o077)
-        try:
-            native.main(["--board",str(attempt/"inputs"/b.name),"--history",str(attempt/"inputs"/h.name),
-                         "--asof-utc",spec.cutoff_utc,"--out",str(attempt/"outputs")])
-        finally:
-            os.umask(before)
-        self.assertTrue(accept_attempt(self.registry,claim,self.root))
-        receipt=read_accepted_receipt(self.registry,rid,self.root)
+        from unittest.mock import patch
+        from sportsedge.control_center_worker import run_nfl_once
+        checkout = Path(native.__file__).resolve().parents[2]
+        # CI exercises the real subprocess, using a synthetic commit pin.
+        with patch("sportsedge.control_center_worker.check_checkout"):
+            self.assertEqual(run_nfl_once(self.registry,rid,stage,checkout,"worker"),
+                             "ACCEPTED_PAPER_REPLAY")
+        reopened = RunRegistry(self.root)
+        self.assertEqual(run_nfl_once(reopened,rid,stage,checkout,"worker"),"ALREADY_ACCEPTED")
+        attempt=self.root/rid/"1"
+        receipt=read_accepted_receipt(reopened,rid,self.root)
         self.assertEqual(len(receipt["artifacts"]),3)
         self.assertEqual(len((attempt/"outputs"/"ledger.jsonl").read_bytes().splitlines()),24)
 
