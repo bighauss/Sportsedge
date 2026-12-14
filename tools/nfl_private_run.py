@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from models.nfl import runit_nfl as R2
 from research.nfl_drive_sim import d2_board as D2
-from research.nfl_usage_props import cli as U1, opportunity_roster as roster
+from research.nfl_usage_props import cli as U1, opportunity_roster as roster, private_pairs
 from research.nfl_warehouse import warehouse as W
 
 if str(Path(__file__).resolve().parent) not in sys.path:
@@ -144,6 +144,18 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
     board_raw = artifact(manifest.parent, request["quote"])
     props_raw = artifact(manifest.parent, request["prop_observation"])
     official_raw = artifact(manifest.parent, request["inactives"])
+    pair_receipt = request.get("paired_props")
+    pair_rows = None
+    if pair_receipt is not None:
+        if (pair_receipt.get("fixture_id") != game["game_id"] or
+                pair_receipt.get("dk_event_id") != request["quote"].get("dk_event_id")):
+            raise ValueError("PAIRED_PROP_MANIFEST_FIXTURE")
+        pair_rows = strict_json(artifact(manifest.parent, pair_receipt))
+        if not isinstance(pair_rows, list):
+            raise ValueError("PAIRED_PROP_MANIFEST_SCHEMA")
+        pair_observed = W._utc(pair_receipt["observed_utc"])
+        if not W._utc(request["model_freeze_utc"]) <= pair_observed <= now:
+            raise ValueError("PAIRED_PROP_RECEIPT_CLOCK")
     board = strict_json(board_raw)
     quotes = board.get("games", [])
     if (len(quotes) != 1 or board.get("props") or quotes[0].get("book") != "DK"
@@ -198,6 +210,11 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
                          "selection": row.get("selection"), "observed_index": i,
                          "status": "HELD", "reason": "NO_VERIFIED_TWO_SIDED_PLAYER_QUOTE",
                          "approved_stake_u": 0})
+    if pair_receipt is not None:
+        coverage.extend(private_pairs.price(pair_rows, game_id=game["game_id"],
+            dk_event_id=pair_receipt["dk_event_id"], observed_utc=pair_receipt["observed_utc"],
+            decision_utc=now.isoformat(), kickoff=kickoff, bound_roster=bound,
+            engine=engine, params=params))
     if source_manifest != model_source_receipts(wh, freeze, season):
         raise ValueError("MODEL_SOURCE_MANIFEST_CHANGED")
     done = datetime.now(timezone.utc)
@@ -206,11 +223,12 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
     data = {"status": "PAPER_0U_RESEARCH_ONLY_NO_JOINT_MODEL", "game_id": game["game_id"],
             "model_freeze_utc": freeze, "run_finished_utc": done.isoformat(), "kickoff_utc": kickoff.isoformat(),
             "manifest_sha256": digest(raw_req), "schedule_sha256": srec["sha256"],
-            "input_sha256": {k: request[k]["sha256"] for k in ("quote", "prop_observation", "inactives")},
+            "input_sha256": {k: request[k]["sha256"] for k in ("quote", "prop_observation", "inactives", "paired_props") if k in request},
             "code_sha256": {**R2.code_hashes(), "d2_board.py": digest(Path(D2.__file__).read_bytes()),
                             "drive_sim.py": digest(Path(D2.D.__file__).read_bytes()),
                             "usage_props.py": digest(Path(U1.U.__file__).read_bytes()),
-                            "nfl_private_run.py": digest(Path(__file__).read_bytes())},
+                            "nfl_private_run.py": digest(Path(__file__).read_bytes()),
+                            "private_pairs.py": digest(Path(private_pairs.__file__).read_bytes())},
             "parameter_sha256": {"d2": digest(params2), "u1": digest(params1)},
             "warehouse_receipts": source_manifest, "roster_proof": roster_proof,
             "official_inactive_count": len(names), "r2": r2["forecast_audit"]["final"], "r2_input_notes": notes,

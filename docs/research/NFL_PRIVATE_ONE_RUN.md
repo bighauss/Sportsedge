@@ -44,3 +44,23 @@ deployment, or CLV work.
 First proof is a real private one-game rehearsal plus deterministic
 manifest-integrity tests. A reviewed common runner for paired props,
 correlated draws, additional markets/sports and settlement is still open.
+
+## Optional paired player intake
+
+A `paired_props` receipt accepts a distinct normalized array of actual two-sided
+DK offers. As with other manifest inputs, preserve the operator's original
+quote and identity evidence privately. Set the same exact DK event ID on
+`quote.dk_event_id`, `paired_props.dk_event_id`, and every row; set
+`paired_props.fixture_id` to the NFL game ID. Each row requires `offer_id`,
+`book=DK`, `game_id`, `dk_event_id`, `team`, `gsis_id`, `period=FG`,
+`capture_kind=MAIN`, `settlement=DK_FG_STAT_OU`, `market`, `line`,
+`captured_utc`, `price_over` and `price_under`. Quotes and supplied crosswalk
+metadata are not independently authenticated merely by hashing the array.
+
+The adapter emits two dispositions per attempted pair. It rejects ambiguous
+duplicates, implausible pairs and stale or wrong-fixture input. The existing
+U1 distributions price only exact supported pairs with integer pushes preserved.
+Both sides stay paper-only. It holds unverified QBs, officially inactive
+players, changed-team roles, and teams with affected skill workloads until a
+validated redistribution path exists. It does not infer a complement from a
+one-sided tracker observation or price an SGP.
