@@ -224,3 +224,49 @@ def test_cli_yard_tail_and_nonfinite_lines_do_not_abort_board():
     assert [r["status"] for r in out[:3]] == ["BAD_LINE", "BAD_LINE", "NO_MODEL: SIGNED_YARD_TAIL"]
     assert all(r["status"] == "PROJECTED" for r in out[3:])
     assert out[3]["p_push"] > 0 and out[4]["p_push"] == 0
+
+
+def _td_league(rtd_rb, weeks=8):
+    rows = []
+    for w in range(1, weeks + 1):
+        rows += [row("qb", 2024, w, pos="QB", att=35, cmp=22, pyd=250, ptd=2, car=6, ryd=30, rtd=rtd_rb(w)),
+                 row("rb", 2024, w, pos="RB", car=20, ryd=85, rtd=0, tgt=3, rec=2, ycd=15)]
+    return U.attach(rows, {(r["game_id"], p): (2, 0) for r in rows for p in ("qb", "rb")},
+                    {(r["game_id"], "AAA"): (4, 4) for r in rows})
+
+
+def test_td_skill_off_by_default_and_frozen_params_unchanged():
+    assert "td_skill" not in U.DEFAULT
+    e = U.Engine(P)
+    for wk in U.by_week(_td_league(lambda w: 1)):
+        e.update(wk)
+    m, f = e.project("qb")
+    td = P["td"]
+    assert m["rtd"] == pytest.approx(td["b_rz_r"] * f["rz_car_exp"] + td["b_r"] * m["car"])
+
+
+def test_td_skill_lifts_a_goal_line_scorer_and_shrinks_toward_one():
+    p = copy.deepcopy(P); p["td_skill"] = {"k_r": 3.0, "k_c": 5.0}
+    def proj(params, fn):
+        e = U.Engine(params)
+        for wk in U.by_week(_td_league(fn)):
+            e.update(wk)
+        return e.project("qb")[0]["rtd"], e.project("rb")[0]["rtd"]
+    base_qb, base_rb = proj(P, lambda w: 1)
+    qb, rb = proj(p, lambda w: 1)
+    assert qb > base_qb          # scores every week on few carries -> lifted
+    assert rb < base_rb          # zero TDs on heavy usage -> shrunk down, never below 0
+    assert rb > 0
+    p2 = copy.deepcopy(p); p2["td_skill"] = {"k_r": 1e9, "k_c": 1e9}
+    assert proj(p2, lambda w: 1)[0] == pytest.approx(base_qb)   # infinite shrinkage = off
+
+
+def test_td_skill_reads_only_prior_weeks():
+    p = copy.deepcopy(P); p["td_skill"] = {"k_r": 3.0, "k_c": 5.0}
+    rows = _td_league(lambda w: 1)
+    base = C.engine_before(rows, 2024, 6, p).project("qb")
+    tampered = copy.deepcopy(rows)
+    for r in tampered:
+        if r["week"] >= 6:
+            r["rtd"] = 0
+    assert C.engine_before(tampered, 2024, 6, p).project("qb") == base
