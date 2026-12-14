@@ -117,3 +117,11 @@ class SharedFixturePrices(unittest.TestCase):
         self.assertEqual(r["history"][0]["car"],12)
         self.assertEqual(r["bindings"],{})
         self.assertEqual(r["receipt"]["binding_error"],"NO_VERIFIED_OFFICIAL_INACTIVES")
+
+    def test_signed_rush_yard_conservation(self):
+        from research.nfl_usage_props.shared_fixture_prices import _allocate_signed_yards
+        for total in (101,0,-7):
+            y=_allocate_signed_yards(total, {"a":12,"b":8,None:3,"inactive":0},{"a":4.5,"b":3.2})
+            self.assertEqual(sum(y.values()),total)
+            self.assertEqual(y["inactive"],0)
+            self.assertTrue(all(type(v) is int for v in y.values()))

@@ -5,7 +5,7 @@ U1 engine and exact-week roster/inactive bindings. This helper does not
 authenticate those inputs. It never substitutes independent U1 marginals for
 unsupported shared outcomes; no wager, promotion, or SGP approval is implied.
 """
-from math import fsum, isfinite
+from math import fsum, isfinite, floor
 from random import Random
 from statistics import mean
 
@@ -17,6 +17,25 @@ from .shared_shadow import d2_team_means
 from .usage_props import market_of
 
 STATUS = "PAPER_0U_UNVALIDATED_SHARED_COUNT"
+
+
+def _allocate_signed_yards(total, carries, rates):
+    """Integer allocation with exact signed team total and explicit residual."""
+    if type(total) not in (int,float) or not isfinite(total) or int(total) != total or any(type(v) is not int or v < 0 for v in carries.values()):
+        raise PoolError("RUSH_YARD_INPUT_INVALID")
+    total = int(total)
+    weights = {p: n * rates.get(p, 1.0) for p,n in carries.items()}
+    denom = fsum(weights.values())
+    if not denom:
+        if total:
+            raise PoolError("RUSH_YARDS_WITHOUT_CARRIES")
+        return dict.fromkeys(carries, 0)
+    shares = {p: abs(total)*w/denom for p,w in weights.items()}
+    result = {p: floor(v) for p,v in shares.items()}
+    remainder = abs(total)-sum(result.values())
+    for p in sorted(shares,key=lambda p: (-(shares[p]-result[p]), str(p)))[:remainder]:
+        result[p] += 1
+    return {p: v if total >= 0 else -v for p,v in result.items()}
 
 
 def _team_counts(draws, *, side, team, history, u1, target, binding, decay, seed):
@@ -40,6 +59,15 @@ def _team_counts(draws, *, side, team, history, u1, target, binding, decay, seed
             v = base[0]["rec"] / base[0]["tgt"]
             if isfinite(v) and 0 <= v <= 1:
                 rates[pid] = v
+    yard_rates = {}
+    for pid in ids:
+        base = u1.project(pid, team)
+        if base and base[0]["car"] > 0:
+            rate = base[0]["ryd"]/base[0]["car"]
+            if isfinite(rate) and rate > 0:
+                yard_rates[pid] = rate
+    yard_draws = {p: [] for p in labels}
+    yard_valid = all("rush_yds" in d for d in draws)
     counts = {p: {"car": [], "tgt": [], "rec": []} for p in labels}
     i = 0 if side == "home" else 1
     for draw in draws:
@@ -53,12 +81,24 @@ def _team_counts(draws, *, side, team, history, u1, target, binding, decay, seed
                     values[p][k] += 1
             if sum(v[k] for v in values.values()) != n:
                 raise PoolError("DRAW_CONSERVATION_FAILURE")
+        if yard_valid:
+            try:
+                allocation = _allocate_signed_yards(draw["rush_yds"][i], {p:v["car"] for p,v in values.items()},
+                                                    yard_rates)
+                for p, n in allocation.items():
+                    yard_draws[p].append(n)
+            except PoolError:
+                yard_valid = False
         for p, v in values.items():
             if p in rates:
                 v["rec"] = sum(rng.random() < rates[p] for _ in range(v["tgt"]))
             for k in counts[p]:
                 counts[p][k].append(v[k])
+    if yard_valid:
+        for p in labels:
+            counts[p]["ryd"] = yard_draws[p]
     return {
+        "yard_rates": yard_rates if yard_valid else {},
         "counts": counts, "support": pool["supported_fields"], "rates": rates,
         "roles": binding["roster_roles"], "inactive": set(binding["inactive_ids"]),
         "residual_means": {k: mean(counts[None][k]) for k in ("car","tgt")},
@@ -84,10 +124,12 @@ def _prop_price(row, team):
         return {"status":"QB_HOLD"}
     if row.get("period", "FG") != "FG":
         return {"status":"NO_SHARED_PERIOD_MODEL"}
-    k = {"rush_att":"car", "receptions":"rec"}.get(market)
+    k = {"rush_att":"car", "receptions":"rec", "rush_yds":"ryd"}.get(market)
     if k is None:
         return {"status":"NO_SHARED_MODEL"}
-    if ("car" if k == "car" else "tgt") not in team["support"].get(pid, ()):
+    if k == "ryd" and pid not in team["yard_rates"]:
+        return {"status":"NO_SHARED_MODEL"}
+    if ("car" if k in ("car","ryd") else "tgt") not in team["support"].get(pid, ()):
         return {"status":"NO_OPPORTUNITY_SUPPORT"}
     if k == "rec" and pid not in team["rates"]:
         return {"status":"NO_U1_EFFICIENCY_SUPPORT"}
@@ -106,10 +148,11 @@ def _prop_price(row, team):
     pw = sum(v > line for v in values) / n
     pl = sum(v < line for v in values) / n
     pp = sum(v == line for v in values) / n
-    return {"status":STATUS, "mean":mean(values), "p_over":pw, "p_under":pl, "p_push":pp,
+    return {"status":"PAPER_0U_UNVALIDATED_D2_RUN_YARDS_PROXY" if k == "ryd" else STATUS, "mean":mean(values), "p_over":pw, "p_under":pl, "p_push":pp,
             "ev_over":pw*(over-1)-pl, "ev_under":pl*(under-1)-pw,
             "fair_over_decimal":(pw+pl)/pw if pw else None,
-            "fair_under_decimal":(pw+pl)/pl if pl else None}
+            "fair_under_decimal":(pw+pl)/pl if pl else None,
+            "settlement_basis":"D2_run_only_proxy_not_official" if k == "ryd" else "count"}
 
 
 def price_fixture(*, draws, fixture, game_rows, prop_rows, history, u1,
@@ -158,7 +201,8 @@ def price_fixture(*, draws, fixture, game_rows, prop_rows, history, u1,
             player_projections.append({"team":key,"player_gsis_id":pid,
                 "mean_carries":mean(vals["car"]) if "car" in t["support"][pid] else None,
                 "mean_targets":mean(vals["tgt"]) if "tgt" in t["support"][pid] else None,
-                "mean_receptions":mean(vals["rec"]) if pid in t["rates"] else None})
+                "mean_receptions":mean(vals["rec"]) if pid in t["rates"] else None,
+                "mean_rush_yards":mean(vals["ryd"]) if pid in t["yard_rates"] else None})
     game_out, prop_out = [], []
     for i, row in enumerate(game_rows):
         if not _same_fixture(row, fixture):
