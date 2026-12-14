@@ -179,6 +179,50 @@ class SharedInningTests(unittest.TestCase):
         self.assertTrue(all(g["census"].get("NO_FORECAST",0)>0 for g in result["games"]))
         self.assertFalse(result["no_vig_verified"])
 
+    def test_unmatched_game_offers_keep_both_prop_sides(self):
+        offers = {
+            "games": [],
+            "odds": [{"game_id": "missing", "market": "ML", "selection": "away", "price": "-115"}],
+            "prop_odds": [{"game_id": "", "market": "HITS", "player_id": "a1", "line": ".5",
+                           "over_price": "-120", "under_price": "+100"}],
+        }
+        report = sim.run_research(offers)
+        self.assertEqual(report["attempted_offer_sides"], 3)
+        self.assertEqual(report["offer_status_census"], {"NO_FORECAST": 3})
+        self.assertEqual(report["unmatched_offer_sides"], 3)
+        rows = report["unmatched_offers"]
+        self.assertEqual([(r["source_table"], r["source_row"], r["selection"], r["reason"]) for r in rows], [
+            ("odds", 1, "away", "GAME_ID_NOT_IN_SCHEDULE"),
+            ("prop_odds", 1, "over", "GAME_ID_MISSING"),
+            ("prop_odds", 1, "under", "GAME_ID_MISSING"),
+        ])
+        self.assertTrue(all("raw_ev" not in r for r in rows))
+
+    def test_duplicate_fixture_id_never_simulates_or_counts_offer_twice(self):
+        offers = {
+            "games": [{"game_id": "x"}, {"game_id": "x"}],
+            "odds": [{"game_id": "x", "market": "TOTAL", "selection": "over", "line": "8.5", "price": "-105"}],
+        }
+        report = sim.run_research(offers)
+        self.assertEqual((report["game_count"], report["simulated_games"], report["blocked_games"]), (2, 0, 2))
+        self.assertEqual(report["attempted_offer_sides"], 1)
+        self.assertEqual(report["offer_status_census"], {"NO_FORECAST": 1})
+        self.assertTrue(all(g["reason"] == "GAME_ID_AMBIGUOUS" and not g["offers"] for g in report["games"]))
+        self.assertEqual(report["unmatched_offers"][0]["reason"], "GAME_ID_AMBIGUOUS")
+
+    def test_summary_omits_unmatched_offer_bytes(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from models.mlb.shared_inning_run import main
+
+        result = {"games": [], "unmatched_offer_sides": 1,
+                  "unmatched_offers": [{"price": "PRIVATE_CANARY"}]}
+        with patch("models.mlb.shared_inning_run.run_research", return_value=result), redirect_stdout(StringIO()) as out:
+            self.assertEqual(main(["synthetic", "--summary"]), 2)
+        self.assertIn('"unmatched_offer_sides": 1', out.getvalue())
+        self.assertNotIn("PRIVATE_CANARY", out.getvalue())
+
     def test_native_missing_starter_kept_in_denominator(self):
         from models.mlb import sportsedge_mlb_model as native, make_samples
         make_samples.main()

@@ -21,6 +21,7 @@ def main(argv=None):
     if args.summary:
         for g in report["games"]:
             g.pop("offers", None)
+        report.pop("unmatched_offers", None)
     print(json.dumps(report,sort_keys=True,allow_nan=False))
     return 0 if all(g["status"] == "SIMULATED_RESEARCH" for g in report["games"]) and report["games"] else 2
 

@@ -226,3 +226,16 @@ receipt. Changing only an observation or review timestamp cannot create
 another receipt. Genuine revised evidence can create another candidate
 receipt; canonical revision selection and source/clock authentication are
 still outside this integration. No command or live settlement is enabled.
+
+### MLB research runner coverage
+
+The existing `models.mlb.shared_inning_run` remains a private research
+replay, not a canonical card. Its census counts every supplied game-offer
+row and both slots in each prop-offer row. Missing, malformed, unmatched
+or duplicate fixture IDs leave the corresponding offers in a separate
+unmatched census, without simulating or benchmarking them. A duplicate
+fixture is not simulated once per duplicate, and its offers are counted
+only once in the attempted denominator. Private detail preserves the source
+table and one-based input row; `--summary` omits matched and unmatched
+offer details. This is coverage accounting, not source authentication, a
+market benchmark, a certified model, or MLB command admission.

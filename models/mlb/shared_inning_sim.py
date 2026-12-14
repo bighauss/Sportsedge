@@ -8,7 +8,7 @@ This does not alter the frozen native MLB pricing path.
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 import hashlib
 import json
 import math
@@ -291,25 +291,31 @@ def _odds(raw):
         return None
 
 
-def _offered(samples, inp, game):
+def _offer_sides(inp):
+    """Expand each physical table row once, including a missing prop side."""
+    for table in ("odds", "prop_odds"):
+        for index, offer in enumerate(inp.get(table, []), 1):
+            common = {"game_id": offer.get("game_id"), "market": offer.get("market", ""),
+                      "line": offer.get("line"), "book": offer.get("book", ""),
+                      "source_table": table, "source_row": index}
+            if table == "odds":
+                yield {**common, "selection": offer.get("selection", ""), "player_id": None,
+                       "price": offer.get("price")}
+            else:
+                for side in ("over", "under"):
+                    yield {**common, "selection": side, "player_id": offer.get("player_id"),
+                           "price": offer.get(side+"_price")}
+
+
+def _offered(samples, inp, game, *, sides=None):
     """Every supplied offer gets a status; prices never feed the simulation."""
-    gid = game["game_id"]
-    rows = []
-    for offer in inp.get("odds",[]):
-        if offer.get("game_id") != gid:
-            continue
-        rows.append((offer.get("market",""),offer.get("selection",""),
-                     offer.get("line"),None,offer.get("price"),offer.get("book","")))
-    for offer in inp.get("prop_odds",[]):
-        if offer.get("game_id") != gid:
-            continue
-        for selection,price_key in (("over","over_price"),("under","under_price")):
-            rows.append((offer.get("market",""),selection,offer.get("line"),
-                         offer.get("player_id"),offer.get(price_key),offer.get("book","")))
+    if sides is None:
+        sides = [r for r in _offer_sides(inp) if r["game_id"] == game["game_id"]]
     output = []
-    for market,side,line,pid,price,book in rows:
-        result = settle(samples,market,side,line,player_id=pid)
-        odds = _odds(price)
+    for offer in sides:
+        result = settle(samples, offer["market"], offer["selection"], offer["line"],
+                        player_id=offer["player_id"])
+        odds = _odds(offer["price"])
         status = result["status"]
         raw_ev = None
         if status == "SIMULATED_RESEARCH":
@@ -319,14 +325,29 @@ def _offered(samples, inp, game):
                 dec_profit = odds/100 if odds > 0 else 100/(-odds)
                 raw_ev = result["p_win"]*dec_profit-result["p_loss"]
                 status = "RESEARCH_RAW_EV_ONLY"
-        output.append({"market":market,"selection":side,"line":line,
-                       "player_id":pid,"book":book,"price":price,
-                       "status":status,"reason":result.get("reason"),
+        output.append({**offer, "status":status,"reason":result.get("reason"),
                        "p_win":result.get("p_win"),"p_push":result.get("p_push"),
                        "p_loss":result.get("p_loss"),"raw_ev":raw_ev,
                        "no_vig":None,"blended_ev":None,
                        "source_authenticated":False,"official_counted":0})
     return output
+
+
+def _bind_game(game_id, counts):
+    # Exact string IDs only: do not guess that a blank, padded or unmatched
+    # identity refers to an available fixture.
+    if not isinstance(game_id, str) or not game_id or game_id != game_id.strip():
+        return "GAME_ID_MISSING" if game_id is None or game_id == "" else "GAME_ID_INVALID"
+    if counts[game_id] == 0:
+        return "GAME_ID_NOT_IN_SCHEDULE"
+    if counts[game_id] > 1:
+        return "GAME_ID_AMBIGUOUS"
+    return None
+
+
+def _blocked(sides, reason):
+    return [{**row, "status":"NO_FORECAST", "reason":reason,
+             "source_authenticated":False, "official_counted":0} for row in sides]
 
 
 def run_research(inp, *, draws=1024, seed=7):
@@ -339,10 +360,26 @@ def run_research(inp, *, draws=1024, seed=7):
               "game_count":len(inp.get("games",[])), "official_counted":0,
               "approved_stake_u":0,"source_clock_verified":False,
               "no_vig_verified":False,"model_validated":False}
-    for i,game in enumerate(inp.get("games",[])):
+    games = inp.get("games", [])
+    counts = Counter(g["game_id"] for g in games if isinstance(g.get("game_id"), str))
+    bound = defaultdict(list)
+    unmatched = []
+    for offer in _offer_sides(inp):
+        reason = _bind_game(offer["game_id"], counts)
+        if reason:
+            unmatched.extend(_blocked([offer], reason))
+        else:
+            bound[offer["game_id"]].append(offer)
+    for i,game in enumerate(games):
         gid = game.get("game_id","")
         item = {"game_id":gid,"status":"NO_FORECAST","reason":None,
                 "source_authenticated":False}
+        identity_error = _bind_game(gid, counts)
+        if identity_error:
+            item.update(reason=identity_error, offers=[], census={})
+            report["games"].append(item)
+            continue
+        sides = bound[gid]
         try:
             projection = native.project_game(inp,game) if not native.preflight_game_inputs(inp,game) else None
             if projection is None:
@@ -350,7 +387,7 @@ def run_research(inp, *, draws=1024, seed=7):
                                  ",".join(native.preflight_game_inputs(inp,game)))
             profiles, assumptions = player_profiles(inp,game,projection)
             samples = simulate(gid,profiles,draws=draws,seed=seed+i)
-            offers = _offered(samples,inp,game)
+            offers = _offered(samples,inp,game,sides=sides)
             item.update(status="SIMULATED_RESEARCH",reason=None,
                         scenario_sha256=samples["scenario_sha256"],
                         n_sims=samples["draws"],unresolved_extra_innings=samples["unresolved_extra_innings"],
@@ -364,29 +401,15 @@ def run_research(inp, *, draws=1024, seed=7):
                         census=dict(sorted(Counter(o["status"] for o in offers).items())))
         except (NoForecast,KeyError,TypeError,ValueError,ArithmeticError) as e:
             item["reason"] = str(e)
-            # Preserve the entire original offered denominator, including BOTH
-            # sides stored together in one prop_odds row.
-            blocked = [{"market":r.get("market"),"selection":r.get("selection"),
-                        "line":r.get("line"),"player_id":None,
-                        "price":r.get("price"),"book":r.get("book"),
-                        "status":"NO_FORECAST","reason":"GAME_MODEL_UNAVAILABLE"}
-                       for r in inp.get("odds",[]) if r.get("game_id")==gid]
-            for r in inp.get("prop_odds",[]):
-                if r.get("game_id") != gid:
-                    continue
-                for side,field in (("over","over_price"),("under","under_price")):
-                    blocked.append({"market":r.get("market"),"selection":side,
-                                    "line":r.get("line"),"player_id":r.get("player_id"),
-                                    "price":r.get(field),"book":r.get("book"),
-                                    "status":"NO_FORECAST","reason":"GAME_MODEL_UNAVAILABLE"})
-            item["offers"] = blocked
-            item["census"] = {"NO_FORECAST":len(blocked)}
+            item["offers"] = _blocked(sides, "GAME_MODEL_UNAVAILABLE")
+            item["census"] = {"NO_FORECAST": len(sides)}
         report["games"].append(item)
-    # Every offered side (including blocked pitcher/alt props) stays counted.
-    report["attempted_offer_sides"] = sum(len(g.get("offers",[])) for g in report["games"])
+    report["unmatched_offers"] = unmatched
+    report["unmatched_offer_sides"] = len(unmatched)
+    report["attempted_offer_sides"] = len(unmatched) + sum(len(g["offers"]) for g in report["games"])
     report["simulated_games"] = sum(g["status"]=="SIMULATED_RESEARCH" for g in report["games"])
     report["blocked_games"] = report["game_count"] - report["simulated_games"]
-    report["offer_status_census"] = dict(sorted(Counter(
-        o["status"] for g in report["games"] for o in g.get("offers",[])
-    ).items()))
+    census = Counter(o["status"] for g in report["games"] for o in g["offers"])
+    census.update(o["status"] for o in unmatched)
+    report["offer_status_census"] = dict(sorted(census.items()))
     return report
