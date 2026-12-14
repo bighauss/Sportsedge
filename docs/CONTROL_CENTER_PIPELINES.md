@@ -167,3 +167,12 @@ creates one private metadata receipt per source-byte set and does not advance
 a live ledger or grade first half, player props, or prospective cohorts.
 The current verification uses synthetic originals only; authenticated CBBD
 evidence and CBB command admission remain separate release gates.
+
+Unattended CBB grading must call `grade_cbb_replay_pinned`, not the trusted
+manual primitive. It reads `cbb-crosswalks/<run-id>.json` (owner-only and
+16 KiB maximum) and checks it against a trusted SHA-256 pin. The crosswalk
+binds the exact accepted run receipt, CBBD game and both team IDs, ESPN event
+and both team IDs, exact tip, and an operator review clock before tip. Wrong
+orientation, changed bytes, or review at/after tip fail before grading. The
+crosswalk digest persists in the private grade receipt. The pin verifies
+bytes, not the operator's identity or provider timestamps.
