@@ -138,5 +138,5 @@ admission. It never queues a job, checks private odds, or reads input files.
 This is not live health or a model-accuracy claim. NFL has a retained-data
 replay and one archived full-game settlement demonstration; CBB has an
 unmocked synthetic chain but still needs authorized CBBD input. CFB has
-artifact intake only; MLB and PGA have no canonical card. All five are
+a synthetic dome-only replay; MLB and PGA have no canonical card. All five are
 disabled for unattended live operation, and run-all is not partially admitted.

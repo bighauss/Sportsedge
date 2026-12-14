@@ -15,7 +15,7 @@ def test_five_sports_and_held_reasons_are_not_optimistic():
     assert tuple(statuses)==SPORTS
     assert statuses["NFL"]["execution"]=="RETAINED_DATA_REPLAY_VERIFIED"
     assert statuses["CBB"]["execution"]=="SYNTHETIC_REPLAY_VERIFIED"
-    assert statuses["CFB"]["execution"]=="ARTIFACT_INTAKE_ONLY"
+    assert statuses["CFB"]["execution"]=="SYNTHETIC_DOME_REPLAY_VERIFIED"
     assert all(statuses[s]["command_hold"]=="NO_CANONICAL_CARD" for s in ("MLB","PGA"))
     assert not any(r["live_enabled"] for r in statuses.values())
     with TemporaryDirectory() as tmp:

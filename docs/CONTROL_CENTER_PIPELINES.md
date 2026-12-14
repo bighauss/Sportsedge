@@ -176,3 +176,19 @@ and both team IDs, exact tip, and an operator review clock before tip. Wrong
 orientation, changed bytes, or review at/after tip fail before grading. The
 crosswalk digest persists in the private grade receipt. The pin verifies
 bytes, not the operator's identity or provider timestamps.
+
+## CFB offline native worker (dome-only initial coverage)
+
+`python -m sportsedge.control_center_cfb_worker --root PRIVATE_RUN_ROOT
+--checkout CLEAN_PINNED_CHECKOUT --stage PRIVATE_STAGE --run-id RUN_ID`
+uses the frozen native CFB runner from an explicitly enqueued CFB RunSpec.
+Pin the full regular-season CFBD endpoint inputs (including the unsplit
+advanced file), the operator JSON tagged DK, and `cfb_context` containing an
+`observed` map of all original source clocks. No clock may follow the replay
+cutoff. Nonempty injury adjustments require a pre-cutoff review timestamp.
+
+The worker does not fetch weather. The native runner prices a verified dome
+fixture; outdoor fixtures without pinned forecast evidence remain held and
+started fixtures are still rejected. This is a private PAPER replay, not
+a live validation, capture credential, postseason opt-out path or settlement.
+CFB command admission stays held pending an authorized source replay.

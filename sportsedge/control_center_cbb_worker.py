@@ -29,7 +29,7 @@ def _write(path, raw):
         f.write(raw)
 
 
-def _stage(spec, stage):
+def _read_pins(spec, stage, sources, snapshot):
     _private(stage)
     digest, manifest = _file(stage, "manifest.json", retain=True)
     _need(digest == spec.inputs_sha256)
@@ -44,13 +44,18 @@ def _stage(spec, stage):
     content[model["file"]] = raw
     data, hashes = {}, {}
     for f in doc["files"]:
-        _need(isinstance(f, dict) and set(f) == {"source", "file", "sha256"} and f["source"] in _SOURCES
+        _need(isinstance(f, dict) and set(f) == {"source", "file", "sha256"} and f["source"] in sources
               and f["source"] not in data and f["file"] not in content)
         dig, b = _file(stage, f["file"], retain=True)
         _need(dig == _sha(f["sha256"]))
         content[f["file"]] = data[f["source"]] = b
         hashes[f["source"]] = dig
-    _need(set(data) == _SOURCES and hashes["dk_board"] == spec.snapshot_sha256)
+    _need(set(data) == sources and hashes[snapshot] == spec.snapshot_sha256)
+    return content, data, hashes
+
+
+def _stage(spec, stage):
+    content, data, hashes = _read_pins(spec, stage, _SOURCES, "dk_board")
     ctx = _json(data["cbb_context"])
     _need(isinstance(ctx, dict) and set(ctx) == {"season", "totals_order_verified", "ratings_receipt", "observed"}
           and type(ctx["season"]) is int and 2000 <= ctx["season"] <= 2100
@@ -98,6 +103,12 @@ def _child(spec_json, inputs_path, outputs_path):
 
 def run_cbb_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path,
                  worker: str, *, timeout: int = 120) -> str:
+    return _run_offline(registry, run_id, stage, checkout, worker, timeout,
+                        "CBB", _stage, _CHILD)
+
+
+def _run_offline(registry, run_id, stage, checkout, worker, timeout,
+                 sport, stage_reader, child):
     if type(timeout) is not int or not 1 <= timeout <= 900:
         raise ValueError("INVALID_TIMEOUT")
     root = registry.path.parent.resolve(strict=True)
@@ -105,7 +116,7 @@ def run_cbb_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     if not row:
         return "RUN_NOT_FOUND"
     spec = RunSpec(**_json(row["manifest"]))
-    if spec.run_id != run_id or spec.sport != "CBB":
+    if spec.run_id != run_id or spec.sport != sport:
         return "RUN_NOT_SUPPORTED"
     if row["state"] == "DONE":
         try:
@@ -128,8 +139,8 @@ def run_cbb_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
         return display if registry.quarantine(claim, reason) else "LEASE_LOST"
 
     try:
-        check_checkout(checkout, "CBB", spec.commit_sha, spec.model_sha256)
-        content, *_ = _stage(spec, stage)
+        check_checkout(checkout, sport, spec.commit_sha, spec.model_sha256)
+        content, *_ = stage_reader(spec, stage)
         parent = root/run_id
         parent.mkdir(mode=0o700, exist_ok=True)
         _private(parent)
@@ -144,7 +155,7 @@ def run_cbb_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     if not registry.renew(claim, timeout + 60):
         return "LEASE_LOST"
     try:
-        subprocess.run([sys.executable,"-I","-B","-c",_CHILD,str(checkout),json.dumps(asdict(spec)),
+        subprocess.run([sys.executable,"-I","-B","-c",child,str(checkout),json.dumps(asdict(spec)),
                         str(inputs),str(attempt/"outputs")], cwd=checkout,
                        env={"PATH":os.defpath,"LANG":"C.UTF-8"}, timeout=timeout, check=True, umask=0o077,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -155,7 +166,7 @@ def run_cbb_once(registry: RunRegistry, run_id: str, stage: Path, checkout: Path
     if not registry.renew(claim, 300):
         return "LEASE_LOST"
     try:
-        check_checkout(checkout, "CBB", spec.commit_sha, spec.model_sha256)
+        check_checkout(checkout, sport, spec.commit_sha, spec.model_sha256)
         return "ACCEPTED_PAPER_REPLAY" if accept_attempt(registry, claim, root) else "LEASE_LOST"
     except (OSError, ValueError, RuntimeError):
         return reject("AUDIT_FAILED", "OUTPUT_REJECTED")
