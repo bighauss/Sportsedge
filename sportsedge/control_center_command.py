@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import stat
+import sqlite3
 from pathlib import Path
 
 from sportsedge.control_center import SPORTS, RunRegistry, RunSpec, parse_run_command
-from sportsedge.control_center_pipeline import PIPELINES, _file, _json, _need, _private
+from sportsedge.control_center_pipeline import PIPELINES, _json, _need, _private, read_accepted_receipt
 
 _CATALOG = "approved-paper-runs.json"
 _MODE = "PAPER_REPLAY_ONLY"
@@ -16,10 +19,15 @@ _PIN_FIELDS = {"commit_sha", "model_sha256", "snapshot_sha256", "inputs_sha256",
 def _resolve(registry):
     root = registry.path.parent
     _private(root)
-    _, raw = _file(root, _CATALOG, retain=True)
-    _need(len(raw) <= 65536)
+    fd = os.open(root / _CATALOG, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        st = os.fstat(stream.fileno())
+        _need(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+              and not st.st_mode & 0o077 and st.st_nlink == 1 and st.st_size <= 65536)
+        raw = stream.read(65537)
+        _need(len(raw) <= 65536)
     doc = _json(raw)
-    _need(set(doc) == {"schema", "mode", "sports"} and type(doc["schema"]) is int
+    _need(isinstance(doc, dict) and set(doc) == {"schema", "mode", "sports"} and type(doc["schema"]) is int
           and doc["schema"] == 1 and doc["mode"] == _MODE and isinstance(doc["sports"], dict))
     specs = {}
     for sport, pins in doc["sports"].items():
@@ -56,14 +64,24 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
         specs = _resolve(registry)
     except FileNotFoundError:
         return report("HELD", blocked={s: "APPROVED_RUN_NOT_PINNED" for s in sports})
-    except (OSError, TypeError, ValueError, KeyError, AttributeError):
+    except (OSError, TypeError, ValueError, KeyError, AttributeError, RecursionError):
         return report("PIN_CATALOG_REJECTED")
     missing = {s: "APPROVED_RUN_NOT_PINNED" for s in sports if s not in specs}
     if missing:
         return report("HELD", blocked=missing)
-    ids = registry.submit(command, [specs[s] for s in sports])
-    entries = [{"sport": sport, "run_id": rid, "state": registry.get(rid)["state"]}
-               for sport, rid in zip(sports, ids, strict=True)]
+    try:
+        ids = registry.submit(command, [specs[s] for s in sports])
+        entries = []
+        for sport, rid in zip(sports, ids, strict=True):
+            state = registry.get(rid)["state"]
+            if state == "DONE":
+                try:
+                    read_accepted_receipt(registry, rid, registry.path.parent)
+                except (OSError, ValueError, RuntimeError):
+                    return report("HELD", blocked={sport: "ACCEPTED_ARTIFACT_DRIFT"})
+            entries.append({"sport": sport, "run_id": rid, "state": state})
+    except sqlite3.Error:
+        return report("REGISTRY_UNAVAILABLE")
     return report("RESOLVED", runs=entries)
 
 
