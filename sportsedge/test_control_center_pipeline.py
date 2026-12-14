@@ -118,7 +118,7 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(PIPELINES["PGA"].card)
         for sport in ("MLB","PGA"):
             spec=RunSpec(sport,"a"*40,"b"*64,"c"*64,"d"*64,self.cutoff)
-            with self.assertRaisesRegex(IntakeError,"NO_CANONICAL_CARD"):
+            with self.assertRaisesRegex(IntakeError,"NATIVE_ARTIFACT_UNREADABLE"):
                 verify_attempt(spec,self.root)
 
     def test_nfl_accept_is_fenced_and_is_metadata_only(self):

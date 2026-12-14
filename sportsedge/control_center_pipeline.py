@@ -171,6 +171,9 @@ def _cfb_weather_receipts(receipts, games, inputs, manifest, cutoff):
 
 def _verify(spec, attempt):
     pipe = PIPELINES[spec.sport]
+    if spec.sport in ("MLB", "PGA"):
+        from sportsedge.control_center_research_worker import verify_research_attempt
+        return verify_research_attempt(spec, attempt)
     _need(pipe.card is not None, "NO_CANONICAL_CARD")
     attempt = Path(attempt)
     inputs, outputs = attempt/"inputs", attempt/"outputs"
