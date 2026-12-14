@@ -73,7 +73,10 @@ def submit_command(registry: RunRegistry, command: str) -> dict:
         ids = registry.submit(command, [specs[s] for s in sports])
         entries = []
         for sport, rid in zip(sports, ids, strict=True):
-            state = registry.get(rid)["state"]
+            row = registry.get(rid)
+            state = row["state"]
+            if state == "QUARANTINED":
+                return report("HELD", blocked={sport: row["reason"] or "QUARANTINED"})
             if state == "DONE":
                 try:
                     read_accepted_receipt(registry, rid, registry.path.parent)
