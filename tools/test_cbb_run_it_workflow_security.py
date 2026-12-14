@@ -11,7 +11,8 @@ from unittest.mock import patch
 from cryptography.fernet import Fernet
 import yaml
 
-WORKFLOW = Path(__file__).resolve().parents[1] / '.github/workflows/cbb-run-it.yml'
+REPO = Path(__file__).resolve().parents[1]
+WORKFLOW = REPO / '.github/workflows/cbb-run-it.yml'
 
 class WorkflowEvidenceTests(unittest.TestCase):
     def setUp(self):
@@ -33,8 +34,8 @@ class WorkflowEvidenceTests(unittest.TestCase):
             self.addCleanup(guard.stop)
 
     def seed(self):
-        (self.source / 'card').mkdir()
-        (self.source / 'capture').mkdir()
+        (self.source / 'card').mkdir(exist_ok=True)
+        (self.source / 'capture').mkdir(exist_ok=True)
         original = b'{"synthetic_source":true}'
         files = {
             'card/cbb_card.json': json.dumps({'sport': 'CBB', 'rows': []}).encode(),
@@ -46,11 +47,34 @@ class WorkflowEvidenceTests(unittest.TestCase):
             'stdout.log': b'PRIVATE SYNTHETIC LOG',
             'stderr.log': b'',
         }
+        half = {
+            'cbb_card.json': files['card/cbb_card.json'],
+            'half_research.json': b'{"label":"PAPER_0U","rows":[]}',
+            'training_manifest': b'{"synthetic":true}',
+            'training_source': b'[]',
+            'runner': (REPO / 'models/cbb/cbb_run_it.py').read_bytes(),
+            'half_engine': (REPO / 'models/cbb/cbbd_half_evidence.py').read_bytes(),
+        }
+        files.update({
+            'card/half_research.json': half['half_research.json'],
+            'capture/cbb_card.raw.json': half['cbb_card.json'],
+            'capture/half_research.raw.json': half['half_research.json'],
+            'capture/half_training_manifest.raw.json': half['training_manifest'],
+            'capture/games/cbbd_games_season.raw.json': half['training_source'],
+            'capture/half_forecast_retention.raw.json': json.dumps({
+                'schema': 'CBB_HALF_FORECAST_RETENTION_V1', 'run_id': 'fixture-run',
+                'clock_basis': 'LOCAL_CLOCK_UNATTESTED',
+                'sha256': {key: hashlib.sha256(body).hexdigest() for key, body in half.items()},
+            }).encode(),
+        })
         for name, data in files.items():
-            (self.source / name).write_bytes(data)
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
 
     def execute_export(self, outcome='success'):
-        env = {'RUNNER_TEMP': str(self.root), 'SPORTSEDGE_ARCHIVE_FERNET_KEY': self.key.decode(), 'MODEL_OUTCOME': outcome}
+        env = {'RUNNER_TEMP': str(self.root), 'SPORTSEDGE_ARCHIVE_FERNET_KEY': self.key.decode(), 'MODEL_OUTCOME': outcome,
+               'GITHUB_RUN_ID': 'fixture-run', 'GITHUB_WORKSPACE': str(REPO)}
         with patch.dict(os.environ, env):
             exec(compile(self.script, str(WORKFLOW), 'exec'), {})
 
@@ -59,6 +83,8 @@ class WorkflowEvidenceTests(unittest.TestCase):
         self.execute_export()
         with tarfile.open(fileobj=io.BytesIO(Fernet(self.key).decrypt(self.target.read_bytes()))) as archive:
             self.assertEqual(archive.extractfile('stdout.log').read(), b'PRIVATE SYNTHETIC LOG')
+            self.assertEqual(archive.extractfile('card/half_research.json').read(),
+                             archive.extractfile('capture/half_research.raw.json').read())
             index = json.load(archive.extractfile('bundle-index.json'))
             self.assertFalse(index['wager_eligible'])
             self.assertEqual(index['status'], 'DIAGNOSTIC_ONLY')
@@ -81,6 +107,33 @@ class WorkflowEvidenceTests(unittest.TestCase):
         self.seed()
         (self.source / 'capture/source.json').write_bytes(b'tampered')
         with self.assertRaises(SystemExit):
+            self.execute_export()
+        self.assertFalse(self.target.exists())
+
+    def test_half_forecast_retention_is_required_and_bound(self):
+        for path, body, reason in (
+            ('card/half_research.json', None, 'BLOCK_REQUIRED_EVIDENCE_MISSING'),
+            ('capture/games/cbbd_games_season.raw.json', b'tampered', 'BLOCK_HALF_RETENTION_HASH'),
+            ('capture/half_research.raw.json', b'tampered', 'BLOCK_HALF_ARCHIVE_COPY_MISMATCH'),
+        ):
+            with self.subTest(path=path):
+                self.seed()
+                p = self.source / path
+                if body is None:
+                    p.unlink()
+                else:
+                    p.write_bytes(body)
+                with self.assertRaisesRegex(SystemExit, reason):
+                    self.execute_export()
+                self.assertFalse(self.target.exists())
+
+    def test_half_forecast_is_bound_to_checked_out_engine(self):
+        self.seed()
+        p = self.source / 'capture/half_forecast_retention.raw.json'
+        index = json.loads(p.read_bytes())
+        index['sha256']['half_engine'] = 'a' * 64
+        p.write_text(json.dumps(index))
+        with self.assertRaisesRegex(SystemExit, 'BLOCK_HALF_CODE_HASH'):
             self.execute_export()
         self.assertFalse(self.target.exists())
 

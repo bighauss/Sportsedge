@@ -240,6 +240,10 @@ jobs:
                                 'training_source': 'capture/games/cbbd_games_season.raw.json'}.items():
                   if retention.get('sha256', {}).get(key) != hashlib.sha256(files[path]).hexdigest():
                       raise SystemExit('BLOCK_HALF_RETENTION_HASH')
+              code_root = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'models/cbb'
+              for key, name in {'runner': 'cbb_run_it.py', 'half_engine': 'cbbd_half_evidence.py'}.items():
+                  if retention.get('sha256', {}).get(key) != hashlib.sha256((code_root / name).read_bytes()).hexdigest():
+                      raise SystemExit('BLOCK_HALF_CODE_HASH')
               for stem in ('cbb_card', 'half_research'):
                   if files[f'capture/{stem}.raw.json'] != files[f'card/{stem}.json']:
                       raise SystemExit('BLOCK_HALF_ARCHIVE_COPY_MISMATCH')
