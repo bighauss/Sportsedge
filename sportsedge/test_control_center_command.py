@@ -43,3 +43,42 @@ def test_unsupported_run_all_and_untrusted_input_cannot_partially_enqueue():
         p.chmod(0o644)
         assert submit_command(reg,"run it nfl")["status"] == "PIN_CATALOG_REJECTED"
         assert reg.list_runs() == []
+
+
+def test_completed_run_without_verified_receipt_is_held():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activate(root)
+        reg = RunRegistry(root)
+        rid = submit_command(reg, "run it NFL")["runs"][0]["run_id"]
+        claim = reg.claim_next("worker")
+        assert reg.complete(claim, "f" * 64)
+        result = submit_command(reg, "sportsedge run NFL")
+        assert result["status"] == "HELD"
+        assert result["blocked"]["NFL"] == "ACCEPTED_ARTIFACT_DRIFT"
+        assert len(reg.list_runs()) == 1
+        assert reg.get(rid)["generation"] == 1
+
+
+def test_catalog_size_and_deep_json_fail_closed():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        p = activate(root)
+        reg = RunRegistry(root)
+        for raw in (b" " * 65537, b"[" * 2000 + b"]" * 2000, b"[]"):
+            p.write_bytes(raw)
+            assert submit_command(reg, "run it NFL")["status"] == "PIN_CATALOG_REJECTED"
+        assert reg.list_runs() == []
+
+
+def test_registry_error_returns_fixed_status():
+    import sqlite3
+    from unittest.mock import patch
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activate(root)
+        reg = RunRegistry(root)
+        with patch.object(reg, "submit", side_effect=sqlite3.OperationalError("private path")):
+            result = submit_command(reg, "run it NFL")
+        assert result["status"] == "REGISTRY_UNAVAILABLE"
+        assert "private path" not in str(result)
