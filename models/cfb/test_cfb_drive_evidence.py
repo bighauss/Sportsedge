@@ -46,3 +46,32 @@ def test_terminal_clock_missing_is_censored_not_a_possession():
     assert a["coverage"]["accepted_games"] == 1
     assert a["games"][0]["home"]["drives"] == 1
     assert a["games"][0]["home"]["censored"] == 1
+
+
+def timed(home, away=AWAY.rstrip() + b",4:11\n"):
+    return HEAD.rstrip() + b",time_elapsed\n" + home + away
+
+
+@pytest.mark.parametrize("home", [
+    b"401,2025,4011,221,TD,true,1,1,15:00,,8,2:27\n",
+    b"401,2025,4011,221,TD,true,1,1,,12:33,8,2:27\n",
+])
+def test_recovers_one_blank_clock_from_same_period_elapsed(home):
+    report = run(timed(home))
+    assert report["coverage"]["accepted_games"] == 1
+    assert report["games"][0]["home"]["recovered_clocks"] == 1
+    assert not report["games"][0]["away"].get("recovered_clocks")
+
+
+@pytest.mark.parametrize("clocks", [
+    b"1,1,,,8,2:27",
+    b"1,1,bad,12:33,8,2:27",
+    b"1,1,1:00,,8,2:27",
+    b"1,1,,14:33,8,2:27",
+    b"1,2,1:00,,8,2:27",
+    b"1,1,15:00,,8,2:99",
+    b"1,1,15:00,,8,0:00",
+])
+def test_does_not_guess_unrecoverable_clocks(clocks):
+    report = run(timed(b"401,2025,4011,221,TD,true," + clocks + b"\n"))
+    assert report["coverage"]["held"] == {"INVALID_DRIVE_CLOCK": 1}

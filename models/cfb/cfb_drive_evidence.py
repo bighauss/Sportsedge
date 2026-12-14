@@ -15,6 +15,30 @@ _CLOCK = re.compile(r"(?:[0-9]|1[0-4]):[0-5][0-9]|15:00")
 _POSINT = re.compile(r"[1-9][0-9]{0,11}")
 
 
+
+def _seconds(value):
+    if not _CLOCK.fullmatch(value):
+        return None
+    minute, second = map(int, value.split(":"))
+    return 60 * minute + second
+
+
+def _clocks(row):
+    start, end = row["start_clock"], row["end_clock"]
+    before, after = _seconds(start), _seconds(end)
+    recovered = False
+    # Only the publisher's elapsed clock may fill one blank endpoint within
+    # the same period. Do not guess from neighboring drives or overwrite data.
+    if row["start_period"] == row["end_period"] and (start == "") != (end == ""):
+        elapsed = _seconds(row.get("time_elapsed", ""))
+        if elapsed:
+            if start == "" and after is not None and after + elapsed <= 900:
+                before, recovered = after + elapsed, True
+            elif end == "" and before is not None and before >= elapsed:
+                after, recovered = before - elapsed, True
+    return before, after, recovered
+
+
 def _game(rows, f, season, duplicates):
     teams = {f["home_id"][5:]: "home", f["away_id"][5:]: "away"}
     stats = {side: Counter({"drives": 0, "censored": 0, "scoring_drives": 0,
@@ -37,10 +61,10 @@ def _game(rows, f, season, duplicates):
             side["censored"] += 1
             continue
         periods = {"1", "2", "3", "4"}
-        start, end = r["start_clock"], r["end_clock"]
+        start, end, recovered = _clocks(r)
         if (sp not in periods or ep not in periods or sp > ep
-                or not _CLOCK.fullmatch(start) or not _CLOCK.fullmatch(end)
-                or (sp == ep and tuple(map(int, start.split(":"))) < tuple(map(int, end.split(":"))))):
+                or start is None or end is None
+                or (sp == ep and start < end)):
             return None, "INVALID_DRIVE_CLOCK"
         if not ((result in _SCORE and flag == "true") or (result in _NOSCORE and flag == "false")):
             return None, "UNCLASSIFIED_DRIVE_RESULT"
@@ -48,6 +72,8 @@ def _game(rows, f, season, duplicates):
         if not re.fullmatch(r"[1-9][0-9]?", plays):
             return None, "INVALID_OFFENSIVE_PLAY_COUNT"
         low, high = _SCORE.get(result, (0, 0))
+        if recovered:
+            side["recovered_clocks"] += 1
         side.update({"drives": 1, "offensive_plays": int(plays),
                      "scoring_drives": int(low > 0), "score_min": low, "score_max": high})
     for side, s in stats.items():
@@ -88,5 +114,7 @@ def audit(manifest, manifest_sha256, payloads, drives, drives_sha256, *,
             "results_snapshot_sha256": known["snapshot_sha256"], "as_of_utc": known["as_of_utc"],
             "coverage": {"result_eligible_games": len(eligible), "accepted_games": len(kept),
                          "held": dict(sorted(held.items())), "source_rows": len(rows),
+                         "accepted_games_with_recovered_clocks": sum(
+                             any(g[s].get("recovered_clocks") for s in ("home", "away")) for g in kept),
                          "unbound_rows": len(rows)-sum(map(len, by_game.values()))},
             "games": kept}
