@@ -1167,6 +1167,8 @@ def main(argv=None):
                    help="retain previous game freezes; append unseen games only; report full current diagnostic")
     a.add_argument("--season-start-utc", help="UTC Z start of the prior-finals window; default Nov 1 of the season's start year (2026-11-01 for season 2027)")
     a.add_argument("--fixture-dir", help="offline captures (tests only): ratings.json receipt.json games.json boxes.json espn.json")
+    a.add_argument("--fixture-half-evidence", action="store_true",
+                   help="offline only: use fixture half_games.json and original half_manifest.json")
     a.add_argument("--now", help="ISO UTC override (tests only)")
     a.add_argument("--totals-order-verified", action="store_true",
                    help="this BOARD FORMAT is verified price_a=over; otherwise totals are withheld "
@@ -1177,6 +1179,9 @@ def main(argv=None):
     a.add_argument("--blowout-spread-abs", type=float)
     a.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "local"))
     x = a.parse_args(argv)
+    if x.fixture_half_evidence and (not x.fixture_dir or x.replay_evidence or x.ledger):
+        print("BLOCKED Hold: HALF_EVIDENCE_REQUIRES_OFFLINE_FIXTURE_WITHOUT_LEDGER", file=sys.stderr)
+        return 2
     if x.replay_evidence:
         if x.ledger: print("BLOCKED Hold: REPLAY_NEVER_WRITES_LEDGER", file=sys.stderr); return 2
         try:
@@ -1208,6 +1213,21 @@ def main(argv=None):
         priv = Path(x.private_dir); priv.mkdir(mode=0o700, parents=True, exist_ok=False)
         if x.fixture_dir:
             fx = Path(x.fixture_dir); now = clock()
+            if x.fixture_half_evidence:
+                from cbbd_half_evidence import normalize
+                from cbbd_prospective_capture import Hold as HalfEvidenceHold
+                half_raw = (fx / "half_games.json").read_bytes()
+                manifest_raw = (fx / "half_manifest.json").read_bytes()
+                manifest = json.loads(manifest_raw)
+                if not isinstance(manifest, dict) or manifest.get("season") != x.season:
+                    raise Hold("HALF_FIXTURE_SEASON_MISMATCH")
+                try:
+                    normalize(half_raw, manifest, asof_utc=utcz(now))
+                except (HalfEvidenceHold, ValueError, TypeError, KeyError) as exc:
+                    raise Hold(str(exc)) from exc
+                _archive(priv, "cbbd_fixture_half_games", half_raw)
+                _archive(priv, "cbbd_fixture_half_manifest", manifest_raw)
+                half_source = half_raw, manifest
             ratings = (fx / "ratings.json").read_bytes(); rec = [json.loads((fx / "receipt.json").read_text())]
             graw, braw, eraw = (fx / "games.json").read_bytes(), (fx / "boxes.json").read_bytes(), (fx / "espn.json").read_bytes()
             for n, b in (("cbbd_ratings_adjusted", ratings), ("cbbd_games", graw), ("cbbd_games_teams", braw), ("espn_scoreboard", eraw)):

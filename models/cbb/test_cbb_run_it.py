@@ -178,6 +178,27 @@ class CliFixture(unittest.TestCase):
             board = Path(d) / "board.csv"
             with open(board, "w", newline="") as f:
                 w = _csv.DictWriter(f, ["sport", "home", "away", "market", "line", "price_a", "price_b"]); w.writeheader(); w.writerows(BOARD)
+            half_raw, half_manifest = LiveHalfMean.history()
+            (fx / "half_games.json").write_bytes(half_raw)
+            (fx / "half_manifest.json").write_text(json.dumps(half_manifest))
+            def half_cli(label):
+                return R.main(["--board", str(board), "--board-captured-utc", "2026-11-21T14:30:00Z",
+                               "--season", str(S.SEASON), "--private-dir", str(Path(d) / (label + "-private")),
+                               "--out", str(Path(d) / label), "--fixture-dir", str(fx),
+                               "--now", "2026-11-21T15:00:00+00:00", "--fixture-half-evidence"])
+            self.assertEqual(half_cli("half"), 0)
+            h = json.loads((Path(d) / "half" / "half_research.json").read_text())
+            self.assertEqual(h["fit"]["admitted"], 56)
+            self.assertEqual(h["fit"]["source_observed_utc"], OBS)
+            self.assertTrue(any(r["status"] == "PROJECTED_HALF_MEAN_RESEARCH" for r in h["rows"]))
+            (fx / "half_games.json").write_bytes(half_raw + b" ")
+            self.assertEqual(half_cli("tampered"), 2)
+            self.assertFalse((Path(d) / "tampered" / "half_research.json").exists())
+            (fx / "half_games.json").write_bytes(half_raw)
+            half_manifest["local_observed_utc"] = R.utcz(NOW)
+            (fx / "half_manifest.json").write_text(json.dumps(half_manifest))
+            self.assertEqual(half_cli("late"), 2)
+            self.assertFalse((Path(d) / "late" / "half_research.json").exists())
             rc = R.main(["--board", str(board), "--board-captured-utc", "2026-11-21T14:30:00Z", "--season", str(S.SEASON),
                          "--private-dir", str(Path(d) / "priv"), "--out", str(Path(d) / "out"),
                          "--ledger", str(Path(d) / "priv" / "ledger.jsonl"),
@@ -204,6 +225,9 @@ class CliFixture(unittest.TestCase):
                 self.assertIn(row["family"], ("moneyline", "spread", "total", "team_total"))
                 self.assertTrue(0 < row["p_rep"] < 1)
             self.assertNotIn("p_rep", md)
+            self.assertFalse((Path(d) / "out" / "half_research.json").exists())
+            self.assertEqual(json.loads((Path(d) / "out" / "cbb_card.json").read_text()),
+                             json.loads((Path(d) / "half" / "cbb_card.json").read_text()))
 
     def test_main_without_key_blocks(self):
         os.environ.pop("CBBD_API_KEY", None)
@@ -257,10 +281,10 @@ class HalfSourceEvidence(unittest.TestCase):
 
 
 class LiveHalfMean(unittest.TestCase):
-    def fit(self, count=56, *, second=False):
+    @staticmethod
+    def history(count=56):
         from datetime import timedelta
         from hashlib import sha256
-        from cbbd_half_evidence import fit_full_to_first_half, fit_full_to_second_half
         rows = []
         for i in range(count):
             tip = NOW - timedelta(days=8-i//8, hours=2)
@@ -273,6 +297,11 @@ class LiveHalfMean(unittest.TestCase):
                "documented_endpoint": "https://api.collegebasketballdata.com/games",
                "source_sha256": sha256(raw).hexdigest(), "source_bytes": len(raw),
                "returned_rows": len(rows), "season": S.SEASON, "local_observed_utc": OBS}
+        return raw, man
+
+    def fit(self, count=56, *, second=False):
+        from cbbd_half_evidence import fit_full_to_first_half, fit_full_to_second_half
+        raw, man = self.history(count)
         fitter = fit_full_to_second_half if second else fit_full_to_first_half
         return fitter(raw, man, asof_utc=R.utcz(NOW))
 
