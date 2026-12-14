@@ -223,3 +223,15 @@ def test_shadow_drive_identity_does_not_change_draws():
     # Only explicitly observed source rows have a historical drive key.
     assert all(x["source"][0].startswith("2019_") and x["source"][1] in {"AAA", "BBB", "CCC", "DDD"}
                for o in shadow for x in o["drive_source_trace"] if x["source"] is not None)
+
+
+def test_shadow_trace_carries_effective_clock_and_exact_scoring_delta():
+    for outcome in D.simulate(_ctx(), 40, 12014, "both_possess", trace_sources=True):
+        total = [0, 0]
+        for item in outcome["drive_source_trace"]:
+            assert 0 < item["effective_elapsed"] <= item["clock_available"]
+            assert item["category"] in D.CATS
+            team = item["team_index"]
+            total[team] += item["offense_points"]
+            total[1-team] += item["opponent_points"]
+        assert total == list(map(sum, outcome["pts"]))

@@ -360,11 +360,6 @@ def _drive(ctx, rng, o, k, team, state, t_left):
     els = ctx["elapsed"].get((cat, state)) or ctx["elapsed"].get((cat, "normal")) or [150.0]
     raw_elapsed = els[rng.randrange(len(els))] * ctx.get("clock_scale", 1.0)
     el = min(raw_elapsed, t_left)
-    if "drive_source_trace" in o:
-        o["drive_source_trace"].append({
-            "source": rec.get("source_drive") if rec else None,
-            "team_index": k, "clock_clipped": raw_elapsed > t_left,
-        })
     off_pts = def_pts = 0
     fg_dist, fg_made = 0, 0
     if cat == "FG":
@@ -381,6 +376,13 @@ def _drive(ctx, rng, o, k, team, state, t_left):
             off_pts = 7
         if cat == "OPPTD" and def_pts < 6:
             def_pts = 7
+    if "drive_source_trace" in o:
+        o["drive_source_trace"].append({
+            "source": rec.get("source_drive") if rec else None,
+            "team_index": k, "clock_clipped": raw_elapsed > t_left,
+            "clock_available": t_left, "effective_elapsed": min(max(el, 1.0), t_left),
+            "category": cat, "offense_points": off_pts, "opponent_points": def_pts,
+        })
     py = rec["pass_yds"] if rec else 0
     ry = rec["rush_yds"] if rec else 0
     fd = rec["first_downs"] if rec else 0
