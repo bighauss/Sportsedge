@@ -104,13 +104,16 @@ def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
     poss = {}
     for b in boxes:
-        gid, tid, p = b.get("gameId"), b.get("teamId"), (b.get("teamStats") or {}).get("possessions")
-        if gid is not None and tid is not None and type(p) in (int, float):
-            poss.setdefault(str(gid), []).append((str(tid), float(p)))
+        gid, tid = b.get("gameId"), b.get("teamId")
+        stats = b.get("teamStats")
+        p = stats.get("possessions") if isinstance(stats, dict) else None
+        if gid is not None and tid is not None:
+            poss.setdefault(str(gid), []).append((str(tid), p))
     ids = {}
     for g in games:
         ids[str(g.get("id"))] = ids.get(str(g.get("id")), 0) + 1
-    out, census = [], {"finals": 0, "no_possessions": 0, "duplicate_game_id": 0, "team_mismatch": 0}
+    out, census = [], {"finals": 0, "no_possessions": 0, "invalid_team_possessions": 0,
+                       "duplicate_game_id": 0, "team_mismatch": 0}
     obs = parse_z(observed_utc)
     for g in games:
         if g.get("status") != "final" or g.get("startTimeTbd") is not False:
@@ -129,6 +132,10 @@ def prior_games(games, boxes, observed_utc, season):
         if {t for t, _ in rows} != {str(g["homeTeamId"]), str(g["awayTeamId"])}:
             census["team_mismatch"] += 1; continue
         ps = [p for _, p in rows]
+        # Apply the native model's existing plausibility range independently
+        # before aggregation. One impossible side cannot cancel out the other.
+        if any(type(p) not in (int, float) or not 40 <= p <= 110 for p in ps):
+            census["invalid_team_possessions"] += 1; continue
         census["finals"] += 1
         out.append({"game_id": str(g["id"]), "season": season, "tipoff_utc": utcz(parse_z(g["startDate"])),
                     "final_captured_utc": observed_utc, "home_team_id": str(g["homeTeamId"]),

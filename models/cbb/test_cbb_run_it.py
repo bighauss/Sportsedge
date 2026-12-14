@@ -146,6 +146,23 @@ class EndToEnd(unittest.TestCase):
             self.assertNotIn(prior["rows"][0]["game_id"], [r["game_id"] for r in subset["rows"]])
 
 class Adapters(unittest.TestCase):
+    def test_prior_possessions_must_be_plausible_before_averaging(self):
+        games, boxes = provider()
+        game = next(g for g in games if g["status"] == "final")
+        pair = [b for b in boxes if b["gameId"] == game["id"]]
+        for values in [(0,180), (39,75), (65,111), (float("nan"),70),
+                       (float("inf"),70), (True,70), ("70",70), (10**320,70)]:
+            with self.subTest(values=values):
+                changed = [{**b, "teamStats":{"possessions":v}} for b,v in zip(pair,values,strict=True)]
+                rows, census = R.prior_games([game],changed,OBS,S.SEASON)
+                self.assertEqual(rows,[])
+                self.assertEqual(census["invalid_team_possessions"],1)
+                self.assertEqual(census["finals"],0)
+        usable = [{**b,"teamStats":{"possessions":v}} for b,v in zip(pair,(69,70),strict=True)]
+        rows, census = R.prior_games([game],usable,OBS,S.SEASON)
+        self.assertEqual(census["invalid_team_possessions"],0)
+        self.assertEqual(rows[0]["possessions"],69.5)
+
     def test_prior_rejects_duplicates_and_wrong_teams(self):
         games, boxes = provider()
         g0 = next(g for g in games if g["status"] == "final")
