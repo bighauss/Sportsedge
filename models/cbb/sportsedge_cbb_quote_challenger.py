@@ -183,14 +183,19 @@ def projection_for(proj, market):
 def stars(ev):
     return 5 if ev >= 0.08 else 4 if ev >= 0.05 else 3 if ev >= 0.03 else 2 if ev >= 0.015 else 1
 
+def _american_price(item):
+    if item in (None, ""):
+        raise ValueError("NO_VIG_REQUIRES_TWO_CAPTURED_PRICES")
+    v = float(item)
+    if not math.isfinite(v) or v != int(v) or abs(v) < 100:
+        raise ValueError("INVALID_AMERICAN_PRICE")
+    return v
+
+
 def price_row(p_model, price, opp_price):
     # Both *observed* sides are required: a single implied probability contains vig.
-    if opp_price in (None, "") or price in (None, ""):
-        raise ValueError("NO_VIG_REQUIRES_TWO_CAPTURED_PRICES")
-    for item in (price, opp_price):
-        v = float(item)
-        if not math.isfinite(v) or v != int(v) or abs(v) < 100:
-            raise ValueError("INVALID_AMERICAN_PRICE")
+    _american_price(price)
+    _american_price(opp_price)
     dec = am_to_dec(price)
     pm = novig(price, opp_price)
     pb = W_MODEL_MKT * p_model + (1 - W_MODEL_MKT) * pm
@@ -198,7 +203,6 @@ def price_row(p_model, price, opp_price):
 
 
 def _quote_line(raw, market):
-    import math
     if market == "ml" and (raw is None or str(raw).strip() == ""):
         return 0.0
     if raw is None or str(raw).strip() == "":
@@ -219,7 +223,7 @@ def captured_opposite(o, odds):
     l1 = _quote_line(raw_line, mk)
     candidate = []
     for r in odds:
-        if r is o or r["game_id"] != gid or r["market"] != mk or r["side"].lower() != sides[side]:
+        if r is o or r.get("game_id") != gid or r.get("market") != mk or (r.get("side") or "").lower() != sides[side]:
             continue
         rl = r.get("line")
         try:
@@ -230,9 +234,11 @@ def captured_opposite(o, odds):
             candidate.append(r)
     if len(candidate) != 1:
         raise ValueError("MISSING_OR_AMBIGUOUS_OPPOSITE_QUOTE")
-    cp = candidate[0]["price_american"]
+    cp = candidate[0].get("price_american")
     declared = o.get("opp_price_american")
-    if declared not in ("", None) and float(declared) != float(cp):
+    # Prices are integral American odds. An actually captured quote must
+    # match the declared opposite exactly; no numerical tolerance belongs here.
+    if declared not in ("", None) and _american_price(declared) != _american_price(cp):
         raise ValueError("DECLARED_OPPOSING_PRICE_MISMATCH")
     return cp
 
@@ -262,6 +268,8 @@ def resolve_prop_player(game, prop, players):
     id_hint = (prop.get("player_id") or "").strip()
     if team_hint and team_hint not in teams:
         return None, "PROP_TEAM_NOT_IN_EVENT"
+    if not any(players.get(t) for t in teams if not team_hint or t == team_hint):
+        return None, "PROP_TEAM_ROSTER_MISSING"
     if not player_hint and not id_hint:
         return None, "PROP_SUBJECT_MISSING"
     matches = [
@@ -284,8 +292,18 @@ def run_card(inputs, out_dir="."):
     for g in games:
         pj = project_game(g, teams, inj, players); projs[g["game_id"]] = (g, pj)
     for o in odds:
-        g, pj = projs[o["game_id"]]
-        mk, sd = o["market"], o["side"]
+        gid = o.get("game_id")
+        if gid not in projs:
+            dropped.append(f"ODDS_EVENT_NOT_FOUND:{gid}")
+            continue
+        g, pj = projs[gid]
+        mk, sd = o.get("market"), (o.get("side") or "").lower()
+        if mk not in ("ml", "spread", "total", "h1_total", "h1_spread", "team_total_home", "team_total_away"):
+            dropped.append(f"ODDS_UNKNOWN_MARKET:{gid}")
+            continue
+        if sd not in (("home", "away") if mk in ("ml", "spread", "h1_spread") else ("over", "under")):
+            dropped.append(f"ODDS_MARKET_SIDE_INVALID:{gid}")
+            continue
         try:
             line = _quote_line(o.get("line"), mk)
         except (ValueError, TypeError, OverflowError) as exc:
@@ -296,7 +314,7 @@ def run_card(inputs, out_dir="."):
         if contradicts(sd, line, pv): dropped.append(label); continue
         try:
             opposite_price = captured_opposite(o, odds)
-            pr = price_row(model_prob(pj, mk, sd, line), o["price_american"], opposite_price)
+            pr = price_row(model_prob(pj, mk, sd, line), o.get("price_american"), opposite_price)
         except (ValueError, TypeError, OverflowError) as exc:
             dropped.append(f"{label} NO_PRICE_PAIR:{exc}")
             continue
@@ -310,22 +328,44 @@ def run_card(inputs, out_dir="."):
         if reason:
             dropped.append(f"{reason}:{p.get('game_id')}:{p.get('player')}")
             continue
-        out_names = {i["player"] for i in inj.get(pl["team"], []) if i.get("status", "").lower() == "out"}
-        if pl["player"] in out_names: continue
+        label = f"{p['game_id']}:{pl['player']}"
+        stat = p.get("stat")
+        if stat not in PROP_SD_FRAC:
+            dropped.append(f"PROP_UNKNOWN_STAT:{label}")
+            continue
+        try:
+            line = _quote_line(p.get("line"), stat)
+            if line < 0:
+                raise ValueError("NEGATIVE_LINE")
+        except (ValueError, TypeError, OverflowError):
+            dropped.append(f"PROP_INVALID_LINE:{label}")
+            continue
+        try:
+            over_price, under_price = p.get("over_price"), p.get("under_price")
+            po_mkt = novig(_american_price(over_price), _american_price(under_price))
+        except (ValueError, TypeError, OverflowError):
+            dropped.append(f"PROP_NO_PRICE_PAIR:{label}")
+            continue
+        out_names = {i["player"] for i in inj.get(pl["team"], []) if (i.get("status") or "").lower() == "out"}
+        if pl["player"] in out_names:
+            dropped.append(f"PROP_PLAYER_OUT:{label}")
+            continue
         home_side = pl["team"] == g["home"]
         tp = pj["home_pts"] if home_side else pj["away_pts"]
         opp = teams[g["away"] if home_side else g["home"]]
         own = teams[pl["team"]]; o_, _, _, _ = team_eff(own)
         base_pts = o_ / 100 * pj["poss"]
-        mean_model = project_prop(pl, p["stat"], tp, base_pts, opp, players.get(pl["team"]))
-        line = _f(p["line"]); po_mkt = novig(p["over_price"], p["under_price"])
-        sdv = max(0.8, PROP_SD_FRAC[p["stat"]] * max(mean_model, line))
+        mean_model = project_prop(pl, stat, tp, base_pts, opp, players.get(pl["team"]))
+        if not math.isfinite(mean_model):
+            dropped.append(f"PROP_PROJECTION_INVALID:{label}")
+            continue
+        sdv = max(0.8, PROP_SD_FRAC[stat] * max(mean_model, line))
         # market-implied mean: solve p_over(mu,line,sd)=po_mkt
         mu_mkt = line + sdv * _inv_ncdf(po_mkt)
         mean = 0.7 * mean_model + 0.3 * mu_mkt
         po = p_over(mean, line, sdv)
-        for sd, price, opp_price, pm in (("over", p["over_price"], p["under_price"], po), ("under", p["under_price"], p["over_price"], 1 - po)):
-            lab = f"{p['player']} {sd} {line:g} {p['stat']}"
+        for sd, price, opp_price, pm in (("over", over_price, under_price, po), ("under", under_price, over_price, 1 - po)):
+            lab = f"{pl['player']} {sd} {line:g} {stat}"
             if contradicts(sd, line, mean): dropped.append(lab); continue
             pr = price_row(pm, price, opp_price)
             rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
