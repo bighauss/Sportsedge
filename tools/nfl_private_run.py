@@ -101,6 +101,16 @@ def preflight(wh, request, now):
     return game, kickoff, receipt, raw
 
 
+def paired_receipt_clock(receipt, freeze_utc, now, code):
+    try:
+        seen = W._utc(receipt["observed_utc"])
+        valid = W._utc(freeze_utc) <= seen <= now and now - seen <= timedelta(minutes=90)
+    except (KeyError, TypeError, AttributeError, ValueError):
+        valid = False
+    if not valid:
+        raise ValueError(code)
+
+
 def model_source_receipts(wh, freeze_utc, season):
     """Record hashes selected by the same as-of lookup D2 and U1 use."""
     freeze = W._utc(freeze_utc)
@@ -194,23 +204,20 @@ def run(manifest, wh, out, *, draws=5000, seed=20261213):
         if (pair_receipt.get("fixture_id") != game["game_id"] or
                 pair_receipt.get("dk_event_id") != request["quote"].get("dk_event_id")):
             raise ValueError("PAIRED_PROP_MANIFEST_FIXTURE")
+        paired_receipt_clock(pair_receipt, request["model_freeze_utc"], now, "PAIRED_PROP_RECEIPT_CLOCK")
         pair_rows = strict_json(artifact(manifest.parent, pair_receipt))
         if not isinstance(pair_rows, list):
             raise ValueError("PAIRED_PROP_MANIFEST_SCHEMA")
-        pair_observed = W._utc(pair_receipt["observed_utc"])
-        if not W._utc(request["model_freeze_utc"]) <= pair_observed <= now:
-            raise ValueError("PAIRED_PROP_RECEIPT_CLOCK")
     game_pair_receipt = request.get("paired_games")
     game_pair_rows = []
     if game_pair_receipt is not None:
         if (game_pair_receipt.get("fixture_id"), game_pair_receipt.get("dk_event_id")) != (
                 game["game_id"], request["quote"].get("dk_event_id")):
             raise ValueError("GAME_PAIR_MANIFEST_FIXTURE")
+        paired_receipt_clock(game_pair_receipt, request["model_freeze_utc"], now, "GAME_PAIR_RECEIPT_CLOCK")
         game_pair_rows = strict_json(artifact(manifest.parent, game_pair_receipt))
         if not isinstance(game_pair_rows, list):
             raise ValueError("GAME_PAIR_MANIFEST_SCHEMA")
-        if not W._utc(request["model_freeze_utc"]) <= W._utc(game_pair_receipt["observed_utc"]) <= now:
-            raise ValueError("GAME_PAIR_RECEIPT_CLOCK")
     board = strict_json(board_raw)
     quotes = board.get("games", [])
     if (len(quotes) != 1 or board.get("props") or quotes[0].get("book") != "DK"

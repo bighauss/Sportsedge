@@ -93,3 +93,19 @@ def test_coverage_refuses_inconsistent_dispositions(case):
         rows[-1]["source"] = "UNKNOWN"
     with pytest.raises(ValueError, match="COVERAGE_"):
         N.coverage_census(rows, tracker_count=1, pair_count=1, full_game_only=True)
+
+
+@pytest.mark.parametrize("kind", ("GAME_PAIR_RECEIPT_CLOCK", "PAIRED_PROP_RECEIPT_CLOCK"))
+@pytest.mark.parametrize("stamp", ("2026-12-12T22:31:00Z", "2026-12-13T22:00:00Z",
+                                   "2026-12-14T00:31:00Z"))
+def test_optional_pair_receipts_refused_before_model_load(stamp, kind):
+    start = datetime(2026, 12, 14, 0, 30, tzinfo=timezone.utc)
+    freeze = "2026-12-13T17:15:45Z"
+    with pytest.raises(ValueError, match=kind):
+        N.paired_receipt_clock({"observed_utc": stamp}, freeze, start, kind)
+
+
+def test_fresh_optional_pair_receipt_passes_preflight():
+    start = datetime(2026, 12, 14, 0, 30, tzinfo=timezone.utc)
+    N.paired_receipt_clock({"observed_utc": "2026-12-14T00:00:00Z"},
+                           "2026-12-13T17:15:45Z", start, "GAME_PAIR_RECEIPT_CLOCK")
