@@ -127,8 +127,12 @@ def _prop_price(row, team):
     k = {"rush_att":"car", "receptions":"rec", "rush_yds":"ryd"}.get(market)
     if k is None:
         return {"status":"NO_SHARED_MODEL"}
-    if k == "ryd" and pid not in team["yard_rates"]:
-        return {"status":"NO_SHARED_MODEL"}
+    if k == "ryd":
+        if pid not in team["yard_rates"]:
+            return {"status":"NO_SHARED_MODEL"}
+        return {"status":"RUSH_YARDS_SETTLEMENT_UNVERIFIED",
+                "proxy_mean":mean(team["counts"][pid][k]),
+                "settlement_basis":"D2_run_only_proxy_not_official"}
     if ("car" if k in ("car","ryd") else "tgt") not in team["support"].get(pid, ()):
         return {"status":"NO_OPPORTUNITY_SUPPORT"}
     if k == "rec" and pid not in team["rates"]:
@@ -288,7 +292,8 @@ def price_archived_fixture(*, wh, freeze_utc, game_id, verified_positions,
         if row["season"] != season or row["stype"] != "REG" or row["week"] >= week:
             continue
         game = eligible.get(row["game_id"])
-        if game is None or row["team"] not in (game["home_team"],game["away_team"]):
+        if (game is None or row["team"] not in (game["home_team"],game["away_team"])
+                or str(game.get("week")) != str(row["week"])):
             raise PoolError("PLAYER_STATS_FIXTURE_UNVERIFIED")
         identity = (row["game_id"],row["pid"])
         if identity in seen:

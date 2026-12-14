@@ -99,7 +99,7 @@ class SharedFixturePrices(unittest.TestCase):
         from research.nfl_usage_props import opportunity_roster as R
         W=P.D.WH
         fixture={"game_id":"2025_03_BBB_AAA","home":"AAA","away":"BBB"}
-        prior={"2025_02_BBB_AAA":{"home_team":"AAA","away_team":"BBB"}}
+        prior={"2025_02_BBB_AAA":{"home_team":"AAA","away_team":"BBB","week":2}}
         receipt={"fixture":fixture,"season":2025,"week":3,"schedule_sha256":"fixture"}
         raw=("player_id,player_display_name,position,season,week,season_type,game_id,team,attempts,carries,targets,receptions\n"
              f"{A},Player A,RB,2025,2,REG,2025_02_BBB_AAA,AAA,0,12,4,3\n"
@@ -117,6 +117,15 @@ class SharedFixturePrices(unittest.TestCase):
         self.assertEqual(r["history"][0]["car"],12)
         self.assertEqual(r["bindings"],{})
         self.assertEqual(r["receipt"]["binding_error"],"NO_VERIFIED_OFFICIAL_INACTIVES")
+
+    def test_run_yard_proxy_never_prices(self):
+        from research.nfl_usage_props.shared_fixture_prices import _prop_price
+        row=dict(market="rushing yards",player_gsis_id=A)
+        team=dict(roles={A:"RB"},inactive=set(),yard_rates={A:4},counts={A:{"ryd":[40,50]}})
+        result=_prop_price(row,team)
+        self.assertEqual(result["status"],"RUSH_YARDS_SETTLEMENT_UNVERIFIED")
+        self.assertNotIn("ev_over",result)
+        self.assertEqual(result["proxy_mean"],45)
 
     def test_signed_rush_yard_conservation(self):
         from research.nfl_usage_props.shared_fixture_prices import _allocate_signed_yards
