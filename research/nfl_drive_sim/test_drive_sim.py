@@ -209,3 +209,17 @@ def test_eval_helpers():
     assert abs(sum(pm.values()) - 1) < 1e-9
     lo, hi = F.boot_ci([1.0, -1.0, 0.5, 0.0], 1, b=200)
     assert lo <= hi
+
+
+def test_shadow_drive_identity_does_not_change_draws():
+    ctx = _ctx()
+    normal = D.simulate(ctx, 40, 12014, "both_possess")
+    shadow = D.simulate(ctx, 40, 12014, "both_possess", trace_sources=True)
+    assert len(shadow) == len(normal)
+    assert [{k: v for k, v in o.items() if k != "drive_source_trace"} for o in shadow] == normal
+    assert any(x["source"] for o in shadow for x in o["drive_source_trace"])
+    assert all(x["team_index"] in (0, 1) and type(x["clock_clipped"]) is bool
+               for o in shadow for x in o["drive_source_trace"])
+    # Only explicitly observed source rows have a historical drive key.
+    assert all(x["source"][0].startswith("2019_") and x["source"][1] in {"AAA", "BBB", "CCC", "DDD"}
+               for o in shadow for x in o["drive_source_trace"] if x["source"] is not None)

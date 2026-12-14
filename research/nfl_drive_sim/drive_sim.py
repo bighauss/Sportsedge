@@ -115,6 +115,7 @@ def _game_from_rows(g, home, away, date, rs, ix):
         fg_made = int(bool(fgs) and fgs[-1][ix["field_goal_result"]] == "made")
         punt = int(any(x[ix["play_type"]] == "punt" for x in dr))
         recs.append({"off": off, "cat": cat, "q_start": q0, "q_end": qe, "half_left": half_left,
+                     "source_drive": (g, off, d),
                      "state": drive_state(half_left, diff0, q0 in (3, 4)),
                      "off_pts": dh if is_home else da, "def_pts": da if is_home else dh,
                      "pass_yds": py, "rush_yds": ry, "first_downs": fd, "fg_dist": fg_dist,
@@ -344,9 +345,10 @@ def game_seed(game_id, seed):
     return int(hashlib.sha256(f"{seed}:{game_id}".encode()).hexdigest()[:16], 16)
 
 
-def simulate(ctx, n, seed, rule):
+def simulate(ctx, n, seed, rule, *, trace_sources=False):
+    """Optional shadow provenance; no new draws or probability changes."""
     rng = random.Random(seed)
-    return [_sim_one(ctx, rng, rule) for _ in range(n)]
+    return [_sim_one(ctx, rng, rule, trace_sources=trace_sources) for _ in range(n)]
 
 
 def _drive(ctx, rng, o, k, team, state, t_left):
@@ -356,7 +358,13 @@ def _drive(ctx, rng, o, k, team, state, t_left):
     src = tp if (tp and rng.random() < w) else lp
     rec = src[rng.randrange(len(src))] if src else None
     els = ctx["elapsed"].get((cat, state)) or ctx["elapsed"].get((cat, "normal")) or [150.0]
-    el = min(els[rng.randrange(len(els))] * ctx.get("clock_scale", 1.0), t_left)
+    raw_elapsed = els[rng.randrange(len(els))] * ctx.get("clock_scale", 1.0)
+    el = min(raw_elapsed, t_left)
+    if "drive_source_trace" in o:
+        o["drive_source_trace"].append({
+            "source": rec.get("source_drive") if rec else None,
+            "team_index": k, "clock_clipped": raw_elapsed > t_left,
+        })
     off_pts = def_pts = 0
     fg_dist, fg_made = 0, 0
     if cat == "FG":
@@ -380,8 +388,10 @@ def _drive(ctx, rng, o, k, team, state, t_left):
     return cat, off_pts, def_pts, el
 
 
-def _sim_one(ctx, rng, rule):
+def _sim_one(ctx, rng, rule, *, trace_sources=False):
     o = blank_outcome()
+    if trace_sources:
+        o["drive_source_trace"] = []
     teams = (ctx["home"], ctx["away"])
     recv = 0 if rng.random() < 0.5 else 1
 
