@@ -48,3 +48,12 @@ The incomplete ai-sub and Experiential Labs URLs are not adoption candidates unt
 | [context7 `9ff8295b8bb4`](https://github.com/upstash/context7/blob/9ff8295b8bb4a2be626396ad502943d98c291dad/README.md) | Documented CLI requires Node.js 22.13+; free API key is recommended for higher rate limits, but quota and service terms are not verified for this account. | Use current official-doc lookup unless an explicit missing-doc problem justifies a rate-limited integration. |
 
 **Build priority after this pass:** keep the authenticated local command path and CBB native worker moving. Evaluate llama.cpp on the intended existing host after capacity and licensing checks; no orchestrator swap, paid API, or redundant scheduler.
+
+### Additional database candidates from the owner handoff
+
+- [Neon MCP](https://github.com/neondatabase/mcp-server-neon) — **DEFER**. PostgreSQL and the management API add another state store and credentials. Reopen only on evidence that SQLite cannot satisfy a required multi-host consistency or durability property.
+- [MongoDB MCP](https://github.com/mongodb-js/mongodb-mcp-server) — **DEFER**. No document database requirement for the run registry. Verify current access terms and read/write scopes before reconsidering.
+- [Redis MCP](https://github.com/redis/mcp-redis) — **DEFER**. No second queue/cache while durable local SQLite claims and deduplication meet the need. Revisit only with measured contention and explicit durability design.
+- GitHub #687 is the durable handoff and review record; Jetpost is optional. No core queue, recovery, CI, or provider action should require a Jetpost reply, usage remaining, or the owner being awake.
+
+The CBB, CFB, MLB and PGA audit PDFs and main-repository audit are research inputs, not releases. Reconcile each recommendation against the current exact sport branch before implementing it. The NFL worker and archived settlement evidence already supersede the older summary that capture preflight was the latest checkpoint.

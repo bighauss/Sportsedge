@@ -133,3 +133,23 @@ new versioned identity without overwriting an older receipt. Schedule dates are
 interpreted in Eastern Time; an evening pregame cutoff after UTC midnight still
 matches that day's game. Pregame timestamps and settlement evidence clocks
 continue to be compared as instants.
+
+## CBB offline canonical replay worker
+
+`python -m sportsedge.control_center_cbb_worker --root PRIVATE_RUN_ROOT
+--checkout CLEAN_PINNED_CHECKOUT --stage PRIVATE_STAGE --run-id RUN_ID`
+takes a pre-enqueued CBB `RunSpec`. The staged manifest pins the frozen
+CBBD model, the exact private DK board and six sources: `dk_board`,
+`cbbd_ratings_adjusted`, `cbbd_games`, `cbbd_games_teams`,
+`espn_scoreboard`, `cbb_context`. No source is fetched in this worker.
+`cbb_context` contains `season`, `totals_order_verified`, the original
+`ratings_receipt`, and an `observed` map of explicit UTC timestamps for
+the five original source inputs. Those timestamps must not be after
+freeze; no synthetic observation clock is assigned to any original.
+
+The subprocess calls the canonical builder with `ledger_path=None` and no
+model parameter overrides. It writes a private card and source receipts under
+one claim generation, then uses the existing fenced verifier. The smoke test
+executes the real builder with synthetic fixtures; no new CBBD secret, live
+capture, provider authentication, or settlement is implied. Shared command
+admission still holds CBB until the authorized source handoff is verified.
