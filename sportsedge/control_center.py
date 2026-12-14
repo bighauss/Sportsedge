@@ -179,6 +179,19 @@ class RunRegistry:
             )
             return Claim(row["run_id"], worker, generation)
 
+    def renew(self, claim: Claim, lease_seconds: int) -> bool:
+        """Extend only an active, matching claim; never resurrect expired work."""
+        if type(lease_seconds) is not int or not 1 <= lease_seconds <= 3600:
+            raise ValueError("lease must be 1–3600 seconds")
+        with self._transaction() as con:
+            now = time.time()
+            changed = con.execute(
+                "UPDATE runs SET lease_until=MAX(lease_until,?) WHERE run_id=? "
+                "AND state='CLAIMED' AND worker=? AND generation=? AND lease_until>?",
+                (now + lease_seconds, claim.run_id, claim.worker, claim.generation, now),
+            )
+            return changed.rowcount == 1
+
     def _terminal(self, claim: Claim, state: str, artifact: str | None, reason: str | None) -> bool:
         with self._transaction() as con:
             changed = con.execute(
