@@ -25,12 +25,16 @@ class GameBinding:
     espn_away_id: str
 
 
-def _approved_binding(root, run_id, expected, run_receipt_sha, card, now):
+def _approved_binding(root, run_id, expected, run_receipt_sha, card, now, game_id=None):
     _need(isinstance(expected,str) and re.fullmatch(r"[0-9a-f]{64}",expected),
           "CBB_CROSSWALK_PIN_REQUIRED")
     folder = root / "cbb-crosswalks"
     _private(folder)
-    fd = os.open(folder/(run_id+".json"), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if game_id is not None:
+        _need(isinstance(game_id, str) and re.fullmatch(r"[1-9][0-9]{0,14}", game_id),
+              "CBB_CROSSWALK_GAME_INVALID")
+    filename = run_id + (("-" + game_id) if game_id is not None else "") + ".json"
+    fd = os.open(folder/filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         st=os.fstat(f.fileno())
         _need(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid()
@@ -48,6 +52,7 @@ def _approved_binding(root, run_id, expected, run_receipt_sha, card, now):
           and all(isinstance(b[k],str) and re.fullmatch(r"[1-9][0-9]{0,14}",b[k]) for k in ids)
           and b["cbbd_home_id"]!=b["cbbd_away_id"] and b["espn_home_id"]!=b["espn_away_id"],
           "CBB_CROSSWALK_BINDING_INVALID")
+    _need(game_id is None or b["cbbd_game_id"] == game_id, "CBB_CROSSWALK_GAME_MISMATCH")
     tip,reviewed=_utc(b["tipoff_utc"]),_utc(b["reviewed_utc"])
     _need(reviewed<tip and datetime.fromisoformat(reviewed)<=now,"CBB_CROSSWALK_CLOCK_INVALID")
     hits=[r for r in card["rows"] if r["game_id"]==b["cbbd_game_id"]]
@@ -65,14 +70,14 @@ def grade_cbb_replay(registry: RunRegistry, run_id: str, binding: GameBinding,
 
 def grade_cbb_replay_pinned(registry: RunRegistry, run_id: str, crosswalk_sha256: str,
                             provider_raw: bytes, provider_manifest: bytes, espn: Evidence,
-                            *, now: datetime | None = None) -> dict:
+                            *, now: datetime | None = None, game_id: str | None = None) -> dict:
     """Bind the run to the operator's exact, pre-tip private crosswalk pin."""
     _need(isinstance(crosswalk_sha256,str) and re.fullmatch(r"[0-9a-f]{64}",crosswalk_sha256),
           "CBB_CROSSWALK_PIN_REQUIRED")
-    return _grade(registry,run_id,None,provider_raw,provider_manifest,espn,now=now,pin=crosswalk_sha256)
+    return _grade(registry,run_id,None,provider_raw,provider_manifest,espn,now=now,pin=crosswalk_sha256,game_id=game_id)
 
 
-def _grade(registry,run_id,binding,provider_raw,provider_manifest,espn,*,now,pin):
+def _grade(registry,run_id,binding,provider_raw,provider_manifest,espn,*,now,pin,game_id=None):
     try:
         # Bootstrap the canonical runner's local model-module imports.
         from models.cbb import cbb_run_it as native
@@ -89,7 +94,7 @@ def _grade(registry,run_id,binding,provider_raw,provider_manifest,espn,*,now,pin
         _need(digest==receipt["artifacts"]["cbb_card.json"],"CBB_GRADE_CARD_DRIFT")
         card=_json(raw_card)
         if pin is not None:
-            binding = _approved_binding(root,run_id,pin,row["artifact_sha256"],card,now)
+            binding = _approved_binding(root,run_id,pin,row["artifact_sha256"],card,now,game_id)
         card_rows=[r for r in card["rows"] if r["game_id"]==binding.cbbd_game_id]
         _need(len(card_rows)==1,"CBB_GRADE_EXACT_GAME_REQUIRED")
         selected=card_rows[0]
