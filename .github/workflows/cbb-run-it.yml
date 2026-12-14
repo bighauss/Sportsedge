@@ -225,7 +225,8 @@ jobs:
               for required in ('card/cbb_card.json', 'card/cbb_card.md', 'card/receipts.json', 'board.csv',
                                    'capture/ledger.jsonl', 'card/half_research.json',
                                    'capture/half_forecast_retention.raw.json', 'capture/half_training_manifest.raw.json',
-                                   'capture/games/cbbd_games_season.raw.json'):
+                                   'capture/games/cbbd_games_season.raw.json', 'capture/cbb_card.raw.json',
+                                   'capture/half_research.raw.json'):
                   if not files.get(required):
                       raise SystemExit('BLOCK_REQUIRED_EVIDENCE_MISSING')
               retention = json.loads(files['capture/half_forecast_retention.raw.json'])
@@ -239,6 +240,9 @@ jobs:
                                 'training_source': 'capture/games/cbbd_games_season.raw.json'}.items():
                   if retention.get('sha256', {}).get(key) != hashlib.sha256(files[path]).hexdigest():
                       raise SystemExit('BLOCK_HALF_RETENTION_HASH')
+              for stem in ('cbb_card', 'half_research'):
+                  if files[f'capture/{stem}.raw.json'] != files[f'card/{stem}.json']:
+                      raise SystemExit('BLOCK_HALF_ARCHIVE_COPY_MISMATCH')
               card = json.loads(files['card/cbb_card.json'])
               if card.get('sport') != 'CBB' or not isinstance(card.get('rows'), list):
                   raise SystemExit('BLOCK_CARD_SCHEMA')

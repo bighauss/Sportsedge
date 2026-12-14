@@ -181,10 +181,13 @@ class CliFixture(unittest.TestCase):
             rows = [{"game_id": str(i), "status": "PROJECTED_HALF_MEAN_RESEARCH"} for i in (1, 2)]
             def retain():
                 R.retain_half_forecast(archive, out, card, rows, source, frozen_run_id="test",
-                                       retained_at=NOW, fixture=False)
+                                       clock=lambda: NOW, fixture=False)
             retain()
             index_path = archive / "half_forecast_retention.raw.json"
             original = index_path.read_bytes()
+            for name in ("cbb_card", "half_research"):
+                (out / (name + ".json")).unlink()
+                self.assertEqual((archive / (name + ".raw.json")).read_bytes(), b"{}")
             index = json.loads(original)
             self.assertEqual(index["locally_pre_tip_game_ids"], ["2"])
             self.assertEqual(index["non_pretip_game_ids"], ["1"])
