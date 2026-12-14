@@ -5,6 +5,7 @@ DONE means a fenced metadata receipt, not a certified recommendation.
 """
 from __future__ import annotations
 
+import base64
 from collections import Counter
 from dataclasses import dataclass
 import hashlib
@@ -137,6 +138,37 @@ def _receipts(rows, cutoff):
     return Counter(out)
 
 
+def _cfb_weather_original(record):
+    raw = base64.b64decode(record["original_b64"], validate=True)
+    _need(hashlib.sha256(raw).hexdigest() == record["sha256"], "CFB_WEATHER_DIGEST_MISMATCH")
+    return raw
+
+
+def _cfb_weather_receipts(receipts, games, inputs, manifest, cutoff):
+    source = "open-meteo.com"
+    weather = [r for r in receipts if r["source"].startswith("weather_game_")]
+    projected = [g for g in games if g.get("weather_source") == source]
+    _need(len(weather) == len(projected), "CFB_WEATHER_CENSUS_MISMATCH")
+    if weather:
+        pinned = [f["file"] for f in manifest if f["source"] == "cfb_context"]
+        _need(len(pinned) == 1, "CFB_WEATHER_CONTEXT_MISSING")
+        context = _json(_file(inputs, pinned[0], retain=True)[1])
+        for game in projected:
+            game_id = game["cfbd_game_id"]
+            rows = [r for r in weather if r["source"] == f"weather_game_{game_id}"]
+            matches = [r for r in context["open_meteo"] if isinstance(r, dict) and r.get("game_id") == game_id]
+            _need(len(rows) == len(matches) == 1 and
+                  sum(g["cfbd_game_id"] == game_id for g in projected) == 1, "CFB_WEATHER_CENSUS_MISMATCH")
+            row, original = rows[0], matches[0]
+            _need(row == {"source": f"weather_game_{game_id}", "provider": source, "game_id": game_id,
+                          "sha256": original["sha256"], "observed_utc": _utc(original["observed_utc"]),
+                          "bytes": len(_cfb_weather_original(original)), "venue_id": original["venue_id"],
+                          "kickoff_utc": _utc(game["kickoff_utc"])} and
+                  row["observed_utc"] <= cutoff < row["kickoff_utc"] and
+                  row["kickoff_utc"] == _utc(original["kickoff_utc"]), "CFB_WEATHER_RECEIPT_MISMATCH")
+    return [r for r in receipts if not r["source"].startswith("weather_game_")]
+
+
 def _verify(spec, attempt):
     pipe = PIPELINES[spec.sport]
     _need(pipe.card is not None, "NO_CANONICAL_CARD")
@@ -220,7 +252,10 @@ def _verify(spec, attempt):
         _need(_utc(card["run_utc"])==spec.cutoff_utc and _utc(model["run_utc"])==spec.cutoff_utc
               and _utc(card["rechecked_utc"])>=spec.cutoff_utc and model["model_file_sha256"]==spec.model_sha256,
               "NATIVE_PIN_MISMATCH")
-        _need(_receipts(card["receipts"],spec.cutoff_utc)==Counter(sources),"NATIVE_INPUT_CENSUS_MISMATCH")
+        receipts = card["receipts"]
+        if any(f["source"] == "cfb_context" for f in doc["files"]):
+            receipts = _cfb_weather_receipts(receipts, model["games"], inputs, doc["files"], spec.cutoff_utc)
+        _need(_receipts(receipts,spec.cutoff_utc)==Counter(sources),"NATIVE_INPUT_CENSUS_MISMATCH")
         _paper_rows(card["rows"])
         _need(isinstance(card["withheld"],list))
         read("cfb_card.md",document=False)

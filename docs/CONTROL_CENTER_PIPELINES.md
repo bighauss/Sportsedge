@@ -177,7 +177,7 @@ orientation, changed bytes, or review at/after tip fail before grading. The
 crosswalk digest persists in the private grade receipt. The pin verifies
 bytes, not the operator's identity or provider timestamps.
 
-## CFB offline native worker (dome-only initial coverage)
+## CFB offline native worker
 
 `python -m sportsedge.control_center_cfb_worker --root PRIVATE_RUN_ROOT
 --checkout CLEAN_PINNED_CHECKOUT --stage PRIVATE_STAGE --run-id RUN_ID`
@@ -187,8 +187,20 @@ advanced file), the operator JSON tagged DK, and `cfb_context` containing an
 `observed` map of all original source clocks. No clock may follow the replay
 cutoff. Nonempty injury adjustments require a pre-cutoff review timestamp.
 
-The worker does not fetch weather. The native runner prices a verified dome
-fixture; outdoor fixtures without pinned forecast evidence remain held and
-started fixtures are still rejected. This is a private PAPER replay, not
-a live validation, capture credential, postseason opt-out path or settlement.
-CFB command admission stays held pending an authorized source replay.
+The worker never fetches weather. A verified dome needs none. For an outdoor
+game, the operator may include an `open_meteo` array in the hashed
+`cfb_context`. Each entry must contain the exact CFBD `game_id` and `venue_id`,
+`kickoff_utc`, original `observed_utc`, the existing native Open-Meteo request
+`url` for that venue, `sha256` of the original response bytes, and those
+bytes encoded as `original_b64`. The worker checks the fixture, freeze,
+UTC units, and all four consecutive kickoff-window hours. It runs the
+existing forecast parser only after these checks. Missing, ambiguous,
+late or invalid evidence holds the affected game. Derived weather receipts
+are checked against their pinned originals when accepting or rereading a run.
+Existing dome-only bundles still work.
+
+These pins check byte integrity and consistency, not who captured the response
+or whether the declared observation time is authentic. Do not fetch today's
+forecast for a historical replay. NWS input, live validation, settlement and
+postseason opt-outs are not covered. CFB command admission remains gated on an
+authorized source replay. All results are private, PAPER / 0u.
