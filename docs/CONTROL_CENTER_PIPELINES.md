@@ -153,3 +153,17 @@ one claim generation, then uses the existing fenced verifier. The smoke test
 executes the real builder with synthetic fixtures; no new CBBD secret, live
 capture, provider authentication, or settlement is implied. Shared command
 admission still holds CBB until the authorized source handoff is verified.
+
+### CBB two-source full-game replay settlement
+
+`grade_cbb_replay` re-verifies the accepted CBB card, binds one exact card
+game to an operator-reviewed CBBD/ESPN event and team crosswalk, and takes
+the retained CBBD games original with its manifest plus the hash-pinned ESPN
+final summary. Both source clocks must be post-tip and no later than the
+grade clock. Matching checks use the exact ESPN event, home/away IDs and tip;
+a similar score in a nearby game cannot substitute for the bound original.
+The existing ledger grader computes the full-game outcomes. The adapter
+creates one private metadata receipt per source-byte set and does not advance
+a live ledger or grade first half, player props, or prospective cohorts.
+The current verification uses synthetic originals only; authenticated CBBD
+evidence and CBB command admission remain separate release gates.
