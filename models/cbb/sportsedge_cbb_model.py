@@ -197,36 +197,21 @@ def price_row(p_model, price, opp_price):
     return dict(model_p=p_model, market_p=pm, blend_p=pb, raw_ev=p_model * dec - 1, blend_ev=pb * dec - 1)
 
 
-def _quote_line(raw, market):
-    import math
-    if market == "ml" and (raw is None or str(raw).strip() == ""):
-        return 0.0
-    if raw is None or str(raw).strip() == "":
-        raise ValueError("MISSING_LINE")
-    line = float(raw)
-    if not math.isfinite(line):
-        raise ValueError("NONFINITE_LINE")
-    return line
-
-
 def captured_opposite(o, odds):
     """Validate actual reciprocal two-sided prices for the same captured market."""
     gid, mk, side = o["game_id"], o["market"], o["side"].lower()
-    sides = {"home": "away", "away": "home"} if mk in ("ml", "spread", "h1_spread") else {"over": "under", "under": "over"}
+    sides = {"home": "away", "away": "home"} if mk in ("ml", "spread") else {"over": "under", "under": "over"}
     if side not in sides:
         raise ValueError("UNKNOWN_MARKET_SIDE")
     raw_line = o.get("line")
-    l1 = _quote_line(raw_line, mk)
+    l1 = float(raw_line) if raw_line not in ("", None) else 0.0
     candidate = []
     for r in odds:
         if r is o or r["game_id"] != gid or r["market"] != mk or r["side"].lower() != sides[side]:
             continue
         rl = r.get("line")
-        try:
-            l2 = _quote_line(rl, mk)
-        except (ValueError, TypeError, OverflowError):
-            continue
-        if (mk in ("spread", "h1_spread") and abs(l1 + l2) < 1e-9) or (mk not in ("spread", "h1_spread") and abs(l1 - l2) < 1e-9):
+        l2 = float(rl) if rl not in ("", None) else 0.0
+        if (mk == "spread" and abs(l1 + l2) < 1e-9) or (mk != "spread" and abs(l1 - l2) < 1e-9):
             candidate.append(r)
     if len(candidate) != 1:
         raise ValueError("MISSING_OR_AMBIGUOUS_OPPOSITE_QUOTE")
@@ -284,13 +269,8 @@ def run_card(inputs, out_dir="."):
     for g in games:
         pj = project_game(g, teams, inj, players); projs[g["game_id"]] = (g, pj)
     for o in odds:
-        g, pj = projs[o["game_id"]]
+        g, pj = projs[o["game_id"]]; line = _f(o.get("line"), 0.0)
         mk, sd = o["market"], o["side"]
-        try:
-            line = _quote_line(o.get("line"), mk)
-        except (ValueError, TypeError, OverflowError) as exc:
-            dropped.append(f"{o['game_id']} {mk} {sd} INVALID_LINE:{exc}")
-            continue
         pv = projection_for(pj, mk)
         label = f"{g['away']}@{g['home']} {mk} {sd} {line:g}" if mk != "ml" else f"{g['away']}@{g['home']} ML {g[sd]}"
         if contradicts(sd, line, pv): dropped.append(label); continue
