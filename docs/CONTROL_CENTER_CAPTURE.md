@@ -89,3 +89,21 @@ python -m unittest sportsedge.test_control_center_capture -v
 Synthetic tests use no network, no private board, and a disposable local Git
 repository. Capture receipt and private worker access remain required. No
 source or release certification is inferred from synthetic success.
+
+## NFL retained capture to R2 replay
+
+`sportsedge.control_center_nfl_board.build_nfl_replay_board` takes the original
+CSV bytes, a verified-by-operator receipt and exact single-game schedule
+binding, and a declared historical pregame cutoff. It returns a **private**
+native board plus a complete row disposition report. Hash/store the board as
+`board.raw` and the report separately. The worker's existing pinned manifest
+binds the derived board digest; the report connects that digest to the raw
+capture and schedule binding. The worker does not independently authenticate
+the underlying receipt.
+
+Only full-game and first-half spread, total and moneyline enter this R2
+adapter. All six two-sided main pairs are required by this current native
+path. Never treat alternates, team totals or props as substitutes. Unmapped,
+malformed, late, duplicate and one-sided rows keep explicit reasons. A
+historical replay is not a pregame release, a registered pick, a live source
+check, or settlement. Do not send either private artifact to public GitHub.
