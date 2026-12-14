@@ -18,6 +18,7 @@ import stat
 import time
 
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
+MAX_LEASE_ATTEMPTS = 3
 _HOLD_REASONS = frozenset({"NO_DATA", "NO_PRICE", "NO_MODEL", "NO_PROVENANCE",
                            "UNVALIDATED", "AUDIT_FAILED", "RUNNER_FAILED"})
 
@@ -156,6 +157,13 @@ class RunRegistry:
             raise ValueError("lease must be 1–3600 seconds")
         with self._transaction() as con:
             now = time.time()
+            # Generation is already a durable count of claims for this run.
+            # Stop reclaiming exhausted runs without invalidating a live claim.
+            con.execute(
+                "UPDATE runs SET state='QUARANTINED',reason='LEASE_RETRY_LIMIT',lease_until=NULL "
+                "WHERE state='CLAIMED' AND lease_until<=? AND generation>=?",
+                (now, MAX_LEASE_ATTEMPTS),
+            )
             row = con.execute(
                 "SELECT run_id,generation FROM runs WHERE state='QUEUED' "
                 "OR (state='CLAIMED' AND lease_until<=?) ORDER BY rowid LIMIT 1", (now,)

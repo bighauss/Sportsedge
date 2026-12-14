@@ -74,3 +74,12 @@ connected. No production wagering or frozen-model promotion; preserve
 `RISK_POLICY.md` and issue #10. Exact-head CI and independent review required
 before merge. If the open-PR cap is reached, retain the isolated branch and
 do not open a new PR or close unrelated ones without authority.
+
+### Expired worker retry limit
+
+During a queue poll, after three claim generations expire, that run is
+quarantined with `LEASE_RETRY_LIMIT` and the next eligible run can proceed.
+This uses the existing persistent fencing generation, so it survives a
+restart and does not require a new SQLite schema. A valid third claim can
+still complete before its lease expires. Resubmitting the same pinned
+command does not create a new run or reset the retry count.
