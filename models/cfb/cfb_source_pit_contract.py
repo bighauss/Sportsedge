@@ -175,6 +175,7 @@ def audit(original_bytes: dict[str, bytes], manifest: dict) -> dict:
         _bounded_number(row.get("plays_per_game"), 10, 150)
     qb = _exact_two(payloads["qb"], teams, kind="QB")
     reasons = []
+    confirmed_qbs = set()
     for row in qb:
         _identity(row.get("qb_id"))
         status = row.get("starter_status")
@@ -182,6 +183,8 @@ def audit(original_bytes: dict[str, bytes], manifest: dict) -> dict:
             raise PITRefused("QB_STATUS_INVALID")
         if status != "CONFIRMED":
             reasons.append("QB_STARTER_NOT_CONFIRMED:" + row["team_id"])
+        else:
+            confirmed_qbs.add((row["team_id"], row["qb_id"]))
     weather = payloads["weather"]
     if not isinstance(weather, dict) or weather.get("event_id") != eid:
         raise PITRefused("WEATHER_EVENT_ID_MISMATCH")
@@ -204,6 +207,8 @@ def audit(original_bytes: dict[str, bytes], manifest: dict) -> dict:
             raise PITRefused("INJURY_STATUS_INVALID")
         if item["status"] in ("QUESTIONABLE", "UNKNOWN"):
             reasons.append("INJURY_PARTICIPATION_UNRESOLVED:" + pid)
+        if item["status"] == "OUT" and (item["team_id"], pid) in confirmed_qbs:
+            reasons.append("CONFIRMED_QB_LISTED_OUT:" + pid)
     market_states = _market_census(manifest.get("market_family_census"))
     if any(x != "CAPTURED_UNVERIFIED" for x in market_states.values()):
         reasons.append("ORIGINAL_ALL_MARKET_QUOTES_INCOMPLETE")

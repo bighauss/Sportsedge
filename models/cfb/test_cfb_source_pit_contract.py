@@ -152,6 +152,18 @@ class TestCFBSourcePIT(unittest.TestCase):
         report = audit(raw, man)
         self.assertIn("INJURY_PARTICIPATION_UNRESOLVED:PLAYER_X", report["reasons"])
 
+    def test_confirmed_quarterback_listed_out_is_blocked(self):
+        for player_id, status, conflict in (("QB_H", "OUT", True),
+                                             ("QB_H", "AVAILABLE", False),
+                                             ("PLAYER_X", "OUT", False)):
+            with self.subTest(player_id=player_id, status=status):
+                raw, man = fixture()
+                replace_payload(raw, man, "injuries", [
+                    {"team_id": "TEAM_HOME", "player_id": player_id, "status": status}])
+                report = audit(raw, man)
+                self.assertEqual(report["status"] == "BLOCK", conflict)
+                self.assertEqual("CONFIRMED_QB_LISTED_OUT:QB_H" in report["reasons"], conflict)
+
     def test_duplicate_player_injury_not_silently_merged(self):
         raw, man = fixture()
         item = {"team_id": "TEAM_HOME", "player_id": "PLAYER_X", "status": "OUT"}
