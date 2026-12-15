@@ -58,3 +58,30 @@ def test_shadow_is_market_blind_and_never_mutates_frozen_card():
 def test_unknown_or_malformed_market_not_priced(market,side,line):
     with pytest.raises(ValueError):
         S.ScoreDistribution([(31,24)]).price(market,side,line)
+
+
+@pytest.mark.parametrize("malformed", [None, [], {"cfbd_game_id": []}, {"cfbd_game_id": True}])
+def test_bad_forecast_rows_do_not_abort_unrelated_valid_draws(malformed):
+    fixture = {"cfbd_game_id": 1, "game": "Visiting Team @ Home Team", "pts_home": 30, "pts_away": 24}
+    doc = {"model_projections": {"games": [malformed, fixture]}, "card": {"rows": [
+        {"gameId": 1, "game": fixture["game"], "market": "Spread", "pick": "Home Team -6", "line": -6},
+    ]}}
+    result = S.shadow_report(doc, draws=32)["rows"][0]
+    assert result["status"] == "MODEL_ONLY"
+    assert result["draw_sha256"] == "b447fd1d7a39dc59e587d75e4476c2c9ac7951bf30f5b3c07960e72830e1188b"
+
+
+def test_missing_forecast_fields_and_incomplete_duplicate_never_price():
+    fixture = {"cfbd_game_id": 1, "game": "Visiting Team @ Home Team", "pts_home": 30, "pts_away": 24}
+    doc = {"card": {"rows": [
+        {"gameId": 1, "game": fixture["game"], "market": "Spread", "pick": "Home Team -6", "line": -6},
+    ]}}
+    incomplete = {"cfbd_game_id": 1}
+    for games, reason in [
+        (None, "UNBOUND_OR_UNSUPPORTED_ROW"), ([incomplete], "INVALID_FORECAST_ROW"),
+        ([fixture, incomplete], "UNBOUND_OR_UNSUPPORTED_ROW"),
+        ([incomplete, fixture], "UNBOUND_OR_UNSUPPORTED_ROW"),
+    ]:
+        doc["model_projections"] = {"games": games}
+        result, = S.shadow_report(doc, draws=32)["rows"]
+        assert (result["status"], result["reason"]) == ("HELD", reason)
