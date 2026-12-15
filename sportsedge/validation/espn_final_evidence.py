@@ -267,7 +267,8 @@ def inspect(raw, *, event_id, sport, home_espn_id, away_espn_id,
     if not isinstance(comps, list) or len(comps)!=1 or not isinstance(comps[0], dict):
         raise Reject("SINGLE_COMPETITION_REQUIRED")
     comp = comps[0]
-    if str(header.get("id") or comp.get("id") or "") != event_id:
+    espn_ids = [record["id"] for record in (header, comp) if "id" in record]
+    if not espn_ids or any(str(value) != event_id for value in espn_ids):
         raise Reject("ESPN_EVENT_ID_MISMATCH")
     status = comp.get("status") or header.get("status")
     stype = status.get("type") if isinstance(status, dict) else None

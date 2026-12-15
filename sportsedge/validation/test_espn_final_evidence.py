@@ -126,6 +126,22 @@ class ESPNIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(f.Reject,"TEAM_ID_OR_SIDE_MISMATCH"):
             run(x,home_espn_id="333")
 
+    def test_score_bearing_competition_cannot_override_event_identity(self):
+        for sport in ("NFL", "CBB"):
+            with self.subTest(sport=sport):
+                x=summary(sport)
+                x["header"]["competitions"][0]["id"]="401234568"
+                with self.assertRaisesRegex(f.Reject,"ESPN_EVENT_ID_MISMATCH"):
+                    run(x,sport=sport)
+
+    def test_one_sided_event_identity_supported_for_retained_exports(self):
+        for missing in ("header", "competition"):
+            with self.subTest(missing=missing):
+                x=summary()
+                container=x["header"] if missing=="header" else x["header"]["competitions"][0]
+                del container["id"]
+                self.assertEqual(run(x)["candidate"]["event_id"],EV)
+
     def test_bad_score_total_or_missing_period_refused(self):
         x=summary()
         x["header"]["competitions"][0]["competitors"][0]["score"]="99"
