@@ -191,3 +191,16 @@ test('every accepted row can be reached without changing the current filter',asy
   assert.equal(ui.get('marketPrevious').disabled,true);
   assert.equal(ui.get('marketNext').disabled,true);
 });
+
+test('inventory exposes imported event starts exactly without changing evidence state',async()=>{
+  const ui = consoleFixture();
+  const stamp = '2026-12-14T23:59:59.123456Z';
+  const markets = [{...market(),event_start_utc:stamp,state:'STALE'},
+    {...market(),event_id:'no-start',event_start_utc:null,state:'UNVERIFIED'}];
+  await ui.import('timings.json',async()=>JSON.stringify({...fresh(),markets}));
+  const [dated,missing] = ui.get('marketTable').children[0].children;
+  assert.equal(dated.children[1].children[2]?.textContent,'Start (UTC): '+stamp);
+  assert.equal(missing.children[1].children[2]?.textContent,'Start (UTC): Not supplied');
+  assert.equal(dated.children[3].children[0].textContent,'Stale evidence');
+  assert.equal(missing.children[3].children[0].textContent,'Unverified');
+});

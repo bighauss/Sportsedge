@@ -153,7 +153,8 @@
     const frag=document.createDocumentFragment();
     for (const row of rows.slice(offset,offset+marketPageSize)) {
       const tr=element('tr'),event=element('td');
-      event.append(element('span','',row.event_label),element('span','event-sub',row.event_id));
+      event.append(element('span','',row.event_label),element('span','event-sub',row.event_id),
+        element('span','event-sub','Start (UTC): '+(row.event_start_utc || 'Not supplied')));
       const stateCell=element('td');stateCell.append(statusPill(row.state));
       tr.append(element('td','sport-token',row.sport),event,element('td','',row.family),stateCell,element('td','',row.reason));
       frag.append(tr);

@@ -7,7 +7,7 @@
 Open `index.html` from this folder in a desktop browser, or host this *static folder* on any HTTPS static site. No `npm install`, API keys, account, server, build pipeline, fonts or tracking needed. The UI uses relative paths so it can be hosted in any subdirectory. On a phone, use a static host or GitHub Pages **only after you explicitly authorize publishing**, and never publish private snapshots.
 
 - **Overview**: 7-sport inventory counters, unconditionally blocked A–E Truth Gates, exception feed and 0u stake.
-- **Market inventory**: filter by sport, explicit status and free-text; ALL counted rows retained. Browse all matching rows with Previous/Next when more than 1,200 match. The page range and full filtered total are shown.
+- **Market inventory**: filter by sport, explicit status and free-text; ALL counted rows retained. Browse all matching rows with Previous/Next when more than 1,200 match. The page range and full filtered total are shown. Each event displays its imported start time in UTC, or marks it as not supplied. That timestamp does not determine or verify evidence status.
 - **Source evidence**: status-only registry; no status is independently verified.
 - **AI toolkit**: links for the 7 design and 12 AI tools (Google’s former NotebookLM is now Gemini Notebook) shared in chat; links launch their sites only. These are not installed, paid, authenticated or endorsed source feeds.
 - **Explore sample data**: entirely fictional event labels and 7-sport research blockers; never live games or price recommendations.
