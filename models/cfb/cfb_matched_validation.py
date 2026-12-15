@@ -157,7 +157,8 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
                 for metric,p in _points(*estimates).items():
                     score_errors[label][metric].append(p-final[metric])
         if not (isinstance(board,dict) and board.get("complete") is True
-                and type(board.get("expected_pairs")) is int and declared==len(quotes)):
+                and type(board.get("expected_pairs")) is int and board["expected_pairs"] >= 0
+                and declared==len(quotes)):
             held["BOARD_NOT_COMPLETE"] += max(len(quotes),declared)
             continue
         if why:

@@ -89,3 +89,14 @@ def test_historical_benchmark_not_assumed_from_postfreeze_or_invalid_odds():
     r=run(doc)
     assert r["reason_counts"]["QUOTE_NOT_PRE_FREEZE"]==1
     assert r["reason_counts"]["MALFORMED_OR_ONE_SIDED_QUOTE"]==3
+
+
+def test_negative_expected_pair_count_does_not_certify_board():
+    doc = archive()
+    board = doc["games"][2]["board"]
+    board["pairs"] = board["pairs"][:1]
+    board["expected_pairs"] = -1
+    report = run(doc)
+    assert report["reason_counts"]["BOARD_NOT_COMPLETE"] == 1
+    assert report["coverage"] == {"attempted_pairs": 5, "scored_pairs": 2, "held_pairs": 3,
+                                  "attempted_games": 2, "score_games": 2}
