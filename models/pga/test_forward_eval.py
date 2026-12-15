@@ -18,6 +18,19 @@ class ForwardEvalTests(unittest.TestCase):
         r=evaluate([row(probability=0.1),row(probability=0.9)])
         self.assertEqual(r["accepted"],0)
         self.assertEqual(len(r["blocked"]),2)
+    def test_one_shot_iterators_are_counted_and_collisions_are_held(self):
+        self.assertEqual(evaluate(iter([row()])), evaluate([row()]))
+        report = evaluate(iter([row(), row(probability=0.1)]))
+        self.assertEqual(report["accepted"], 0)
+        self.assertEqual([r["index"] for r in report["blocked"]], [0, 1])
+        self.assertTrue(all("DUPLICATE_EVENT_SNAPSHOT" in r["reasons"]
+                            for r in report["blocked"]))
+
+    def test_malformed_market_key_does_not_abort_valid_row(self):
+        report = evaluate(iter([row(market=[]), row()]))
+        self.assertEqual(report["accepted"], 1)
+        self.assertEqual(report["blocked"], [{"index": 0, "reasons": ["INVALID_MARKET"]}])
+
     def test_different_snapshots_distinct(self):
         r=evaluate([row(),row(asof_utc="2026-11-14T13:00:00Z")])
         self.assertEqual(r["accepted"],2)

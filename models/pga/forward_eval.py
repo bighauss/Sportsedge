@@ -10,10 +10,13 @@ def _utc(s):
 
 def evaluate(rows):
     """All event/market/player rows; block all collisions, never first-copy wins."""
+    rows=list(rows)
     keys=defaultdict(list)
     for i,r in enumerate(rows):
         if isinstance(r,dict):
-            keys[(r.get("event_id"),r.get("market"),r.get("player_id"),r.get("asof_utc"))].append(i)
+            key=tuple(r.get(k) for k in ("event_id","market","player_id","asof_utc"))
+            if all(isinstance(v,str) for v in key):
+                keys[key].append(i)
     collisions={i for ids in keys.values() if len(ids)>1 for i in ids}
     good=[];blocked=[]
     for i,r in enumerate(rows):
@@ -38,6 +41,10 @@ def evaluate(rows):
             reasons.append("INVALID_OUTCOME")
         if not isinstance(r.get("event_id"),str) or not r.get("event_id","").strip():
             reasons.append("INVALID_EVENT")
+        for k in ("market","player_id"):
+            v=r.get(k)
+            if not isinstance(v,str) or not v.strip():
+                reasons.append("INVALID_"+k.upper())
         if reasons:blocked.append({"index":i,"reasons":sorted(set(reasons))})
         else:good.append(r)
     metrics={}
