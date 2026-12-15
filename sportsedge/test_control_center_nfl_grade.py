@@ -19,7 +19,7 @@ NOW = datetime(2026, 12, 14, 4, tzinfo=timezone.utc)
 STAMP = "2026-12-14T03:30:00Z"
 
 
-def stage(root):
+def stage(root, market="Spread", selection="NYJ +3"):
     spec = RunSpec("NFL","a"*40,"b"*64,"c"*64,"d"*64,ASOF)
     registry = RunRegistry(root)
     registry.submit("run it NFL",[spec])
@@ -27,7 +27,7 @@ def stage(root):
     registry.complete(claim,"e"*64)
     out = root / spec.run_id / "1" / "outputs"
     out.mkdir(parents=True, mode=0o700)
-    doc = dict(plays=[dict(lrow("DEN@NYJ", "Spread", "NYJ +3", -111), experimental_rank=1)])
+    doc = dict(plays=[dict(lrow("DEN@NYJ", market, selection, -111), experimental_rank=1)])
     files = {"manifest.json": json.dumps(dict(asof_utc=ASOF)).encode(),
              "experimental_card.json": json.dumps(doc).encode()}
     for name, data in files.items():
@@ -129,3 +129,36 @@ def test_same_bytes_retimestamps_across_requests_cannot_mint_another_receipt():
             else:
                 raise AssertionError("same bytes with a new clock must not mint a receipt")
         assert len(list((root/"nfl-replay-grades").glob("*.json"))) == 1
+
+
+def test_impossible_overtime_periods_do_not_grade_replay_rows():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        reg, spec, artifacts, games, _ = stage(root, "1H Spread", "NYJ 1H +3")
+        # Both full game totals agree, but 21–17 at the end of Q4 means
+        # DEN cannot have scored its last 3 points in a fifth period.
+        raw = json.dumps(summary("401", "NYJ", "DEN", "20", "7",
+                                 [7, 7, 0, 7, 0], [3, 7, 3, 4, 3])).encode()
+        final = Evidence(raw, sha(raw), STAMP)
+        with patch("sportsedge.control_center_nfl_grade.read_accepted_receipt",
+                   return_value={"sport": "NFL", "artifacts": artifacts}):
+            result = grade_nfl_replay(reg, spec.run_id, games, [final], now=NOW)
+        assert result["rows"] == 1
+        assert result["status"] == "PAPER_REPLAY_HAS_UNSETTLED_ROWS"
+        assert result["settled"] == 0
+        assert result["counts"] == {"FINAL_OR_SETTLEMENT_BLOCKED": 1}
+
+
+def test_valid_overtime_does_not_block_first_half_settlement():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        reg, spec, artifacts, games, _ = stage(root, "1H Spread", "NYJ 1H +3")
+        games_raw = games.raw.replace(b"NYJ,21", b"NYJ,23")
+        raw = json.dumps(summary("401", "NYJ", "DEN", "20", "7",
+                                 [7, 7, 0, 6, 3], [3, 7, 3, 7, 0])).encode()
+        with patch("sportsedge.control_center_nfl_grade.read_accepted_receipt",
+                   return_value={"sport": "NFL", "artifacts": artifacts}):
+            result = grade_nfl_replay(reg, spec.run_id,
+                                      Evidence(games_raw, sha(games_raw), STAMP),
+                                      [Evidence(raw, sha(raw), STAMP)], now=NOW)
+        assert (result["rows"], result["settled"], result["counts"]) == (1, 1, {"W": 1})

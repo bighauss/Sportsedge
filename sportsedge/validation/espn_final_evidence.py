@@ -121,6 +121,8 @@ def _final_periods(sport, home, away):
         raise Reject("HOME_PERIOD_SUM_NOT_FINAL")
     if sum(scores_a) != _score(away.get("score"), "AWAY_FINAL_SCORE"):
         raise Reject("AWAY_PERIOD_SUM_NOT_FINAL")
+    if sport == "NFL" and len(hs) > 4 and sum(scores_h[:4]) != sum(scores_a[:4]):
+        raise Reject("OVERTIME_WITHOUT_REGULATION_TIE")
     if sport == "MLB":
         # Rain-shortened games need specialized posted-rule handling; don't
         # quietly synthesize non-played innings.
@@ -128,6 +130,12 @@ def _final_periods(sport, home, away):
         if len(hs)>9:
             out["EXTRA"] = [sum(scores_h[9:]), sum(scores_a[9:])]
     elif sport == "CBB":
+        # Every extra period must be earned by a tie at the previous buzzer.
+        # Matching displayed finals alone would admit impossible period sequences.
+        if any(sum(scores_h[:i]) != sum(scores_a[:i]) for i in range(2, len(hs))):
+            raise Reject("CBB_OVERTIME_PREVIOUS_PERIOD_NOT_TIED")
+        if sum(scores_h) == sum(scores_a):
+            raise Reject("CBB_FINAL_SCORE_TIED")
         out = {f"H{i}": [scores_h[i-1], scores_a[i-1]] for i in (1,2)}
         if len(hs)>2:
             out["OT"] = [sum(scores_h[2:]),sum(scores_a[2:])]

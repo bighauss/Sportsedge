@@ -64,3 +64,29 @@ class CBBControlGrade(LedgerBase):
             assert r["status"]=="PAPER_REPLAY_FINAL_HELD" and not r["market_census"] and not r["market_grades"]
             with self.assertRaises(IntakeError):
                 grade_cbb_replay(reg,rid,GameBinding("9001","401","1002","1001"),original,manifest,e,now=T_LATER)
+
+    def test_overtime_requires_tied_regulation_even_when_final_scores_match(self):
+        reg,rid,original,manifest,e,verified=self.run_and_sources()
+        doc=json.loads(e.raw)
+        home,away=doc["header"]["competitions"][0]["competitors"]
+        # Final still 80–77, but these first two periods imply 75–73.
+        home["linescores"]=[{"value":40},{"value":35},{"value":5}]
+        away["linescores"]=[{"value":40},{"value":33},{"value":4}]
+        raw=_pack(doc)
+        with patch("sportsedge.control_center_cbb_grade.read_accepted_receipt",return_value=verified):
+            with self.assertRaises(IntakeError):
+                grade_cbb_replay(reg,rid,GameBinding("9001","401","1001","1002"),original,
+                                 manifest,Evidence(raw,sha(raw),OBS),now=T_LATER)
+        assert not list((self.dir/"cbb-replay-grades").glob("*.json"))
+
+    def test_consistent_overtime_can_still_confirm_full_game_final(self):
+        reg,rid,original,manifest,e,verified=self.run_and_sources()
+        doc=json.loads(e.raw)
+        home,away=doc["header"]["competitions"][0]["competitors"]
+        home["linescores"]=[{"value":40},{"value":34},{"value":2},{"value":4}]
+        away["linescores"]=[{"value":40},{"value":34},{"value":2},{"value":1}]
+        raw=_pack(doc)
+        with patch("sportsedge.control_center_cbb_grade.read_accepted_receipt",return_value=verified):
+            result=grade_cbb_replay(reg,rid,GameBinding("9001","401","1001","1002"),original,
+                                    manifest,Evidence(raw,sha(raw),OBS),now=T_LATER)
+        assert result["status"]=="PAPER_REPLAY_GRADED"
