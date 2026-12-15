@@ -184,7 +184,10 @@ class PipelineTests(unittest.TestCase):
                 for code, body in pair(server):
                     self.assertEqual(code,409)
                     self.assertEqual(body["blocked"],{"NFL":"ACCEPTED_ARTIFACT_DRIFT"})
-                    self.assertEqual(body["runs"],[])
+                    # Retain the same run identity, but never return a bad receipt or card digest.
+                    self.assertEqual(body["runs"],[{**expected,"state":"HELD"}])
+                    self.assertNotIn("receipt_sha256", body["runs"][0])
+                    self.assertNotIn("card_sha256", body["runs"][0])
             finally:
                 server.shutdown()
                 th.join()
