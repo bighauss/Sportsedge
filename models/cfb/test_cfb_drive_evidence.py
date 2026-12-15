@@ -75,3 +75,36 @@ def test_recovers_one_blank_clock_from_same_period_elapsed(home):
 def test_does_not_guess_unrecoverable_clocks(clocks):
     report = run(timed(b"401,2025,4011,221,TD,true," + clocks + b"\n"))
     assert report["coverage"]["held"] == {"INVALID_DRIVE_CLOCK": 1}
+
+
+def test_nonoffensive_score_candidates_never_turn_into_possession_points():
+    intake = HEAD + HOME + AWAY + (
+        b"401,2025,4013,221,INT TD,true,2,2,10:00,9:45,1\n"
+        b"401,2025,4014,52,PUNT RETURN TD,false,2,2,9:45,9:31,1\n"
+        b"401,2025,4015,221,SF,true,2,2,9:31,9:20,1\n"
+        b"401,2025,4016,52,FUMBLE TD,true,2,2,9:20,9:05,1\n"
+    )
+    report = run(intake)
+    labels = report["non_offensive_score_evidence"]
+    assert report["coverage"]["accepted_games"] == 0
+    assert report["coverage"]["held"] == {"UNCLASSIFIED_DRIVE_RESULT": 1}
+    assert report["games"] == []
+    assert labels["provenance"] == "ESPN_SAME_SOURCE_LABEL_ONLY"
+    assert labels["counts"] == {
+        "DEFENSIVE_TD_CANDIDATE": 1, "SPECIAL_TEAMS_TD_CANDIDATE": 1,
+        "SAFETY_DIRECTION_UNVERIFIED": 1, "AMBIGUOUS_NON_OFFENSIVE_SCORE": 1,
+    }
+    assert [r["drive_id"] for r in labels["candidates"]] == ["4013", "4014", "4015", "4016"]
+    assert all(r["scoring_team_id"] is None for r in labels["candidates"])
+
+
+def test_unbound_duplicate_and_future_score_labels_are_not_candidates():
+    known = b"401,2025,4013,221,SF,true,2,2,10:00,9:45,1\n"
+    wrong_team = known.replace(b",4013,221,", b",4014,999,")
+    unbound = known.replace(b"401,2025,4013,", b"900,2025,9003,")
+    bad_flag = known.replace(b",4013,221,SF,true,", b",4015,221,SF,maybe,")
+    report = run(HEAD + HOME + AWAY + known + known + wrong_team + unbound + bad_flag)
+    assert report["non_offensive_score_evidence"]["candidates"] == []
+    assert report["non_offensive_score_evidence"]["binding_holds"] == {
+        "DUPLICATE_DRIVE_ID": 2, "DRIVE_TEAM_OR_SEASON_MISMATCH": 1, "INVALID_SCORE_FLAG": 1}
+    assert run(HEAD + HOME + AWAY + known, cutoff=OBS)["non_offensive_score_evidence"]["candidates"] == []

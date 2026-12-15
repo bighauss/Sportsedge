@@ -11,6 +11,16 @@ _FIELDS = {"game_id", "season", "drive_id", "team_id", "result", "is_score",
 _CENSORED = {"END OF HALF", "END OF GAME", "END OF QUARTER", "END OF 4TH QUARTER"}
 _SCORE = {"TD": (6, 8), "FG": (3, 3)}
 _NOSCORE = {"PUNT", "INT", "FUMBLE", "DOWNS", "MISSED FG"}
+# Source labels are leads for scoring-sequence reconciliation, not score
+# attribution. Keep them outside the possession-team score allowlist above.
+_NON_OFFENSE_LABEL = {
+    **dict.fromkeys(("INT TD", "INTERCEPTION RETURN TD"), "DEFENSIVE_TD_CANDIDATE"),
+    **dict.fromkeys(("PUNT RETURN TD", "KICKOFF RETURN TD", "MISSED FG RETURN TD",
+                    "BLOCKED FG RETURN TD"), "SPECIAL_TEAMS_TD_CANDIDATE"),
+    **dict.fromkeys(("SF", "SAFETY"), "SAFETY_DIRECTION_UNVERIFIED"),
+    **dict.fromkeys(("FUMBLE TD", "FUMBLE RETURN TD", "PUNT TD", "MISSED FG TD",
+                    "DOWNS TD"), "AMBIGUOUS_NON_OFFENSIVE_SCORE"),
+}
 _CLOCK = re.compile(r"(?:[0-9]|1[0-4]):[0-5][0-9]|15:00")
 _POSINT = re.compile(r"[1-9][0-9]{0,11}")
 
@@ -84,6 +94,30 @@ def _game(rows, f, season, duplicates):
     return {"event_id": f["event_id"], **{side: dict(s) for side, s in stats.items()}}, None
 
 
+def _label_candidates(rows, final, season, duplicates, candidates, holds):
+    teams = {final["home_id"][5:], final["away_id"][5:]}
+    for row in rows:
+        label = row["result"]
+        category = _NON_OFFENSE_LABEL.get(label)
+        if category is None:
+            continue
+        drive_id = row["drive_id"]
+        if row["team_id"] not in teams or row["season"] != str(season):
+            holds["DRIVE_TEAM_OR_SEASON_MISMATCH"] += 1
+        elif duplicates[drive_id] != 1:
+            holds["DUPLICATE_DRIVE_ID"] += 1
+        elif not _POSINT.fullmatch(drive_id):
+            holds["INVALID_DRIVE_ID"] += 1
+        elif row["is_score"] not in ("true", "false"):
+            holds["INVALID_SCORE_FLAG"] += 1
+        else:
+            candidates.append({
+                "event_id": final["event_id"], "drive_id": drive_id,
+                "possession_team_id": "espn:" + row["team_id"], "scoring_team_id": None,
+                "raw_label": label, "category": category, "source_is_score": row["is_score"],
+            })
+
+
 def audit(manifest, manifest_sha256, payloads, drives, drives_sha256, *,
           season, drives_observed_utc, as_of):
     """Join exact ESPN games/teams, exclude unreconciled games, preserve census."""
@@ -100,10 +134,12 @@ def audit(manifest, manifest_sha256, payloads, drives, drives_sha256, *,
             by_game[r["game_id"]].append(r)
     duplicate = Counter(r["drive_id"] for r in rows)
     kept, held = [], Counter()
+    candidates, label_holds = [], Counter()
     for gid, final in sorted(eligible.items()):
         if not final["kickoff_utc"] < observed < known["as_of_utc"]:
             held["DRIVES_NOT_PREVIOUSLY_OBSERVED"] += 1
             continue
+        _label_candidates(by_game[gid], final, season, duplicate, candidates, label_holds)
         item, reason = _game(by_game[gid], final, season, duplicate)
         if reason:
             held[reason] += 1
@@ -117,4 +153,10 @@ def audit(manifest, manifest_sha256, payloads, drives, drives_sha256, *,
                          "accepted_games_with_recovered_clocks": sum(
                              any(g[s].get("recovered_clocks") for s in ("home", "away")) for g in kept),
                          "unbound_rows": len(rows)-sum(map(len, by_game.values()))},
+            "non_offensive_score_evidence": {
+                "provenance": "ESPN_SAME_SOURCE_LABEL_ONLY",
+                "counts": dict(sorted(Counter(c["category"] for c in candidates).items())),
+                "binding_holds": dict(sorted(label_holds.items())),
+                "candidates": candidates,
+            },
             "games": kept}
