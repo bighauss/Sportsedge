@@ -2,6 +2,7 @@
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 
 import pytest
 
@@ -46,6 +47,9 @@ def test_full_denominator_real_paired_vig_and_push():
     assert r["markets"]["total"]["pushes"] == 2
     assert r["markets"]["total"]["models"]["draftkings"] is None
     assert r["markets"]["total"]["models"]["shared"]["push_brier"] < 1
+    shared = r["markets"]["total"]["models"]["shared"]
+    assert shared["game_balanced"] == {"decision_games":0,"push_games":2,
+                                       "push_brier":shared["push_brier"]}
     assert r["markets"]["spread"]["models"]["draftkings"]["brier"] > 0.25
     assert r["scores"]["baseline"]["home"]["mae"] == 8
 
@@ -100,3 +104,24 @@ def test_negative_expected_pair_count_does_not_certify_board():
     assert report["reason_counts"]["BOARD_NOT_COMPLETE"] == 1
     assert report["coverage"] == {"attempted_pairs": 5, "scored_pairs": 2, "held_pairs": 3,
                                   "attempted_games": 2, "score_games": 2}
+
+
+def test_alternate_line_depth_does_not_overweight_games_in_game_balanced_scores():
+    doc = archive()
+    first, second = doc["games"][2:]
+    for game, lines in ((first, ("40.5", "41.5", "42.5")), (second, ("60.5",))):
+        template = game["board"]["pairs"][0]
+        game["board"]["pairs"] = [
+            {**template, "line": line, "price_main": -300, "price_complement": 300}
+            for line in lines
+        ]
+        game["board"]["expected_pairs"] = len(lines)
+    total = run(doc)["markets"]["total"]
+    dk = total["models"]["draftkings"]
+    assert total["pairs"] == 4
+    assert dk["brier"] == pytest.approx((3 * .25**2 + .75**2) / 4)
+    assert dk["game_balanced"]["brier"] == pytest.approx((.25**2 + .75**2) / 2)
+    assert dk["game_balanced"]["log_loss"] == pytest.approx(-math.log(.75 * .25) / 2)
+    assert dk["game_balanced"]["decision_games"] == 2
+    assert dk["game_balanced"]["push_games"] == 0
+    assert "push_brier" not in dk["game_balanced"]

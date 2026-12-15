@@ -38,3 +38,11 @@ for all four approaches. Report markets separately from score errors.
 These are descriptive diagnostics with no independent significance test,
 no payout/edge claim and no release threshold. Predefine clustered
 inference and audit real hashes before drawing a promotion conclusion.
+
+The original metrics describe an average quote pair, so a game with many
+alternate lines counts more. For an average-game comparison, use each
+model's `game_balanced` metrics: average eligible losses within a game
+first, then weight each contributing game equally. Decision losses use the
+shared conditional cohort; push loss uses only forecasts with a push
+probability. Decision and push game counts are reported separately. This
+does not imply game independence or supply a significance test.

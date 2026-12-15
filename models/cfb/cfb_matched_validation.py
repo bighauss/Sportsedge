@@ -55,28 +55,47 @@ def _mk_key(q):
 
 
 def _summarize(rows):
-    pushes = sum(r[0]=="P" for r in rows)
+    pushes = sum(y=="P" for _,y,_ in rows)
+    # A model at P(push)=1 cannot be compared conditionally. Use the same
+    # nonpush cohort for all four models, even in the equal-game view.
+    decisions = [(gid,y,p) for gid,y,p in rows if y!="P"
+                 and all(p[k][0] is not None for k in _MODELS)]
+
+    def game_loss(samples, loss):
+        by_game = defaultdict(list)
+        for gid,p,y in samples:
+            by_game[gid].append(loss(p,y))
+        return mean(map(mean,by_game.values()))
+
+    def brier(p,y):
+        return (p-y)**2
+
+    def log_loss(p,y):
+        return -math.log(max(1e-12, p if y else 1-p))
+
     def model(label):
-        binary = [(p[label][0], y=="W") for y,p in rows if y!="P"]
-        # A single model at P(push)=1 cannot be compared conditionally, so
-        # only compare nonpush rows where all four forecasts are defined.
-        all_binary = [(p[label][0],y=="W") for y,p in rows if y!="P"
-                      and all(p[k][0] is not None for k in _MODELS)]
-        include_push = [(p[label][1], y=="P") for y,p in rows if p[label][1] is not None]
+        all_binary = [(gid,p[label][0],y=="W") for gid,y,p in decisions]
+        include_push = [(gid,p[label][1],y=="P") for gid,y,p in rows
+                        if p[label][1] is not None]
         out = {}
+        balanced = {"decision_games":len({gid for gid,_,_ in all_binary}),
+                    "push_games":len({gid for gid,_,_ in include_push})}
         if all_binary:
-            out["brier"] = mean((p-y)**2 for p,y in all_binary)
-            out["log_loss"] = mean(-math.log(max(1e-12, p if y else 1-p)) for p,y in all_binary)
+            out["brier"] = mean(brier(p,y) for _,p,y in all_binary)
+            out["log_loss"] = mean(log_loss(p,y) for _,p,y in all_binary)
+            balanced["brier"] = game_loss(all_binary,brier)
+            balanced["log_loss"] = game_loss(all_binary,log_loss)
             bins = defaultdict(list)
-            for p,y in all_binary:
+            for _,p,y in all_binary:
                 bins[min(int(10*p),9)].append((p,y))
             out["calibration"] = [{"bin":k,"n":len(v),"mean_p":mean(p for p,_ in v),
                                    "observed":mean(y for _,y in v)} for k,v in sorted(bins.items())]
         if include_push:
-            out["push_brier"] = mean((p-y)**2 for p,y in include_push)
+            out["push_brier"] = mean(brier(p,y) for _,p,y in include_push)
+            balanced["push_brier"] = game_loss(include_push,brier)
         if out:
-            out.update(decisions=len(all_binary),decision_holds=len(binary)-len(all_binary),
-                       push_sample=len(include_push))
+            out.update(decisions=len(all_binary),decision_holds=len(rows)-pushes-len(all_binary),
+                       push_sample=len(include_push),game_balanced=balanced)
         return out or None
     return {"pairs":len(rows),"pushes":pushes,"models":{k:model(k) for k in _MODELS}}
 
@@ -195,7 +214,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
             market,line = key
             y = actual.price(market,_MARKETS[market],line)
             outcome = "W" if y["win"] else "P" if y["push"] else "L"
-            markets[market].append((outcome,{"frozen":_frozen(market,line,h,a),
+            markets[market].append((game["game_id"],outcome,{"frozen":_frozen(market,line,h,a),
                 "shared":_prob(joint,market,line),"baseline":_prob(baseline,market,line),
                 "draftkings":(F.novig(p1,p2)[0],None)}))
     scored = sum(map(len,markets.values()))
