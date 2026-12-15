@@ -93,8 +93,10 @@ def _grade(row, final, scores):
     if row["status"] != "RESEARCH_MODEL_ONLY":
         return "HELD","PGA_REPLAY_ROW_HELD"
     offer = row["offer"]
+    market = offer.get("market")
+    if not isinstance(market, str) or market not in _PROJECTION:
+        return "HELD","PGA_UNSUPPORTED_SETTLEMENT_MARKET"
     status, strokes = final[offer["player_id"]]
-    market = offer["market"]
     if status in ("WD","DQ","DNS"):
         return "HELD","PGA_PARTICIPATION_RULE_UNVERIFIED"
     if market in ("make_cut","miss_cut"):

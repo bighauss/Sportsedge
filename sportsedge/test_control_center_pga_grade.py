@@ -96,3 +96,21 @@ def test_dead_heat_boundary_and_withdrawal_never_become_binary_payouts():
         "HELD","DEAD_HEAT_RULE_UNVERIFIED")
     assert _grade(row,{"p":("FINISHED",280)}, [277,278,279,280,280,281]) == ("W",None)
     assert _grade(row,{"p":("WD",None)}, [277]) == ("HELD","PGA_PARTICIPATION_RULE_UNVERIFIED")
+
+
+@pytest.mark.parametrize("market", ["bad5", [], None])
+@pytest.mark.parametrize("finish", ["CUT", "FINISHED", "WD"])
+def test_unsupported_market_held_before_any_status_shortcut(market, finish):
+    from sportsedge.control_center_pga_grade import _grade
+
+    row = {"status": "RESEARCH_MODEL_ONLY", "offer": {"market": market, "player_id": "p"}}
+    assert _grade(row, {"p": (finish, 280)}, [280]) == ("HELD", "PGA_UNSUPPORTED_SETTLEMENT_MARKET")
+
+
+@pytest.mark.parametrize("market", ["outright", "top5", "top10", "top20", "make_cut", "miss_cut"])
+def test_supported_markets_keep_existing_finish_and_cut_results(market):
+    from sportsedge.control_center_pga_grade import _grade
+
+    row = {"status": "RESEARCH_MODEL_ONLY", "offer": {"market": market, "player_id": "p"}}
+    assert _grade(row, {"p": ("FINISHED", 280)}, [280]) == (("L" if market == "miss_cut" else "W"), None)
+    assert _grade(row, {"p": ("CUT", None)}, [280]) == (("W" if market == "miss_cut" else "L"), None)
