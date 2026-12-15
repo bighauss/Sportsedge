@@ -381,6 +381,9 @@ def run_research(inp, *, draws=1024, seed=7):
             continue
         sides = bound[gid]
         try:
+            away_sp, home_sp = (str(game.get(side + "_sp_id") or "").strip() for side in ("away", "home"))
+            if away_sp and away_sp == home_sp:
+                raise NoForecast("STARTER_ID_BOTH_TEAMS")
             projection = native.project_game(inp,game) if not native.preflight_game_inputs(inp,game) else None
             if projection is None:
                 raise NoForecast("NATIVE_INPUT_GUARD:"+

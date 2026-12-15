@@ -244,5 +244,25 @@ class SharedInningTests(unittest.TestCase):
                             for o in r["games"][0]["offers"]))
 
 
+
+    def test_same_starter_id_holds_game_without_dropping_offer(self):
+        game = dict(game_id="g1", away="AAA", home="BBB", away_sp_id="123", home_sp_id="123", park="park")
+        lineups = [dict(game_id="g1", team=team, slot=i, player_id=f"{team}{i}")
+                   for i in range(1, 10) for team in ("AAA", "BBB")]
+        inp = dict(games=[game], pitchers={"123": {"player_id": "123", "team": ""},
+                   "456": {"player_id": "456", "team": "BBB"}}, lineups=lineups,
+                   batters={r["player_id"]: dict(team=r["team"], pa="100", ba=".250",
+                                               iso=".150", hr_per_pa=".03") for r in lineups},
+                   bullpen={}, defense={}, parks={},
+                   odds=[dict(game_id="g1", market="ML", selection="home", line="0", price="-110", book="DK")],
+                   prop_odds=[])
+        report = sim.run_research(inp, draws=8)
+        held = report["games"][0]
+        self.assertEqual((held["status"], held["reason"]), ("NO_FORECAST", "STARTER_ID_BOTH_TEAMS"))
+        self.assertEqual(len(held["offers"]), 1)
+        self.assertEqual(report["attempted_offer_sides"], 1)
+        game["home_sp_id"] = "456"
+        self.assertEqual(sim.run_research(inp, draws=8)["games"][0]["status"], "SIMULATED_RESEARCH")
+
 if __name__=="__main__":
     unittest.main()
