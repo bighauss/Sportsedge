@@ -334,10 +334,14 @@ def run_card(inputs, out_dir="."):
         except (ValueError, TypeError, OverflowError):
             dropped.append(f"PROP_INVALID_LINE:{p['game_id']}:{pl['player']}")
             continue
-        key = (p["game_id"], pl["team"], pl["player"], stat, line)
+        player_id = (pl.get("player_id") or "").strip()
+        subject_key = ("id", player_id) if player_id else ("name", pl["player"])
+        key = (p["game_id"], pl["team"], subject_key, stat, line)
         prop_counts[key] = prop_counts.get(key, 0) + 1
         eligible_props.append((key, p, g, pj, pl, line))
     for key, p, g, pj, pl, line in eligible_props:
+        player_id = (pl.get("player_id") or "").strip()
+        subject_label = f"{pl['player']} ({pl['team']}, ID {player_id})" if player_id else pl["player"]
         if prop_counts[key] > 1:
             dropped.append(f"PROP_AMBIGUOUS_QUOTE:{p['game_id']}:{pl['player']}:{p['stat']}:{line:g}")
             continue
@@ -358,10 +362,10 @@ def run_card(inputs, out_dir="."):
         mean = 0.7 * mean_model + 0.3 * mu_mkt
         po = p_over(mean, line, sdv)
         for sd, price, opp_price, pm in (("over", p["over_price"], p["under_price"], po), ("under", p["under_price"], p["over_price"], 1 - po)):
-            lab = f"{pl['player']} {sd} {line:g} {p['stat']}"
+            lab = f"{subject_label} {sd} {line:g} {p['stat']}"
             if contradicts(sd, line, mean): dropped.append(lab); continue
             pr = price_row(pm, price, opp_price)
-            rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], **pr))
+            rows.append(dict(type="prop", game_id=p["game_id"], bet=lab, side=sd, line=line, price=price, proj=mean, team=pl["team"], player_id=player_id, **pr))
     rows = [r for r in rows if r["blend_ev"] > 0]
     rows.sort(key=lambda r: -r["blend_ev"])
     for r in rows: r["stars"] = stars(r["blend_ev"])

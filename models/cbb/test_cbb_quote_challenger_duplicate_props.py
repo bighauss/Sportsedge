@@ -19,7 +19,7 @@ def fixture(root, *, odds=(), props=()):
         "players":write("players", ["team","player","mpg","pts40"], [
             {"team":"Alpha","player":"A","mpg":40,"pts40":25}]),
         "odds":write("odds", ["game_id","market","side","line","price_american","opp_price_american"], odds),
-        "props":write("props", ["game_id","player","team","stat","line","over_price","under_price"], props),
+        "props":write("props", ["game_id","player","team","stat","line","player_id","over_price","under_price"], props),
     }
 
 
@@ -42,3 +42,15 @@ def test_missing_price_cannot_make_same_prop_rung_unambiguous(tmp_path):
     actual = M.run_card(fixture(tmp_path, props=[PROP, broken]), tmp_path / "actual")
     assert actual["rows"] == []
     assert sum(d.startswith("PROP_AMBIGUOUS_QUOTE:") for d in actual["dropped"]) == 2
+
+def test_distinct_same_name_teammates_do_not_share_quote_identity(tmp_path):
+    first, second = ({**PROP, "player_id": pid} for pid in ("001", "002"))
+    inputs = fixture(tmp_path, props=[first, second, PROP])
+    inputs["players"].write_text(
+        "team,player,player_id,mpg,pts40\nAlpha,A,001,40,25\nAlpha,A,002,40,30\n"
+    )
+    actual = M.run_card(inputs, tmp_path / "actual")
+    assert {r["player_id"] for r in actual["rows"]} == {"001", "002"}
+    assert len({r["bet"] for r in actual["rows"]}) == 2
+    assert actual["dropped"].count("AMBIGUOUS_PROP_PLAYER:g:A") == 1
+    assert not any(d.startswith("PROP_AMBIGUOUS_QUOTE:") for d in actual["dropped"])
