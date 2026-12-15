@@ -119,5 +119,40 @@ class SplitSource(unittest.TestCase):
             self.assertEqual(set(unpack(capture(root,self.s),self.t,self.s)),set(self.a))
             self.assertEqual(rest.call_count,3)
 
+    def test_repeated_http_failure_never_logs_credentials_or_provider_body(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import BytesIO, StringIO
+        from urllib.error import HTTPError
+        from unittest.mock import mock_open
+
+        from tools import cbb_private_source_run as src
+
+        key = "FAKE_CBB_TEST_AUTH_MARKER"
+        marker = "FAKE_CBB_TEST_PROVIDER_BODY"
+        stdout, stderr = StringIO(), StringIO()
+        fake_output = mock_open()
+        argv = ["capture", "capture", "--season", str(self.s), "--root", "/never-written/src",
+                "--out", "/never-written/out"]
+
+        def unavailable(request, **_kwargs):
+            self.assertEqual(request.get_header("Authorization"), "Bearer " + key)
+            raise HTTPError(request.full_url, 503, key + " " + marker, {}, BytesIO(marker.encode()))
+
+        with (patch.dict(src.os.environ, {"CBBD_API_KEY": key}), patch("sys.argv", argv),
+              patch.object(src.os, "umask"), patch.object(Path, "mkdir"),
+              patch.object(Path, "open", fake_output), patch.object(Path, "read_bytes", return_value=b"[]"),
+              patch.object(src, "datetime", wraps=datetime) as clock,
+              patch.object(src.DR, "capture", return_value={"receipts": [{"state": "CAPTURED", "file": "r"}]}),
+              patch.object(src.CAP, "capture_games", return_value={"raw_path": "games", "sha256": sha(b"[]"),
+                                                                  "observed_utc": self.t.isoformat()}),
+              patch.object(src.C.urllib.request, "urlopen", side_effect=unavailable) as provider,
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            clock.now.return_value = self.t
+            self.assertEqual([src.main(), src.main()], [2, 2])
+        self.assertEqual(provider.call_count, 2)
+        fake_output().write.assert_not_called()
+        self.assertEqual(stdout.getvalue(), "BLOCKED HTTPError\n" * 2)
+        self.assertEqual(stderr.getvalue(), "")
+
 if __name__=="__main__":
     unittest.main()
