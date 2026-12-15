@@ -90,3 +90,21 @@ class CBBControlGrade(LedgerBase):
             result=grade_cbb_replay(reg,rid,GameBinding("9001","401","1001","1002"),original,
                                     manifest,Evidence(raw,sha(raw),OBS),now=T_LATER)
         assert result["status"]=="PAPER_REPLAY_GRADED"
+
+    def test_same_final_bytes_with_new_capture_clock_cannot_mint_another_grade(self):
+        reg,rid,original,manifest,e,verified=self.run_and_sources()
+        binding=GameBinding("9001","401","1001","1002")
+        recaptured=_pack({**json.loads(manifest),
+                          "local_observed_utc":"2026-11-22T03:15:00.000000Z"})
+        root=self.dir/"cbb-replay-grades"
+        with patch("sportsedge.control_center_cbb_grade.read_accepted_receipt",return_value=verified):
+            first=grade_cbb_replay(reg,rid,binding,original,manifest,e,now=T_LATER)
+            receipt=root/(first["grade_id"]+".json")
+            before=receipt.read_bytes()
+            retry=grade_cbb_replay(reg,rid,binding,original,manifest,e,now=T_LATER)
+            self.assertEqual(first,retry)
+            with self.assertRaisesRegex(IntakeError,"REPLAY_GRADE_RECEIPT_DRIFT"):
+                grade_cbb_replay(reg,rid,binding,original,recaptured,e,now=T_LATER)
+        self.assertEqual(list(root.glob("*.json")),[receipt])
+        self.assertEqual(receipt.read_bytes(),before)
+        self.assertEqual(first["official_counted"],0)
