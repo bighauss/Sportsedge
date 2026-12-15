@@ -128,7 +128,11 @@ def _inspect(game, training, min_prior, draws, as_of):
 
 
 def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192, as_of_utc=None):
-    """Emit scores only on matched archives; the caller still attests upstream evidence."""
+    """Score matched archives; caller still attests upstream evidence.
+
+    With a replay clock, later valid freezes are reported separately rather
+    than included in the as-of market census.
+    """
     if not isinstance(raw,bytes) or len(raw)>64*1024*1024 or sha256(raw).hexdigest()!=expected_sha256:
         raise ValueError("BUNDLE_HASH_MISMATCH")
     if type(min_prior) is not int or min_prior<1 or type(draws) is not int or not 1<=draws<=100000:
@@ -141,6 +145,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192, as_of_utc=None):
     if as_of is not None and as_of < cutoff:
         raise ValueError("REPLAY_AS_OF_BEFORE_HOLDOUT")
     ids, training, test = set(),[],[]
+    future_freeze_games = 0
     for g in doc["games"]:
         gid = g["game_id"]
         if not isinstance(gid,str) or not gid or gid != gid.strip():
@@ -148,11 +153,21 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192, as_of_utc=None):
         if gid in ids:
             raise ValueError("DUPLICATE_GAME_ID")
         ids.add(gid)
-        if _utc(g["kickoff_utc"]) < cutoff:
+        kickoff = _utc(g["kickoff_utc"])
+        if kickoff < cutoff:
             result = _final(g)
             if result and result[1]<cutoff:
                 training.append(result)
         else:
+            if as_of is not None:
+                try:
+                    freeze = _utc(g.get("freeze_utc"))
+                except (TypeError,ValueError):
+                    pass  # Preserve malformed evidence in the held census.
+                else:
+                    if as_of < freeze < kickoff:
+                        future_freeze_games += 1
+                        continue
             test.append(g)
     held = Counter()
     score_holds = Counter()
@@ -241,6 +256,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192, as_of_utc=None):
     assert scored+sum(held.values())==attempted
     return {"status":"MATCHED_RESEARCH_NOT_VALIDATED","source_authenticated":False,
             "bundle_sha256":expected_sha256,"holdout_utc":cutoff,"as_of_utc":as_of,"missing_boards":missing_boards,
+            "future_freeze_games":future_freeze_games,
             "coverage":{"attempted_pairs":attempted,"scored_pairs":scored,
                         "held_pairs":attempted-scored,"attempted_games":len(test),"score_games":score_games},
             "family_coverage":family_coverage,

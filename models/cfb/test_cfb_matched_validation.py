@@ -169,10 +169,32 @@ def test_replay_as_of_holds_future_final_at_microsecond_precision():
     raw = json.dumps(doc).encode()
     report = V.evaluate(raw,sha256(raw).hexdigest(),min_prior=1,draws=400,as_of_utc=as_of)
     assert report["coverage"]["score_games"] == 1
-    assert report["score_holds"] == {"FINAL_AFTER_REPLAY_AS_OF":1}
+    assert report["score_holds"] == {}
+    assert report["future_freeze_games"] == 1
     doc["games"][2]["final"]["observed_utc"] = "2026-09-05T21:00:00.000001Z"
     raw = json.dumps(doc).encode()
     report = V.evaluate(raw,sha256(raw).hexdigest(),min_prior=1,draws=400,as_of_utc=as_of)
     assert report["coverage"]["score_games"] == 0
-    assert report["score_holds"] == {"FINAL_AFTER_REPLAY_AS_OF":2}
-    assert report["reason_counts"] == {"FINAL_AFTER_REPLAY_AS_OF":8}
+    assert report["score_holds"] == {"FINAL_AFTER_REPLAY_AS_OF":1}
+    assert report["reason_counts"] == {"FINAL_AFTER_REPLAY_AS_OF":4}
+
+
+def test_later_frozen_boards_do_not_change_earlier_coverage():
+    as_of = "2026-09-05T16:00:00Z"
+    doc = archive()
+    future = doc["games"].pop()
+
+    def as_at_freeze():
+        raw = json.dumps(doc).encode()
+        return V.evaluate(raw, sha256(raw).hexdigest(), min_prior=1, draws=400, as_of_utc=as_of)
+
+    before = as_at_freeze()
+    future["board"]["pairs"] *= 20
+    future["board"]["expected_pairs"] = len(future["board"]["pairs"])
+    doc["games"].append(future)
+    after = as_at_freeze()
+    for key in ("coverage", "family_coverage", "markets", "score_holds", "reason_counts"):
+        assert before[key] == after[key]
+    assert after["coverage"]["attempted_pairs"] == 4
+    assert after["reason_counts"] == {"FINAL_AFTER_REPLAY_AS_OF": 4}
+    assert after["future_freeze_games"] == 1
