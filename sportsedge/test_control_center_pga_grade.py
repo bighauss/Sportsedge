@@ -18,8 +18,8 @@ def pin(doc, clock):
     return Evidence(raw, _hash(raw), clock)
 
 
-def results_inputs(tmp_path):
-    stage, out, spec = fixture(tmp_path)
+def results_inputs(tmp_path, *, rounds=4):
+    stage, out, spec = fixture(tmp_path, rounds=rounds)
     with patch("sportsedge.control_center_pga_intake.check_checkout"):
         r = run_pga_research(spec,stage,out)
     gr = tmp_path/"grades"
@@ -29,10 +29,13 @@ def results_inputs(tmp_path):
     approval = pin({"run_id":spec.run_id,"event_id":"synthetic-open","first_tee_utc":START,
                     "providers":providers}, OBS)
     def final(tag):
+        scores = [279, 278, None, None, None, None] if rounds == 4 else [
+            (69 if i == 1 else 70 + i) * rounds for i in range(6)
+        ]
         return {"provider":tag,"event_id":tag+"-event","first_tee_utc":START,"final_utc":FINISH,
-                "status":"FINAL","format":"STROKE_PLAY","field_complete":True,"rounds":4,"players":[{"player_id":f"{tag}-{i}",
-                "status":"FINISHED" if i<2 else "CUT","strokes":(278 if i==1 else 279) if i<2 else None}
-                for i in range(6)]}
+                "status":"FINAL","format":"STROKE_PLAY","field_complete":True,"rounds":rounds,
+                "players":[{"player_id":f"{tag}-{i}", "status":"CUT" if strokes is None else "FINISHED",
+                            "strokes":strokes} for i, strokes in enumerate(scores)]}
     return (spec,stage,out,gr,r["result_sha256"],approval), final("alpha"), final("beta")
 
 
@@ -128,3 +131,18 @@ def test_agreeing_impossible_stroke_total_cannot_settle(tmp_path):
     for provider in (left, right):
         provider["players"][0]["strokes"] += 1
     assert grade(args, left, right)["graded_sides"] == 2
+
+
+@pytest.mark.parametrize(("rounds", "graded_count", "result", "reason"), [
+    (1, 0, "HELD", "PGA_MINIMUM_HOLES_NOT_MET"),
+    (2, 1, "W", None),
+])
+def test_tournament_placement_requires_event_length_eligibility(tmp_path, rounds, graded_count, result, reason):
+    args, left, right = results_inputs(tmp_path, rounds=rounds)
+    summary = grade(args, left, right)
+    f, = args[3].glob("*.json")
+    rows = _json(f.read_bytes())["rows"]
+    assert summary["attempted_sides"] == 9
+    assert summary["graded_sides"] == graded_count
+    assert rows[0] == {"source_index": 0, "result": result, "reason": reason}
+    assert rows[1]["reason"] == "PGA_REPLAY_ROW_HELD"  # No cut market.

@@ -144,7 +144,12 @@ def grade_pga_replay(spec: RunSpec, stage: Path, replays: Path, output: Path, re
         scores = sorted(strokes for status,strokes in matched.values() if status == "FINISHED")
         settled = []
         for row in original:
-            result,reason = _grade(row,matched,scores)
+            # Apply tournament eligibility before assigning a binary outcome.
+            # In this full-round format, the research rules require 36 holes.
+            if row["status"] == "RESEARCH_MODEL_ONLY" and event["rounds"] < 2:
+                result,reason = "HELD","PGA_MINIMUM_HOLES_NOT_MET"
+            else:
+                result,reason = _grade(row,matched,scores)
             settled.append({"source_index":row["source_index"],"result":result,"reason":reason})
         identity = {"schema":1,"run_id":spec.run_id,"replay_sha256":report_sha,
                     "approval_sha256":approval_pin["sha256"],"finals_sha256":{f[0]:f[1]["sha256"] for f in (first,second)},

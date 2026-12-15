@@ -13,8 +13,8 @@ CUT = "2026-09-20T18:00:00Z"
 START = "2026-09-20T19:00:00Z"
 
 
-def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", last_player_id="p5", reverse_rows=False):
-    event = dict(event_id=event_id, first_tee_utc=START, rounds=4, cut_after=2,
+def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", last_player_id="p5", reverse_rows=False, rounds=4):
+    event = dict(event_id=event_id, first_tee_utc=START, rounds=rounds, cut_after=2 if rounds == 4 else None,
                  cut_size=2, course_par=72, common_sd=0.4)
     players = [dict(player_id=f"p{i}", source_status="PREGAME_VERIFIED", sg_ott=0.1*i,
                     sg_app=0.2, sg_arg=0.1, sg_putt=0.2, round_sd=1.4) for i in range(6)]
