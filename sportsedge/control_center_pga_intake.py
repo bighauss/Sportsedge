@@ -107,6 +107,8 @@ def run_pga_research(spec: RunSpec, stage: Path, output: Path):
             _need(not root.resolve().is_relative_to(checkout), "PGA_PRIVATE_ROOT_IN_CHECKOUT")
         attestation = check_checkout(checkout, "PGA", spec.commit_sha, spec.model_sha256)
         event, players, board, hashes, clocks = _stage(spec, stage)
+        # Give seeded draws a stable assignment without changing pinned input bytes.
+        players = sorted(players, key=lambda p: p["player_id"])
         sim = tournament_sim.simulate(players, n=_DRAWS, seed=_SEED, **{
             k:event[k] for k in ("rounds","cut_after","cut_size","course_par","common_sd")})
         results = list(_rows(board, event, sim["players"], clocks["odds"]))

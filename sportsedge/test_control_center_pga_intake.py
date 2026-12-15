@@ -13,7 +13,7 @@ CUT = "2026-09-20T18:00:00Z"
 START = "2026-09-20T19:00:00Z"
 
 
-def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", last_player_id="p5"):
+def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", last_player_id="p5", reverse_rows=False):
     event = dict(event_id=event_id, first_tee_utc=START, rounds=4, cut_after=2,
                  cut_size=2, course_par=72, common_sd=0.4)
     players = [dict(player_id=f"p{i}", source_status="PREGAME_VERIFIED", sg_ott=0.1*i,
@@ -29,6 +29,9 @@ def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", l
     if adversarial:
         board += [dict(base, market="outright", source="DK", captured_utc="2026-09-20T16:59:00Z"),
                   dict(base, market="top5", captured_utc="2026-09-20T17:00:00.0000000Z")]
+    if reverse_rows:
+        players.reverse()
+        board.reverse()
     data = {"event": _pack(event), "field": _pack(players), "odds": _pack(board),
             "pga_context": _pack({"observed":{"event":OBS,"field":START if late else OBS,"odds":OBS}})}
     stage, output = root/"stage", root/"reports"
@@ -92,3 +95,30 @@ def test_nonprintable_ids_are_rejected_before_simulation(tmp_path, kwargs, reaso
     with patch("sportsedge.control_center_pga_intake.check_checkout"), pytest.raises(IntakeError, match=reason):
         run_pga_research(spec, stage, out)
     assert not list(out.iterdir())
+
+
+def test_field_and_board_reorder_preserve_projections_and_held_census(tmp_path):
+    from sportsedge.control_center_pga_intake import run_pga_research
+
+    def execute(name, reverse):
+        root = tmp_path / name
+        root.mkdir(mode=0o700)
+        stage, out, spec = fixture(root, reverse_rows=reverse)
+        with patch("sportsedge.control_center_pga_intake.check_checkout"):
+            meta = run_pga_research(spec, stage, out)
+        report = _json(next(out.iterdir()).read_bytes())
+        return spec, meta, report["rows"]
+
+    original, left, lrows = execute("original", False)
+    reordered, right, rrows = execute("reordered", True)
+    assert original.run_id != reordered.run_id  # Exact raw bytes remain distinct.
+    assert left["attempted_sides"] == right["attempted_sides"] == 9
+    assert left["offer_status_census"] == right["offer_status_census"] == {
+        "RESEARCH_MODEL_ONLY": 2, "HELD": 7
+    }
+    assert [r["source_index"] for r in rrows] == list(range(9))
+
+    def semantic_rows(rows):
+        return [{k: v for k, v in r.items() if k != "source_index"} for r in rows]
+
+    assert semantic_rows(lrows) == semantic_rows(reversed(rrows))
