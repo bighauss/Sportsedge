@@ -209,3 +209,41 @@ def test_eval_helpers():
     assert abs(sum(pm.values()) - 1) < 1e-9
     lo, hi = F.boot_ci([1.0, -1.0, 0.5, 0.0], 1, b=200)
     assert lo <= hi
+
+
+def test_end_of_half_ends_each_regulation_period_even_with_time_remaining(monkeypatch):
+    visited = []
+
+    def scripted_drive(_ctx, _rng, _result, _side, _team, _state, t):
+        visited.append(t)
+        if len(visited) == 1:
+            return "FG", 3, 0, 290
+        if t == 60:
+            return "EOH", 0, 0, 30
+        return "PUNT", 0, 0, min(290, t)
+
+    monkeypatch.setattr(D, "_drive", scripted_drive)
+    result = D._sim_one({"home": "H", "away": "A"}, D.random.Random(1), "both_possess")
+    assert visited == [1800, 1510, 1220, 930, 640, 350, 60] * 2
+    assert result["path"] == [(3, 0)]
+    assert result["ot"] is False
+
+
+def test_end_of_half_ends_overtime_without_an_extra_possession(monkeypatch):
+    visited = []
+
+    def scripted_drive(_ctx, _rng, _result, _side, _team, _state, t):
+        visited.append(t)
+        if len(visited) <= 2:
+            return "PUNT", 0, 0, 1800
+        if t == 60:
+            return "EOH", 0, 0, 30
+        if t == 30:
+            return "FG", 3, 0, 30
+        return "PUNT", 0, 0, 180
+
+    monkeypatch.setattr(D, "_drive", scripted_drive)
+    result = D._sim_one({"home": "H", "away": "A"}, D.random.Random(1), "both_possess")
+    assert visited == [1800, 1800, 600, 420, 240, 60]
+    assert result["path"] == []
+    assert result["ot"] is True
