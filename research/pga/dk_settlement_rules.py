@@ -81,15 +81,21 @@ def dead_heat_factor(*, tied: int, slots: int) -> Fraction:
 
 def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slots_left: int = 1,
                  inc_ties: bool = False) -> Settlement:
-    """Top-5/10/20 on a golfer. tied_at_cutoff = golfers sharing the last paid position;
-    paid_slots_left = paid places left for that group."""
+    """Top-5/10/20 on a golfer.
+
+    For a qualifying golfer, `tied_at_cutoff` names the size of their group
+    (one if untied); `paid_slots_left` is the number of places left after
+    strictly better finishers. A group can fit entirely before the cutoff.
+    """
     if not inside_paid_places:
         return Settlement(Outcome.LOST, reason="finished outside the paid places")
-    if inc_ties or tied_at_cutoff == 1:
-        return Settlement(Outcome.WON, reason="(Inc. ties) market or no tie at the cutoff")
-    f = dead_heat_factor(tied=tied_at_cutoff, slots=paid_slots_left)
-    if f == 1:
-        return Settlement(Outcome.WON, reason="tie fits inside the paid places")
+    tied = _count(tied_at_cutoff, "TIED")
+    slots = _count(paid_slots_left, "SLOTS")
+    if tied < 1 or slots < 1:
+        raise ValueError("TIED_OR_SLOTS_INVALID")
+    if inc_ties or tied <= slots:
+        return Settlement(Outcome.WON, reason="(Inc. ties) market or group fits inside paid places")
+    f = dead_heat_factor(tied=tied, slots=slots)
     return Settlement(Outcome.DEAD_HEAT, f, "Dead Heat Reduction at the cutoff")
 
 

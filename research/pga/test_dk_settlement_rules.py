@@ -72,3 +72,20 @@ def test_odds_and_rule_gap_has_no_return():
         american_to_decimal(50)
     with pytest.raises(ValueError):
         settle_outright(is_winner=True, playoff_held=False, tied_first=2).net_return(5.0)
+
+
+def test_top_five_tie_entirely_inside_paid_places_keeps_full_stake():
+    # Two golfers are tied for third. Three places remain, so both win in full.
+    result = settle_top_x(inside_paid_places=True, tied_at_cutoff=2, paid_slots_left=3)
+    assert result.outcome == O.WON
+    assert result.stake_factor is None
+    assert result.net_return(3.0) == 2.0
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"tied_at_cutoff": 1, "paid_slots_left": 0},
+    {"tied_at_cutoff": 0, "paid_slots_left": 1, "inc_ties": True},
+])
+def test_top_x_cannot_award_full_stake_for_invalid_winning_group(kwargs):
+    with pytest.raises(ValueError):
+        settle_top_x(inside_paid_places=True, **kwargs)
