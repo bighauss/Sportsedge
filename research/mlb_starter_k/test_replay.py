@@ -23,3 +23,19 @@ class StarterKReplayTests(TestCase):
             read_starts(head + row + row)
         with self.assertRaisesRegex(ValueError, "INVALID_START"):
             read_starts(head + row.replace(b",8,21,", b",22,21,"))
+
+    def test_crossed_cluster_multiplicities_and_empty_replicate(self):
+        from unittest.mock import patch
+        from research.mlb_starter_k.replay import crossed_interval
+
+        cells = {(1, "a"): (-4.0, 2), (1, "b"): (3.0, 1), (2, "b"): (6.0, 1)}
+        with patch("research.mlb_starter_k.replay.Random") as rng:
+            rng.return_value.choices.side_effect = [
+                [1, 1], ["a", "a"],    # four copies of the first observed cell
+                [2, 2], ["a", "a"],    # empty intersection, not a fabricated zero
+                [1, 2], ["b", "b"],    # weighted mean of the two b starts
+            ]
+            result = crossed_interval(cells, draws=3)
+        self.assertEqual(result["interval"], [-2.0, 4.5])
+        self.assertEqual(result["empty_draws"], 1)
+        self.assertEqual((result["dates"], result["pitchers"]), (2, 2))

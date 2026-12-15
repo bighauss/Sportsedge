@@ -25,3 +25,26 @@ known starters. It is not a point-in-time lineup replay or a comparison
 against the approved SportsEdge model or DraftKings. The next test requires
 timestamped starter confirmations and the existing model on matched games.
 No pricing or promotion decision follows from these results.
+
+### Crossed dependence sensitivity
+
+The same fixed paired errors can also be resampled by both date and starter
+using the [pigeonhole bootstrap](https://doi.org/10.1214/07-AOAS122). Each draw
+independently samples dates and pitchers with replacement. An observed
+date-pitcher cell receives the product of the two multiplicities; missing
+cells are not imputed. The weighted mean divides by the weighted count of
+matched starts, and draws with no observed cells are counted separately.
+Use 20,000 draws with seed 1776 and report the percentile interval.
+
+This is a conditional sensitivity check, not a confirmatory wild cluster
+bootstrap or a correction for selecting starters after the fact. It does not
+model serial correlation across nearby dates, and sparse crossed sampling
+can overstate uncertainty in cell-level noise. No model is refitted in a draw.
+
+| Season | Dates × pitchers | Matched starts | Crossed 95% sensitivity (K MAE difference) |
+| --- | ---: | ---: | ---: |
+| 2025 | 86 × 184 | 1,821 | [−0.0726, +0.0092] |
+| 2026 | 86 × 188 | 1,825 | [−0.0814, +0.0145] |
+
+All draws had an observed intersection. Both crossed intervals include zero
+despite the original negative point estimates and date-only intervals.
