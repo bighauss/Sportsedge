@@ -110,7 +110,7 @@ function consoleFixture() {
   const vm = require('node:vm');
   const nodes = new Map();
   function element() {
-    return {handlers:{},textContent:'',classList:{toggle(){}},append(){},replaceChildren(){},
+    return {handlers:{},textContent:'',parentElement:{scrollTop:0},classList:{toggle(){}},children:[],append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},
       setAttribute(){},removeAttribute(){},
       addEventListener(name,callback){this.handlers[name]=callback;}};
   }
@@ -167,4 +167,27 @@ test('event start rejects rollover but keeps valid leap date and full precision'
   assert.throws(()=>C.validateSnapshot(input('2100-02-29T12:00:00.123456Z')),/UTC ISO/);
   const valid = '2000-02-29T23:59:59.123456Z';
   assert.equal(C.validateSnapshot(input(valid)).markets[0].event_start_utc,valid);
+});
+
+test('every accepted row can be reached without changing the current filter',async()=>{
+  const ui = consoleFixture();
+  const markets = Array.from({length:2401},(_,i)=>({...market(),event_id:'common-'+i}));
+  await ui.import('many.json',async()=>JSON.stringify({...fresh(),markets}));
+  assert.equal(ui.get('rowCounter').textContent,'2,401');
+  assert.equal(ui.get('marketPageRange').textContent,'1–1,200 of 2,401');
+  assert.equal(ui.get('marketPrevious').disabled,true);
+  ui.get('marketNext').handlers.click();
+  assert.equal(ui.get('marketPageRange').textContent,'1,201–2,400 of 2,401');
+  ui.get('marketNext').handlers.click();
+  assert.equal(ui.get('marketPageRange').textContent,'2,401–2,401 of 2,401');
+  assert.equal(ui.get('marketNext').disabled,true);
+  const fragment = ui.get('marketTable').children[0];
+  assert.equal(fragment.children.length,1);
+  assert.equal(fragment.children[0].children[1].children[1].textContent,'common-2400');
+  ui.get('marketPrevious').handlers.click();
+  assert.equal(ui.get('marketPageRange').textContent,'1,201–2,400 of 2,401');
+  ui.get('marketQuery').handlers.input({target:{value:'common-2400'}});
+  assert.equal(ui.get('marketPageRange').textContent,'1–1 of 1');
+  assert.equal(ui.get('marketPrevious').disabled,true);
+  assert.equal(ui.get('marketNext').disabled,true);
 });

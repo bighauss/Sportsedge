@@ -5,6 +5,8 @@
   if (!core) return;
   const state = {dataset: null, view: 'overview', sport:'ALL', status:'ALL', query:'', importName:''};
   let snapshotVersion = 0;
+  let marketPage = 0;
+  const marketPageSize = 1200;
   const $ = id => document.getElementById(id);
   const GATES = [
     ['A', 'Authentic two-source odds', 'Capture + source identity'],
@@ -136,6 +138,12 @@
   function renderMarkets() {
     const rows=core.selectRows(state.dataset,{sport:state.sport,state:state.status,query:state.query});
     $('rowCounter').textContent=metricText(rows.length);
+    const offset=marketPage*marketPageSize;
+    $('marketPagination').hidden=rows.length<=marketPageSize;
+    $('marketPrevious').disabled=marketPage===0;
+    $('marketNext').disabled=offset+marketPageSize>=rows.length;
+    $('marketPageRange').textContent=rows.length ? metricText(offset+1)+'–'+
+      metricText(Math.min(offset+marketPageSize,rows.length))+' of '+metricText(rows.length) : '';
     $('snapshotMarker').textContent=!state.dataset?'NO DATA LOADED':state.dataset.synthetic?'SYNTHETIC DEMONSTRATION':'LOCAL IMPORT · UNVERIFIED';
     const body=$('marketTable');body.replaceChildren();
     if (rows.length === 0) {
@@ -143,7 +151,7 @@
       cell.colSpan=5;tr.append(cell);body.append(tr);return;
     }
     const frag=document.createDocumentFragment();
-    for (const row of rows.slice(0,1200)) {
+    for (const row of rows.slice(offset,offset+marketPageSize)) {
       const tr=element('tr'),event=element('td');
       event.append(element('span','',row.event_label),element('span','event-sub',row.event_id));
       const stateCell=element('td');stateCell.append(statusPill(row.state));
@@ -151,9 +159,6 @@
       frag.append(tr);
     }
     body.append(frag);
-    if(rows.length>1200){
-      const tr=element('tr');const cell=element('td','table-empty','Showing first 1,200 rows for display performance. All '+metricText(rows.length)+' rows remain in the count and filter results.');cell.colSpan=5;tr.append(cell);body.append(tr);
-    }
   }
   function renderSources() {
     const root=$('sourceList');root.replaceChildren();
@@ -171,7 +176,7 @@
     }
     $('snapshotDetails').textContent=state.dataset?('Loaded locally: '+state.importName+' · '+state.dataset.markets.length+' market rows · '+(state.dataset.synthetic?'SYNTHETIC EXAMPLE':'UNVERIFIED IMPORT')+' · generated '+state.dataset.generated_at_utc):'No source file imported.';
   }
-  function render() {renderOverview();renderMarkets();renderSources();}
+  function render() {marketPage=0;renderOverview();renderMarkets();renderSources();}
   function useDemo(){snapshotVersion++;state.dataset=core.demonstration();state.importName='Built-in synthetic demonstration';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';render();toast('SYNTHETIC EXAMPLE LOADED — no actual games, odds or verified picks.');}
   function importFile(){ $('snapshotInput').click(); }
   function clearData(){snapshotVersion++;state.dataset=null;state.importName='';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';$('snapshotInput').value='';render();toast('Local snapshot cleared. No browser storage was used.');}
@@ -202,9 +207,15 @@
     $('snapshotInput').addEventListener('change',handleFile);
     $('loadDemo').addEventListener('click',useDemo);
     $('clearSnapshot').addEventListener('click',clearData);
-    $('marketQuery').addEventListener('input',ev=>{state.query=ev.target.value;renderMarkets();});
-    $('sportFilter').addEventListener('change',ev=>{state.sport=ev.target.value;renderMarkets();});
-    $('stateFilter').addEventListener('change',ev=>{state.status=ev.target.value;renderMarkets();});
+    $('marketPrevious').addEventListener('click',()=>{
+      if (!$('marketPrevious').disabled) {marketPage--;renderMarkets();$('marketTable').parentElement.scrollTop=0;}
+    });
+    $('marketNext').addEventListener('click',()=>{
+      if (!$('marketNext').disabled) {marketPage++;renderMarkets();$('marketTable').parentElement.scrollTop=0;}
+    });
+    $('marketQuery').addEventListener('input',ev=>{state.query=ev.target.value;marketPage=0;renderMarkets();});
+    $('sportFilter').addEventListener('change',ev=>{state.sport=ev.target.value;marketPage=0;renderMarkets();});
+    $('stateFilter').addEventListener('change',ev=>{state.status=ev.target.value;marketPage=0;renderMarkets();});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else init();
