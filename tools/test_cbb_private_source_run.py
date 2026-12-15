@@ -32,6 +32,48 @@ class SplitSource(unittest.TestCase):
             self.assertEqual(build.call_args.kwargs["board_rows"],[{"sport":"CBB","market":"TOTAL"}])
             self.assertIsNone(build.call_args.kwargs["ledger_path"])
             render.assert_called_once_with(1,2,3)
+    def test_prior_final_uses_latest_joint_observation_without_truncation(self):
+        from models.cbb import cbb_run_it as C
+        from models.cbb.cbbd_native_score_model import eligible_prior_games
+
+        freeze = self.t.replace(microsecond=321654)
+        fixture = {"id": 91, "homeTeamId": 1, "awayTeamId": 2,
+                   "startDate": "2026-12-13T18:00:00Z", "startTimeTbd": False,
+                   "neutralSite": False}
+        final = dict(fixture, status="final", homePoints=77, awayPoints=69)
+        boxes = [{"gameId": 91, "teamId": tid, "teamStats":{"possessions":70}}
+                 for tid in (1, 2)]
+        batch = {"season_games":[fixture], "day_games":[final], "team_boxes":boxes}
+
+        def build(**kwargs):
+            rows, _ = C.prior_games(kwargs["games"], kwargs["boxes"],
+                                    kwargs["observed_utc"], self.s)
+            return rows, kwargs["ratings_receipt"], kwargs["espn_captured"]
+
+        with tempfile.TemporaryDirectory() as name, patch("tools.cbb_private_source_run.datetime") as clock,                 patch("tools.cbb_private_source_run.C.build", side_effect=build),                 patch("tools.cbb_private_source_run.C.render", side_effect=lambda *args: args):
+            clock.now.return_value = freeze
+            path = Path(name)
+            board = path / "board.csv"
+            board.write_text("sport,market\nCBB,TOTAL\n")
+            for last in batch:
+                for at_freeze in (False, True):
+                    with self.subTest(last=last, at_freeze=at_freeze):
+                        latest = freeze if at_freeze else freeze - timedelta(seconds=1)
+                        sources = dict(self.a)
+                        for key, value in batch.items():
+                            raw = json.dumps(value).encode()
+                            observed = latest if key == last else freeze - timedelta(minutes=1)
+                            sources[key] = raw, sources[key][1] | {
+                                "observed_utc": observed.isoformat(), "bytes": len(raw), "sha256": sha(raw)}
+                        rows, ratings, espn_at = price(pack(self.s,sources),path,self.s,board,C.stamp(freeze))
+                        self.assertEqual([r["final_captured_utc"] for r in rows], [C.stamp(latest)])
+                        self.assertEqual(ratings["observed_utc"], self.t.isoformat())
+                        self.assertEqual(espn_at, self.t.isoformat())
+                        admitted, census = eligible_prior_games(rows, season=self.s, freeze=freeze)
+                        self.assertEqual(len(admitted), 0 if at_freeze else 1)
+                        if at_freeze:
+                            self.assertEqual(census["rejected:FUTURE_FINAL_AFTER_FREEZE"], 1)
+
     def _price_game_sources(self, season, day):
         sources = dict(self.a)
         for name, rows in (("season_games", season), ("day_games", day)):

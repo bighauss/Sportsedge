@@ -139,11 +139,14 @@ def price(raw, work, season, board_path, board_at):
     games.update(today)
     espn,er=source["espn"]
     ratings,rr=source["ratings"]
-    obs=min(checked_time(source["season_games"][1]["observed_utc"]),checked_time(source["team_boxes"][1]["observed_utc"]))
+    # Finals can use either games response, plus the team-box possessions.
+    # The joined history cannot be available before its last input arrives.
+    obs = max(checked_time(source[name][1]["observed_utc"])
+              for name in ("season_games", "day_games", "team_boxes"))
     with board_path.open(encoding="utf-8-sig",newline="") as f:
         rows=list(csv.DictReader(f))
     card,names,extra=C.build(work=work/"work",season=season,now_utc=utc,games=list(games.values()),
-      boxes=json.loads(source["team_boxes"][0]),observed_utc=C.utcz(obs),ratings_body=ratings,ratings_receipt=rr,
+      boxes=json.loads(source["team_boxes"][0]),observed_utc=C.stamp(obs),ratings_body=ratings,ratings_receipt=rr,
       espn=json.loads(espn),espn_sha=er["sha256"],espn_captured=er["observed_utc"],board_rows=rows,
       board_captured_utc=board_at,ledger_path=None,totals_order_verified=False)
     return C.render(card,names,extra)
