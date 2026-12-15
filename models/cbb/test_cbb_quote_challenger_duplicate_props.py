@@ -1,0 +1,44 @@
+"""Offline regressions for the standalone quote challenger, not frozen pricing."""
+import csv
+
+
+import sportsedge_cbb_quote_challenger as M
+
+
+def fixture(root, *, odds=(), props=()):
+    def write(name, fields, rows):
+        path = root / (name + ".csv")
+        with path.open("w", newline="") as f:
+            writer = csv.DictWriter(f, fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        return path
+    return {
+        "teams":write("teams", ["team", "games"], [{"team":"Alpha","games":10},{"team":"Beta","games":10}]),
+        "games":write("games", ["game_id","home","away"], [{"game_id":"g","home":"Alpha","away":"Beta"}]),
+        "players":write("players", ["team","player","mpg","pts40"], [
+            {"team":"Alpha","player":"A","mpg":40,"pts40":25}]),
+        "odds":write("odds", ["game_id","market","side","line","price_american","opp_price_american"], odds),
+        "props":write("props", ["game_id","player","team","stat","line","over_price","under_price"], props),
+    }
+
+
+PROP = {"game_id":"g","player":"A","team":"Alpha","stat":"pts","line":"15.5",
+        "over_price":"-110","under_price":"-110"}
+def test_duplicate_valid_prop_rung_does_not_create_a_stack(tmp_path):
+    alternate = {**PROP, "line": "16.5"}
+    expected = M.run_card(fixture(tmp_path, props=[alternate]), tmp_path / "expected")
+    # Resolve by subject, not raw quote fields: one row supplies a team hint.
+    competing = {**PROP, "team": "", "over_price": "-105"}
+    actual = M.run_card(fixture(tmp_path, props=[PROP, competing, alternate]), tmp_path / "actual")
+    assert len(expected["rows"]) == 1
+    assert actual["rows"] == expected["rows"]
+    assert actual["stacks"] == {}
+    assert sum(d.startswith("PROP_AMBIGUOUS_QUOTE:") for d in actual["dropped"]) == 2
+
+
+def test_missing_price_cannot_make_same_prop_rung_unambiguous(tmp_path):
+    broken = {**PROP, "under_price": ""}
+    actual = M.run_card(fixture(tmp_path, props=[PROP, broken]), tmp_path / "actual")
+    assert actual["rows"] == []
+    assert sum(d.startswith("PROP_AMBIGUOUS_QUOTE:") for d in actual["dropped"]) == 2
