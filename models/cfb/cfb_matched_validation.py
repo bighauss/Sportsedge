@@ -153,6 +153,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
     markets = defaultdict(list)
     attempted = score_games = 0
     missing_boards = 0
+    family_attempted = Counter()
     for game in test:
         board = game.get("board")
         if not isinstance(board,dict) or not isinstance(board.get("pairs"),list):
@@ -163,6 +164,11 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
         declared = board.get("expected_pairs") if isinstance(board,dict) else None
         declared = declared if type(declared) is int and declared >= 0 else len(quotes)
         attempted += max(len(quotes),declared)
+        for quote in quotes:
+            market = quote.get("market") if isinstance(quote,dict) else None
+            family_attempted[market if isinstance(market,str) and market in _MARKETS
+                             else "unattributed"] += 1
+        family_attempted["unattributed"] += max(0,declared-len(quotes))
         status,why = _inspect(game,training,min_prior,draws)
         if not status:
             score_holds[why] += 1
@@ -218,11 +224,19 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
                 "shared":_prob(joint,market,line),"baseline":_prob(baseline,market,line),
                 "draftkings":(F.novig(p1,p2)[0],None)}))
     scored = sum(map(len,markets.values()))
+    family_coverage = {}
+    for market in (*_MARKETS,"unattributed"):
+        n_scored = len(markets.get(market,()))
+        n_attempted = family_attempted[market]
+        family_coverage[market] = {"attempted_pairs":n_attempted,"scored_pairs":n_scored,
+                                   "held_pairs":n_attempted-n_scored}
+    assert sum(family_attempted.values())==attempted
     assert scored+sum(held.values())==attempted
     return {"status":"MATCHED_RESEARCH_NOT_VALIDATED","source_authenticated":False,
             "bundle_sha256":expected_sha256,"holdout_utc":cutoff,"missing_boards":missing_boards,
             "coverage":{"attempted_pairs":attempted,"scored_pairs":scored,
                         "held_pairs":attempted-scored,"attempted_games":len(test),"score_games":score_games},
+            "family_coverage":family_coverage,
             "reason_counts":{k:v for k,v in sorted(held.items()) if v},"score_holds":dict(score_holds),
             "scores":{k:{kind:{"mae":mean(map(abs,errors)),"bias":mean(errors),"n":len(errors)}
                          for kind,errors in v.items()} for k,v in score_errors.items()},

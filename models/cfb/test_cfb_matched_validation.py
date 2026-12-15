@@ -125,3 +125,18 @@ def test_alternate_line_depth_does_not_overweight_games_in_game_balanced_scores(
     assert dk["game_balanced"]["decision_games"] == 2
     assert dk["game_balanced"]["push_games"] == 0
     assert "push_brier" not in dk["game_balanced"]
+
+
+def test_family_coverage_reconciles_held_only_and_unknown_slots():
+    doc = archive()
+    board = doc["games"][3]["board"]
+    board["expected_pairs"] += 1
+    result = run(doc)
+    family = result["family_coverage"]
+    assert family["total"] == {"attempted_pairs":2,"scored_pairs":1,"held_pairs":1}
+    assert family["away_total"] == {"attempted_pairs":2,"scored_pairs":0,"held_pairs":2}
+    assert family["moneyline"] == {"attempted_pairs":0,"scored_pairs":0,"held_pairs":0}
+    # Two unsupported periods plus the extra slot with no supplied row.
+    assert family["unattributed"] == {"attempted_pairs":3,"scored_pairs":0,"held_pairs":3}
+    for key in ("attempted_pairs","scored_pairs","held_pairs"):
+        assert sum(counts[key] for counts in family.values()) == result["coverage"][key]

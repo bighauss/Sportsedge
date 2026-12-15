@@ -46,3 +46,10 @@ first, then weight each contributing game equally. Decision losses use the
 shared conditional cohort; push loss uses only forecasts with a push
 probability. Decision and push game counts are reported separately. This
 does not imply game independence or supply a significance test.
+
+`family_coverage` reconciles the overall attempted, scored and held counts
+across every supported family, including those with no scored pairs.
+Unsupported or unreadable market labels and declared slots with no row
+are counted under `unattributed`; they are never assigned to a supported
+family. Zero attempts means no attributable supplied rows, not proof that
+DraftKings did not offer that market.
