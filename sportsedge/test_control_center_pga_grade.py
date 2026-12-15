@@ -146,3 +146,14 @@ def test_tournament_placement_requires_event_length_eligibility(tmp_path, rounds
     assert summary["graded_sides"] == graded_count
     assert rows[0] == {"source_index": 0, "result": result, "reason": reason}
     assert rows[1]["reason"] == "PGA_REPLAY_ROW_HELD"  # No cut market.
+
+
+def test_agreeing_nonprintable_provider_ids_cannot_settle(tmp_path):
+    args, left, right = results_inputs(tmp_path)
+    approval = _json(args[5].raw)
+    left["players"][0]["player_id"] = "alpha\x00-0"
+    approval["providers"]["alpha"]["players"]["p0"] = left["players"][0]["player_id"]
+    args = (*args[:5], pin(approval, OBS))
+    with pytest.raises(IntakeError, match="PGA_PLAYER_CROSSWALK_INVALID"):
+        grade(args, left, right)
+    assert not list(args[3].iterdir())

@@ -10,7 +10,7 @@ from sportsedge.control_center_pipeline import IntakeError, _file, _json, _need,
 
 
 def _token(value):
-    return isinstance(value, str) and 0 < len(value) <= 128 and value == value.strip()
+    return isinstance(value, str) and 0 < len(value) <= 128 and value == value.strip() and value.isprintable()
 
 
 def _check_report(spec, replays, digest, event, field, board, hashes, clocks):
