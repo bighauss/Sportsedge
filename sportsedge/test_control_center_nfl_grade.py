@@ -162,3 +162,21 @@ def test_valid_overtime_does_not_block_first_half_settlement():
                                       Evidence(games_raw, sha(games_raw), STAMP),
                                       [Evidence(raw, sha(raw), STAMP)], now=NOW)
         assert (result["rows"], result["settled"], result["counts"]) == (1, 1, {"W": 1})
+
+
+def test_first_half_requires_espn_to_match_available_nflverse_kickoff():
+    with TemporaryDirectory() as tmp:
+        reg, spec, artifacts, games, final = stage(Path(tmp), "1H Spread", "NYJ 1H +3")
+        # Fixture's ESPN summary starts at 18:00 UTC (13:00 ET).
+        header, row = games.raw.splitlines()
+        with patch("sportsedge.control_center_nfl_grade.read_accepted_receipt",
+                   return_value={"sport": "NFL", "artifacts": artifacts}):
+            for local, settled, counts in (
+                (b"13:00", 1, {"W": 1}),
+                (b"16:25", 0, {"FINAL_OR_SETTLEMENT_BLOCKED": 1}),
+            ):
+                raw = header + b",gametime\n" + row + b"," + local + b"\n"
+                result = grade_nfl_replay(reg, spec.run_id,
+                                          Evidence(raw, sha(raw), STAMP), [final], now=NOW)
+                assert result["rows"] == 1
+                assert (result["settled"], result["counts"]) == (settled, counts)

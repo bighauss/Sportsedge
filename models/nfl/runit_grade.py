@@ -168,9 +168,16 @@ def prepare(run_dir, stream, games_csv, espn_summaries, out_dir):
         codes = [ESPN_TO_CARD.get(side[k]["team"].get("abbreviation"), side[k]["team"].get("abbreviation"))
                  for k in ("away", "home")]
         final = (comp.get("status") or {}).get("type", {}).get("completed") is True
+        # When the independent schedule has a kickoff, freeze that clock.
+        # The ESPN verifier then checks its header against nflverse rather
+        # than against a clock already copied from the same ESPN header.
+        try:
+            schedule_kickoff = _kickoff_nflverse(hits[0])
+        except (ValueError, OverflowError):
+            continue
         games[game] = {"event_id": eid, "home_id": str(side["home"]["team"]["id"]),
                        "away_id": str(side["away"]["team"]["id"]),
-                       "kickoff_utc": comp.get("date") or _kickoff_nflverse(hits[0]),
+                       "kickoff_utc": schedule_kickoff or comp.get("date"),
                        "ids_reviewed": codes == [away, home],
                        "espn_original": _private(out, f"espn_{eid}.json", b, captured) if final else None}
     plan["games"] = games
