@@ -33,13 +33,17 @@ def read_starts(raw):
             continue
         date, game, pitcher = row["date"], row["gid"], row["id"]
         try:
+            if any(not v.isascii() or not v.isdecimal() or len(v) > 6
+                   for v in (row["p_k"], row["p_bfp"])):
+                raise ValueError
             k, bf = int(row["p_k"]), int(row["p_bfp"])
             if len(date) != 8 or not date.isascii() or not date.isdecimal():
                 raise ValueError
             datetime.strptime(date, "%Y%m%d")
         except (TypeError, ValueError):
             raise ValueError("INVALID_START") from None
-        if not game or not pitcher or not 0 <= k <= bf or bf <= 0:
+        if (not game or not pitcher or game != game.strip() or pitcher != pitcher.strip()
+                or not 0 <= k <= bf or bf <= 0):
             raise ValueError("INVALID_START")
         key = (game, pitcher)
         if key in seen:
