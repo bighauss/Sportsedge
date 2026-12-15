@@ -140,3 +140,23 @@ def test_family_coverage_reconciles_held_only_and_unknown_slots():
     assert family["unattributed"] == {"attempted_pairs":3,"scored_pairs":0,"held_pairs":3}
     for key in ("attempted_pairs","scored_pairs","held_pairs"):
         assert sum(counts[key] for counts in family.values()) == result["coverage"][key]
+
+
+@pytest.mark.parametrize("padding", [" {}","{} ","\t{}\n","\u00a0{}"])
+def test_padded_canonical_game_id_cannot_inflate_evaluation(padding):
+    doc = archive()
+    duplicate = deepcopy(doc["games"][2])
+    duplicate["game_id"] = padding.format(duplicate["game_id"])
+    doc["games"].append(duplicate)
+    with pytest.raises(ValueError,match="INVALID_GAME_ID"):
+        run(doc)
+
+
+def test_padded_training_id_cannot_satisfy_minimum_prior_finals():
+    doc = archive()
+    duplicate = deepcopy(doc["games"][0])
+    duplicate["game_id"] += " "
+    doc["games"].insert(1,duplicate)
+    raw = json.dumps(doc).encode()
+    with pytest.raises(ValueError,match="INVALID_GAME_ID"):
+        V.evaluate(raw,sha256(raw).hexdigest(),min_prior=2,draws=400)

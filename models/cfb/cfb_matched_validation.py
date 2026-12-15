@@ -138,7 +138,9 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
     ids, training, test = set(),[],[]
     for g in doc["games"]:
         gid = g["game_id"]
-        if not isinstance(gid,str) or not gid.strip() or gid in ids:
+        if not isinstance(gid,str) or not gid or gid != gid.strip():
+            raise ValueError("INVALID_GAME_ID")
+        if gid in ids:
             raise ValueError("DUPLICATE_GAME_ID")
         ids.add(gid)
         if _utc(g["kickoff_utc"]) < cutoff:

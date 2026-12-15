@@ -7,7 +7,9 @@ or publish a card. Pass the original normalized bytes and expected digest.
 Keep the archive, source evidence and per-game results private.
 
 Schema 1 declares `holdout_utc` and a `games` list. Each event has a unique
-`game_id` and UTC `kickoff_utc`. Finals have integer home/away scores and
+`game_id` (nonempty, with no surrounding whitespace) and UTC `kickoff_utc`.
+The caller must reconcile distinct provider IDs for the same fixture before
+building the archive; this schema cannot independently detect those aliases. Finals have integer home/away scores and
 `observed_utc` after kickoff. Holdout events also provide `freeze_utc`,
 a `forecast` with frozen home/away means, model hash and observation, and
 a `board` with completeness flag, expected pair count, and rows copied
