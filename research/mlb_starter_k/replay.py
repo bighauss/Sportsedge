@@ -100,6 +100,12 @@ def compare_starts(rows, *, start_date):
     season = start_date // 10000
     if any(date // 10000 != season for date, *_ in starts):
         raise ValueError("PITCHING_SEASON_MISMATCH")
+    seen = set()
+    for _, game, pitcher, _, _ in starts:
+        key = (game, pitcher)
+        if key in seen:
+            raise ValueError("DUPLICATE_START")
+        seen.add(key)
     prior = defaultdict(list)
     target = 0
     paired = []

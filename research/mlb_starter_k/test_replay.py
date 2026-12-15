@@ -70,3 +70,10 @@ class StarterKReplayTests(TestCase):
         with self.assertRaisesRegex(ValueError, "PITCHING_SEASON_MISMATCH"):
             compare_starts(target + [(20260701, "later", "pitcher", 0, 12)],
                            start_date=20250701)
+
+    def test_duplicate_history_cannot_make_a_target_eligible(self):
+        first = (20250601, "repeat", "pitcher", 4, 20)
+        target = (20250701, "target", "pitcher", 8, 30)
+        self.assertEqual(compare_starts([first, target], start_date=20250701)["held"], 1)
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_START"):
+            compare_starts([first] * 8 + [target], start_date=20250701)
