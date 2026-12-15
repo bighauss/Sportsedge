@@ -106,9 +106,14 @@ def shadow_report(doc, *, draws=8192, seed=17):
             forecasts[gid] = game
     cache = {}
     for index,row in enumerate(doc["card"]["rows"]):
+        if not isinstance(row, dict):
+            rows.append({"source_index":index,"status":"HELD","reason":"INVALID_ROW_TYPE"})
+            continue
         gid = row.get("gameId")
         entry = {"source_index":index,"status":"HELD","reason":"UNBOUND_OR_UNSUPPORTED_ROW"}
         rows.append(entry)
+        if type(gid) not in (str, int):
+            continue
         game = forecasts.get(gid)
         if game is None or gid in ambiguous or row.get("game")!=game["game"]:
             continue
