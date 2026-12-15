@@ -38,8 +38,9 @@ def consensus(lines):
            [l for l in ls if l.get("spread") is not None and l.get("overUnder") is not None]
     return pick[0] if pick else None
 
-def brier(ps, ys): return mean((p - y) ** 2 for p, y in zip(ps, ys))
+def brier(ps, ys): return mean((p - y) ** 2 for p, y in zip(ps, ys)) if ys else None
 def logloss(ps, ys):
+    if not ys: return None
     e = 1e-6; return mean(-(y * math.log(min(max(p, e), 1 - e)) + (1 - y) * math.log(min(max(1 - p, e), 1 - e))) for p, y in zip(ps, ys))
 
 def week_rows(season, week, key, all_games):
@@ -93,8 +94,8 @@ def metrics(rows, shift=0.0):
         "bias_model_total_vs_actual": mean(r["proj_total"] + shift - r["act_h"] - r["act_a"] for r in rows),
         "bias_market_total_vs_actual": mean(r["mkt_total"] - r["act_h"] - r["act_a"] for r in rows),
         "model_minus_market_total": mean(r["proj_total"] + shift - r["mkt_total"] for r in rows),
-        "model_says_over_rate": mean(1 if p > 0.5 else 0 for p in p_model),
-        "actual_over_rate": mean(y_over),
+        "model_says_over_rate": mean(1 if p > 0.5 else 0 for p in p_model) if p_model else None,
+        "actual_over_rate": mean(y_over) if y_over else None,
         "brier_over": {"model": brier(p_model, y_over), "market": brier(p_mkt, y_over), "blend": brier(p_blend, y_over)},
         "logloss_over": {"model": logloss(p_model, y_over), "market": logloss(p_mkt, y_over), "blend": logloss(p_blend, y_over)},
         "brier_cover": {"model": brier(p_cov, y_cov), "market": brier([0.5] * len(y_cov), y_cov),
@@ -108,6 +109,9 @@ def metrics(rows, shift=0.0):
 def candidate_rows(rows):
     return [dict(r, proj_total=r["cand_total"], proj_margin=r["cand_margin"]) for r in rows if "cand_total" in r]
 
+def _fmt(value, spec):
+    return "N/A" if value is None else format(value, spec)
+
 def report(rows):
     league_pts = mean((r["act_h"] + r["act_a"]) / 2 for r in rows)
     base = metrics(rows)
@@ -120,22 +124,22 @@ def report(rows):
     rec = metrics(rows, shift)
     for k in ("bias_model_total_vs_actual", "bias_market_total_vs_actual", "model_minus_market_total",
               "model_says_over_rate", "actual_over_rate"):
-        md.append(f"| {k} | {base[k]:+.3f} | {rec[k]:+.3f} |")
+        md.append(f"| {k} | {_fmt(base[k], '+.3f')} | {_fmt(rec[k], '+.3f')} |")
     for k in ("brier_over", "logloss_over", "brier_cover", "mae_total", "mae_margin"):
-        md.append(f"| {k} | " + ", ".join(f"{a} {v:.4f}" for a, v in base[k].items()) + " | " +
-                  ", ".join(f"{a} {v:.4f}" for a, v in rec[k].items()) + " |")
+        md.append(f"| {k} | " + ", ".join(f"{a} {_fmt(v, '.4f')}" for a, v in base[k].items()) + " | " +
+                  ", ".join(f"{a} {_fmt(v, '.4f')}" for a, v in rec[k].items()) + " |")
     cr = candidate_rows(rows)
     if cr:
         c = metrics(cr)
         md += ["", "## Candidate C1: league baseline = point-in-time realised points/team (fixed 28 removed)", "",
                "| Metric | Frozen | Candidate C1 | Market |", "|---|---|---|---|",
                f"| total bias vs actual | {base['bias_model_total_vs_actual']:+.2f} | {c['bias_model_total_vs_actual']:+.2f} | {base['bias_market_total_vs_actual']:+.2f} |",
-               f"| says Over rate (actual {base['actual_over_rate']:.3f}) | {base['model_says_over_rate']:.3f} | {c['model_says_over_rate']:.3f} | — |",
-               f"| Brier Over | {base['brier_over']['model']:.4f} | {c['brier_over']['model']:.4f} | {base['brier_over']['market']:.4f} |",
-               f"| Brier Over, 30/70 blend | {base['brier_over']['blend']:.4f} | {c['brier_over']['blend']:.4f} | — |",
-               f"| log loss Over | {base['logloss_over']['model']:.4f} | {c['logloss_over']['model']:.4f} | {base['logloss_over']['market']:.4f} |",
+               f"| says Over rate (actual {_fmt(base['actual_over_rate'], '.3f')}) | {_fmt(base['model_says_over_rate'], '.3f')} | {_fmt(c['model_says_over_rate'], '.3f')} | — |",
+               f"| Brier Over | {_fmt(base['brier_over']['model'], '.4f')} | {_fmt(c['brier_over']['model'], '.4f')} | {_fmt(base['brier_over']['market'], '.4f')} |",
+               f"| Brier Over, 30/70 blend | {_fmt(base['brier_over']['blend'], '.4f')} | {_fmt(c['brier_over']['blend'], '.4f')} | — |",
+               f"| log loss Over | {_fmt(base['logloss_over']['model'], '.4f')} | {_fmt(c['logloss_over']['model'], '.4f')} | {_fmt(base['logloss_over']['market'], '.4f')} |",
                f"| MAE total | {base['mae_total']['model']:.2f} | {c['mae_total']['model']:.2f} | {base['mae_total']['market']:.2f} |",
-               f"| Brier cover | {base['brier_cover']['model']:.4f} | {c['brier_cover']['model']:.4f} | {base['brier_cover']['market']:.4f} |"]
+               f"| Brier cover | {_fmt(base['brier_cover']['model'], '.4f')} | {_fmt(c['brier_cover']['model'], '.4f')} | {_fmt(base['brier_cover']['market'], '.4f')} |"]
         js_c = c
     else:
         js_c = None

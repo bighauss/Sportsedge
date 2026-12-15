@@ -15,6 +15,23 @@ class T(unittest.TestCase):
         self.assertIn("RESEARCH ONLY", md); self.assertIn("Candidate C1", md)
         self.assertLess(abs(js["candidate_c1"]["bias_model_total_vs_actual"]), abs(js["frozen"]["bias_model_total_vs_actual"]))
 
+    def test_all_push_market_families_report_no_decision_metrics(self):
+        for total, spread in ((55, -7), (55, -6.5), (54.5, -7)):
+            with self.subTest(total=total, spread=spread):
+                md, js = B.report([dict(ROWS[0], act_h=31, act_a=24,
+                                        mkt_total=total, mkt_spread=spread)])
+                self.assertIn("N/A", md)
+                for key in ("frozen", "recentred", "candidate_c1"):
+                    m = js[key]
+                    self.assertEqual(m["n_total"], int(total != 55))
+                    self.assertEqual(m["n_spread"], int(spread != -7))
+                    self.assertEqual(m["brier_over"]["model"] is None, total == 55)
+                    self.assertEqual(m["logloss_over"]["model"] is None, total == 55)
+                    self.assertEqual(m["actual_over_rate"] is None, total == 55)
+                    self.assertEqual(m["brier_cover"]["model"] is None, spread == -7)
+                    self.assertEqual(m["mae_total"]["market"], abs(total - 55))
+                    self.assertEqual(m["mae_margin"]["market"], abs(-spread - 7))
+
     def test_cli_fixture(self):
         with tempfile.TemporaryDirectory() as d:
             f = os.path.join(d, "r.json"); json.dump(ROWS, open(f, "w"))
