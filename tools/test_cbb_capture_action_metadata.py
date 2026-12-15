@@ -83,3 +83,12 @@ def test_synthetic_metadata_flows_into_verified_archive_bytes():
     assert verify_capture_artifact(pin, normalized, raw).ciphertext == b"synthetic ciphertext"
     with pytest.raises(ValueError, match="ARCHIVE_DIGEST"):
         verify_capture_artifact(pin, normalized, b"x" + raw[1:])
+
+
+def test_documented_main_workflow_path_suffix():
+    pin, run, jobs, artifacts = data()
+    run["path"] += "@main"
+    assert normalize_capture_observation(pin, run, jobs, artifacts).attempt == 2
+    run["path"] = ".github/workflows/cbb-private-source.yml@unreviewed"
+    with pytest.raises(ValueError, match="^CBB_ACTION_METADATA$"):
+        normalize_capture_observation(pin, run, jobs, artifacts)

@@ -50,7 +50,7 @@ def normalize_capture_observation(pin: CapturePin, run: dict, jobs: dict, artifa
         _require(isinstance(pin.head_sha, str) and re.fullmatch(r"[0-9a-f]{40}", pin.head_sha))
         _require(
             _id(run["id"], pin.run_id) and _id(run["run_attempt"], pin.attempt)
-            and run["path"] == _WORKFLOW and _id(run["workflow_id"], pin.workflow_id)
+            and run["path"] in (_WORKFLOW, _WORKFLOW + "@main") and _id(run["workflow_id"], pin.workflow_id)
             and run["head_sha"] == pin.head_sha and run["head_branch"] == "main"
             and run["event"] == "workflow_dispatch" and _succeeded(run)
             and _id(run["repository"]["id"], pin.repository_id)
