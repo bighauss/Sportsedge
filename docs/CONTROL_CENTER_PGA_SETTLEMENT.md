@@ -12,7 +12,8 @@ and each canonical player to one provider-native ID per source. Both
 normalized finals must declare a complete stroke-play field, final time,
 and full scheduled rounds, retain each field member exactly once, and
 agree on every player's finishing strokes or explicit disposition
-(`CUT`, `WD`, `DQ`, `DNS`). Observations must be after the start, no
+(`CUT`, `WD`, `DQ`, `DNS`). For this full 18-hole-round format, a finishing
+total must be at least 18 strokes per scheduled round. Observations must be after the start, no
 earlier than the declared final, and no later than the grade call.
 
 An uncontested minimum score can grade outrights. Top placements crossing

@@ -74,6 +74,8 @@ def _final(evidence, now, event, providers):
     _need(start < _utc(r["final_utc"]) <= pin["observed_utc"], "PGA_FINAL_OBSERVED_TOO_EARLY")
     reverse = {v:k for k,v in providers[r["provider"]]["players"].items()}
     _need(isinstance(r["players"],list) and len(r["players"]) == len(reverse), "PGA_RESULT_FIELD_INCOMPLETE")
+    # This normalizer only supports full 18-hole stroke-play rounds.
+    minimum_strokes = 18 * r["rounds"]
     final = {}
     for p in r["players"]:
         _need(isinstance(p,dict) and set(p) == {"player_id","status","strokes"}
@@ -81,7 +83,7 @@ def _final(evidence, now, event, providers):
         id_ = reverse[p["player_id"]]
         _need(id_ not in final, "PGA_DUPLICATE_RESULT_PLAYER")
         status, strokes = p["status"],p["strokes"]
-        _need((status == "FINISHED" and type(strokes) is int and 1 <= strokes <= 1000)
+        _need((status == "FINISHED" and type(strokes) is int and minimum_strokes <= strokes <= 1000)
               or (status in ("CUT","WD","DQ","DNS") and strokes is None), "PGA_RESULT_STATUS_INVALID")
         _need(status != "CUT" or event["cut_after"] is not None, "PGA_CUT_STATUS_IN_NO_CUT_EVENT")
         final[id_] = (status,strokes)

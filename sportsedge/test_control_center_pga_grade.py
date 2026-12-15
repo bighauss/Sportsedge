@@ -114,3 +114,17 @@ def test_supported_markets_keep_existing_finish_and_cut_results(market):
     row = {"status": "RESEARCH_MODEL_ONLY", "offer": {"market": market, "player_id": "p"}}
     assert _grade(row, {"p": ("FINISHED", 280)}, [280]) == (("L" if market == "miss_cut" else "W"), None)
     assert _grade(row, {"p": ("CUT", None)}, [280]) == (("W" if market == "miss_cut" else "L"), None)
+
+
+def test_agreeing_impossible_stroke_total_cannot_settle(tmp_path):
+    args, left, right = results_inputs(tmp_path)
+    # In a full 18-hole round each hole takes at least one stroke.
+    for provider in (left, right):
+        provider["players"][0]["strokes"] = 18 * provider["rounds"] - 1
+    with pytest.raises(IntakeError, match="PGA_RESULT_STATUS_INVALID"):
+        grade(args, left, right)
+    assert not list(args[3].iterdir())
+
+    for provider in (left, right):
+        provider["players"][0]["strokes"] += 1
+    assert grade(args, left, right)["graded_sides"] == 2
