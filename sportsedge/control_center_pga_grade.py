@@ -107,6 +107,8 @@ def _grade(row, final, scores):
         if scores.count(strokes) > 1:
             return "HELD","PLAYOFF_WINNER_UNVERIFIED"
         return "W",None
+    if market not in ("top5", "top10", "top20"):
+        return "HELD","PGA_UNSUPPORTED_SETTLEMENT_MARKET"
     top = int(market[3:])
     better = sum(s < strokes for s in scores)
     if better >= top:
