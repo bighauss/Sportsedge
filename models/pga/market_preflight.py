@@ -40,7 +40,8 @@ def preflight(rows):
         for field in REQUIRED:
             if field not in row or row[field] is None or row[field] == "":
                 reasons.append("MISSING_" + field.upper())
-        if row.get("market") not in MARKETS:
+        market = row.get("market")
+        if not isinstance(market, str) or market not in MARKETS:
             reasons.append("UNKNOWN_MARKET")
         for field in ("event_id", "player_id", "source", "side"):
             if not isinstance(row.get(field), str) or not row.get(field, "").strip():

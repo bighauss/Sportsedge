@@ -54,6 +54,14 @@ class TestPgaPreflight(unittest.TestCase):
         self.assertEqual(len(streamed["accepted"]), 0)
         self.assertEqual(len(streamed["blocked"]), 2)
 
+    def test_unhashable_market_holds_only_affected_rows(self):
+        result = preflight(iter([row(), row(market=[]), row(market={})]))
+        self.assertEqual([x["index"] for x in result["accepted"]], [0])
+        self.assertEqual(result["blocked"], [
+            {"index": 1, "reasons": ["UNKNOWN_MARKET"]},
+            {"index": 2, "reasons": ["UNKNOWN_MARKET"]},
+        ])
+
     def test_missing_and_malformed(self):
         self.assertEqual(len(preflight([None,{},row(captured_utc="2026-11-15T12:00:00")])["blocked"]),3)
 
