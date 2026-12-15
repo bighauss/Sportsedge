@@ -69,3 +69,26 @@ def test_reader_errors_never_surface_underlying_provider_details():
     with pytest.raises(ValueError, match="^CBB_ACTION_METADATA_READ$") as captured:
         read_verified_capture(pin, get_json=failed, open_archive=failed)
     assert captured.value.__suppress_context__
+
+
+def test_credentialed_raw_cbb_uses_direct_read_transport_and_holds_redirect():
+    from unittest.mock import MagicMock, patch
+    from urllib.error import HTTPError
+    from tools import cbb_private_source_run as src
+
+    url = src.CAP.BASE + "?season=2027"
+    opener = MagicMock()
+    response = opener.open.return_value.__enter__.return_value
+    response.status = 200
+    response.geturl.return_value = url
+    response.headers = {"Content-Type": "application/json"}
+    response.read.return_value = b"[]"
+
+    with patch.object(src.CAP, "build_opener", return_value=opener) as build:
+        assert src._get_cbbd_raw(url, "fake-key") == b"[]"
+        assert build.call_args.args[0] is src.CAP._NoRedirect
+        assert opener.open.call_args.args[0].get_header("Authorization") == "Bearer fake-key"
+        opener.open.side_effect = HTTPError(url, 302, "synthetic", {}, None)
+        with pytest.raises(ValueError, match="PROVIDER_HTTP_STATUS_302"):
+            src._get_cbbd_raw(url, "fake-key")
+        assert opener.open.call_count == 2

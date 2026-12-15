@@ -9,6 +9,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import urllib.parse
+from urllib.request import Request
 
 from models.cbb import cbb_run_it as C
 from models.cbb.cbbd_native_score_model import canonical_id
@@ -49,6 +50,23 @@ def pack(season, captured):
         out[name] = {"receipt": rec, "b64": base64.b64encode(data).decode("ascii")}
     return json.dumps({"kind": SCHEMA, "season": season, "sources": out}, sort_keys=True).encode()
 
+def _get_cbbd_raw(url, key):
+    """Use the existing bounded, no-redirect CBBD transport for credentialed GETs."""
+    if url.split("?", 1)[0] not in (CAP.BASE, C.BOX_URL):
+        raise ValueError("CBBD_SOURCE_NOT_APPROVED")
+    if not isinstance(key, str) or not key.strip() or "\r" in key or "\n" in key:
+        raise ValueError("CBBD_KEY_ABSENT")
+    request = Request(url, headers={"Accept": "application/json",
+                                    "User-Agent": "SportsEdgeResearchCapture/1.0",
+                                    "Authorization": "Bearer " + key}, method="GET")
+    raw, content_type, actual_url = CAP._transport(request, CAP.MAX_BODY)
+    if actual_url != url or content_type != "application/json" or not 0 < len(raw) <= CAP.MAX_BODY:
+        raise ValueError("CBBD_SOURCE_RESPONSE_INVALID")
+    if key.encode() in raw:
+        raise ValueError("SECRET_ECHO")
+    return raw
+
+
 def capture(root, season):
     now = datetime.now(timezone.utc)
     today = now.astimezone(C.CT).date()
@@ -74,7 +92,8 @@ def capture(root, season):
       ("espn", "espn_scoreboard", C.ESPN_URL, {"dates":today.strftime("%Y%m%d"),"groups":50,"limit":500},None),
     ]
     for name, src, url, params, secret in requests:
-        _, r = C.capture_raw(src, url+"?"+urllib.parse.urlencode(params),root,secret)
+        options = {"get": _get_cbbd_raw} if secret is not None else {}
+        _, r = C.capture_raw(src, url+"?"+urllib.parse.urlencode(params), root, secret, **options)
         inputs[name] = ((root / f"{src}.raw.json").read_bytes(),r)
     return pack(season,inputs)
 

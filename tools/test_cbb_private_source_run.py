@@ -111,9 +111,10 @@ class SplitSource(unittest.TestCase):
             def gx(**kwargs):
                 q=root/"day.json";q.write_bytes(b"[]")
                 return {"raw_path":str(q),"sha256":sha(b"[]"),"observed_utc":self.t.isoformat()}
-            def others(src,url,root,key):
+            def others(src,url,root,key,**kwargs):
                 (root/f"{src}.raw.json").write_bytes(b"[]")
                 self.assertEqual(key is None,src=="espn_scoreboard")
+                self.assertEqual(set(kwargs), set() if key is None else {"get"})
                 return [],next(rec for _,rec in self.a.values() if rec["source"]==src)
             ratings.side_effect=rx;games.side_effect=gx;rest.side_effect=others
             self.assertEqual(set(unpack(capture(root,self.s),self.t,self.s)),set(self.a))
@@ -145,13 +146,15 @@ class SplitSource(unittest.TestCase):
               patch.object(src.DR, "capture", return_value={"receipts": [{"state": "CAPTURED", "file": "r"}]}),
               patch.object(src.CAP, "capture_games", return_value={"raw_path": "games", "sha256": sha(b"[]"),
                                                                   "observed_utc": self.t.isoformat()}),
-              patch.object(src.C.urllib.request, "urlopen", side_effect=unavailable) as provider,
+              patch.object(src.CAP, "build_opener") as factory,
               redirect_stdout(stdout), redirect_stderr(stderr)):
             clock.now.return_value = self.t
+            provider = factory.return_value.open
+            provider.side_effect = unavailable
             self.assertEqual([src.main(), src.main()], [2, 2])
         self.assertEqual(provider.call_count, 2)
         fake_output().write.assert_not_called()
-        self.assertEqual(stdout.getvalue(), "BLOCKED HTTPError\n" * 2)
+        self.assertEqual(stdout.getvalue(), "BLOCKED Hold\n" * 2)
         self.assertEqual(stderr.getvalue(), "")
 
 if __name__=="__main__":
