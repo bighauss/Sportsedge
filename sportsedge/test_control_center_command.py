@@ -56,6 +56,7 @@ def test_completed_run_without_verified_receipt_is_held():
         result = submit_command(reg, "sportsedge run NFL")
         assert result["status"] == "HELD"
         assert result["blocked"]["NFL"] == "ACCEPTED_ARTIFACT_DRIFT"
+        assert result["runs"] == [{"sport": "NFL", "run_id": rid, "state": "HELD"}]
         assert len(reg.list_runs()) == 1
         assert reg.get(rid)["generation"] == 1
 
@@ -101,3 +102,26 @@ def test_exhausted_run_resubmit_reports_hold_without_requeue():
         assert result["runs"] == [{"sport": "NFL", "run_id": rid, "state": "QUARANTINED", "generation": 3}]
         assert reg.get(rid)["generation"] == 3
         assert len(reg.list_runs()) == 1
+
+
+def test_synthetic_multi_sport_holds_keep_every_submitted_run():
+    from unittest.mock import Mock, patch
+    from sportsedge.control_center import parse_run_command
+
+    sports = parse_run_command("run it all")
+    ids = [f"id-{sport}" for sport in sports]
+    registry = Mock(path=Path("unused"))
+    registry.submit.return_value = ids
+    rows = dict.fromkeys(ids, {"state": "QUEUED"})
+    rows["id-NFL"] = {"state": "DONE", "artifact_sha256": "unverified"}
+    rows["id-PGA"] = {"state": "QUARANTINED", "reason": "LEASE_RETRY_LIMIT", "generation": 3}
+    registry.get.side_effect = rows.__getitem__
+    # Simulate an admitted cohort; actual sport capability gates are unchanged.
+    with (patch("sportsedge.control_center_command.command_holds", return_value={}),
+          patch("sportsedge.control_center_command._resolve", return_value=dict.fromkeys(sports)),
+          patch("sportsedge.control_center_command.read_accepted_receipt", return_value={"artifacts": {}})):
+        result = submit_command(registry, "run it all")
+    assert result["status"] == "HELD"
+    assert result["blocked"] == {"NFL": "ACCEPTED_ARTIFACT_DRIFT", "PGA": "LEASE_RETRY_LIMIT"}
+    assert {r["run_id"] for r in result["runs"]} == set(ids)
+    assert "unverified" not in str(result)

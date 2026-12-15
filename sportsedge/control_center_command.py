@@ -75,24 +75,29 @@ def submit_command(registry: RunRegistry, command: str, *, allowed_sports=None) 
     try:
         ids = registry.submit(command, [specs[s] for s in sports])
         entries = []
+        holds = {}
         for sport, rid in zip(sports, ids, strict=True):
             row = registry.get(rid)
             state = row["state"]
             if state == "QUARANTINED":
-                return report("HELD", blocked={sport: row["reason"] or "QUARANTINED"},
-                              runs=[{"sport": sport, "run_id": rid, "state": state,
-                                     "generation": row["generation"]}])
+                holds[sport] = row["reason"] or "QUARANTINED"
+                entries.append({"sport": sport, "run_id": rid, "state": state,
+                                "generation": row["generation"]})
+                continue
             entry = {"sport": sport, "run_id": rid, "state": state}
             if state == "DONE":
                 try:
                     receipt = read_accepted_receipt(registry, rid, registry.path.parent)
-                    entry["receipt_sha256"] = row["artifact_sha256"]
-                    entry["card_sha256"] = receipt["artifacts"][PIPELINES[sport].card]
+                    card_hash = receipt["artifacts"][PIPELINES[sport].card]
+                    entry.update(receipt_sha256=row["artifact_sha256"], card_sha256=card_hash)
                 except (OSError, KeyError, ValueError, RuntimeError):
-                    return report("HELD", blocked={sport: "ACCEPTED_ARTIFACT_DRIFT"})
+                    holds[sport] = "ACCEPTED_ARTIFACT_DRIFT"
+                    entry["state"] = "HELD"
             entries.append(entry)
     except sqlite3.Error:
         return report("REGISTRY_UNAVAILABLE")
+    if holds:
+        return report("HELD", blocked=holds, runs=entries)
     return report("RESOLVED", runs=entries)
 
 
