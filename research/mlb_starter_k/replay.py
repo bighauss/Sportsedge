@@ -21,6 +21,8 @@ from statistics import mean
 def read_starts(raw):
     rows = []
     seen = set()
+    game_dates = {}
+    game_starter_counts = Counter()
     required = {"date", "gid", "id", "p_k", "p_bfp", "gametype", "p_gs", "stattype"}
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
     if (not reader.fieldnames or not required <= set(reader.fieldnames)
@@ -48,6 +50,11 @@ def read_starts(raw):
         key = (game, pitcher)
         if key in seen:
             raise ValueError("DUPLICATE_START")
+        if game_dates.setdefault(game, date) != date:
+            raise ValueError("STARTER_GAME_DATE_CONFLICT")
+        game_starter_counts[game] += 1
+        if game_starter_counts[game] > 2:
+            raise ValueError("TOO_MANY_GAME_STARTERS")
         seen.add(key)
         rows.append((int(date), game, pitcher, k, bf))
     return sorted(rows)

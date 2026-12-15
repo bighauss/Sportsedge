@@ -49,3 +49,14 @@ class StarterKReplayTests(TestCase):
         self.assertEqual(result["interval"], [-2.0, 4.5])
         self.assertEqual(result["empty_draws"], 1)
         self.assertEqual((result["dates"], result["pitchers"]), (2, 2))
+
+    def test_game_has_one_date_and_at_most_two_starters(self):
+        header = b"date,gid,id,p_k,p_bfp,gametype,p_gs,stattype\n"
+        one = b"20250701,game,pitcher_a,8,21,regular,1,value\n"
+        two = one.replace(b"pitcher_a", b"pitcher_b")
+        three = one.replace(b"pitcher_a", b"pitcher_c")
+        self.assertEqual(len(read_starts(header + one + two)), 2)
+        with self.assertRaisesRegex(ValueError, "STARTER_GAME_DATE_CONFLICT"):
+            read_starts(header + one + two.replace(b"20250701", b"20250702"))
+        with self.assertRaisesRegex(ValueError, "TOO_MANY_GAME_STARTERS"):
+            read_starts(header + one + two + three)
