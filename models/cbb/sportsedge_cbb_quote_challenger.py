@@ -215,6 +215,8 @@ def _quote_line(raw, market):
     line = float(raw)
     if not math.isfinite(line):
         raise ValueError("NONFINITE_LINE")
+    if market == "ml" and line != 0:
+        raise ValueError("NONZERO_MONEYLINE_LINE")
     return line
 
 

@@ -69,3 +69,15 @@ def test_bad_game_quotes_do_not_abort_a_valid_moneyline_pair(tmp_path):
         assert actual["rows"] == expected["rows"]
         assert len(actual["dropped"]) == len(expected["dropped"]) + 1
         assert reason in actual["dropped"][0]
+
+
+def test_nonzero_moneyline_cannot_duplicate_a_valid_ranked_selection(tmp_path):
+    home = {"game_id": "g", "market": "ml", "side": "home", "line": "", "price_american": "+105"}
+    away = {**home, "side": "away", "line": "0", "price_american": "-115"}
+    pair = [home, away]
+    expected = M.run_card(fixture(tmp_path, odds=pair), tmp_path / "expected")
+    assert expected["rows"]
+    bad = [dict(row, line="2.5") for row in pair]
+    actual = M.run_card(fixture(tmp_path, odds=[*pair, *bad]), tmp_path / "actual")
+    assert actual["rows"] == expected["rows"]
+    assert sum("INVALID_LINE:NONZERO_MONEYLINE_LINE" in r for r in actual["dropped"]) == 2
