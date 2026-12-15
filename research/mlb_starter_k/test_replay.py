@@ -23,3 +23,13 @@ class StarterKReplayTests(TestCase):
             read_starts(head + row + row)
         with self.assertRaisesRegex(ValueError, "INVALID_START"):
             read_starts(head + row.replace(b",8,21,", b",22,21,"))
+
+    def test_noncanonical_counts_and_padded_ids_rejected(self):
+        head = b"date,gid,id,p_k,p_bfp,gametype,p_gs,stattype\n"
+        row = b"20250701,game,pitcher,8,21,regular,1,value\n"
+        for bad in (b"+8", b" 8", b"8 ", b"0_8", b"0000008", "８".encode()):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "INVALID_START"):
+                read_starts(head + row.replace(b",8,", b"," + bad + b","))
+        for old, bad in ((b",game,", b", game,"), (b",pitcher,", b",pitcher ,")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "INVALID_START"):
+                read_starts(head + row.replace(old, bad))
