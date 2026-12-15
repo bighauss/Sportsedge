@@ -294,5 +294,33 @@ class SharedInningTests(unittest.TestCase):
         self.assertEqual(sim.run_research(inp, draws=8)["games"][0]["status"],
                          "SIMULATED_RESEARCH")
 
+    def test_f5_total_line_grid_preserves_pushes_and_census(self):
+        samples = completed_fixture()
+        self.assertEqual(sim.settle(samples, "F5_TOTAL", "over", "3")["pushes"], 1)
+        self.assertEqual(sim.settle(samples, "F5_TOTAL", "over", "3.5")["pushes"], 0)
+        self.assertEqual(sim.settle(samples, "F5_TOTAL", "over", "invalid")["status"],
+                         "UNRESOLVED_MARKET")
+        self.assertEqual(sim.settle(samples, "F5_TOTAL", "over", "3.0000000001")["reason"],
+                         "LINE_NOT_HALF_POINT_STEP")
+
+        from models.mlb import sportsedge_mlb_model as native, make_samples
+        make_samples.main()
+        inp = native.load_inputs(make_samples.OUT)
+        for batter in inp["batters"].values():
+            batter.update(iso=".230", hr_per_pa=".025")
+        inp["prop_odds"] = []
+        inp["odds"] = [
+            dict(game_id=game["game_id"], market="F5_TOTAL", selection="over",
+                 line=line, price="-110", book="DK")
+            for game, line in zip(inp["games"], ("4.25", "4.5"))
+        ]
+        report = sim.run_research(inp, draws=16)
+        self.assertEqual(report["attempted_offer_sides"], 2)
+        self.assertEqual(report["offer_status_census"],
+                         {"RESEARCH_RAW_EV_ONLY": 1, "UNRESOLVED_MARKET": 1})
+        held = report["games"][0]["offers"][0]
+        self.assertEqual(held["reason"], "LINE_NOT_HALF_POINT_STEP")
+        self.assertIsNone(held["raw_ev"])
+
 if __name__=="__main__":
     unittest.main()

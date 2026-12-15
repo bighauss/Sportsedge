@@ -235,6 +235,10 @@ def settle(samples, market, selection, line=None, *, player_id=None):
             return {"status":"UNRESOLVED_MARKET","reason":str(e)}
         if market not in {"RL","F5_RL"} and line < 0:
             return {"status":"UNRESOLVED_MARKET","reason":"NEGATIVE_NON_SPREAD_LINE"}
+        # Match the canonical whole/half-step rule; _float already bounds and
+        # rejects nonfinite lines, so doubling is safe.
+        if market == "F5_TOTAL" and line * 2 != int(line * 2):
+            return {"status":"UNRESOLVED_MARKET","reason":"LINE_NOT_HALF_POINT_STEP"}
     if market in batter_markets:
         if not isinstance(player_id,str) or not player_id or any(
                 player_id not in d["players"] for d in samples["scenarios"]):
