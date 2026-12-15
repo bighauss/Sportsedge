@@ -69,6 +69,13 @@ promotion, native worker invocation and native grader orchestration remain
 unbound. The grade route inventory does not launch them. No API key, network
 or cost is introduced; no frozen model file or release gate was edited.
 
+For a final-card delivery the trusted owner adapter must select the explicit
+run of record and call `deliver_final_owner_card` with both the accepted
+receipt SHA-256 and exact output SHA-256. The adapter must not collect these
+pins from an agent request, public note, capture receipt or earlier summary.
+A missing or different pin fails before upload or dispatch. This helper
+does not mark artifacts final, choose a run, or authorize live delivery.
+
 ## Verify
 
 ```sh

@@ -285,6 +285,39 @@ class PipelineTests(unittest.TestCase):
                          (attempt/"outputs"/PIPELINES["NFL"].card).read_bytes())
         send.assert_called_once_with(route, "library-file")
 
+    def test_final_delivery_requires_exact_owner_pins_before_side_effects(self):
+        from unittest.mock import Mock
+        from sportsedge.control_center_delivery import OwnerRoute, deliver_final_owner_card
+        from sportsedge.control_center_pipeline import prepare_owner_card
+        spec, claim, _ = self.fixture("NFL")
+        self.assertTrue(accept_attempt(self.registry, claim, self.root))
+        card = prepare_owner_card(self.registry, spec.run_id, self.root)
+        route = OwnerRoute("test-owner", "test-private-room")
+        upload = Mock(return_value="library-file")
+        send = Mock(return_value="message-id")
+
+        def deliver(receipt_sha256, card_sha256):
+            return deliver_final_owner_card(
+                self.registry, spec.run_id, self.root,
+                expected_receipt_sha256=receipt_sha256, expected_card_sha256=card_sha256,
+                configured_owner=route, verified_private_context=route,
+                upload=upload, send=send,
+            )
+
+        for pins in (("", card.card_sha256),
+                     ("f" * 64, card.card_sha256),
+                     (card.receipt_sha256, "e" * 64)):
+            with self.subTest(pins=pins):
+                self.assertEqual(deliver(*pins)["status"], "FINAL_CARD_PIN_MISMATCH")
+        upload.assert_not_called()
+        send.assert_not_called()
+        for _ in range(2):
+            result = deliver(card.receipt_sha256, card.card_sha256)
+            self.assertEqual(result["status"], "DELIVERY_ACCEPTED")
+            self.assertEqual(result["message_id"], "message-id")
+        upload.assert_called_once()
+        send.assert_called_once_with(route, "library-file")
+
     def test_uncertain_delivery_is_not_retried_or_reuploaded(self):
         from unittest.mock import Mock
         from sportsedge.control_center_delivery import OwnerRoute, deliver_owner_card

@@ -24,7 +24,7 @@ def _identifier(v):
 
 def deliver_owner_card(registry: RunRegistry, run_id: str, root: Path, *,
                        configured_owner: OwnerRoute, verified_private_context: OwnerRoute,
-                       upload, send) -> dict:
+                       upload, send, _final_pins=None) -> dict:
     """Call only inside an authorized owner adapter, never from a command payload.
 
     The adapter resolves the configured owner and current private context from
@@ -39,6 +39,8 @@ def deliver_owner_card(registry: RunRegistry, run_id: str, root: Path, *,
         card = prepare_owner_card(registry, run_id, root)
     except IntakeError:
         return {"status": "CARD_NOT_READY"}
+    if _final_pins is not None and _final_pins != (card.receipt_sha256, card.card_sha256):
+        return {"status": "FINAL_CARD_PIN_MISMATCH"}
     key = sha256(_pack([card.run_id, card.receipt_sha256, configured_owner.account_user_id,
                         configured_owner.room_id])).hexdigest()
     with registry._transaction() as con:
@@ -95,3 +97,22 @@ def deliver_owner_card(registry: RunRegistry, run_id: str, root: Path, *,
     if advanced != 1:
         return {"status": "DELIVERY_UNCERTAIN"}
     return {"status": "DELIVERY_ACCEPTED", "message_id": message_id}
+
+
+def deliver_final_owner_card(registry: RunRegistry, run_id: str, root: Path, *,
+                             expected_receipt_sha256: str, expected_card_sha256: str,
+                             configured_owner: OwnerRoute, verified_private_context: OwnerRoute,
+                             upload, send) -> dict:
+    """Deliver a run-of-record explicitly selected by a trusted owner adapter.
+
+    A capture hash, chat summary, or a caller-provided claim of finality is not
+    a replacement for these two accepted output pins. Does not select a run or
+    override source, model, review, or release gates.
+    """
+    pins = (expected_receipt_sha256, expected_card_sha256)
+    if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in pins):
+        return {"status": "FINAL_CARD_PIN_MISMATCH"}
+    return deliver_owner_card(registry, run_id, root,
+                              configured_owner=configured_owner,
+                              verified_private_context=verified_private_context,
+                              upload=upload, send=send, _final_pins=pins)
