@@ -21,7 +21,8 @@ def games(raw):
     """ESPN event id -> (home, away) score, or a hold marker for that id."""
     try:
         reader = csv.DictReader(StringIO(raw.decode('utf-8-sig'), newline=''), strict=True)
-        if not reader.fieldnames or set(NEED) - set(reader.fieldnames):
+        if (not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames))
+                or set(NEED) - set(reader.fieldnames)):
             raise ledger.Blocked('NFLVERSE_GAMES_HEADER_INVALID')
         out = {}
         for row in reader:

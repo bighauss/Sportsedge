@@ -44,5 +44,15 @@ class NflverseSecondSourceTests(unittest.TestCase):
             SS.games(b'game_id,home_score\nx,1\n')
 
 
+    def test_duplicate_csv_headers_cannot_overwrite_source_evidence(self):
+        for data in (
+            b'espn,home_score,away_score,home_score\n401,10,17,24\n',
+            b'espn,espn,home_score,away_score\n402,401,24,17\n',
+        ):
+            with self.subTest(data=data):
+                with self.assertRaisesRegex(ledger.Blocked, "NFLVERSE_GAMES_HEADER_INVALID"):
+                    SS.games(data)
+
+
 if __name__ == '__main__':
     unittest.main()
