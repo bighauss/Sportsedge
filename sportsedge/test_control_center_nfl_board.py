@@ -36,3 +36,51 @@ def test_malformed_or_duplicate_main_pair_blocks_fixture_not_other_rows():
         assert board["games"] == []
         assert sum(report["counts"].values()) == len(rows)
         assert report["counts"].get("MAPPED_TO_R2_REPLAY",0) == 0
+
+
+def test_replay_requires_exact_pinned_schedule_and_emits_verified_fixture():
+    from hashlib import sha256
+    import pytest
+    from sportsedge.control_center_capture import CaptureError
+    from sportsedge.control_center_nfl_board import NflverseFixtureCrosswalk, build_nfl_bound_replay_board
+    from sportsedge.control_center_pipeline import _pack
+
+    raw = csv_bytes(_rows())
+    match = event(away="BUF", home="GB")
+    pair = NflverseFixtureCrosswalk(match.event_id, "2026_14_BUF_GB")
+    header = b"game_id,gameday,gametime,away_team,home_team,away_score,home_score\n"
+    exact = b"2026_14_BUF_GB,2026-12-14,19:20,BUF,GB,,\n"
+    rematch = b"2026_15_BUF_GB,2026-12-21,19:20,BUF,GB,,\n"
+
+    def build(history, binding=pair, approved_digest=None, clock=NOW):
+        return build_nfl_bound_replay_board(
+            raw, rec(raw, len(_rows())), match, clock, binding, history,
+            approved_digest if approved_digest is not None else sha256(history).hexdigest(),
+        )
+
+    history = header + rematch + exact
+    board, report = build(history)
+    game, = board["games"]
+    assert (game["game_id"], game["kickoff_utc"]) == ("2026_14_BUF_GB", match.kickoff_utc)
+    assert report["board_sha256"] == sha256(_pack(board)).hexdigest()
+    assert report["history_sha256"] == sha256(history).hexdigest()
+    assert report["counts"] == {"MAPPED_TO_R2_REPLAY": 6, "NOT_R2_GAME_MARKET": 1}
+
+    for bad in (
+        header + rematch, header + exact * 2, header + exact.replace(b"19:20", b"19:21"),
+        header + exact.replace(b"BUF,GB", b"GB,BUF"), header + exact[:-1] + b"7\n",
+        header + exact[:-1] + b",extra\n", header + exact[:-2] + b"\n",
+        header.replace(b"gameday", b"game_id") + exact,
+    ):
+        with pytest.raises(CaptureError, match="NFL_REPLAY_HISTORY_FIXTURE_UNVERIFIED"):
+            build(bad)
+    with pytest.raises(CaptureError, match="NFL_REPLAY_HISTORY_FIXTURE_UNVERIFIED"):
+        build(history, clock=match.kickoff_utc)
+    with pytest.raises(CaptureError, match="NFL_REPLAY_HISTORY_HASH_MISMATCH"):
+        build(history, approved_digest="a" * 64)
+    for crosswalk in (
+        NflverseFixtureCrosswalk("wrong-event", pair.nflverse_game_id),
+        NflverseFixtureCrosswalk(match.event_id, "401999999"),
+    ):
+        with pytest.raises(CaptureError, match="NFL_REPLAY_CROSSWALK_INVALID"):
+            build(history, crosswalk)
