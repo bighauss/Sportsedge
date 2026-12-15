@@ -4,6 +4,7 @@
   const core = window.SportsEdgeCore;
   if (!core) return;
   const state = {dataset: null, view: 'overview', sport:'ALL', status:'ALL', query:'', importName:''};
+  let snapshotVersion = 0;
   const $ = id => document.getElementById(id);
   const GATES = [
     ['A', 'Authentic two-source odds', 'Capture + source identity'],
@@ -171,21 +172,27 @@
     $('snapshotDetails').textContent=state.dataset?('Loaded locally: '+state.importName+' · '+state.dataset.markets.length+' market rows · '+(state.dataset.synthetic?'SYNTHETIC EXAMPLE':'UNVERIFIED IMPORT')+' · generated '+state.dataset.generated_at_utc):'No source file imported.';
   }
   function render() {renderOverview();renderMarkets();renderSources();}
-  function useDemo(){state.dataset=core.demonstration();state.importName='Built-in synthetic demonstration';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';render();toast('SYNTHETIC EXAMPLE LOADED — no actual games, odds or verified picks.');}
+  function useDemo(){snapshotVersion++;state.dataset=core.demonstration();state.importName='Built-in synthetic demonstration';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';render();toast('SYNTHETIC EXAMPLE LOADED — no actual games, odds or verified picks.');}
   function importFile(){ $('snapshotInput').click(); }
-  function clearData(){state.dataset=null;state.importName='';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';$('snapshotInput').value='';render();toast('Local snapshot cleared. No browser storage was used.');}
+  function clearData(){snapshotVersion++;state.dataset=null;state.importName='';state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';$('snapshotInput').value='';render();toast('Local snapshot cleared. No browser storage was used.');}
   async function handleFile(ev){
     const file=ev.target.files && ev.target.files[0]; if(!file)return;
+    // Snapshot actions are ordered by intent, not file read completion.
+    const version = ++snapshotVersion;
+    ev.target.value = '';
     try {
       if(file.size>2_000_000) throw new Error('Snapshot exceeds 2 MB. Import a sanitized summary, not raw market data.');
-      const txt=await file.text();const parsed=JSON.parse(txt);
+      const txt=await file.text();
+      if (version !== snapshotVersion) return;
+      const parsed=JSON.parse(txt);
       const fresh=core.validateSnapshot(parsed);
       state.dataset=fresh;state.importName=file.name;
       state.query='';state.sport='ALL';state.status='ALL';$('marketQuery').value='';$('sportFilter').value='ALL';$('stateFilter').value='ALL';
       render();navigate('markets');
       toast('Local status snapshot loaded ('+fresh.markets.length+' rows). Provider authenticity remains UNVERIFIED.');
-    }catch(error){toast('Import blocked: '+(error&&error.message||'invalid JSON'),true);}
-    finally{ev.target.value='';}
+    }catch(error){
+      if (version === snapshotVersion) toast('Import blocked: '+(error&&error.message||'invalid JSON'),true);
+    }
   }
   function init(){
     populateStatic();render();

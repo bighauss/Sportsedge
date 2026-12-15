@@ -104,3 +104,54 @@ test('code has no network or persistent store dependency',()=>{
   const fs=require('node:fs'); const source=fs.readFileSync(require.resolve('./core.js'),'utf8');
   assert.doesNotMatch(source,/\bfetch\s*\(|\bXMLHttpRequest\b|\blocalStorage\b|\bsessionStorage\b/);
 });
+
+function consoleFixture() {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const nodes = new Map();
+  function element() {
+    return {handlers:{},textContent:'',classList:{toggle(){}},append(){},replaceChildren(){},
+      setAttribute(){},removeAttribute(){},
+      addEventListener(name,callback){this.handlers[name]=callback;}};
+  }
+  function get(id) {
+    if (!nodes.has(id)) nodes.set(id,element());
+    return nodes.get(id);
+  }
+  const document = {readyState:'complete',getElementById:get,createElement:element,
+    createDocumentFragment:element,querySelectorAll:()=>[]};
+  vm.runInNewContext(fs.readFileSync(require.resolve('./app.js'),'utf8'), {
+    document,window:{SportsEdgeCore:C,scrollTo(){}},setTimeout:()=>1,clearTimeout(){}});
+  const input = get('snapshotInput');
+  return {get,import:(name,text)=>{
+    input.files = [{name,size:100,text}];
+    return input.handlers.change({target:input});
+  }};
+}
+
+test('a pending mobile import cannot restore data after Clear or replace the demo',async()=>{
+  for (const action of ['clearSnapshot','loadDemo']) {
+    const ui = consoleFixture();
+    let resume;
+    const old = ui.import('old.json',()=>new Promise(resolve=>{resume=resolve;}));
+    ui.get(action).handlers.click();
+    const afterAction = ui.get('snapshotDetails').textContent;
+    resume(JSON.stringify(fresh()));
+    await old;
+    assert.equal(ui.get('snapshotDetails').textContent,afterAction);
+  }
+});
+
+test('latest local file wins; a late rejected file cannot replace its status',async()=>{
+  for (const outcome of ['valid','broken']) {
+    const ui = consoleFixture();
+    let resume;
+    const old = ui.import('old.json',()=>new Promise(resolve=>{resume=resolve;}));
+    await ui.import('new.json',async()=>JSON.stringify(fresh()));
+    const newToast = ui.get('toast').textContent;
+    resume(outcome==='valid' ? JSON.stringify(fresh()) : 'not JSON');
+    await old;
+    assert.match(ui.get('snapshotDetails').textContent,/new\.json/);
+    assert.equal(ui.get('toast').textContent,newToast);
+  }
+});
