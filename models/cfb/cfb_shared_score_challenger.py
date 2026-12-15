@@ -98,8 +98,14 @@ def shadow_report(doc, *, draws=8192, seed=17):
     if type(seed) is not int or type(draws) is not int or not 1 <= draws <= 100000:
         raise ValueError("INVALID_SIMULATION_INPUT")
     forecasts, ambiguous, rows = {},set(),[]
-    for game in doc["model_projections"]["games"]:
-        gid = game["cfbd_game_id"]
+    projections = doc.get("model_projections")
+    games = projections.get("games") if isinstance(projections, dict) else None
+    for game in games if isinstance(games, list) else ():
+        if not isinstance(game, dict):
+            continue
+        gid = game.get("cfbd_game_id")
+        if type(gid) not in (str, int):
+            continue
         if gid in forecasts:
             ambiguous.add(gid)
         else:
@@ -115,7 +121,15 @@ def shadow_report(doc, *, draws=8192, seed=17):
         if type(gid) not in (str, int):
             continue
         game = forecasts.get(gid)
-        if game is None or gid in ambiguous or row.get("game")!=game["game"]:
+        if game is None or gid in ambiguous:
+            continue
+        matchup = game.get("game")
+        if not isinstance(matchup, str) or any(
+            type(game.get(k)) not in (int, float) or not 0 <= game[k] <= 90 for k in ("pts_home", "pts_away")
+        ):
+            entry["reason"] = "INVALID_FORECAST_ROW"
+            continue
+        if row.get("game") != matchup:
             continue
         if str(row.get("market","")).startswith(("1H","2H")):
             entry["reason"] = "NO_PERIOD_DISTRIBUTION"
