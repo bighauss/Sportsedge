@@ -54,3 +54,18 @@ def test_distinct_same_name_teammates_do_not_share_quote_identity(tmp_path):
     assert len({r["bet"] for r in actual["rows"]}) == 2
     assert actual["dropped"].count("AMBIGUOUS_PROP_PLAYER:g:A") == 1
     assert not any(d.startswith("PROP_AMBIGUOUS_QUOTE:") for d in actual["dropped"])
+
+
+def test_bad_game_quotes_do_not_abort_a_valid_moneyline_pair(tmp_path):
+    home = {"game_id": "g", "market": "ml", "side": "home", "price_american": "-110"}
+    away = {**home, "side": "away"}
+    pair = [home, away]
+    expected = M.run_card(fixture(tmp_path, odds=pair), tmp_path / "expected")
+    assert expected["rows"]
+    for bad, reason in (({**home, "game_id": "unknown"}, "GAME_ODDS_EVENT_NOT_FOUND"),
+                        ({**home, "side": "over"}, "UNKNOWN_MARKET_SIDE"),
+                        ({**home, "side": ""}, "UNKNOWN_MARKET_SIDE")):
+        actual = M.run_card(fixture(tmp_path, odds=[*pair, bad]), tmp_path / "actual")
+        assert actual["rows"] == expected["rows"]
+        assert len(actual["dropped"]) == len(expected["dropped"]) + 1
+        assert reason in actual["dropped"][0]

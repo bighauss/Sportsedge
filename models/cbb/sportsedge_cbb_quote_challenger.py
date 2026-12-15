@@ -218,17 +218,24 @@ def _quote_line(raw, market):
     return line
 
 
+_GAME_SIDES = {
+    **dict.fromkeys(("ml", "spread", "h1_spread"), {"home": "away", "away": "home"}),
+    **dict.fromkeys(("total", "h1_total", "team_total_home", "team_total_away"),
+                   {"over": "under", "under": "over"}),
+}
+
+
 def captured_opposite(o, odds):
     """Validate actual reciprocal two-sided prices for the same captured market."""
-    gid, mk, side = o["game_id"], o["market"], o["side"].lower()
-    sides = {"home": "away", "away": "home"} if mk in ("ml", "spread", "h1_spread") else {"over": "under", "under": "over"}
+    gid, mk, side = o["game_id"], o["market"], (o.get("side") or "").lower()
+    sides = _GAME_SIDES.get(mk, {})
     if side not in sides:
         raise ValueError("UNKNOWN_MARKET_SIDE")
     raw_line = o.get("line")
     l1 = _quote_line(raw_line, mk)
     candidate = []
     for r in odds:
-        if r is o or r["game_id"] != gid or r["market"] != mk or r["side"].lower() != sides[side]:
+        if r is o or r["game_id"] != gid or r["market"] != mk or (r.get("side") or "").lower() != sides[side]:
             continue
         rl = r.get("line")
         try:
@@ -293,8 +300,18 @@ def run_card(inputs, out_dir="."):
     for g in games:
         pj = project_game(g, teams, inj, players); projs[g["game_id"]] = (g, pj)
     for o in odds:
-        g, pj = projs[o["game_id"]]
-        mk, sd = o["market"], o["side"]
+        gid = o.get("game_id")
+        if gid not in projs:
+            dropped.append(f"GAME_ODDS_EVENT_NOT_FOUND:{gid}")
+            continue
+        g, pj = projs[gid]
+        mk, sd = o.get("market"), (o.get("side") or "").lower()
+        if mk not in _GAME_SIDES:
+            dropped.append(f"UNKNOWN_GAME_MARKET:{gid}")
+            continue
+        if sd not in _GAME_SIDES[mk]:
+            dropped.append(f"UNKNOWN_MARKET_SIDE:{gid}:{mk}")
+            continue
         try:
             line = _quote_line(o.get("line"), mk)
         except (ValueError, TypeError, OverflowError) as exc:
