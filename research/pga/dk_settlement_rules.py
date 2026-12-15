@@ -51,6 +51,11 @@ def american_to_decimal(odds: int) -> float:
     return 1 + (odds / 100 if odds > 0 else 100 / -odds)
 
 
+def _flag(value, name):
+    if type(value) is not bool:
+        raise ValueError(f"{name}_INVALID")
+
+
 def _count(x, name):
     if isinstance(x, bool) or not isinstance(x, int) or x < 0:
         raise ValueError(f"{name}_INVALID")
@@ -87,6 +92,8 @@ def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slot
     (one if untied); `paid_slots_left` is the number of places left after
     strictly better finishers. A group can fit entirely before the cutoff.
     """
+    _flag(inside_paid_places, "INSIDE_PAID_PLACES")
+    _flag(inc_ties, "INC_TIES")
     if not inside_paid_places:
         return Settlement(Outcome.LOST, reason="finished outside the paid places")
     tied = _count(tied_at_cutoff, "TIED")
@@ -101,8 +108,12 @@ def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slot
 
 def settle_outright(*, is_winner: bool, playoff_held: bool, tied_first: int = 1) -> Settlement:
     """Outright winner on a golfer. A playoff decides the winner; losers of the playoff lose."""
+    _flag(is_winner, "IS_WINNER")
+    _flag(playoff_held, "PLAYOFF_HELD")
     tied_first = _count(tied_first, "TIED_FIRST")
-    if playoff_held or tied_first <= 1:
+    if tied_first < 1 or (playoff_held and tied_first < 2):
+        raise ValueError("TIED_FIRST_INVALID")
+    if playoff_held or tied_first == 1:
         return Settlement(Outcome.WON if is_winner else Outcome.LOST,
                           reason="playoff (or single leader) decides the winner")
     if not is_winner:
@@ -160,6 +171,7 @@ def settle_make_cut(*, started: bool, made_cut: bool) -> Settlement:
 
 def event_status(*, holes_completed: int, official_result: bool) -> str:
     """Whether tournament bets stand at all: STANDS, VOID or RULE_GAP. It never says who won."""
+    _flag(official_result, "OFFICIAL_RESULT")
     holes_completed = _count(holes_completed, "HOLES")
     if holes_completed < 36:
         return "VOID"

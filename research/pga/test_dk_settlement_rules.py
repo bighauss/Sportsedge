@@ -89,3 +89,17 @@ def test_top_five_tie_entirely_inside_paid_places_keeps_full_stake():
 def test_top_x_cannot_award_full_stake_for_invalid_winning_group(kwargs):
     with pytest.raises(ValueError):
         settle_top_x(inside_paid_places=True, **kwargs)
+
+
+@pytest.mark.parametrize(("fn", "args", "code"), [
+    (event_status, {"holes_completed": 36, "official_result": "false"}, "OFFICIAL_RESULT_INVALID"),
+    (settle_top_x, {"inside_paid_places": True, "inc_ties": "false",
+                    "tied_at_cutoff": 2}, "INC_TIES_INVALID"),
+    (settle_top_x, {"inside_paid_places": 1}, "INSIDE_PAID_PLACES_INVALID"),
+    (settle_outright, {"is_winner": "false", "playoff_held": False}, "IS_WINNER_INVALID"),
+    (settle_outright, {"is_winner": True, "playoff_held": False, "tied_first": 0}, "TIED_FIRST_INVALID"),
+    (settle_outright, {"is_winner": True, "playoff_held": True}, "TIED_FIRST_INVALID"),
+])
+def test_invalid_event_and_payout_flags_fail_closed(fn, args, code):
+    with pytest.raises(ValueError, match=code):
+        fn(**args)
