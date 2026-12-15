@@ -202,6 +202,8 @@ class RunRegistry:
         if type(expected_generation) is not int or not 1 <= expected_generation < 2**63:
             raise ValueError("invalid expected generation")
         with self._transaction() as con:
+            now = time.time()
+            self._quarantine_expired(con, now, run_id)
             changed = con.execute(
                 "UPDATE runs SET state='QUEUED',worker=NULL,reason=NULL "
                 "WHERE run_id=? AND generation=? AND state='QUARANTINED' "
@@ -211,7 +213,7 @@ class RunRegistry:
             if changed.rowcount != 1:
                 return False
             con.execute("INSERT INTO lease_retries(run_id,generation,retried_at) VALUES (?,?,?)",
-                        (run_id, expected_generation, time.time()))
+                        (run_id, expected_generation, now))
             return True
 
     def renew(self, claim: Claim, lease_seconds: int) -> bool:

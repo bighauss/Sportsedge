@@ -83,3 +83,22 @@ def test_owner_retry_does_not_clear_a_data_quarantine():
         assert registry.quarantine(claim, "NO_PROVENANCE")
         assert not registry.retry_expired(run_id, claim.generation)
         assert registry.get(run_id)["reason"] == "NO_PROVENANCE"
+
+
+def test_owner_retry_materializes_exhaustion_if_worker_did_not_poll_again():
+    with TemporaryDirectory() as root:
+        registry = RunRegistry(Path(root))
+        (run_id,) = registry.submit("run it NFL", [_spec("NFL")])
+        for tick in range(100, 103):
+            with patch("sportsedge.control_center.time.time", return_value=tick):
+                old = registry.claim_next("worker", 1)
+        with patch("sportsedge.control_center.time.time", return_value=102.5):
+            assert not registry.retry_expired(run_id, old.generation)
+        # The worker goes offline during the last attempt. No claim or resubmit
+        # tick runs before the explicit owner recovery.
+        with patch("sportsedge.control_center.time.time", return_value=200):
+            assert registry.retry_expired(run_id, old.generation)
+            assert not registry.retry_expired(run_id, old.generation)
+            new = registry.claim_next("worker", 1)
+            assert new is not None and new.generation == old.generation + 1
+            assert not registry.complete(old, "e" * 64)
