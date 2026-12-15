@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from research.mlb_starter_k.replay import compare_starts, read_starts
+from research.mlb_starter_k.replay import compare_starts, read_gameinfo, read_starts
 
 
 class StarterKReplayTests(TestCase):
@@ -77,3 +77,61 @@ class StarterKReplayTests(TestCase):
         self.assertEqual(compare_starts([first, target], start_date=20250701)["held"], 1)
         with self.assertRaisesRegex(ValueError, "DUPLICATE_START"):
             compare_starts([first] * 8 + [target], start_date=20250701)
+
+    def test_suspended_start_unavailable_on_completion_date(self):
+        dates = [20250601+i for i in range(8)] + [20250701, 20250702]
+        rows = [(d, f"game-{d}", "pitcher", 4, 20) for d in dates]
+        raw = ("gid,date,gametype,suspend\n" + "".join(
+            f"game-{d},{d},regular,{20250701 if d == 20250608 else ''}\n"
+            for d in dates)).encode()
+        meta = read_gameinfo(raw)
+        got = compare_starts(rows, start_date=20250701, gameinfo=meta)
+        self.assertEqual((got["target"], got["matched"], got["held"]), (2, 1, 1))
+        self.assertEqual(got["completion_date_policy"], "GAMEINFO_STRICT_PRIOR_DATE")
+        legacy = compare_starts(rows, start_date=20250701)
+        self.assertEqual(legacy["matched"], 2)
+        self.assertEqual(legacy["completion_date_policy"], "ORIGINAL_DATE_ONLY_UNVERIFIED")
+        with self.assertRaisesRegex(ValueError, "GAMEINFO_START_MISMATCH"):
+            compare_starts(rows, start_date=20250701, gameinfo={})
+        with self.assertRaisesRegex(ValueError, "GAMEINFO_START_MISMATCH"):
+            compare_starts(rows, start_date=20250701,
+                           gameinfo={**meta, "game-20250601":(20250602, 20250602)})
+
+    def test_gameinfo_rejects_duplicate_and_impossible_completion_dates(self):
+        head = b"gid,date,gametype,suspend\n"
+        row = b"game,20250601,regular,20250602\n"
+        for invalid in (row + row, row.replace(b"20250602", b"20250600"),
+                        row.replace(b"20250602", b"20250531")):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "GAMEINFO_INVALID"):
+                read_gameinfo(head + invalid)
+
+    def test_cli_pins_optional_gameinfo_bytes(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from hashlib import sha256
+        from io import StringIO
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from research.mlb_starter_k.replay import main
+
+        with TemporaryDirectory() as d:
+            pitching, info = Path(d) / "pitch.csv", Path(d) / "games.csv"
+            pitching.write_text("date,gid,id,p_k,p_bfp,gametype,p_gs,stattype\n"
+                                "20250701,g,p,8,21,regular,1,value\n")
+            info.write_text("gid,date,gametype,suspend\ng,20250701,regular,\n")
+            args = ["replay", str(pitching), "--season", "2025", "--pitching-sha256",
+                    sha256(pitching.read_bytes()).hexdigest(), "--gameinfo-csv", str(info)]
+            for tail, reason in (([], "GAMEINFO_FLAGS_REQUIRED_TOGETHER"),
+                                 (["--gameinfo-sha256", "0" * 64], "GAMEINFO_SHA256_MISMATCH")):
+                err = StringIO()
+                with patch("sys.argv", args + tail), redirect_stderr(err), self.assertRaises(SystemExit):
+                    main()
+                self.assertIn(reason, err.getvalue())
+            digest = sha256(info.read_bytes()).hexdigest()
+            out = StringIO()
+            with patch("sys.argv", args + ["--gameinfo-sha256", digest]), redirect_stdout(out):
+                main()
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["gameinfo_sha256"], digest)
+            self.assertEqual(report["completion_date_policy"], "GAMEINFO_STRICT_PRIOR_DATE")
