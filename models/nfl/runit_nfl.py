@@ -128,12 +128,27 @@ def build_forecasts(base, adjustments=(), providers=()):
 
 # ---------------- 1b. R2 base projections (PR #601 model) ----------------
 
+NFL_SCHEDULE_FIXTURE_UNVERIFIED = "NFL_SCHEDULE_FIXTURE_UNVERIFIED"
+
+
 def _schedule_day(asof_utc):
     """nflverse schedule dates and kick times use US Eastern, not UTC."""
     instant = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
     if instant.tzinfo is None:
         raise ValueError("asof_utc must include a timezone")
     return instant.astimezone(ZoneInfo("America/New_York")).date()
+
+
+def _matches_kickoff(row, kickoff_utc, asof_utc):
+    """Require an exact timezone-aware kickoff while the fixture is still pregame."""
+    try:
+        kickoff = datetime.fromisoformat(kickoff_utc.replace("Z", "+00:00"))
+        asof = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+        scheduled = datetime.strptime(f"{row['gameday']} {row['gametime']}", "%Y-%m-%d %H:%M")
+        scheduled = scheduled.replace(tzinfo=ZoneInfo("America/New_York"))
+        return kickoff.tzinfo is not None and kickoff == scheduled and asof < kickoff
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
+        return False
 
 
 def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
@@ -144,7 +159,8 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     import csv as _csv
     from collections import Counter, deque, defaultdict
     import nfl_game_model as G
-    rows = list(_csv.DictReader(open(history_csv)))
+    with open(history_csv, newline="") as schedule:
+        rows = list(_csv.DictReader(schedule))
     day = _schedule_day(asof_utc).isoformat()
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
                    and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
@@ -152,13 +168,37 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     for r in done:
         for side in ("home", "away"):
             hist[G.TEAM_ALIAS.get(r[side + "_team"], r[side + "_team"])].append(r.get(side + "_qb_id"))
-    upcoming = [r for r in rows if r.get("gameday", "") >= day and r.get("away_score", "") == ""]
+    def pregame(r):
+        return (r.get("gameday", "") >= day and r.get("away_score") == ""
+                and r.get("home_score") == "")
+
     out, notes = [], []
     for x in slate:
         g = dict(x)
+        g.pop("_schedule_context_hold", None)
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
-        hits = sorted((r for r in upcoming if G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == a
-                       and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == h), key=lambda r: r["gameday"])
+
+        def same_teams(r):
+            return (G.TEAM_ALIAS.get(r.get("away_team"), r.get("away_team")) == a
+                    and G.TEAM_ALIAS.get(r.get("home_team"), r.get("home_team")) == h)
+
+        if "game_id" in x or "kickoff_utc" in x:
+            gid = x.get("game_id")
+            hits = [r for r in rows if r.get("game_id") == gid] if isinstance(gid, str) and gid.strip() else []
+            if (len(hits) != 1 or not same_teams(hits[0]) or not pregame(hits[0])
+                    or not _matches_kickoff(hits[0], x.get("kickoff_utc"), asof_utc)):
+                g["_schedule_context_hold"] = True
+                notes.append(f"{x['away']}@{x['home']}: {NFL_SCHEDULE_FIXTURE_UNVERIFIED}")
+                out.append(g)
+                continue
+        else:
+            # Pair-only replay callers cannot disambiguate multiple upcoming fixtures.
+            hits = [r for r in rows if pregame(r) and same_teams(r)]
+            if len(hits) > 1:
+                g["_schedule_context_hold"] = True
+                notes.append(f"{x['away']}@{x['home']}: {NFL_SCHEDULE_FIXTURE_UNVERIFIED}")
+                out.append(g)
+                continue
         if not hits:
             notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
             out.append(g); continue
@@ -201,6 +241,8 @@ def r2_base_projections(history_csv, slate, asof_utc):
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
     base, notes = {}, list(fill_notes)
     for x in slate:
+        if x.get("_schedule_context_hold"):
+            continue
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
         g = {"home_team": h, "away_team": a, "neutral": bool(x.get("neutral", False)),
              "indoor": x.get("roof") in ("dome", "closed"), "wind": x.get("wind"), "temp": x.get("temp"),

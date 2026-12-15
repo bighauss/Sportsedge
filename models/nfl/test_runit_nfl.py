@@ -144,6 +144,11 @@ class Runner(unittest.TestCase):
             self.assertEqual(set(base), {"NYJ@BUF", "LV@KC"})
             self.assertGreater(base["NYJ@BUF"]["home_pts"], base["NYJ@BUF"]["away_pts"])
             self.assertTrue(base["NYJ@BUF"]["source"].startswith("R2_"))
+            held, hold_notes = R.r2_base_projections(
+                str(p), [{"home": "BUF", "away": "NYJ", "game_id": "same-day-final",
+                          "kickoff_utc": "2025-12-02T01:15:00Z"}], "2025-12-02T00:15:00Z")
+            self.assertEqual(held, {})
+            self.assertTrue(any("NFL_SCHEDULE_FIXTURE_UNVERIFIED" in note for note in hold_notes))
             with self.assertRaises(ValueError):
                 R.r2_base_projections(str(p), BOARD["games"][:2], "2025-01-01T00:00:00Z")
 
@@ -288,6 +293,36 @@ class SlateInputsFromHistory(unittest.TestCase):
         after = R.slate_inputs_from_history(path, slate, "2026-12-15T00:15:00Z")
         self.assertEqual(after, before)
         self.assertEqual(after[0][0]["away_qb_new"], 1)
+
+    def test_explicit_fixture_does_not_borrow_future_rematch_context(self):
+        target = ("target", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "outdoors", "PIT1", "JAX1")
+        rematch = ("rematch", 2026, 15, "2026-12-21", "20:15", "PIT", "JAX", "", "", 7, 6, "closed", "PIT2", "JAX2")
+        slate = [{"away": "PIT", "home": "JAX", "game_id": "target", "kickoff_utc": "2026-12-15T01:15:00Z"}]
+        out, notes = R.slate_inputs_from_history(self.hist([target, rematch]), slate, "2026-12-15T00:25:00Z")
+        self.assertEqual(out[0]["roof"], "outdoors")
+        cases = {
+            "missing": [rematch],
+            "final": [target[:7] + (21, 17) + target[9:], rematch],
+            "partially-scored": [target[:7] + ("", 17) + target[9:], rematch],
+            "wrong-clock": [target[:4] + ("20:20",) + target[5:], rematch],
+            "duplicate": [target, target, rematch],
+            "conflicting-duplicate-id": [target, target[:5] + ("NYJ",) + target[6:]],
+        }
+        for name, rows in cases.items():
+            with self.subTest(name=name):
+                out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-15T00:25:00Z")
+                self.assertNotIn("roof", out[0])
+                self.assertIn("NFL_SCHEDULE_FIXTURE_UNVERIFIED", notes[0])
+
+        for board, at in (
+            ({"away": "PIT", "home": "JAX", "game_id": "target"}, "2026-12-15T00:25:00Z"),
+            (slate[0], "2026-12-15T01:15:00Z"),
+            ({"away": "PIT", "home": "JAX"}, "2026-12-15T00:25:00Z"),
+        ):
+            with self.subTest(board=board, at=at):
+                out, notes = R.slate_inputs_from_history(self.hist([target, rematch]), [board], at)
+                self.assertNotIn("roof", out[0])
+                self.assertIn("NFL_SCHEDULE_FIXTURE_UNVERIFIED", notes[0])
 
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
