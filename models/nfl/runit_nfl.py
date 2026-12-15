@@ -159,7 +159,7 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     import csv as _csv
     from collections import Counter, deque, defaultdict
     import nfl_game_model as G
-    with open(history_csv, newline="") as schedule:
+    with open(history_csv, encoding="utf-8-sig", newline="") as schedule:
         rows = list(_csv.DictReader(schedule))
     day = _schedule_day(asof_utc).isoformat()
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)

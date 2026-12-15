@@ -324,6 +324,29 @@ class SlateInputsFromHistory(unittest.TestCase):
                 self.assertNotIn("roof", out[0])
                 self.assertIn("NFL_SCHEDULE_FIXTURE_UNVERIFIED", notes[0])
 
+    def test_utf8_bom_keeps_exact_id_for_both_replay_history_readers(self):
+        import nfl_game_model as G
+
+        target = "2026_14_PIT_JAX,2026,14,2026-12-14,20:15,PIT,JAX,,,8,8,dome,p1,j1,,,,"
+        final = "2026_13_PIT_JAX,2026,13,2026-12-07,20:15,PIT,JAX,21,17,7,7,outdoors,p1,j1,,,,"
+        header = self.COLS.rstrip("\n") + ",spread_line,total_line,temp,wind,location"
+        # Each row has five optional training columns after the QB IDs.
+        history_text = "\n".join((header, final + ",", target + ",", ""))
+        slate = [{"away": "PIT", "home": "JAX", "game_id": "2026_14_PIT_JAX",
+                  "kickoff_utc": "2026-12-15T01:15:00Z"}]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "games.csv"
+            results = []
+            for encoding in ("utf-8", "utf-8-sig"):
+                p.write_bytes(history_text.encode(encoding))
+                out, _ = R.slate_inputs_from_history(p, slate, "2026-12-15T00:25:00Z")
+                self.assertFalse(out[0].get("_schedule_context_hold"))
+                self.assertEqual(out[0]["roof"], "dome")
+                loaded = G.load(p)
+                self.assertEqual([g["game_id"] for g in loaded], ["2026_13_PIT_JAX"])
+                results.append((out, loaded))
+            self.assertEqual(results[0], results[1])
+
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
         slate = [{"away": "PIT", "home": "JAX", "away_rest": 7, "roof": "outdoors", "away_qb_new": 0},
