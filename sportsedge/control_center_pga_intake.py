@@ -26,7 +26,8 @@ def _stage(spec, stage):
     _need(isinstance(event, dict) and set(event) == {"event_id", "first_tee_utc", "rounds",
           "cut_after", "cut_size", "course_par", "common_sd"}, "PGA_EVENT_SHAPE_INVALID")
     event_id = event["event_id"]
-    _need(isinstance(event_id, str) and 0 < len(event_id) <= 128 and event_id == event_id.strip(),
+    _need(isinstance(event_id, str) and 0 < len(event_id) <= 128 and event_id == event_id.strip()
+          and event_id.isprintable(),
           "PGA_EVENT_ID_INVALID")
     start = _utc(event["first_tee_utc"])
     _need(start > spec.cutoff_utc, "PGA_EVENT_NOT_PREGAME")
@@ -37,7 +38,7 @@ def _stage(spec, stage):
     _need(isinstance(players, list) and 2 <= len(players) <= 250
           and isinstance(board, list) and 0 < len(board) <= 20000, "PGA_REPLAY_SIZE_INVALID")
     ids = tournament_sim.validate_field(players, event["rounds"])
-    _need(all(0 < len(i) <= 128 and i == i.strip() for i in ids), "PGA_FIELD_ID_INVALID")
+    _need(all(0 < len(i) <= 128 and i == i.strip() and i.isprintable() for i in ids), "PGA_FIELD_ID_INVALID")
     _need(all(abs(p[k]) <= 20 for p in players for k in (*tournament_sim.SG_KEYS,"round_sd")),
           "PGA_FIELD_RANGE_INVALID")
     return event, players, board, hashes, clocks

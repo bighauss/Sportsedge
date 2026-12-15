@@ -13,11 +13,12 @@ CUT = "2026-09-20T18:00:00Z"
 START = "2026-09-20T19:00:00Z"
 
 
-def fixture(root, *, late=False, adversarial=False):
-    event = dict(event_id="synthetic-open", first_tee_utc=START, rounds=4, cut_after=2,
+def fixture(root, *, late=False, adversarial=False, event_id="synthetic-open", last_player_id="p5"):
+    event = dict(event_id=event_id, first_tee_utc=START, rounds=4, cut_after=2,
                  cut_size=2, course_par=72, common_sd=0.4)
     players = [dict(player_id=f"p{i}", source_status="PREGAME_VERIFIED", sg_ott=0.1*i,
                     sg_app=0.2, sg_arg=0.1, sg_putt=0.2, round_sd=1.4) for i in range(6)]
+    players[-1]["player_id"] = last_player_id
     base = dict(player_id="p1", event_id=event["event_id"], source="DraftKings", captured_utc=OBS,
                 start_utc=START, odds_american="+130", line="0", side="yes", round="tournament",
                 source_hash="a"*64)
@@ -78,3 +79,16 @@ def test_alias_collision_and_noncanonical_clock_remain_in_census(tmp_path):
     for idx in (0,9):
         assert d["rows"][idx]["reasons"] == ["DUPLICATE_TOURNAMENT_OFFER"]
     assert d["rows"][10]["reasons"] == ["INVALID_CLOCK"]
+
+
+@pytest.mark.parametrize(("kwargs", "reason"), [
+    ({"event_id": "open\x00two"}, "PGA_EVENT_ID_INVALID"),
+    ({"last_player_id": "p0\u200b"}, "PGA_FIELD_ID_INVALID"),
+])
+def test_nonprintable_ids_are_rejected_before_simulation(tmp_path, kwargs, reason):
+    from sportsedge.control_center_pga_intake import run_pga_research
+
+    stage, out, spec = fixture(tmp_path, **kwargs)
+    with patch("sportsedge.control_center_pga_intake.check_checkout"), pytest.raises(IntakeError, match=reason):
+        run_pga_research(spec, stage, out)
+    assert not list(out.iterdir())
