@@ -127,7 +127,11 @@ def coverage(directory, candidates, *, season, target_week, freeze_utc, capture_
 
     tallies = Counter()
     for row in candidates:
-        table = FAMILY.get(market_of(row.get("market", "")))
+        market = row.get("market") if isinstance(row, dict) else None
+        if not isinstance(market, str) or not market.strip():
+            tallies["MALFORMED_CANDIDATE"] += 1
+            continue
+        table = FAMILY.get(market_of(market))
         pid = row.get("player_gsis_id")
         if not table:
             state = "OUTSIDE_N2_NGS_PREREG"

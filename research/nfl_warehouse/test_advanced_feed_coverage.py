@@ -65,3 +65,14 @@ class Coverage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "PREGAME_CLOCK_ORDER"):
                 A.coverage(d,CAND,season=2026,target_week=14,
                            **(TIMES | {"prediction_utc":TIMES["kickoff_utc"]}))
+
+    def test_malformed_candidates_are_counted_without_losing_valid_neighbors(self):
+        with TemporaryDirectory() as d:
+            add(d, "ngs_receiving", gzip.compress(REC.encode()))
+            invalid = [None, {}, {"market": []}, {"market": 12}, {"market": " "}]
+            z = A.coverage(d, [*invalid, *CAND], season=2026, target_week=14, **TIMES)
+        self.assertEqual(sum(z["candidate_counts"].values()), len(CAND) + len(invalid))
+        self.assertEqual(z["candidate_counts"]["MALFORMED_CANDIDATE"], len(invalid))
+        self.assertEqual(z["candidate_counts"]["NGS_CANDIDATE_INPUT_ONLY"], 1)
+        self.assertEqual(z["candidate_counts"]["OUTSIDE_N2_NGS_PREREG"], 1)
+        self.assertEqual((z["priced"], z["enrolled"]), (0, 0))
