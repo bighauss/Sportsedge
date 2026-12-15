@@ -55,3 +55,9 @@ Unsupported or unreadable market labels and declared slots with no row
 are counted under `unattributed`; they are never assigned to a supported
 family. Zero attempts means no attributable supplied rows, not proof that
 DraftKings did not offer that market.
+
+For an as-of replay, pass `as_of_utc` at or after the holdout boundary.
+Holdout final observations at that timestamp are eligible; later finals
+are held and remain in coverage. Training still requires observations
+strictly before both the holdout boundary and the target freeze. Omitting
+`as_of_utc` means archive-wide retrospective evaluation, not an as-of replay.

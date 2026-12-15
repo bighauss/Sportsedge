@@ -160,3 +160,19 @@ def test_padded_training_id_cannot_satisfy_minimum_prior_finals():
     raw = json.dumps(doc).encode()
     with pytest.raises(ValueError,match="INVALID_GAME_ID"):
         V.evaluate(raw,sha256(raw).hexdigest(),min_prior=2,draws=400)
+
+
+def test_replay_as_of_holds_future_final_at_microsecond_precision():
+    doc = archive()
+    as_of = "2026-09-05T21:00:00Z"
+    doc["games"][2]["final"]["observed_utc"] = as_of
+    raw = json.dumps(doc).encode()
+    report = V.evaluate(raw,sha256(raw).hexdigest(),min_prior=1,draws=400,as_of_utc=as_of)
+    assert report["coverage"]["score_games"] == 1
+    assert report["score_holds"] == {"FINAL_AFTER_REPLAY_AS_OF":1}
+    doc["games"][2]["final"]["observed_utc"] = "2026-09-05T21:00:00.000001Z"
+    raw = json.dumps(doc).encode()
+    report = V.evaluate(raw,sha256(raw).hexdigest(),min_prior=1,draws=400,as_of_utc=as_of)
+    assert report["coverage"]["score_games"] == 0
+    assert report["score_holds"] == {"FINAL_AFTER_REPLAY_AS_OF":2}
+    assert report["reason_counts"] == {"FINAL_AFTER_REPLAY_AS_OF":8}

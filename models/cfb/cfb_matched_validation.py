@@ -100,7 +100,7 @@ def _summarize(rows):
     return {"pairs":len(rows),"pushes":pushes,"models":{k:model(k) for k in _MODELS}}
 
 
-def _inspect(game, training, min_prior, draws):
+def _inspect(game, training, min_prior, draws, as_of):
     try:
         freeze = _utc(game["freeze_utc"])
         if freeze >= _utc(game["kickoff_utc"]) or _utc(game["forecast"]["observed_utc"]) > freeze:
@@ -112,6 +112,8 @@ def _inspect(game, training, min_prior, draws):
     result = _final(game)
     if result is None:
         return None,"MISSING_VERIFIABLE_FINAL"
+    if as_of is not None and result[1] > as_of:
+        return None,"FINAL_AFTER_REPLAY_AS_OF"
     past = [score for score,when in training if when<freeze]
     if len(past)<min_prior:
         return None,"INSUFFICIENT_PRIOR_FINALS"
@@ -125,7 +127,7 @@ def _inspect(game, training, min_prior, draws):
     return (freeze,(f["home"],f["away"]),joint,S.ScoreDistribution(past),S.ScoreDistribution([score])),None
 
 
-def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
+def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192, as_of_utc=None):
     """Emit scores only on matched archives; the caller still attests upstream evidence."""
     if not isinstance(raw,bytes) or len(raw)>64*1024*1024 or sha256(raw).hexdigest()!=expected_sha256:
         raise ValueError("BUNDLE_HASH_MISMATCH")
@@ -135,6 +137,9 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
     if doc.get("schema") != 1 or not isinstance(doc.get("games"),list):
         raise ValueError("BUNDLE_SCHEMA_INVALID")
     cutoff = _utc(doc["holdout_utc"])
+    as_of = _utc(as_of_utc) if as_of_utc is not None else None
+    if as_of is not None and as_of < cutoff:
+        raise ValueError("REPLAY_AS_OF_BEFORE_HOLDOUT")
     ids, training, test = set(),[],[]
     for g in doc["games"]:
         gid = g["game_id"]
@@ -171,7 +176,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
             family_attempted[market if isinstance(market,str) and market in _MARKETS
                              else "unattributed"] += 1
         family_attempted["unattributed"] += max(0,declared-len(quotes))
-        status,why = _inspect(game,training,min_prior,draws)
+        status,why = _inspect(game,training,min_prior,draws,as_of)
         if not status:
             score_holds[why] += 1
         if status:
@@ -235,7 +240,7 @@ def evaluate(raw, expected_sha256, *, min_prior=50, draws=8192):
     assert sum(family_attempted.values())==attempted
     assert scored+sum(held.values())==attempted
     return {"status":"MATCHED_RESEARCH_NOT_VALIDATED","source_authenticated":False,
-            "bundle_sha256":expected_sha256,"holdout_utc":cutoff,"missing_boards":missing_boards,
+            "bundle_sha256":expected_sha256,"holdout_utc":cutoff,"as_of_utc":as_of,"missing_boards":missing_boards,
             "coverage":{"attempted_pairs":attempted,"scored_pairs":scored,
                         "held_pairs":attempted-scored,"attempted_games":len(test),"score_games":score_games},
             "family_coverage":family_coverage,
