@@ -5,14 +5,14 @@ by Retrosheet. Interested parties may contact Retrosheet at 20 Sunset Rd.,
 Newark, DE 19711.
 """
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import csv
 from datetime import datetime
 import hashlib
 import io
 from itertools import groupby
 import json
-from math import sqrt
+from math import ceil, sqrt
 from pathlib import Path
 from random import Random
 from statistics import mean
@@ -59,6 +59,34 @@ def _metrics(rows, arm):
             "bias": mean(errors)} if errors else None
 
 
+def crossed_interval(cells, *, draws=20000):
+    """Pigeonhole sensitivity on observed date×pitcher cells; not a live gate."""
+    dates = sorted({d for d, _ in cells})
+    pitchers = sorted({p for _, p in cells})
+    info = {"dates": len(dates), "pitchers": len(pitchers),
+            "draws": 0, "empty_draws": 0, "interval": None}
+    if len(dates) < 2 or len(pitchers) < 2:
+        return info
+    rng = Random(1776)
+    samples = []
+    for _ in range(draws):
+        date_counts = Counter(rng.choices(dates, k=len(dates)))
+        pitcher_counts = Counter(rng.choices(pitchers, k=len(pitchers)))
+        weighted_sum, weighted_n = 0.0, 0
+        for (date, pitcher), (delta_sum, n) in cells.items():
+            w = date_counts[date] * pitcher_counts[pitcher]
+            weighted_sum += w * delta_sum
+            weighted_n += w * n
+        if weighted_n:
+            samples.append(weighted_sum / weighted_n)
+    info.update(draws=draws, empty_draws=draws-len(samples))
+    if len(samples) >= 2:
+        samples.sort()
+        info["interval"] = [samples[int(.025 * len(samples))],
+                            samples[ceil(.975 * len(samples)) - 1]]
+    return info
+
+
 def compare_starts(rows, *, start_date):
     """Fit each prediction on earlier dates only; resample dates, not starts."""
     starts = sorted(rows)
@@ -66,6 +94,7 @@ def compare_starts(rows, *, start_date):
     target = 0
     paired = []
     daily_blocks = []
+    cells = {}
     for date, group in groupby(starts, key=lambda r: r[0]):
         batch, errors = list(group), []
         if date >= start_date:
@@ -78,7 +107,11 @@ def compare_starts(rows, *, start_date):
                 rate = sum(x for x, _ in past[-20:]) / sum(y for _, y in past[-20:])
                 challenge = rate * mean(y for _, y in past[-5:])
                 paired.append((k, base, challenge))
-                errors.append(abs(challenge-k) - abs(base-k))
+                delta = abs(challenge-k) - abs(base-k)
+                errors.append(delta)
+                cell = (date, pitcher)
+                old_delta, old_n = cells.get(cell, (0.0, 0))
+                cells[cell] = (old_delta+delta, old_n+1)
         if errors:
             daily_blocks.append((sum(errors), len(errors)))
         for _, _, pitcher, k, bf in batch:
@@ -98,6 +131,7 @@ def compare_starts(rows, *, start_date):
         "baseline": _metrics(paired, 1), "challenger": _metrics(paired, 2),
         "delta_mae": sum(x for x, _ in daily_blocks)/len(paired) if paired else None,
         "paired_date_boot_95": ci,
+        "paired_date_pitcher_sensitivity_95": crossed_interval(cells),
         "status": "RETROSPECTIVE_KNOWN_STARTER_RESEARCH_ONLY",
     }
 
