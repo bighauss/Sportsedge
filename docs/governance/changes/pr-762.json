@@ -35,7 +35,7 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m unittest tools.test_cbb_private_source_run test_cbb_run_it test_cbb_run_it_neutral_unknown test_cbb_run_it_parity test_cbb_run_it_replay",
+    "test_command": "python -m unittest tools.test_cbb_private_source_run test_cbb_run_it test_cbb_run_it_neutral_unknown test_cbb_run_it_parity test_cbb_run_it_replay && python -m pytest tools -k cbb_capture -q",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
