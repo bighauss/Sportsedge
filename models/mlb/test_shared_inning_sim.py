@@ -264,5 +264,35 @@ class SharedInningTests(unittest.TestCase):
         game["home_sp_id"] = "456"
         self.assertEqual(sim.run_research(inp, draws=8)["games"][0]["status"], "SIMULATED_RESEARCH")
 
+    def test_starter_in_opposing_batting_order_holds_game(self):
+        from models.mlb import sportsedge_mlb_model as native, make_samples
+        make_samples.main()
+        inp = native.load_inputs(make_samples.OUT)
+        for batter in inp["batters"].values():
+            batter.update(iso=".230", hr_per_pa=".025")
+        game = inp["games"][0]
+        home_batter_id = next(
+            row["player_id"] for row in inp["lineups"]
+            if row["game_id"] == game["game_id"] and row["team"] == game["home"])
+        pitcher = dict(inp["pitchers"][game["away_sp_id"]],
+                       player_id=home_batter_id, team="")
+        inp["pitchers"][home_batter_id] = pitcher
+        game["away_sp_id"] = home_batter_id
+        report = sim.run_research(inp, draws=8)
+        held = report["games"][0]
+        self.assertEqual((held["status"], held["reason"]),
+                         ("NO_FORECAST", "STARTER_ID_OPPOSING_LINEUP"))
+        self.assertGreater(len(held["offers"]), 0)
+        self.assertEqual(report["attempted_offer_sides"],
+                         len(inp["odds"]) + 2 * len(inp["prop_odds"]))
+
+        away_batter_id = next(
+            row["player_id"] for row in inp["lineups"]
+            if row["game_id"] == game["game_id"] and row["team"] == game["away"])
+        inp["pitchers"][away_batter_id] = dict(pitcher, player_id=away_batter_id)
+        game["away_sp_id"] = away_batter_id
+        self.assertEqual(sim.run_research(inp, draws=8)["games"][0]["status"],
+                         "SIMULATED_RESEARCH")
+
 if __name__=="__main__":
     unittest.main()

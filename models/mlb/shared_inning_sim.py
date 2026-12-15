@@ -384,6 +384,12 @@ def run_research(inp, *, draws=1024, seed=7):
             away_sp, home_sp = (str(game.get(side + "_sp_id") or "").strip() for side in ("away", "home"))
             if away_sp and away_sp == home_sp:
                 raise NoForecast("STARTER_ID_BOTH_TEAMS")
+            # Two-way players can bat for their own team, never for the opponent.
+            opposing_starters = {(game["away"], home_sp), (game["home"], away_sp)}
+            if any(row.get("game_id") == gid and
+                   (row.get("team"), str(row.get("player_id") or "").strip()) in opposing_starters
+                   for row in inp.get("lineups", []) if row.get("player_id")):
+                raise NoForecast("STARTER_ID_OPPOSING_LINEUP")
             projection = native.project_game(inp,game) if not native.preflight_game_inputs(inp,game) else None
             if projection is None:
                 raise NoForecast("NATIVE_INPUT_GUARD:"+
