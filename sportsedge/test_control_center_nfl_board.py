@@ -84,3 +84,34 @@ def test_replay_requires_exact_pinned_schedule_and_emits_verified_fixture():
     ):
         with pytest.raises(CaptureError, match="NFL_REPLAY_CROSSWALK_INVALID"):
             build(history, crosswalk)
+
+
+def test_bound_board_and_r2_resolve_same_fixture_with_bom_or_plain_csv(tmp_path):
+    from hashlib import sha256
+    from sportsedge.control_center_nfl_board import NflverseFixtureCrosswalk, build_nfl_bound_replay_board
+    from models.nfl.runit_nfl import slate_inputs_from_history
+
+    raw = csv_bytes(_rows())
+    match = event(away="BUF", home="GB")
+    pair = NflverseFixtureCrosswalk(match.event_id, "2026_14_BUF_GB")
+    header = "game_id,gameday,gametime,away_team,home_team,away_score,home_score,roof\n"
+    exact = "2026_14_BUF_GB,2026-12-14,19:20,BUF,GB,,,outdoors\n"
+    other = "2026_15_BUF_GB,2026-12-21,19:20,BUF,GB,,,dome\n"
+    path = tmp_path / "schedule.csv"
+    resolved = []
+    for encoding in ("utf-8", "utf-8-sig"):
+        history = (header + other + exact).encode(encoding)
+        pin = sha256(history).hexdigest()
+        board, receipt = build_nfl_bound_replay_board(
+            raw, rec(raw, len(_rows())), match, NOW, pair, history, pin,
+        )
+        assert receipt["history_sha256"] == pin
+        path.write_bytes(history)
+        games, _ = slate_inputs_from_history(path, board["games"], NOW)
+        game, = games
+        assert game["game_id"] == pair.nflverse_game_id
+        assert game["kickoff_utc"] == match.kickoff_utc
+        assert game["roof"] == "outdoors"
+        assert not game.get("_schedule_context_hold")
+        resolved.append(game)
+    assert resolved[0] == resolved[1]

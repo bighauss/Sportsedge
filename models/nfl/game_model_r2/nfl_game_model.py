@@ -25,7 +25,8 @@ TEAM_ALIAS = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
 def load(path):
-    rows = list(csv.DictReader(open(path)))
+    with open(path, encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
     out = []
     for r in rows:
         if r["away_score"] == "" or r["home_score"] == "":

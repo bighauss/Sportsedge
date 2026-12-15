@@ -131,10 +131,24 @@ class Runner(unittest.TestCase):
                         hs = 30 if h in ("BUF", "KC") else 17
                         w.writerow([f"2025_{wk}_{a}_{h}", 2025, "REG", wk, f"2025-09-{wk + 6:02d}", "13:00", a, 20, h, hs,
                                     "Home", 7, 7, -3, 44, "outdoors", 60, 5, a + "QB", h + "QB"])
+                # Even if a replay source already carries a same-date final, the
+                # prior-Eastern-day fit must not learn it after UTC rolls over.
+                w.writerow(["same-day-final", 2025, "REG", 15, "2025-12-01", "20:15", "NYJ", 70, "BUF", 3,
+                            "Home", 7, 7, -3, 44, "outdoors", 60, 5, "NYJQB", "BUFQB"])
             base, notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-01T17:00:00Z")
+            after, after_notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-02T00:15:00Z")
+            self.assertEqual(notes, after_notes)
+            for key in base:
+                for side in ("home_pts", "away_pts"):
+                    self.assertEqual(base[key][side], after[key][side])
             self.assertEqual(set(base), {"NYJ@BUF", "LV@KC"})
             self.assertGreater(base["NYJ@BUF"]["home_pts"], base["NYJ@BUF"]["away_pts"])
             self.assertTrue(base["NYJ@BUF"]["source"].startswith("R2_"))
+            held, hold_notes = R.r2_base_projections(
+                str(p), [{"home": "BUF", "away": "NYJ", "game_id": "same-day-final",
+                          "kickoff_utc": "2025-12-02T01:15:00Z"}], "2025-12-02T00:15:00Z")
+            self.assertEqual(held, {})
+            self.assertTrue(any("NFL_SCHEDULE_FIXTURE_UNVERIFIED" in note for note in hold_notes))
             with self.assertRaises(ValueError):
                 R.r2_base_projections(str(p), BOARD["games"][:2], "2025-01-01T00:00:00Z")
 
@@ -268,6 +282,70 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((g["away_rest"], g["home_rest"], g["roof"]), (8, 8, "dome"))
         self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
         self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
+
+    def test_eastern_evening_keeps_schedule_context_across_utc_midnight(self):
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "PIT", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "outdoors", "q2", "j1"))
+        slate = [{"away": "PIT", "home": "JAX"}]
+        path = self.hist(rows)
+        before = R.slate_inputs_from_history(path, slate, "2026-12-14T23:59:59Z")
+        after = R.slate_inputs_from_history(path, slate, "2026-12-15T00:15:00Z")
+        self.assertEqual(after, before)
+        self.assertEqual(after[0][0]["away_qb_new"], 1)
+
+    def test_explicit_fixture_does_not_borrow_future_rematch_context(self):
+        target = ("target", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "outdoors", "PIT1", "JAX1")
+        rematch = ("rematch", 2026, 15, "2026-12-21", "20:15", "PIT", "JAX", "", "", 7, 6, "closed", "PIT2", "JAX2")
+        slate = [{"away": "PIT", "home": "JAX", "game_id": "target", "kickoff_utc": "2026-12-15T01:15:00Z"}]
+        out, notes = R.slate_inputs_from_history(self.hist([target, rematch]), slate, "2026-12-15T00:25:00Z")
+        self.assertEqual(out[0]["roof"], "outdoors")
+        cases = {
+            "missing": [rematch],
+            "final": [target[:7] + (21, 17) + target[9:], rematch],
+            "partially-scored": [target[:7] + ("", 17) + target[9:], rematch],
+            "wrong-clock": [target[:4] + ("20:20",) + target[5:], rematch],
+            "duplicate": [target, target, rematch],
+            "conflicting-duplicate-id": [target, target[:5] + ("NYJ",) + target[6:]],
+        }
+        for name, rows in cases.items():
+            with self.subTest(name=name):
+                out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-15T00:25:00Z")
+                self.assertNotIn("roof", out[0])
+                self.assertIn("NFL_SCHEDULE_FIXTURE_UNVERIFIED", notes[0])
+
+        for board, at in (
+            ({"away": "PIT", "home": "JAX", "game_id": "target"}, "2026-12-15T00:25:00Z"),
+            (slate[0], "2026-12-15T01:15:00Z"),
+            ({"away": "PIT", "home": "JAX"}, "2026-12-15T00:25:00Z"),
+        ):
+            with self.subTest(board=board, at=at):
+                out, notes = R.slate_inputs_from_history(self.hist([target, rematch]), [board], at)
+                self.assertNotIn("roof", out[0])
+                self.assertIn("NFL_SCHEDULE_FIXTURE_UNVERIFIED", notes[0])
+
+    def test_utf8_bom_keeps_exact_id_for_both_replay_history_readers(self):
+        import nfl_game_model as G
+
+        target = "2026_14_PIT_JAX,2026,14,2026-12-14,20:15,PIT,JAX,,,8,8,dome,p1,j1,,,,"
+        final = "2026_13_PIT_JAX,2026,13,2026-12-07,20:15,PIT,JAX,21,17,7,7,outdoors,p1,j1,,,,"
+        header = self.COLS.rstrip("\n") + ",spread_line,total_line,temp,wind,location"
+        # Each row has five optional training columns after the QB IDs.
+        history_text = "\n".join((header, final + ",", target + ",", ""))
+        slate = [{"away": "PIT", "home": "JAX", "game_id": "2026_14_PIT_JAX",
+                  "kickoff_utc": "2026-12-15T01:15:00Z"}]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "games.csv"
+            results = []
+            for encoding in ("utf-8", "utf-8-sig"):
+                p.write_bytes(history_text.encode(encoding))
+                out, _ = R.slate_inputs_from_history(p, slate, "2026-12-15T00:25:00Z")
+                self.assertFalse(out[0].get("_schedule_context_hold"))
+                self.assertEqual(out[0]["roof"], "dome")
+                loaded = G.load(p)
+                self.assertEqual([g["game_id"] for g in loaded], ["2026_13_PIT_JAX"])
+                results.append((out, loaded))
+            self.assertEqual(results[0], results[1])
 
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
