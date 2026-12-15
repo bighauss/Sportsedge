@@ -155,3 +155,16 @@ test('latest local file wins; a late rejected file cannot replace its status',as
     assert.equal(ui.get('toast').textContent,newToast);
   }
 });
+
+test('snapshot creation rejects calendar rollover and 24:00',()=>{
+  for (const stamp of ['2026-02-29T10:00:00Z','2026-04-31T10:00:00Z','2026-12-14T24:00:00Z']) {
+    assert.throws(()=>C.validateSnapshot({...fresh(),generated_at_utc:stamp}),/UTC ISO/);
+  }
+});
+
+test('event start rejects rollover but keeps valid leap date and full precision',()=>{
+  const input = stamp=>({...fresh(),markets:[{...market(),event_start_utc:stamp}]});
+  assert.throws(()=>C.validateSnapshot(input('2100-02-29T12:00:00.123456Z')),/UTC ISO/);
+  const valid = '2000-02-29T23:59:59.123456Z';
+  assert.equal(C.validateSnapshot(input(valid)).markets[0].event_start_utc,valid);
+});

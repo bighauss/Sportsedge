@@ -40,7 +40,12 @@
     if (x === null || typeof x !== 'object' || Array.isArray(x)) throw new Error(label + ' must be an object');
   }
   function utc(value, label) {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(value) || !Number.isFinite(Date.parse(value))) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(value)) {
+      throw new Error(label + ' must be a UTC ISO timestamp ending Z');
+    }
+    // Date.parse may silently roll invalid dates or 24:00 into the next day.
+    const parsed = Date.parse(value);
+    if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 19) !== value.slice(0, 19)) {
       throw new Error(label + ' must be a UTC ISO timestamp ending Z');
     }
     return value;
