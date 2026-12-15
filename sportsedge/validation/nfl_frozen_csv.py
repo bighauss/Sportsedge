@@ -9,6 +9,7 @@ from sportsedge.validation import espn_final_evidence as espn, paper_grade_batch
 from sportsedge.validation import nflverse_second_source as second
 
 SCHEMA = 'sportsedge-nfl-v3-frozen-csv-v1'
+SECOND_SOURCE_MISSING_HELD = 'SECOND_SOURCE_MISSING_HELD'
 HEADER = 'game,market,selection,odds,model_p,raw_ev,blended_ev,note,status'.split(',')
 STATUSES = {'on_card', 'deduped_same_signal', 'negative_ev', 'below_2pct',
             'filtered_contradicts_projection', 'held_outlier_ev_gt_25pct'}
@@ -117,14 +118,15 @@ def grade(root, plan, asof):
             if game not in finals:
                 finals[game] = _final(root, game, spec, kickoff, asof)
             final = finals[game]
-            verdict = None
-            if final is not None and table is not None:
-                verdict = (second.confirm(final, table) if second_captured > kickoff
-                           else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
-            if verdict not in (None, 'SECOND_SOURCE_AGREES'):
-                detail['status'] = verdict
-            else:
-                detail['status'] = ledger._settle_final(final, market) if final is not None else 'PENDING_FINAL'
+            if final is None:
+                detail['status'] = 'PENDING_FINAL'
+                continue
+            if table is None:
+                detail['status'] = SECOND_SOURCE_MISSING_HELD
+                continue
+            verdict = (second.confirm(final, table) if second_captured > kickoff
+                       else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
+            detail['status'] = ledger._settle_final(final, market) if verdict == 'SECOND_SOURCE_AGREES' else verdict
         except batch.BAD_INPUT:
             detail['status'] = 'FINAL_OR_SETTLEMENT_BLOCKED'
     return dict(csv_sha256=digest, candidate_rows=sum(statuses.values()), candidate_statuses=dict(statuses),

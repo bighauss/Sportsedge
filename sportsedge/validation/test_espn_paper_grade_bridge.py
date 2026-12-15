@@ -116,6 +116,22 @@ class BridgeTests(unittest.TestCase):
         self.source('bridge.json', dict(schema=bridge.SCHEMA, entries=[self.row]), '22:00')
         self.assertEqual(bridge.main([str(self.root / 'bridge.json')]), 2)
 
+    def test_missing_second_source_cannot_emit_a_csv_settlement(self):
+        plan = self.csv_plan([('Total', 'Over 25.5', 'on_card')])
+        report = self.grade_csv(plan)
+        self.assertEqual(report['csv_rows'], [
+            {'csv_row': 1, 'status': 'SECOND_SOURCE_MISSING_HELD', 'market': 'Total'},
+        ])
+        self.assertEqual(report['results'], {'SECOND_SOURCE_MISSING_HELD': 1})
+        self.assertEqual(report['official_counted'], 0)
+        self.assertEqual(report['approved_stake_u'], 0)
+
+    def test_missing_second_source_cannot_stage_legacy_final(self):
+        report = self.run_rows(self.row)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_MISSING_HELD': 1})
+        self.assertEqual(report['results'], {'FINAL_INPUT_BLOCKED': 1})
+        self.assertEqual(report['ledger'], {})
+
     def test_csv_path_second_source(self):
         plan = self.csv_plan([('Total', 'Over 25.5', 'on_card')])
         plan['nflverse_games'] = self.nflverse(17, 14)
@@ -131,6 +147,7 @@ class BridgeTests(unittest.TestCase):
                               ('1H Total', '1H Over 20', 'on_card'),
                               ('Receptions', 'unmapped', 'on_card'),
                               ('Spread', 'AA +3', 'negative_ev')])
+        plan['nflverse_games'] = self.nflverse(17, 13)
         report = self.grade_csv(plan)
         self.assertEqual(report['candidate_rows'], 4)
         self.assertEqual([r['status'] for r in report['csv_rows']], ['W', 'P', 'PLAYER_ID_BLOCKED'])
@@ -153,7 +170,7 @@ class BridgeTests(unittest.TestCase):
                           'FINAL_OR_SETTLEMENT_BLOCKED': 1})
 
     def test_exact_original_reaches_existing_dry_run_grader(self):
-        report = self.run_rows(self.row)
+        report = self.run_with_second_source(self.nflverse(17, 13), self.row)
         self.assertEqual(report['espn_intake'], {'FINAL_STAGED': 1})
         self.assertEqual(report['results'], {'PAPER_RESULT_GRADED': 1})
         self.assertEqual(report['ledger'], {'DRY_RUN': 1})
@@ -215,7 +232,7 @@ class BridgeTests(unittest.TestCase):
                                dict(self.row, espn_ids_reviewed=False),
                                {'invalid': True}, self.row, include_intake_rows=True)
         self.assertEqual(report['espn_intake_rows'],
-                         ['NO_FINAL_SOURCE', 'FINAL_INPUT_BLOCKED', 'INVALID_ENTRY', 'FINAL_STAGED'])
+                         ['NO_FINAL_SOURCE', 'FINAL_INPUT_BLOCKED', 'INVALID_ENTRY', 'SECOND_SOURCE_MISSING_HELD'])
         self.assertEqual(sum(report['espn_intake'].values()), report['manifest_entries'])
         self.assertFalse(report['ledger'])  # duplicate picks remain blocked
 
