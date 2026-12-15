@@ -60,3 +60,13 @@ class StarterKReplayTests(TestCase):
             read_starts(header + one + two.replace(b"20250701", b"20250702"))
         with self.assertRaisesRegex(ValueError, "TOO_MANY_GAME_STARTERS"):
             read_starts(header + one + two + three)
+
+    def test_replay_rejects_starts_from_outside_target_season(self):
+        old = [(20240601 + i, f"h{i}", "pitcher", 4, 20) for i in range(8)]
+        target = [(20250701, "target", "pitcher", 8, 30)]
+        self.assertEqual(compare_starts(target, start_date=20250701)["held"], 1)
+        with self.assertRaisesRegex(ValueError, "PITCHING_SEASON_MISMATCH"):
+            compare_starts(old + target, start_date=20250701)
+        with self.assertRaisesRegex(ValueError, "PITCHING_SEASON_MISMATCH"):
+            compare_starts(target + [(20260701, "later", "pitcher", 0, 12)],
+                           start_date=20250701)

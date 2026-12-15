@@ -95,8 +95,11 @@ def crossed_interval(cells, *, draws=20000):
 
 
 def compare_starts(rows, *, start_date):
-    """Fit each prediction on earlier dates only; resample dates, not starts."""
+    """Fit on earlier dates in one season; resample dates, not starts."""
     starts = sorted(rows)
+    season = start_date // 10000
+    if any(date // 10000 != season for date, *_ in starts):
+        raise ValueError("PITCHING_SEASON_MISMATCH")
     prior = defaultdict(list)
     target = 0
     paired = []
