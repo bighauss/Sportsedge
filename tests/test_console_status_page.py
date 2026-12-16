@@ -2,6 +2,7 @@
 
 import json
 import pathlib
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -78,6 +79,33 @@ class ConsoleStatusPageTests(unittest.TestCase):
             self.assertIn(href, text)
         visible = text + record_text + loader
         self.assertNotIn("-110", visible)
+        self.assertIn("data.certified !== false", loader)
+        self.assertIn("data.official_counted !== 0", loader)
+        self.assertIn("data.approved_stake_u !== 0", loader)
+        script = r"""
+const status = require(process.argv[1]);
+const record = require(process.argv[2]);
+const lies = [
+  Object.assign({}, record, {certified: true}),
+  Object.assign({}, record, {live_execution: true}),
+  Object.assign({}, record, {official_counted: 1}),
+  Object.assign({}, record, {approved_stake_u: 1}),
+  Object.assign({}, record, {merge_pause: false}),
+  Object.assign({}, record, {final_card: {}}),
+];
+if (!status.usable(record)) process.exit(2);
+for (const lie of lies) {
+  if (status.usable(lie)) process.exit(3);
+}
+"""
+        checked = subprocess.run(
+            ["node", "-e", script, str(LOADER), str(RECORD)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
         self.assertNotIn("Run it NBA", visible)
         self.assertNotIn("Run it NHL", visible)
 
