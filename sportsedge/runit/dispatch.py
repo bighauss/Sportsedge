@@ -329,6 +329,12 @@ def _audit_failure(agent_id, token):
     """An audit credential is not an execution token. Muse is not an auditor."""
     if agent_id not in AUDIT_AGENTS:
         return "UNAUTHORIZED_AUDIT_AGENT"
+    if isinstance(token, str):
+        execution = _token_table("SPORTSEDGE_AGENT_TOKENS")
+        if isinstance(execution, dict):
+            for item in execution.values():
+                if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
+                    return "AUDIT_TOKEN_REUSED"
     table = _token_table("SPORTSEDGE_AUDIT_TOKENS")
     if table is None:
         return "AUDIT_AUTH_UNAVAILABLE"
@@ -341,11 +347,6 @@ def _audit_failure(agent_id, token):
         return "UNAUTHORIZED_AUDIT_AGENT"
     if not hmac.compare_digest(token, expected):
         return "UNAUTHORIZED_AUDIT_AGENT"
-    execution = _token_table("SPORTSEDGE_AGENT_TOKENS")
-    if isinstance(execution, dict):
-        for item in execution.values():
-            if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
-                return "AUDIT_TOKEN_REUSED"
     return ""
 
 
