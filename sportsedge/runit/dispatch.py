@@ -6,7 +6,8 @@ receipt key is not written to the registry, so a later valid call can run.
 
 Keys are not committed. Deliver them only on the private path:
 SPORTSEDGE_RECEIPT_KEY is the HMAC key. SPORTSEDGE_AGENT_TOKENS is a JSON
-map of agent id to a token. A name by itself is not accepted. key_id is
+map of agent id to a token. A name by itself is not accepted. Two agents
+with the same token are refused. key_id is
 the first 16 hex characters of the key hash. A different key does not
 replay or discard an older receipt.
 
@@ -319,6 +320,9 @@ def _agent_failure(agent_id, token):
     except json.JSONDecodeError:
         return "AGENT_AUTH_UNAVAILABLE"
     expected = table.get(agent_id) if isinstance(table, dict) else None
+    tokens = [value for value in table.values() if isinstance(value, str)] if isinstance(table, dict) else []
+    if len(tokens) != len(set(tokens)):
+        return "AGENT_TOKEN_NOT_UNIQUE"
     if not isinstance(expected, str) or len(expected) < 16 or not isinstance(token, str) or len(token) != len(expected):
         return "UNAUTHORIZED_AGENT"
     if not hmac.compare_digest(token, expected):

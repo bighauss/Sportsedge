@@ -475,6 +475,19 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(duplicate["reader_agent_id"], "muse")
         self.assertEqual(duplicate["agent_id"], "grok-build")
 
+    def test_shared_agent_token_is_refused(self):
+        shared = dict(TOKENS)
+        shared["muse"] = TOKENS["grok-build"]
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(shared)
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        got = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertIn("AGENT_TOKEN_NOT_UNIQUE", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertIsNone(got["projections"])
+        self.assertIsNone(got["card"])
+        self.assertEqual(got["official_counted"], 0)
+        self.assertEqual(list(Path(self.reg).iterdir()), [])
+
     def test_concurrent_callers_execute_once(self):
         import threading
         import sportsedge.runit.dispatch as D
