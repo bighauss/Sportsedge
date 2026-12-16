@@ -122,6 +122,18 @@ def _pga():
 
 RUNNERS = {"NFL": _nfl, "CBB": _cbb, "CFB": _cfb, "MLB": _mlb, "PGA": _pga}
 
+# Literal pins. Two runs matching each other is not enough: a drift must fail.
+# Synthetic only. Not a live DraftKings card.
+EXPECTED_SHA256 = {
+    "NFL": "5a3b44fa73d67750b18404a8cc339145d52651096e5e23c21a88779f3a79118b",
+    "CBB": "ea9a2bb958ff9f48452e1173f94909aaafd610480995d69da0cd05b97ca73c36",
+    "CFB": "b990b77f209875794795df3d5ac81489b1eb183c235ad36c0578a2a5354b10ea",
+    "MLB": "e6e10de02f05b3a47ee02ac3258dd414a38451962e7848f6206b1d41e6898d37",
+    "PGA": "fbe48d4ed8fba11bb8562f7de798aed6cc276c5401a00e2e58eef644d96e865e",
+}
+EXPECTED_CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
+EXPECTED_CBB_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
+
 
 class FiveSportSyntheticRepro(unittest.TestCase):
     def test_each_sport_matches_itself_and_refuses_an_official_claim(self):
@@ -134,8 +146,7 @@ class FiveSportSyntheticRepro(unittest.TestCase):
             self.assertEqual(_sha(first), _sha(second))
             self.assertNotEqual(_sha({**first, "official_counted": 1}), _sha(first))
             digests[sport] = _sha(first)
-        self.assertEqual(set(digests), {"NFL", "CBB", "CFB", "MLB", "PGA"})
-        self.assertEqual(len(set(digests.values())), 5)
+        self.assertEqual(digests, EXPECTED_SHA256)
 
     def test_nfl_projection_and_cbb_card_are_deterministic(self):
         nfl = _nfl()["body"]
@@ -146,8 +157,8 @@ class FiveSportSyntheticRepro(unittest.TestCase):
         cbb = _cbb()["body"]
         self.assertEqual(cbb["official_counted"], 0)
         self.assertEqual(cbb["approved_stake_u"], 0)
-        self.assertEqual(len(cbb["card_sha256"]), 64)
-        self.assertEqual(len(cbb["canonical_sha256"]), 64)
+        self.assertEqual(cbb["card_sha256"], EXPECTED_CBB_CARD_SHA256)
+        self.assertEqual(cbb["canonical_sha256"], EXPECTED_CBB_CANONICAL_SHA256)
 
     def test_cfb_rank_mlb_probability_and_pga_block_are_stable(self):
         cfb = _cfb()["body"]

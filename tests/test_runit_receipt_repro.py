@@ -39,6 +39,10 @@ def canonical_sha256(obj) -> str:
 
 
 class RunItReceiptRepro(unittest.TestCase):
+    # Synthetic fixture only. Not a live card and not a private DK capture.
+    EXPECTED_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
+    EXPECTED_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
+
     def test_pinned_fixture_canonical_sha_stable_and_paper(self):
         with tempfile.TemporaryDirectory() as directory:
             first, _, _ = FX.run(Path(directory) / "a")
@@ -59,7 +63,9 @@ class RunItReceiptRepro(unittest.TestCase):
         sha_first = canonical_sha256(first)
         sha_second = canonical_sha256(second)
         self.assertEqual(sha_first, sha_second)
+        self.assertEqual(sha_first, self.EXPECTED_CANONICAL_SHA256)
         self.assertEqual(first["card_sha256"], second["card_sha256"])
+        self.assertEqual(first["card_sha256"], self.EXPECTED_CARD_SHA256)
         self.assertEqual(first["card_sha256"], PC.card_digest(first))
 
         # Fails if key order changes the hash (serializer must sort keys).
