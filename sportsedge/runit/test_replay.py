@@ -1,8 +1,8 @@
 """Replay one NFL dispatcher receipt from two OS processes. PAPER / 0u.
 
-Each child prints the dispatcher receipt and nothing else. The parent reads
-result_sha256 and projections from that receipt. The pinned digest is the
-dispatcher result, not the #779 CBB card hash and not the #779 canonical hash.
+The children run in a disposable git worktree. They do not use this
+checkout's service-var, and this test does not delete it. Equal hashes
+are not the proof of one execution: the second receipt must be a reuse.
 """
 import hashlib
 import json
@@ -23,8 +23,6 @@ TOKENS = {
 }
 # Observed from two processes on the ARI@SEA 20/17 base.
 # The child uses this interpreter, not a hard-coded python3.11.
-# Both processes use sportsedge/runit/service-var beside dispatch.py.
-# The child is not given a registry argument or SPORTSEDGE_ANCHOR_DIR.
 # This digest is the dispatcher receipt, not the #779 CBB hashes.
 PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
 # #779 pins these synthetic CBB hashes. They must not be reused here.
@@ -32,10 +30,22 @@ CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19
 CBB_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+LOCAL_STORE = ROOT / "sportsedge" / "runit" / "service-var"
 
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
+
+
+def _store_snapshot(root: Path) -> dict:
+    """File hashes under a store. Missing store is an empty snapshot."""
+    if not root.exists():
+        return {}
+    found = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            found[str(path.relative_to(root))] = _sha(path.read_bytes())
+    return found
 
 
 def _child() -> None:
@@ -58,16 +68,16 @@ def _child() -> None:
     sys.stdout.write("\n")
 
 
-def _process() -> subprocess.CompletedProcess:
+def _process(checkout: Path) -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["SPORTSEDGE_REPLAY"] = "1"
     env.pop("SPORTSEDGE_ANCHOR_DIR", None)
-    env["PYTHONPATH"] = str(ROOT)
+    env["PYTHONPATH"] = str(checkout)
     return subprocess.run(
         [sys.executable, "-m", "sportsedge.runit.test_replay", "--child"],
-        cwd=str(ROOT),
+        cwd=str(checkout),
         env=env,
         capture_output=True,
         text=True,
@@ -80,35 +90,52 @@ class Replay(unittest.TestCase):
     def test_two_processes_share_one_pinned_nfl_receipt(self):
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
-        store = ROOT / "sportsedge" / "runit" / "service-var"
-        if store.exists():
-            import shutil
-            shutil.rmtree(store)
+        before = _store_snapshot(LOCAL_STORE)
+        parent = Path(tempfile.mkdtemp(prefix="se-replay-checkout-"))
+        checkout = parent / "checkout"
+        added = False
         try:
-            first_proc = _process()
-            second_proc = _process()
+            created = subprocess.run(
+                ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(created.returncode, 0, created.stderr)
+            added = True
+            first_proc = _process(checkout)
+            second_proc = _process(checkout)
+            self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
+            self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
+            first = json.loads(first_proc.stdout)
+            second = json.loads(second_proc.stdout)
+            self.assertFalse(first["duplicate"])
+            self.assertTrue(second["duplicate"])
+            self.assertEqual(first["request_key"], second["request_key"])
+            self.assertEqual(first["result_sha256"], second["result_sha256"])
+            self.assertEqual(first["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
+            self.assertEqual(second["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
+            self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
+            self.assertEqual(second["projections"], {"ARI@SEA": [20.0, 17.0]})
+            self.assertEqual(first["official_counted"], 0)
+            self.assertEqual(second["official_counted"], 0)
+            self.assertEqual(first["approved_stake_u"], 0)
+            self.assertEqual(second["approved_stake_u"], 0)
+            self.assertIsNone(first["card"])
+            self.assertIsNone(second["card"])
+            secret = SECRET.decode()
+            self.assertNotIn(secret, first_proc.stdout)
+            self.assertNotIn(secret, second_proc.stdout)
+            audit = checkout / "sportsedge" / "runit" / "service-var" / "registry" / "audit.jsonl"
+            kinds = [json.loads(line)["kind"] for line in audit.read_text().splitlines() if line]
+            self.assertEqual(kinds.count("STORED"), 1)
+            self.assertEqual(_store_snapshot(LOCAL_STORE), before)
         finally:
-            if store.exists():
-                import shutil
-                shutil.rmtree(store)
-        self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
-        self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
-        first = json.loads(first_proc.stdout)
-        second = json.loads(second_proc.stdout)
-        self.assertEqual(first["result_sha256"], second["result_sha256"])
-        self.assertEqual(first["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
-        self.assertEqual(second["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
-        self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
-        self.assertEqual(second["projections"], {"ARI@SEA": [20.0, 17.0]})
-        self.assertEqual(first["official_counted"], 0)
-        self.assertEqual(second["official_counted"], 0)
-        self.assertEqual(first["approved_stake_u"], 0)
-        self.assertEqual(second["approved_stake_u"], 0)
-        self.assertIsNone(first["card"])
-        self.assertIsNone(second["card"])
-        secret = SECRET.decode()
-        self.assertNotIn(secret, first_proc.stdout)
-        self.assertNotIn(secret, second_proc.stdout)
+            if added:
+                subprocess.run(
+                    ["git", "-C", str(ROOT), "worktree", "remove", "--force", str(checkout)],
+                    capture_output=True, text=True, check=False,
+                )
+            if parent.exists():
+                parent.rmdir() if not any(parent.iterdir()) else None
 
 
 if __name__ == "__main__":
