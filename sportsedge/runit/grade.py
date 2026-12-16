@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
+# runit_ledger sets status to on_card only after qualifies becomes True.
+QUALIFYING_STATUSES = frozenset({"on_card"})
 PAIRS = {
     "NFL": frozenset({"espn", "nflverse"}),
     "CBB": frozenset({"espn", "cbbd"}),
@@ -238,6 +240,21 @@ def _offer_pairs(doc):
     return "PRIVATE_PRICE_HELD", pairs
 
 
+def _public(doc):
+    """Counts and status only. The private file keeps the monetary fields."""
+    out = {key: value for key, value in doc.items() if key not in {"grade_mac", "units"}}
+    rows = []
+    for row in out.get("rows") or []:
+        if isinstance(row, dict):
+            rows.append({key: value for key, value in row.items() if key != "profit_units"})
+    out["rows"] = rows
+    return out
+
+
+def _source_pair(pins):
+    return tuple(sorted((pins["primary_sha256"], pins["second_sha256"])))
+
+
 def _grade_file(doc):
     from sportsedge.runit.dispatch import _service_layout
     layout = _service_layout()
@@ -391,12 +408,11 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         prior = _read_grade(path)
         if prior is None:
             held = _hold("GRADE_RECORD_UNREADABLE")
-        elif prior.get("primary_sha256") != pins["primary_sha256"] or prior.get("second_sha256") != pins["second_sha256"]:
+        elif tuple(sorted(prior.get("source_pair") or ())) != _source_pair(pins):
             held = _hold("GRADE_ALREADY_RECORDED")
         else:
-            prior = dict(prior)
+            prior = _public(prior)
             prior["duplicate"] = True
-            prior.pop("grade_mac", None)
             return prior
         held["sports"] = sports
         held["hashes_verified"] = False
@@ -437,9 +453,17 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
             held["hashes_verified"] = False
             held["sources_independent"] = False
             return held
-        graded_rows.append({"event_id": event_id, "market": row.get("market"),
-                            "result": record.result, "reason": record.reason,
-                            "profit_units": record.profit_units, "official_counted": 0})
+        graded_rows.append({
+            "event_id": event_id,
+            "market": row.get("market"),
+            "status": row.get("status"),
+            "counted": row.get("status") in QUALIFYING_STATUSES,
+            "result": record.result,
+            "reason": record.reason,
+            "profit_units": record.profit_units if row.get("status") in QUALIFYING_STATUSES else 0,
+            "official_counted": 0,
+        })
+    counted = [row for row in graded_rows if row["counted"]]
     body = {
         "status": "PAPER",
         "hold_reasons": [],
@@ -449,15 +473,16 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         "persisted": True,
         "certified": False,
         "duplicate": False,
-        "graded": sum(1 for row in graded_rows if row["result"] in {"W", "L", "P", "VOID"}),
+        "graded": sum(1 for row in counted if row["result"] in {"W", "L", "P", "VOID"}),
+        "shadow": sum(1 for row in graded_rows if not row["counted"]),
         "held": sum(1 for row in graded_rows if row["result"] == "UNGRADED"),
         "attempted": len(graded_rows),
+        "units": sum(row["profit_units"] for row in counted if row["result"] in {"W", "L", "P"}),
         "rows": graded_rows,
         "sports": sports,
         "hashes_verified": False,
         "sources_independent": False,
-        "primary_sha256": pins["primary_sha256"],
-        "second_sha256": pins["second_sha256"],
+        "source_pair": list(_source_pair(pins)),
         "request_key": card_doc.get("request_key"),
     }
     if path is None:
@@ -467,10 +492,9 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         stored = _write_grade(path, body)
     except FileExistsError:
         prior = _read_grade(path)
-        if prior and prior.get("primary_sha256") == pins["primary_sha256"] and prior.get("second_sha256") == pins["second_sha256"]:
-            prior = dict(prior)
+        if prior and tuple(sorted(prior.get("source_pair") or ())) == _source_pair(pins):
+            prior = _public(prior)
             prior["duplicate"] = True
-            prior.pop("grade_mac", None)
             return prior
         held = _hold("GRADE_ALREADY_RECORDED")
         held["sports"] = sports
@@ -479,4 +503,4 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         body["persisted"] = False
         return body
     stored.pop("grade_mac", None)
-    return stored
+    return _public(stored)
