@@ -557,6 +557,40 @@ def _execute_nfl(doc, inputs_bytes):
     }
 
 
+def _cbb_paper(card):
+    """Redacted CBB rows plus a private two-price offer. Prices stay off the receipt."""
+    paper, offers = [], []
+    if not isinstance(card, dict):
+        return paper, offers
+    for row in card.get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        game_id = row.get("game_id")
+        if not isinstance(game_id, str) or not game_id:
+            continue
+        for market in row.get("markets") or []:
+            if not isinstance(market, dict) or not isinstance(market.get("market"), str):
+                continue
+            item = {
+                "game_id": game_id,
+                "season": row.get("season"),
+                "tipoff_utc": row.get("tipoff_utc"),
+                "market": market["market"],
+                "status": market.get("status") or row.get("status"),
+            }
+            quote = market.get("quote") if isinstance(market.get("quote"), dict) else {}
+            line = quote.get("line")
+            if isinstance(line, (int, float)) and not isinstance(line, bool):
+                item["line"] = line
+            paper.append(item)
+            price_a, price_b = quote.get("price_a"), quote.get("price_b")
+            if (isinstance(price_a, int) and not isinstance(price_a, bool) and abs(price_a) >= 100
+                    and isinstance(price_b, int) and not isinstance(price_b, bool) and abs(price_b) >= 100):
+                offers.append({"game_id": game_id, "market": market["market"],
+                               "price_a": price_a, "price_b": price_b})
+    return paper, offers
+
+
 def _execute_cbb(doc):
     missing = [name for name in CBB_FIELDS if name not in doc]
     if missing:
@@ -569,6 +603,7 @@ def _execute_cbb(doc):
     with tempfile.TemporaryDirectory() as work:
         args["work"] = work
         card, _names, _extra = runner.build(**{key: args[key] for key in CBB_FIELDS}, work=work)
+    paper, offers = _cbb_paper(card)
     return {
         "runner": "cbb_run_it.build",
         "hold": "PAPER_NOT_CERTIFIED",
@@ -576,6 +611,8 @@ def _execute_cbb(doc):
         "probabilities": None,
         "ranking": [],
         "card": None,
+        "paper_rows": paper,
+        "offer_rows": offers,
         "card_sha256": card.get("card_sha256"),
         "official_counted_seen": card.get("official_counted"),
     }
@@ -1127,6 +1164,16 @@ def _offer_bytes(offers):
     for row in offers:
         if not isinstance(row, dict):
             return None
+        if "price_a" in row or "price_b" in row:
+            game_id, market = row.get("game_id"), row.get("market")
+            price_a, price_b = row.get("price_a"), row.get("price_b")
+            if not isinstance(game_id, str) or not game_id or not isinstance(market, str) or not market:
+                return None
+            if (isinstance(price_a, bool) or not isinstance(price_a, int) or abs(price_a) < 100
+                    or isinstance(price_b, bool) or not isinstance(price_b, int) or abs(price_b) < 100):
+                return None
+            clean.append({"game_id": game_id, "market": market, "price_a": price_a, "price_b": price_b})
+            continue
         odds = row.get("odds")
         if isinstance(odds, bool) or not isinstance(odds, int):
             return None

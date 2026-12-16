@@ -253,6 +253,30 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(second["duplicate"])
         self.assertEqual(first["official_counted"], 0)
 
+    def test_cbb_card_rows_keep_the_event_id_and_not_the_price(self):
+        import sportsedge.runit.dispatch as D
+        card = {"rows": [{
+            "game_id": "401234567",
+            "season": "2026",
+            "tipoff_utc": "2026-12-16T23:00:00Z",
+            "status": "PROJECTED",
+            "markets": [{
+                "market": "spread",
+                "status": "PRICED_PAPER",
+                "quote": {"price_a": -110, "price_b": -110, "line": -3.5},
+            }],
+        }]}
+        paper, offers = D._cbb_paper(card)
+        blob = json.dumps(paper)
+        self.assertEqual(paper[0]["game_id"], "401234567")
+        self.assertEqual(paper[0]["tipoff_utc"], "2026-12-16T23:00:00Z")
+        self.assertNotIn("-110", blob)
+        self.assertNotIn("quote", blob)
+        self.assertNotIn("price_a", blob)
+        raw = D._offer_bytes(offers)
+        self.assertIn("-110", raw.decode())
+        self.assertNotIn(raw.decode(), blob)
+
     def test_cfb_mlb_pga_call_the_native_gate_and_hold(self):
         inputs = {
             "CFB": b"{}",

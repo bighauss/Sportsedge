@@ -220,6 +220,18 @@ def _offer_pairs(doc):
     for offer in offers:
         if not isinstance(offer, dict):
             return "OFFER_MISMATCH", []
+        if "price_a" in offer or "price_b" in offer:
+            ident = (offer.get("game_id"), offer.get("market"))
+            price_a, price_b = offer.get("price_a"), offer.get("price_b")
+            if not all(isinstance(part, str) and part for part in ident):
+                return "OFFER_MISMATCH", []
+            if (isinstance(price_a, bool) or not isinstance(price_a, int) or abs(price_a) < 100
+                    or isinstance(price_b, bool) or not isinstance(price_b, int) or abs(price_b) < 100):
+                return "OFFER_MISMATCH", []
+            if ident in found:
+                return "OFFER_MISMATCH", []
+            found[ident] = None
+            continue
         ident = (offer.get("game"), offer.get("market"), offer.get("selection"))
         odds = offer.get("odds")
         if not all(isinstance(part, str) and part for part in ident):
@@ -233,7 +245,10 @@ def _offer_pairs(doc):
     for row in rows:
         if not isinstance(row, dict):
             return "OFFER_MISMATCH", []
-        ident = (row.get("game"), row.get("market"), row.get("selection"))
+        if row.get("game_id") and not row.get("selection"):
+            ident = (row.get("game_id"), row.get("market"))
+        else:
+            ident = (row.get("game"), row.get("market"), row.get("selection"))
         if ident not in found:
             return "OFFER_MISMATCH", []
         pairs.append((row, found[ident]))
@@ -421,7 +436,7 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
     from sportsedge.grading.settlement import SettlementInputError, settle
     graded_rows = []
     for row, odds in pairs:
-        event_id = row.get("game")
+        event_id = row.get("game") or row.get("game_id")
         left = primary.get(event_id) if isinstance(event_id, str) else None
         right = second.get(event_id) if isinstance(event_id, str) else None
         if left is None or right is None:
@@ -439,6 +454,7 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         selection = _canonical_selection(row, odds, sport)
         if selection is None:
             graded_rows.append({"event_id": event_id, "market": row.get("market"),
+                                "status": row.get("status"), "counted": False,
                                 "result": "UNGRADED", "reason": "SELECTION_NOT_CANONICAL",
                                 "profit_units": 0, "official_counted": 0})
             continue
