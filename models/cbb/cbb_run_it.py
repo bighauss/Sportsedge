@@ -599,6 +599,21 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
                     "captured_utc": str(b.get("captured_utc") or captured_utc)})
     return out, unmatched
 
+def _c1h_stamp_reason(row, game, freeze_utc):
+    """None when this first-half input was captured before the freeze and before tip."""
+    try:
+        cap = parse_z(str(row.get("captured_utc") or ""))
+        frozen = parse_z(freeze_utc)
+        tip = parse_z(game["tipoff_utc"]) if game else None
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+    if tip is not None and cap >= tip:
+        return "CAPTURED_AFTER_TIP: quote not pregame"
+    if cap > frozen:
+        return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
+    return None
+
+
 def write_csv(path, header, rows):
     buf = io.StringIO(); w = csv.DictWriter(buf, header, extrasaction="ignore", lineterminator="\n")
     w.writeheader(); w.writerows(rows); Path(path).write_text(buf.getvalue(), encoding="utf-8")
@@ -746,16 +761,24 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
     c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
     c1h_why = {}
+    c1h_kept, c1h_stamp_skips = [], []
     for b in c1h_board:
         is_1h = b.get("period") == "1H"
         is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
         if b.get("sport") == "CBB" and (is_1h or is_anchor):
             g, why = _match(s, b.get("home"), b.get("away"), b)
             if g:
-                b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
+                b["game_id"] = g["game_id"]
             elif is_1h:
                 c1h_why[(b.get("away"), b.get("home"))] = why
-    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+            reason = _c1h_stamp_reason(b, g, freeze)
+            if reason:
+                c1h_stamp_skips.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                                        "line": b.get("line"), "reason": reason})
+                continue
+        c1h_kept.append(b)
+    c1h_all, c1h_skipped = C1H.price(c1h_kept, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_skipped = c1h_stamp_skips + list(c1h_skipped)
     c1h_rows = [r for r in c1h_all if r.get("game_id")]
     c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
                      "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
