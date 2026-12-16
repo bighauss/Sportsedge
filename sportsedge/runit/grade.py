@@ -7,6 +7,7 @@ This module does not write a ledger, a card, or a stake.
 from __future__ import annotations
 
 import hashlib
+import json
 
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
 PINS = ("card_sha256", "card_bytes", "primary_sha256", "primary_bytes",
@@ -29,8 +30,12 @@ def _hold(reason):
     }
 
 
-def grade(sport, **pins):
+def grade(sport, agent_id=None, agent_token=None, **pins):
     """Check one sport's pins. Do not treat one bundle as five sports."""
+    from sportsedge.runit.dispatch import _agent_failure
+    why = _agent_failure(agent_id, agent_token)
+    if why:
+        return _hold(why)
     if sport is None:
         return _hold("SPORT_REQUIRED")
     if sport == "OUT_OF_SCOPE":
@@ -61,7 +66,15 @@ def grade(sport, **pins):
         held = _hold("SECOND_SOURCE_NOT_INDEPENDENT")
         held["sports"] = sports
         return held
-    held = _hold("GRADE_RECEIPT_UNREADABLE")
+    try:
+        card_doc = json.loads(bytes(pins["card_bytes"]).decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        card_doc = None
+    if isinstance(card_doc, dict) and card_doc.get("card") is None:
+        held = _hold("CARD_NOT_IN_RECEIPT")
+    else:
+        held = _hold("GRADE_RECEIPT_UNREADABLE")
     held["sports"] = sports
     held["hashes_verified"] = True
+    held["sources_independent"] = False
     return held

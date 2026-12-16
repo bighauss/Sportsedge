@@ -34,7 +34,7 @@ class Command(unittest.TestCase):
     def test_repair_grade_and_card_do_not_invent_a_result(self):
         for phrase, reason in (
             ("Repair it", "REPAIR_NOT_AUTHORIZED"),
-            ("Grade it", "SPORT_REQUIRED"),
+            ("Grade it", "AGENT_AUTH_UNAVAILABLE"),
             ("Show me the final card", "NO_CERTIFIED_CARD"),
             ("Run it", "SPORT_REQUIRED"),
             ("Run it ALL", "ALL_NOT_ONE_EXECUTION"),
@@ -83,36 +83,50 @@ class Command(unittest.TestCase):
             os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
 
     def test_grade_it_holds_until_two_independent_sources_verify(self):
+        from sportsedge.runit.test_dispatch import TOKENS
+        self.assertIn("AGENT_AUTH_UNAVAILABLE", execute("Grade it NFL")["hold_reasons"])
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        who = {"agent_id": "grok-build", "agent_token": TOKENS["grok-build"]}
         card, primary, second = b"card-v1", b"primary-final", b"second-final"
         pins = {
             "card_sha256": _sha(card), "card_bytes": card,
             "primary_sha256": _sha(primary), "primary_bytes": primary,
             "second_sha256": _sha(second), "second_bytes": second,
+            **who,
         }
-        bare = execute("Grade it NFL")
-        self.assertIn("MISSING_GRADE_PINS", bare["hold_reasons"])
-        self.assertEqual(bare["graded"], 0)
-        self.assertFalse(bare["persisted"])
-        mismatched = dict(pins, card_bytes=b"other")
-        self.assertIn("GRADE_HASH_MISMATCH", execute("Grade it CBB", **mismatched)["hold_reasons"])
-        copied = dict(pins, second_bytes=primary, second_sha256=_sha(primary))
-        self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute("Grade it CFB", **copied)["hold_reasons"])
-        self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NBA")["hold_reasons"])
-        self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NHL")["hold_reasons"])
-        bundled = execute("Grade it ALL", **pins)
-        self.assertIn("ALL_REQUIRES_PER_SPORT_BUNDLES", bundled["hold_reasons"])
-        self.assertNotIn("hashes_verified", bundled)
-        self.assertNotIn("inputs_verified", bundled)
-        held = execute("Grade it CBB", **pins)
-        self.assertIn("GRADE_RECEIPT_UNREADABLE", held["hold_reasons"])
-        self.assertEqual(held["sports"], ["CBB"])
-        self.assertTrue(held["hashes_verified"])
-        self.assertNotIn("inputs_verified", held)
-        self.assertEqual(held["official_counted"], 0)
-        self.assertEqual(held["approved_stake_u"], 0)
-        self.assertEqual(held["graded"], 0)
-        self.assertIsNone(held["card"])
-        self.assertFalse(held["persisted"])
+        try:
+            self.assertIn("UNAUTHORIZED_AGENT", execute("Grade it NFL")["hold_reasons"])
+            self.assertIn("SPORT_REQUIRED", execute("Grade it", **who)["hold_reasons"])
+            bare = execute("Grade it NFL", **who)
+            self.assertIn("MISSING_GRADE_PINS", bare["hold_reasons"])
+            self.assertEqual(bare["graded"], 0)
+            self.assertFalse(bare["persisted"])
+            mismatched = dict(pins, card_bytes=b"other")
+            self.assertIn("GRADE_HASH_MISMATCH", execute("Grade it CBB", **mismatched)["hold_reasons"])
+            copied = dict(pins, second_bytes=primary, second_sha256=_sha(primary))
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute("Grade it CFB", **copied)["hold_reasons"])
+            self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NBA", **who)["hold_reasons"])
+            self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NHL", **who)["hold_reasons"])
+            bundled = execute("Grade it ALL", **pins)
+            self.assertIn("ALL_REQUIRES_PER_SPORT_BUNDLES", bundled["hold_reasons"])
+            self.assertNotIn("hashes_verified", bundled)
+            self.assertNotIn("inputs_verified", bundled)
+            held = execute("Grade it CBB", **pins)
+            self.assertIn("GRADE_RECEIPT_UNREADABLE", held["hold_reasons"])
+            self.assertEqual(held["sports"], ["CBB"])
+            self.assertTrue(held["hashes_verified"])
+            self.assertIs(held["sources_independent"], False)
+            self.assertNotIn("inputs_verified", held)
+            empty = b'{"card": null}'
+            empty_pins = dict(pins, card_bytes=empty, card_sha256=_sha(empty))
+            self.assertIn("CARD_NOT_IN_RECEIPT", execute("Grade it NFL", **empty_pins)["hold_reasons"])
+            self.assertEqual(held["official_counted"], 0)
+            self.assertEqual(held["approved_stake_u"], 0)
+            self.assertEqual(held["graded"], 0)
+            self.assertIsNone(held["card"])
+            self.assertFalse(held["persisted"])
+        finally:
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
 
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")
