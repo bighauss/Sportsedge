@@ -220,6 +220,9 @@ def grade_market(m, final):
     g = {"market": m["market"], "card_status": m["status"], "pass_reason": m.get("pass_reason"),
          "outcome": None, "paper_selection": None, "paper_result": None,
          "hypothetical_flat_1u_return": None, "label": "PAPER", "stake_u": 0}
+    if final["home_score"] == final["away_score"]:
+        g["paper_result"] = "TIED_FINAL_IMPOSSIBLE"
+        return g
     if m["status"] != "PRICED_PAPER":
         g["paper_result"] = "NO_QUOTE" if m.get("pass_reason") == "MISSING_QUOTE" else "PASS"
         return g

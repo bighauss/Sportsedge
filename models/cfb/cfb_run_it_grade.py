@@ -58,6 +58,7 @@ def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
+    if hp == ap: return None, "TIED_FINAL_IMPOSSIBLE"
     m, pick = row["market"], row["pick"]
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
