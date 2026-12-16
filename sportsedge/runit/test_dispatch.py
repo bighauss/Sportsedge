@@ -633,7 +633,11 @@ class Dispatch(unittest.TestCase):
         other_final = dict(event, home_score=31, home_periods=[7, 7, 7, 10])
         changed = json.dumps({"sport": "NFL", "source": "nflverse", "events": [other_final]}).encode()
         blocked = grade("NFL", **pins(raw, espn, changed))
-        self.assertIn("GRADE_ALREADY_RECORDED", blocked["hold_reasons"])
+        # The finals are compared before the stored grade, so two disagreeing finals say so.
+        self.assertIn("SOURCE_CONFLICT", blocked["hold_reasons"])
+        changed_both = json.dumps({"sport": "NFL", "source": "espn", "events": [other_final]}).encode()
+        relisted = grade("NFL", **pins(raw, changed_both, changed))
+        self.assertIn("GRADE_ALREADY_RECORDED", relisted["hold_reasons"])
         self.assertNotIn("-110", (self.home.root / "grades" / first["request_key"]).read_text())
 
     def test_cfb_native_runner_is_called_without_network(self):

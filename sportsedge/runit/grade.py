@@ -23,6 +23,33 @@ PAIRS = {
     "MLB": frozenset({"espn", "mlb_statsapi"}),
     "PGA": frozenset({"espn", "pgatour"}),
 }
+# CBB finals must name where they came from. A declaration is not a signature,
+# but a relabeled copy of one source no longer passes as the second source.
+LINEAGE_REQUIRED = frozenset({"CBB"})
+SOURCE_HOSTS = {
+    "espn": frozenset({"site.api.espn.com", "site.web.api.espn.com", "sports.core.api.espn.com"}),
+    "cbbd": frozenset({"api.collegebasketballdata.com"}),
+}
+# CBB receipt market -> (period, settlement market, team, sides in price_a/price_b order).
+# The receipt line is the home line for spreads, the posted number otherwise.
+CBB_MARKETS = {
+    "spread": ("FG", "spread", None, ("home", "away")),
+    "alt_spread": ("FG", "spread", None, ("home", "away")),
+    "total": ("FG", "total", None, ("over", "under")),
+    "alt_total": ("FG", "total", None, ("over", "under")),
+    "moneyline": ("FG", "moneyline", None, ("home", "away")),
+    "team_total_home": ("FG", "team_total", "home", ("over", "under")),
+    "team_total_away": ("FG", "team_total", "away", ("over", "under")),
+    "1h_spread": ("H1", "spread", None, ("home", "away")),
+    "1h_total": ("H1", "total", None, ("over", "under")),
+    "1h_ml": ("H1", "moneyline", None, ("home", "away")),
+    "1h_team_total_home": ("H1", "team_total", "home", ("over", "under")),
+    "1h_team_total_away": ("H1", "team_total", "away", ("over", "under")),
+}
+# A row left UNGRADED for one of these can still settle later. It is not stored.
+RETRYABLE = ("EVENT_", "TIED_FINAL_IMPOSSIBLE_", "FINAL_SCORE_MISSING", "PERIOD_SCORES_UNAVAILABLE")
+CORRECTION_REASONS = frozenset({"SOURCE_CORRECTED", "STAT_CORRECTION", "DATA_ERROR"})
+REMATCH_WINDOW_S = 12 * 3600
 PINS = ("card_sha256", "card_bytes", "primary_sha256", "primary_bytes",
         "second_sha256", "second_bytes")
 
@@ -43,6 +70,88 @@ def _publisher(blob, sport):
     if source not in PAIRS[sport]:
         return None
     return source
+
+
+def _lineage(blob):
+    """(host, payload_sha256) for an allowlisted CBB source, or None."""
+    from urllib.parse import urlsplit
+    try:
+        doc = json.loads(bytes(blob).decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    url, payload = doc.get("retrieved_url"), doc.get("payload_sha256")
+    if not isinstance(url, str) or not isinstance(payload, str):
+        return None
+    if len(payload) != 64 or any(c not in "0123456789abcdef" for c in payload):
+        return None
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or host not in SOURCE_HOSTS.get(doc.get("source"), ()):
+        return None
+    return host, payload
+
+
+def _when(text):
+    from datetime import datetime, timezone
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        got = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if got.tzinfo is None:
+        return None
+    return got.astimezone(timezone.utc)
+
+
+def _cbb_identity(row, event):
+    """Season and tipoff must match, or a rematch could grade this receipt."""
+    season, tip = row.get("season"), _when(row.get("tipoff_utc"))
+    if season is None or tip is None:
+        return "EVENT_IDENTITY_UNVERIFIED"
+    start = _when(event.get("start_utc"))
+    if event.get("season") is None or start is None:
+        return "EVENT_IDENTITY_UNVERIFIED"
+    if str(event.get("season")) != str(season):
+        return "EVENT_IDENTITY_MISMATCH"
+    if abs((start - tip).total_seconds()) > REMATCH_WINDOW_S:
+        return "EVENT_IDENTITY_MISMATCH"
+    return None
+
+
+def _cbb_selections(row, prices):
+    """Both sides of one CBB receipt market, or a reason it cannot be graded."""
+    spec = CBB_MARKETS.get(row.get("market"))
+    if spec is None:
+        return "MARKET_UNSUPPORTED"
+    if not isinstance(prices, tuple) or len(prices) != 2:
+        return "PAPER_ROWS_UNPRICED"
+    period, market, team, sides = spec
+    line = row.get("line")
+    if market != "moneyline":
+        if isinstance(line, bool) or not isinstance(line, (int, float)) or line != line:
+            return "LINE_MISSING"
+    out = []
+    for side, price in zip(sides, prices):
+        sel = {"sport": "CBB", "event_id": row["game_id"], "period": period,
+               "market": market, "side": side, "price": price}
+        if market == "spread":
+            sel["line"] = float(line) if side == "home" else -float(line)
+        elif market != "moneyline":
+            sel["line"] = float(line)
+        if team:
+            sel["team"] = team
+        out.append((side, sel))
+    return out
+
+
+def _retryable(reason):
+    return isinstance(reason, str) and reason.startswith(RETRYABLE)
 
 
 def _stored_receipt(doc, raw: bytes) -> bool:
@@ -230,7 +339,7 @@ def _offer_pairs(doc):
                 return "OFFER_MISMATCH", []
             if ident in found:
                 return "OFFER_MISMATCH", []
-            found[ident] = None
+            found[ident] = (price_a, price_b)
             continue
         ident = (offer.get("game"), offer.get("market"), offer.get("selection"))
         odds = offer.get("odds")
@@ -327,7 +436,7 @@ def _hold(reason):
     }
 
 
-def grade(sport, agent_id=None, agent_token=None, **pins):
+def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins):
     """Check one sport's pins. Do not treat one bundle as five sports."""
     from sportsedge.runit.dispatch import _agent_failure
     why = _agent_failure(agent_id, agent_token)
@@ -371,6 +480,10 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["hashes_verified"] = False
         held["sources_independent"] = False
         return held
+    if correction_reason is not None and correction_reason not in CORRECTION_REASONS:
+        held = _hold("CORRECTION_REASON_INVALID")
+        held["sports"] = sports
+        return held
     try:
         card_doc = json.loads(bytes(pins["card_bytes"]).decode())
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -387,6 +500,19 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["hashes_verified"] = False
         held["sources_independent"] = False
         return held
+    if sport in LINEAGE_REQUIRED:
+        left_line, right_line = _lineage(pins["primary_bytes"]), _lineage(pins["second_bytes"])
+        reason = None
+        if left_line is None or right_line is None:
+            reason = "SOURCE_LINEAGE_UNVERIFIED"
+        elif left_line[1] == right_line[1] or left_line[0] == right_line[0]:
+            reason = "SECOND_SOURCE_NOT_INDEPENDENT"
+        if reason:
+            held = _hold(reason)
+            held["sports"] = sports
+            held["hashes_verified"] = False
+            held["sources_independent"] = False
+            return held
     rows = card_doc.get("paper_rows")
     if not isinstance(rows, list) or not rows:
         held = _hold("CARD_NOT_IN_RECEIPT")
@@ -419,20 +545,6 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["sources_independent"] = False
         return held
     path = _grade_file(card_doc)
-    if path is not None and path.is_file():
-        prior = _read_grade(path)
-        if prior is None:
-            held = _hold("GRADE_RECORD_UNREADABLE")
-        elif tuple(sorted(prior.get("source_pair") or ())) != _source_pair(pins):
-            held = _hold("GRADE_ALREADY_RECORDED")
-        else:
-            prior = _public(prior)
-            prior["duplicate"] = True
-            return prior
-        held["sports"] = sports
-        held["hashes_verified"] = False
-        held["sources_independent"] = False
-        return held
     from sportsedge.grading.settlement import SettlementInputError, settle
     graded_rows = []
     for row, odds in pairs:
@@ -451,6 +563,45 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
             held["hashes_verified"] = False
             held["sources_independent"] = False
             return held
+        if sport == "CBB" and row.get("game_id") and not row.get("selection"):
+            if (left.get("season"), left.get("start_utc")) != (right.get("season"), right.get("start_utc")):
+                why = "SOURCE_CONFLICT"
+            else:
+                why = _cbb_identity(row, left)
+            if why:
+                held = _hold(why)
+                held["sports"] = sports
+                held["hashes_verified"] = False
+                held["sources_independent"] = False
+                return held
+            sides = _cbb_selections(row, odds)
+            if isinstance(sides, str):
+                graded_rows.append({"event_id": event_id, "market": row.get("market"), "side": None,
+                                    "status": row.get("status"), "counted": False,
+                                    "result": "UNGRADED", "reason": sides,
+                                    "profit_units": 0, "official_counted": 0})
+                continue
+            counted_row = row.get("status") in QUALIFYING_STATUSES
+            for side, selection in sides:
+                try:
+                    record = settle(selection, left)
+                except SettlementInputError as exc:
+                    text = str(exc)
+                    if not text or any(c != "_" and not c.isupper() and not c.isdigit() for c in text):
+                        text = "SETTLEMENT_INPUT_INVALID"
+                    held = _hold(text)
+                    held["sports"] = sports
+                    held["hashes_verified"] = False
+                    held["sources_independent"] = False
+                    return held
+                graded_rows.append({
+                    "event_id": event_id, "market": row.get("market"), "side": side,
+                    "status": row.get("status"), "counted": counted_row,
+                    "result": record.result, "reason": record.reason,
+                    "profit_units": record.profit_units if counted_row else 0,
+                    "official_counted": 0,
+                })
+            continue
         selection = _canonical_selection(row, odds, sport)
         if selection is None:
             graded_rows.append({"event_id": event_id, "market": row.get("market"),
@@ -501,9 +652,63 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         "source_pair": list(_source_pair(pins)),
         "request_key": card_doc.get("request_key"),
     }
+    retry = sorted({row["reason"] for row in graded_rows
+                    if row["result"] == "UNGRADED" and _retryable(row["reason"])})
+    if retry:
+        held = _hold("GRADE_NOT_FINAL")
+        held["hold_reasons"] = ["GRADE_NOT_FINAL"] + retry
+        held["sports"] = sports
+        held["attempted"] = len(graded_rows)
+        return held
     if path is None:
         body["persisted"] = False
         return body
+    history = _versions(path)
+    if history:
+        latest_path, prior = history[-1]
+        if prior is None:
+            held = _hold("GRADE_RECORD_UNREADABLE")
+            held["sports"] = sports
+            return held
+        pair = _source_pair(pins)
+        if tuple(sorted(prior.get("source_pair") or ())) == pair:
+            prior = _public(prior)
+            prior["duplicate"] = True
+            return prior
+        if any(old is not None and tuple(sorted(old.get("source_pair") or ())) == pair
+               for _, old in history[:-1]):
+            held = _hold("SOURCES_SUPERSEDED")
+            held["sports"] = sports
+            return held
+        if correction_reason is None:
+            held = _hold("GRADE_ALREADY_RECORDED")
+            held["sports"] = sports
+            return held
+        keep = ("event_id", "market", "side", "result", "reason")
+        if [[r.get(k) for k in keep] for r in prior.get("rows") or []] == \
+                [[r.get(k) for k in keep] for r in graded_rows]:
+            held = _hold("CORRECTION_NO_CHANGE")
+            held["sports"] = sports
+            return held
+        body["version"] = len(history) + 1
+        body["supersedes_sha256"] = _sha(latest_path.read_bytes())
+        body["correction_reason"] = correction_reason
+        body["corrected_by"] = agent_id
+        target = path.with_name(path.name + ".c%d" % body["version"])
+        try:
+            stored = _write_grade(target, body)
+        except FileExistsError:
+            held = _hold("CORRECTION_RACE")
+            held["sports"] = sports
+            return held
+        if stored is None:
+            body["persisted"] = False
+            return body
+        _append_history(path, {"version": body["version"], "reason": correction_reason,
+                               "agent_id": agent_id, "supersedes_sha256": body["supersedes_sha256"],
+                               "grade_sha256": _sha(target.read_bytes())})
+        stored.pop("grade_mac", None)
+        return _public(stored)
     try:
         stored = _write_grade(path, body)
     except FileExistsError:
@@ -520,3 +725,120 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         return body
     stored.pop("grade_mac", None)
     return _public(stored)
+
+
+def _versions(path: Path):
+    """[(file, verified record or None)] for the original grade and each correction, in order."""
+    out = []
+    if not path.is_file():
+        return out
+    out.append((path, _read_grade(path)))
+    n = 2
+    while True:
+        nxt = path.with_name(path.name + ".c%d" % n)
+        if not nxt.is_file():
+            return out
+        got = _read_grade(nxt)
+        if got is not None and got.get("version") != n:
+            got = None
+        out.append((nxt, got))
+        n += 1
+
+
+def _append_history(path: Path, entry: dict):
+    """Chained, keyed correction log next to the grade. Each line names the one before it."""
+    from sportsedge.runit.dispatch import _key_bytes
+    key = _key_bytes()
+    log = path.with_name(path.name + ".history")
+    prev = "0" * 64
+    if log.is_file():
+        lines = [line for line in log.read_bytes().splitlines() if line.strip()]
+        if lines:
+            prev = _sha(lines[-1])
+    entry = dict(entry, prev_sha256=prev)
+    raw = json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()
+    entry["entry_mac"] = hmac.new(key, raw, hashlib.sha256).hexdigest()
+    fd = os.open(log, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, json.dumps(entry, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+    finally:
+        os.close(fd)
+
+
+def correction_history(request_key, agent_id=None, agent_token=None):
+    """The verified correction chain for one receipt. Hashes and reasons only, no money."""
+    from sportsedge.runit.dispatch import _agent_failure, _key_bytes, _service_layout
+    why = _agent_failure(agent_id, agent_token)
+    if why:
+        return _hold(why)
+    layout = _service_layout()
+    if not isinstance(request_key, str) or not request_key or "/" in request_key \
+            or request_key.startswith(".") or not isinstance(layout, tuple):
+        return _hold("GRADE_KEY_INVALID")
+    log = layout[0].parent / "grades" / (request_key + ".history")
+    entries, prev, key = [], "0" * 64, _key_bytes()
+    if log.is_file():
+        for line in log.read_bytes().splitlines():
+            if not line.strip():
+                continue
+            try:
+                got = json.loads(line.decode())
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return _hold("HISTORY_UNREADABLE")
+            mac = got.pop("entry_mac", None)
+            raw = json.dumps(got, sort_keys=True, separators=(",", ":")).encode()
+            expected = hmac.new(key, raw, hashlib.sha256).hexdigest() if key else ""
+            if not isinstance(mac, str) or not key or not hmac.compare_digest(mac, expected) \
+                    or got.get("prev_sha256") != prev:
+                return _hold("HISTORY_CHAIN_BROKEN")
+            prev = _sha(line)
+            entries.append(got)
+    return {"status": "REPORT", "official_counted": 0, "approved_stake_u": 0, "card": None,
+            "request_key": request_key, "corrections": entries}
+
+
+def performance(agent_id=None, agent_token=None, sport=None):
+    """PRIVATE ledger. Counted rows only; rejected and research rows are listed apart.
+    The latest verified version of each grade is used. Never post this output."""
+    from sportsedge.runit.dispatch import _agent_failure, _service_layout
+    why = _agent_failure(agent_id, agent_token)
+    if why:
+        return _hold(why)
+    layout = _service_layout()
+    if not isinstance(layout, tuple):
+        return _hold("LEDGER_UNAVAILABLE")
+    folder = layout[0].parent / "grades"
+    markets, shadow, unreadable = {}, 0, 0
+    names = sorted(p.name for p in folder.iterdir()) if folder.is_dir() else []
+    for name in names:
+        if "." in name:
+            continue
+        history = _versions(folder / name)
+        latest = history[-1][1] if history else None
+        if latest is None:
+            unreadable += 1
+            continue
+        sports = latest.get("sports") or []
+        if sport is not None and sport not in sports:
+            continue
+        for row in latest.get("rows") or []:
+            if not row.get("counted"):
+                shadow += 1
+                continue
+            slot = markets.setdefault("%s:%s" % (sports[0] if sports else "?", row.get("market")),
+                                      {"W": 0, "L": 0, "P": 0, "VOID": 0, "UNGRADED": 0,
+                                       "units": 0.0, "risked_u": 0})
+            result = row.get("result")
+            slot[result if result in slot else "UNGRADED"] += 1
+            if result in ("W", "L", "P"):
+                slot["units"] += float(row.get("profit_units") or 0)
+                slot["risked_u"] += 1
+    for slot in markets.values():
+        slot["units"] = round(slot["units"], 6)
+        slot["roi"] = round(slot["units"] / slot["risked_u"], 6) if slot["risked_u"] else None
+    total_units = round(sum(v["units"] for v in markets.values()), 6)
+    total_risk = sum(v["risked_u"] for v in markets.values())
+    return {"status": "PRIVATE_LEDGER", "official_counted": 0, "approved_stake_u": 0, "card": None,
+            "markets": markets, "shadow_rows_excluded": shadow, "unreadable": unreadable,
+            "units": total_units, "risked_u": total_risk,
+            "roi": round(total_units / total_risk, 6) if total_risk else None}
