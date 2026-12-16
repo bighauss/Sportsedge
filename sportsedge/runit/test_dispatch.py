@@ -446,7 +446,9 @@ class Dispatch(unittest.TestCase):
             }
 
         stored = grade("NFL", **pins(raw))
-        self.assertIn("CARD_NOT_IN_RECEIPT", stored["hold_reasons"])
+        self.assertIn("PAPER_ROWS_UNPRICED", stored["hold_reasons"])
+        self.assertNotIn("price_sha256", raw.decode())
+        self.assertNotIn("-110", raw.decode())
         self.assertEqual(stored["graded"], 0)
         self.assertEqual(stored["official_counted"], 0)
         self.assertFalse(stored["persisted"])
@@ -456,6 +458,13 @@ class Dispatch(unittest.TestCase):
         flipped = bytearray(raw)
         flipped[-2] ^= 1
         self.assertIn("RECEIPT_NOT_SIGNED", grade("NFL", **pins(bytes(flipped)))["hold_reasons"])
+        plain = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        second = dispatch(**_pins("NFL", SECRET, plain))
+        raw2 = (Path(self.reg) / second["request_key"]).read_bytes()
+        bare = grade("NFL", **pins(raw2))
+        self.assertIn("CARD_NOT_IN_RECEIPT", bare["hold_reasons"])
+        self.assertEqual(bare["graded"], 0)
+        self.assertFalse(bare["persisted"])
 
     def test_cfb_native_runner_is_called_without_network(self):
         inputs = json.dumps({
