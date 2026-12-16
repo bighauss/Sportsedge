@@ -27,6 +27,7 @@
         <button class="nav-item" data-tab="markets"><span class="nav-icon">▤</span> Market inventory</button>
         <button class="nav-item" data-tab="sources"><span class="nav-icon">◈</span> Source evidence</button>
         <button class="nav-item" data-tab="toolkit"><span class="nav-icon">⌘</span> AI toolkit</button>
+        <a class="nav-item" href="./status.html"><span class="nav-icon">◉</span> System status</a>
       </nav>
       <div class="side-footer">
         <div class="side-note"><span class="side-dot"></span><strong>FAIL-CLOSED MODE</strong><span>All selections remain research-only.</span></div>
@@ -47,7 +48,7 @@
           </div>
           <div class="hero">
             <div class="hero-art" aria-hidden="true"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="grid-art"></div></div>
-            <div class="hero-copy"><span class="hero-label"><span class="status-light"></span> RESEARCH MODE • RELEASE GATES NOT CLEARED</span><h2>Built to verify.<br><span>Not to guess.</span></h2><p>Import a sanitized market-status export or open a clearly labeled synthetic demonstration. This frontend cannot approve wagers or authenticate odds.</p><div class="hero-buttons"><button class="button primary" id="heroImport" type="button">↥ Import local snapshot</button><button class="button secondary" id="loadDemo" type="button">Explore sample data</button></div></div>
+            <div class="hero-copy"><span class="hero-label"><span class="status-light"></span> RESEARCH MODE • RELEASE GATES NOT CLEARED</span><h2>Built to verify.<br><span>Not to guess.</span></h2><p>Import a sanitized market-status export or open a clearly labeled synthetic demonstration. This frontend cannot approve wagers or authenticate odds.</p><div class="hero-buttons"><button class="button primary" id="heroImport" type="button">↥ Import local snapshot</button><button class="button secondary" id="loadDemo" type="button">Explore sample data</button><a class="button secondary" href="./status.html">System status</a></div></div>
             <div class="hero-status" aria-hidden="true"><div class="mini-label">LIVE ELIGIBILITY</div><div class="hero-zero">0<span>u</span></div><div class="mini-line"><span></span> NO OFFICIAL RELEASE</div></div>
           </div>
           <div class="kpis" aria-label="Dataset metrics">
@@ -82,7 +83,7 @@
       </main>
     </div>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile navigation"><button class="mobile-nav-item active" data-tab="overview">▦<span>Home</span></button><button class="mobile-nav-item" data-tab="markets">▤<span>Markets</span></button><button class="mobile-nav-item" data-tab="sources">◈<span>Sources</span></button><button class="mobile-nav-item" data-tab="toolkit">⌘<span>Toolkit</span></button></nav>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button class="mobile-nav-item active" data-tab="overview">▦<span>Home</span></button><button class="mobile-nav-item" data-tab="markets">▤<span>Markets</span></button><button class="mobile-nav-item" data-tab="sources">◈<span>Sources</span></button><button class="mobile-nav-item" data-tab="toolkit">⌘<span>Toolkit</span></button><a class="mobile-nav-item" href="./status.html">◉<span>Status</span></a></nav>
   <input id="snapshotInput" type="file" accept=".json,application/json" hidden aria-label="Choose a local SportsEdge public snapshot JSON file">
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
