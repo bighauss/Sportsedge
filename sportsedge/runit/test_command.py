@@ -148,6 +148,8 @@ class Command(unittest.TestCase):
                 second_bytes=cbbd, second_sha256=_sha(cbbd)))
             self.assertEqual(graded["status"], "PAPER")
             self.assertEqual(graded["graded"], 1)
+            self.assertEqual(graded["held"], 0)
+            self.assertEqual(graded["attempted"], 1)
             self.assertEqual(graded["rows"][0]["result"], "W")
             self.assertEqual(graded["official_counted"], 0)
             self.assertEqual(graded["approved_stake_u"], 0)
@@ -170,6 +172,9 @@ class Command(unittest.TestCase):
                 second_bytes=tie_b, second_sha256=_sha(tie_b)))
             self.assertEqual(tie["rows"][0]["result"], "UNGRADED")
             self.assertEqual(tie["rows"][0]["reason"], "TIED_FINAL_IMPOSSIBLE_CBB")
+            self.assertEqual(tie["graded"], 0)
+            self.assertEqual(tie["held"], 1)
+            self.assertEqual(tie["attempted"], 1)
             self.assertEqual(tie["official_counted"], 0)
             self.assertEqual(held["official_counted"], 0)
             self.assertEqual(held["approved_stake_u"], 0)
@@ -200,6 +205,8 @@ class Command(unittest.TestCase):
                 "sport": "CFB", "market": "moneyline", "side": "home", "price": -110,
                 "period": "FG", "event_id": "F1"})
             self.assertEqual(voided["rows"][0]["result"], "VOID")
+            self.assertEqual(voided["graded"], 1)
+            self.assertEqual(voided["held"], 0)
             self.assertEqual(voided["official_counted"], 0)
             self.assertFalse(voided["persisted"])
             postponed = dict(cancelled, sport="NFL", status="postponed", event_id="N1")
@@ -207,6 +214,8 @@ class Command(unittest.TestCase):
                 "sport": "NFL", "market": "moneyline", "side": "home", "price": -110,
                 "period": "FG", "event_id": "N1"})
             self.assertEqual(held["rows"][0]["result"], "UNGRADED")
+            self.assertEqual(held["graded"], 0)
+            self.assertEqual(held["held"], 1)
             self.assertIn("POSTPONED", held["rows"][0]["reason"])
             tied = {"sport": "NFL", "status": "final", "event_id": "N2", "home_score": 20, "away_score": 20,
                     "home_periods": [7, 3, 7, 3], "away_periods": [3, 7, 3, 7]}
