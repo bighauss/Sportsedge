@@ -191,9 +191,17 @@ def _sha256_file(path):
 # ---------------------------------------------------------------- code graph (audit C2)
 def _resolve_local_module(name, base_dir, root):
     """The file backing a dotted module name, searching the importing file's
-    directory then the repo root; None when no local file backs the name."""
+    directory then the repo root; None when no local file backs the name.
+
+    RECONSTRUCTED merge glue: main loads owner_price_scope by inserting
+    models/common on sys.path (`import owner_price_scope`). The PR lineage
+    walk only searched the importer directory and the repo root, so that
+    local module raised LINEAGE_CODE_GRAPH_UNRESOLVED. Search models/common
+    last so the same file the runtime imports is bound in the code graph.
+    """
     parts = name.split(".")
-    for base in (base_dir, root):
+    bases = (base_dir, root, os.path.normpath(os.path.join(base_dir, "..", "common")))
+    for base in bases:
         p = os.path.join(base, *parts) + ".py"
         if os.path.isfile(p):
             return p
