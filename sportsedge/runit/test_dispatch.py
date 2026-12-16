@@ -7,6 +7,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sportsedge.runit.dispatch import ROOT, WIRED, dispatch
@@ -31,6 +32,7 @@ def _pins(sport, odds, inputs, seed=0):
         seed=seed,
         odds_bytes=odds,
         inputs_bytes=inputs,
+        agent_id="grok-build",
     )
 
 
@@ -46,7 +48,7 @@ class Dispatch(unittest.TestCase):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256=_sha(SECRET),
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=None,
-                       inputs_bytes=inputs, registry_dir=self.reg)
+                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build")
         self.assertEqual(got["status"], "HOLD")
         self.assertIn("MISSING_ODDS_BYTES", got["hold_reasons"])
         self.assertIsNone(got["projections"])
@@ -58,7 +60,7 @@ class Dispatch(unittest.TestCase):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256="b" * 64,
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=SECRET,
-                       inputs_bytes=inputs, registry_dir=self.reg)
+                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build")
         self.assertIn("ODDS_SNAPSHOT_MISMATCH", got["hold_reasons"])
         blob = json.dumps(got).encode()
         self.assertNotIn(b"DK-PRIVATE-LINE", blob)
@@ -92,7 +94,7 @@ class Dispatch(unittest.TestCase):
         self.assertIn("PRICING_NOT_WIRED", first["hold_reasons"])
         self.assertEqual(first["official_counted"], 0)
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
-        stored = list(Path(self.reg).iterdir())
+        stored = [path for path in Path(self.reg).iterdir() if path.name != ".lock"]
         self.assertEqual(len(stored), 1)
         self.assertEqual(os.stat(stored[0]).st_mode & 0o777, 0o600)
 
@@ -127,27 +129,202 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(second["duplicate"])
         self.assertEqual(first["official_counted"], 0)
 
-    def test_cfb_mlb_pga_hold(self):
-        inputs = b"{}"
-        for sport in ("CFB", "MLB", "PGA"):
-            kwargs = _pins(sport, SECRET, inputs)
+    def test_cfb_mlb_pga_call_the_native_gate_and_hold(self):
+        inputs = {
+            "CFB": b"{}",
+            "MLB": b"{}",
+            "PGA": b"{}",
+        }
+        expected = {
+            "CFB": "CFB_INTAKE_REQUIRED",
+            "MLB": "MLB_INPUT_REQUIRED",
+            "PGA": "PGA_SNAPSHOT_REQUIRED",
+        }
+        for sport, raw in inputs.items():
+            kwargs = _pins(sport, SECRET, raw)
             kwargs["registry_dir"] = self.reg
-            got = dispatch(**kwargs)
-            self.assertIn("SPORT_NOT_WIRED", got["hold_reasons"])
-            self.assertIsNone(got["card"])
-            self.assertEqual(got["official_counted"], 0)
+            first = dispatch(**kwargs)
+            second = dispatch(**kwargs)
+            self.assertIn(expected[sport], first["hold_reasons"])
+            self.assertIsNone(first["card"])
+            self.assertEqual(first["official_counted"], 0)
+            self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+            self.assertTrue(second["duplicate"])
+            self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
 
     def test_tampered_registry_does_not_return_a_card(self):
         inputs = b"{}"
         kwargs = _pins("CBB", SECRET, inputs)
         kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
-        path = next(Path(self.reg).iterdir())
+        path = next(item for item in Path(self.reg).iterdir() if item.name != ".lock")
         path.write_bytes(path.read_bytes().replace(b"HOLD", b"CARD"))
         second = dispatch(**kwargs)
         self.assertIn("REGISTRY_TAMPER", second["hold_reasons"])
         self.assertIsNone(second["card"])
         self.assertNotEqual(second["receipt_sha256"], first["receipt_sha256"])
+
+    def test_unauthorized_agent_does_not_execute(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["agent_id"] = "stranger"
+        kwargs["registry_dir"] = self.reg
+        got = dispatch(**kwargs)
+        self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+        self.assertIsNone(got["card"])
+        self.assertEqual(list(Path(self.reg).iterdir()), [])
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(got).encode())
+
+    def test_stale_capture_does_not_project(self):
+        inputs = json.dumps({
+            "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+            "captured_utc": "2026-12-01T00:00:00Z",
+        }).encode()
+        calls = {"n": 0}
+        import sportsedge.runit.dispatch as D
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
+            kwargs["max_age_seconds"] = 3600
+            got = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 0)
+        self.assertIn("STALE_CAPTURE", got["hold_reasons"])
+        self.assertIsNone(got["projections"])
+
+    def test_nfl_board_is_priced_by_the_native_runner_and_redacted(self):
+        board = {"games": [{
+            "book": "DK", "away": "ARI", "home": "SEA",
+            "spread": -3, "sp_a": -110, "sp_h": -110, "total": 44.5, "o": -110, "u": -110,
+            "ml_a": 130, "ml_h": -150, "h1_spread": -1.5, "h1_a": -110, "h1_h": -110,
+            "h1_total": 22.5, "h1_o": -110, "h1_u": -110, "h1_ml_a": 120, "h1_ml_h": -140,
+        }], "props": []}
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                             "board": board}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        first = dispatch(**kwargs)
+        second = dispatch(**kwargs)
+        self.assertEqual(first["runner"], "runit_nfl.run")
+        self.assertIn("PAPER_NOT_CERTIFIED", first["hold_reasons"])
+        self.assertIsNone(first["card"])
+        self.assertEqual(first["official_counted"], 0)
+        self.assertGreater(len(first["probabilities"]), 0)
+        self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertTrue(second["duplicate"])
+        blob = json.dumps(first)
+        self.assertNotIn("-110", blob)
+        self.assertNotIn("DK-PRIVATE-LINE", blob)
+        self.assertNotIn("\"odds\"", blob)
+
+    def test_cfb_native_runner_is_called_without_network(self):
+        inputs = json.dumps({
+            "intake": {},
+            "cap": {"games": []},
+            "now_utc": "2026-12-15T18:00:00Z",
+        }).encode()
+        kwargs = _pins("CFB", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        got = dispatch(**kwargs)
+        self.assertEqual(got["runner"], "cfb_run_it.run")
+        self.assertIn("CFB_RUNNER_REFUSED", got["hold_reasons"])
+        self.assertIsNone(got["card"])
+        self.assertEqual(got["official_counted"], 0)
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(got).encode())
+
+    def test_mlb_native_runner_on_an_empty_slate_holds(self):
+        inputs = json.dumps({"games": []}).encode()
+        kwargs = _pins("MLB", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        got = dispatch(**kwargs)
+        self.assertEqual(got["runner"], "sportsedge_mlb_model.run_card")
+        self.assertIn("MLB_UNPRICED", got["hold_reasons"])
+        self.assertEqual(got["row_count"], 0)
+        self.assertIsNone(got["card"])
+        self.assertEqual(got["official_counted"], 0)
+
+    def test_pga_gate_blocks_unverified_provider(self):
+        source = SECRET
+        snapshot = {
+            "provider": "SYNTHETIC",
+            "event_id": "fixture",
+            "captured_utc": "2026-12-15T12:00:00Z",
+            "event_start_utc": "2026-12-15T18:00:00Z",
+            "source_sha256": _sha(source),
+            "players": [{"player_id": "p1"}, {"player_id": "p2"}],
+        }
+        inputs = json.dumps({"snapshot": snapshot}).encode()
+        kwargs = _pins("PGA", source, inputs)
+        kwargs["registry_dir"] = self.reg
+        first = dispatch(**kwargs)
+        second = dispatch(**kwargs)
+        self.assertEqual(first["runner"], "snapshot_gate.validate_snapshot")
+        self.assertEqual(first["gate_status"], "BLOCKED")
+        self.assertIn("PROVIDER_NOT_VERIFIED", first["gate_reasons"])
+        self.assertIsNone(first["card"])
+        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
+
+    def test_second_agent_reuses_the_first_receipt(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        first = dispatch(**kwargs)
+        kwargs["agent_id"] = "muse"
+        second = dispatch(**kwargs)
+        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(second["agent_id"], "grok-build")
+
+    def test_concurrent_callers_execute_once(self):
+        import threading
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        started = threading.Event()
+        release = threading.Event()
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            started.set()
+            self.assertTrue(release.wait(2))
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        results = []
+
+        def go():
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            results.append(dispatch(**kwargs))
+
+        first = threading.Thread(target=go)
+        second = threading.Thread(target=go)
+        try:
+            first.start()
+            self.assertTrue(started.wait(2))
+            second.start()
+            release.set()
+            first.join(3)
+            second.join(3)
+        finally:
+            release.set()
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 1)
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["receipt_sha256"], results[1]["receipt_sha256"])
+        self.assertEqual(sorted(item["duplicate"] for item in results), [False, True])
 
 
 if __name__ == "__main__":
