@@ -1,0 +1,84 @@
+"""The phrase an agent hears is the same dispatcher, or a hold. PAPER / 0u."""
+import json
+import os
+import tempfile
+import unittest
+
+from sportsedge.runit.command import execute, parse
+from sportsedge.runit.dispatch import ROOT, WIRED
+
+
+def _sha(raw: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(raw).hexdigest()
+
+
+class Command(unittest.TestCase):
+    def test_known_phrases_and_unknowns(self):
+        self.assertEqual(parse("Run it NFL")["sport"], "NFL")
+        self.assertEqual(parse("  run   it   cbb ")["sport"], "CBB")
+        self.assertIsNone(parse("Run it")["sport"])
+        self.assertEqual(parse("Run it ALL")["sport"], "ALL")
+        self.assertEqual(parse("Grade it")["command"], "grade")
+        self.assertEqual(parse("Repair it")["command"], "repair")
+        self.assertEqual(parse("Show me the final card")["command"], "card")
+        self.assertEqual(parse("Show me system status")["command"], "status")
+        self.assertEqual(parse("bet the farm")["command"], "unknown")
+
+    def test_repair_grade_and_card_do_not_invent_a_result(self):
+        for phrase, reason in (
+            ("Repair it", "REPAIR_NOT_AUTHORIZED"),
+            ("Grade it", "GRADER_NOT_WIRED"),
+            ("Audit it", "AUDIT_NOT_WIRED"),
+            ("Show me the final card", "NO_CERTIFIED_CARD"),
+            ("Run it", "SPORT_REQUIRED"),
+            ("Run it ALL", "ALL_NOT_ONE_EXECUTION"),
+            ("Run it cricket", "UNKNOWN_COMMAND"),
+        ):
+            got = execute(phrase)
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertIn(reason, got["hold_reasons"])
+            self.assertFalse(got["persisted"])
+
+    def test_status_is_not_a_certification(self):
+        got = execute("Show me system status")
+        self.assertFalse(got["certified"])
+        self.assertFalse(got["live_execution"])
+        self.assertEqual(got["official_counted"], 0)
+        self.assertIn("run it nfl", got["commands"])
+
+    def test_run_it_nfl_without_pins_does_not_execute(self):
+        got = execute("Run it NFL")
+        self.assertIn("MISSING_PINS", got["hold_reasons"])
+        self.assertIn("odds_bytes", got["missing"])
+        self.assertFalse(got["persisted"])
+
+    def test_run_it_nfl_uses_the_dispatcher(self):
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        try:
+            inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+            odds = b"DK-PRIVATE-LINE-DO-NOT-STORE-+110"
+            with tempfile.TemporaryDirectory() as directory:
+                got = execute(
+                    "Run it NFL",
+                    model_sha256=_sha((ROOT / WIRED["NFL"]).read_bytes()),
+                    odds_snapshot_sha256=_sha(odds),
+                    inputs_sha256=_sha(inputs),
+                    seed=0,
+                    odds_bytes=odds,
+                    inputs_bytes=inputs,
+                    registry_dir=directory,
+                    agent_id="grok-build",
+                )
+            self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
+            self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
+            self.assertIsNone(got["card"])
+            self.assertEqual(got["official_counted"], 0)
+            self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
+        finally:
+            os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+
+
+if __name__ == "__main__":
+    unittest.main()
