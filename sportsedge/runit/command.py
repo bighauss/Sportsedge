@@ -1,6 +1,7 @@
 """Agent-facing commands. They call the one dispatcher or they hold.
 
 PAPER / 0u. Repair does not edit the repo. No command fabricates an official card.
+This module does not set SPORTSEDGE_ANCHOR_DIR, SPORTSEDGE_REPLAY, or the receipt key.
 """
 from __future__ import annotations
 

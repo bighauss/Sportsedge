@@ -18,10 +18,13 @@ as the receipt key, and command.py never sets it. A missing or invalid
 captured_utc is not treated as fresh.
 A STORED audit line whose receipt file is gone is held, not executed again.
 The audit head is outside the log, so cutting the end of the log off does
-not make the chain look whole. A sibling anchor, <registry>.sportsedge-anchor,
-records every stored request outside the registry directory. Deleting the
-receipt, the log, and the head does not clear that anchor, and the request
-is not run again. Deleting the anchor as well removes the only local record.
+not make the chain look whole. Stored request keys are recorded in
+SPORTSEDGE_ANCHOR_DIR, an operator directory command.py never sets. The
+dispatcher refuses to use the registry, anything inside it, or its parent.
+Deleting the registry directory does not delete that anchor, and the request
+is not run again. The anchor is written before the receipt. A crash in
+between is a hold, not a second execution. The process owner can still
+delete the operator directory; this code cannot stop that.
 The receipt MAC covers the request key, so a
 file moved onto another request is rejected.
 """
@@ -464,13 +467,24 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
         doc = None
     lock = _lock(registry)
+    anchor_handle = None
     try:
+        kind, anchor_dir = _classify_anchor(registry)
+        if kind == "ok":
+            try:
+                anchor_handle = _lock_anchor(anchor_dir)
+            except OSError:
+                kind = "unavailable"
         chain = _audit_ok(registry)
         if chain == "key":
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
-        anchor = _anchor_status(registry)
+        if kind == "unavailable":
+            return _hold("ANCHOR_UNAVAILABLE", **base)
+        if kind == "rejected":
+            return _hold("ANCHOR_NOT_INDEPENDENT", **base)
+        anchor = _anchor_agrees(anchor_dir, registry)
         if anchor == "key":
             return _hold("KEY_ID_MISMATCH", **base)
         if not anchor:
@@ -480,16 +494,18 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             return _hold(why, **base)
         if _missing_stored_receipt(registry, base):
             return _hold("RECEIPT_MISSING", **base)
+        if _anchor_blocks(anchor_dir, registry, base["request_key"]):
+            return _hold("AUDIT_ANCHOR_BROKEN", **base)
         prior = _prior(registry, base)
         if prior is not None:
             return prior
         base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         if doc is None:
-            return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
+            return _store(registry, anchor_dir, base, _hold("INPUTS_SHAPE", persist=True, **base))
         try:
             produced = _execute(sport, doc, bytes(odds_bytes), bytes(inputs_bytes))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
-            return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
+            return _store(registry, anchor_dir, base, _hold("INPUTS_SHAPE", persist=True, **base))
         body = dict(base)
         body.update(produced)
         if produced.get("hold") == "PAPER_NOT_CERTIFIED":
@@ -497,8 +513,11 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         else:
             reasons = [produced.get("hold") or "HOLD"]
         body.pop("hold", None)
-        return _store(registry, base, _hold(reasons[0], persist=True, hold_reasons=reasons, **body))
+        return _store(registry, anchor_dir, base, _hold(reasons[0], persist=True, hold_reasons=reasons, **body))
     finally:
+        if anchor_handle is not None:
+            fcntl.flock(anchor_handle.fileno(), fcntl.LOCK_UN)
+            anchor_handle.close()
         fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
         lock.close()
 
@@ -564,7 +583,12 @@ def _prior(registry: Path, base: dict):
     return loaded
 
 
-def _store(registry: Path, base: dict, receipt: dict) -> dict:
+def _store(registry: Path, anchor_dir: Path, base: dict, receipt: dict) -> dict:
+    noted = _anchor_note(anchor_dir, base["request_key"])
+    if noted == "key":
+        return _hold("KEY_ID_MISMATCH", **base)
+    if not noted:
+        return _hold("AUDIT_ANCHOR_BROKEN", **base)
     path = registry / base["request_key"]
     raw = _canonical(receipt)
     try:
@@ -575,7 +599,7 @@ def _store(registry: Path, base: dict, receipt: dict) -> dict:
             return _hold("KEY_ID_MISMATCH", **base)
         if loaded is None:
             _quarantine(registry, path, base, "REGISTRY_TAMPER")
-            return _store(registry, base, receipt)
+            return _store(registry, anchor_dir, base, receipt)
         loaded["duplicate"] = True
         loaded["official_counted"] = 0
         loaded["approved_stake_u"] = 0
@@ -596,7 +620,6 @@ def _store(registry: Path, base: dict, receipt: dict) -> dict:
         "request_key": base.get("request_key"),
         "executed_at": receipt.get("executed_at"),
     })
-    _anchor_note(registry, base["request_key"])
     stored = dict(receipt)
     stored["duplicate"] = False
     return stored
@@ -742,9 +765,35 @@ def _audit(registry: Path, event: dict):
     _write_audit_head(registry, _audit_lines(registry))
 
 
-def _anchor_path(registry: Path) -> Path:
-    """Beside the registry, not inside it. A wipe of the directory leaves this."""
-    return registry.parent / (registry.name + ".sportsedge-anchor")
+def _classify_anchor(registry: Path):
+    """Operator directory, or 'unavailable' / 'rejected'. Never a registry child."""
+    raw = os.environ.get("SPORTSEDGE_ANCHOR_DIR")
+    if not isinstance(raw, str) or not raw.strip():
+        return "unavailable", None
+    path = Path(raw)
+    try:
+        if not path.is_dir():
+            return "unavailable", None
+        resolved = path.resolve()
+        reg = registry.resolve()
+        mode = path.stat().st_mode
+    except OSError:
+        return "unavailable", None
+    if mode & 0o077:
+        return "rejected", None
+    if resolved == reg or resolved in reg.parents or reg in resolved.parents:
+        return "rejected", None
+    return "ok", resolved
+
+
+def _lock_anchor(directory: Path):
+    fd = os.open(directory / ".lock", os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    return os.fdopen(fd, "a+")
+
+
+def _anchor_file(directory: Path) -> Path:
+    return directory / "requests.anchor"
 
 
 def _stored_request_keys(registry: Path):
@@ -759,8 +808,8 @@ def _stored_request_keys(registry: Path):
     return keys
 
 
-def _load_anchor(registry: Path):
-    path = _anchor_path(registry)
+def _load_anchor(directory: Path):
+    path = _anchor_file(directory)
     if not path.exists():
         return None
     try:
@@ -785,10 +834,10 @@ def _load_anchor(registry: Path):
     return keys
 
 
-def _write_anchor(registry: Path, keys: list):
+def _write_anchor(directory: Path, keys: list):
     body = {"request_keys": list(keys), "key_id": _key_id()}
     body["mac"] = hmac.new(_key_bytes(), _canonical(body), hashlib.sha256).hexdigest()
-    path = _anchor_path(registry)
+    path = _anchor_file(directory)
     temporary = path.with_name(path.name + ".tmp")
     fd = os.open(temporary, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
     try:
@@ -799,9 +848,13 @@ def _write_anchor(registry: Path, keys: list):
     os.chmod(path, 0o600)
 
 
-def _anchor_status(registry: Path):
-    """True when the outside anchor lists the same STORED requests as the log."""
-    loaded = _load_anchor(registry)
+def _anchor_agrees(directory: Path, registry: Path):
+    """True when every local STORED key is in the operator anchor.
+
+    The anchor may also list requests from other registries. A local key that
+    the anchor does not list is a broken record.
+    """
+    loaded = _load_anchor(directory)
     if loaded == "key" or loaded is False:
         return loaded
     stored = _stored_request_keys(registry)
@@ -809,14 +862,23 @@ def _anchor_status(registry: Path):
         return False
     if loaded is None:
         return not stored
-    return loaded == stored
+    return all(key in loaded for key in stored)
 
 
-def _anchor_note(registry: Path, request_key: str):
-    loaded = _load_anchor(registry)
+def _anchor_blocks(directory: Path, registry: Path, request_key: str) -> bool:
+    """True when this request was anchored and its receipt is not here."""
+    loaded = _load_anchor(directory)
+    if not isinstance(loaded, list) or request_key not in loaded:
+        return False
+    return not (registry / request_key).exists()
+
+
+def _anchor_note(directory: Path, request_key: str):
+    loaded = _load_anchor(directory)
     if loaded == "key" or loaded is False:
-        return
+        return loaded
     keys = list(loaded or [])
     if request_key not in keys:
         keys.append(request_key)
-    _write_anchor(registry, keys)
+    _write_anchor(directory, keys)
+    return True
