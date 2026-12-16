@@ -181,6 +181,12 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["hashes_verified"] = False
         held["sources_independent"] = False
         return held
+    if card_doc.get("sport") != sport:
+        held = _hold("RECEIPT_SPORT_MISMATCH")
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
     rows = card_doc.get("paper_rows")
     reason = _offer_state(card_doc) if isinstance(rows, list) and rows else "CARD_NOT_IN_RECEIPT"
     held = _hold(reason)

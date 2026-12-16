@@ -764,13 +764,24 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         prior = _prior(registry, base)
         if prior is not None:
             return prior
+        if _offer_blocked(registry.parent, base["request_key"]):
+            return _hold("OFFER_ORPHAN", **base)
+        if not _claim_pending(registry.parent, base["request_key"]):
+            return _hold("OFFER_ORPHAN", **base)
         base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        def _commit(receipt):
+            stored = _store(registry, anchor_dir, base, receipt)
+            if isinstance(stored, dict) and stored.get("persisted"):
+                _clear_pending(registry.parent, base["request_key"])
+            return stored
+
         if doc is None:
-            return _store(registry, anchor_dir, base, _hold("INPUTS_SHAPE", persist=True, **base))
+            return _commit(_hold("INPUTS_SHAPE", persist=True, **base))
         try:
             produced = _execute(sport, doc, bytes(odds_bytes), bytes(inputs_bytes))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
-            return _store(registry, anchor_dir, base, _hold("INPUTS_SHAPE", persist=True, **base))
+            return _commit(_hold("INPUTS_SHAPE", persist=True, **base))
         offers = produced.pop("offer_rows", None)
         body = dict(base)
         body.update(produced)
@@ -786,7 +797,7 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         else:
             reasons = [produced.get("hold") or "HOLD"]
         body.pop("hold", None)
-        return _store(registry, anchor_dir, base, _hold(reasons[0], persist=True, hold_reasons=reasons, **body))
+        return _commit(_hold(reasons[0], persist=True, hold_reasons=reasons, **body))
     finally:
         if anchor_handle is not None:
             fcntl.flock(anchor_handle.fileno(), fcntl.LOCK_UN)
@@ -934,6 +945,14 @@ def audit_registry(agent_id=None, agent_token=None):
                 return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
             if not _offers_bound(path, key):
                 return _audit_hold("AUDIT_OFFER_MISMATCH")
+        offers = registry.parent / "offers"
+        if offers.is_dir():
+            for item in offers.iterdir():
+                if not item.is_file():
+                    continue
+                name = item.name[:-8] if item.name.endswith(".pending") else item.name
+                if name not in stored:
+                    return _audit_hold("AUDIT_OFFER_ORPHAN")
         return {
             "status": "REPORT",
             "hold_reasons": [],
@@ -1057,6 +1076,45 @@ def _prior(registry: Path, base: dict):
         _quarantine(registry, path, base, "REGISTRY_TAMPER")
         return None
     return _as_duplicate(loaded, base, registry)
+
+
+def _offer_paths(root: Path, request_key: str):
+    directory = root / "offers"
+    return directory / (request_key + ".pending"), directory / request_key
+
+
+def _offer_blocked(root: Path, request_key: str) -> bool:
+    """True when a sidecar already exists and must not be rewritten or ignored."""
+    if not isinstance(request_key, str) or "/" in request_key or request_key.startswith("."):
+        return True
+    pending, priced = _offer_paths(root, request_key)
+    return pending.exists() or priced.exists()
+
+
+def _claim_pending(root: Path, request_key: str) -> bool:
+    """Durable claim before the worker runs. No prices are written here."""
+    if not isinstance(request_key, str) or "/" in request_key or request_key.startswith("."):
+        return False
+    directory = root / "offers"
+    try:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        os.chmod(directory, 0o700)
+        fd = os.open(directory / (request_key + ".pending"), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, b"pending\n")
+        finally:
+            os.close(fd)
+    except OSError:
+        return False
+    return True
+
+
+def _clear_pending(root: Path, request_key: str) -> None:
+    pending, _priced = _offer_paths(root, request_key)
+    try:
+        pending.unlink()
+    except OSError:
+        return
 
 
 def _offer_bytes(offers):

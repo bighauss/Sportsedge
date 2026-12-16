@@ -459,6 +459,15 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(stored["official_counted"], 0)
         self.assertFalse(stored["persisted"])
         self.assertIsNone(stored["card"])
+        cbb_primary = json.dumps({"sport": "CBB", "source": "espn"}).encode()
+        cbb_second = json.dumps({"sport": "CBB", "source": "cbbd"}).encode()
+        wrong = grade("CBB", **dict(
+            pins(raw),
+            primary_bytes=cbb_primary, primary_sha256=hashlib.sha256(cbb_primary).hexdigest(),
+            second_bytes=cbb_second, second_sha256=hashlib.sha256(cbb_second).hexdigest()))
+        self.assertIn("RECEIPT_SPORT_MISMATCH", wrong["hold_reasons"])
+        self.assertEqual(wrong["graded"], 0)
+        self.assertNotIn("-110", json.dumps(wrong))
         self.assertNotIn("-110", raw.decode())
         self.assertEqual(len(json.loads(raw.decode())["offers_mac"]), 64)
         from sportsedge.runit.dispatch import audit_registry
@@ -492,6 +501,48 @@ class Dispatch(unittest.TestCase):
         self.assertIn("CARD_NOT_IN_RECEIPT", bare["hold_reasons"])
         self.assertEqual(bare["graded"], 0)
         self.assertFalse(bare["persisted"])
+
+    def test_an_offer_left_before_the_receipt_is_not_rerun(self):
+        import sportsedge.runit.dispatch as D
+        calls = []
+        real_execute = D._execute
+        real_store = D._store
+
+        def counting(*args, **kwargs):
+            calls.append(1)
+            return real_execute(*args, **kwargs)
+
+        def interrupt(*args, **kwargs):
+            raise RuntimeError("interrupt after the sidecar write")
+
+        board = {"games": [{
+            "book": "DK", "away": "ARI", "home": "SEA",
+            "spread": -3, "sp_a": -110, "sp_h": -110, "total": 44.5, "o": -110, "u": -110,
+            "ml_a": 130, "ml_h": -150, "h1_spread": -1.5, "h1_a": -110, "h1_h": -110,
+            "h1_total": 22.5, "h1_o": -110, "h1_u": -110, "h1_ml_a": 120, "h1_ml_h": -140,
+        }], "props": []}
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                             "board": board}).encode()
+        try:
+            D._store = interrupt
+            with self.assertRaises(RuntimeError):
+                dispatch(**_pins("NFL", SECRET, inputs))
+            D._store = real_store
+            D._execute = counting
+            again = dispatch(**_pins("NFL", SECRET, inputs))
+            self.assertIn("OFFER_ORPHAN", again["hold_reasons"])
+            self.assertEqual(calls, [])
+            self.assertFalse(again["persisted"])
+            self.assertEqual(again["official_counted"], 0)
+            offer_dir = self.home.root / "offers"
+            self.assertTrue(any(offer_dir.iterdir()))
+            audited = D.audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+            self.assertIn("AUDIT_OFFER_ORPHAN", audited["hold_reasons"])
+            self.assertNotIn("-110", json.dumps(audited))
+            self.assertNotIn("-110", json.dumps(again))
+        finally:
+            D._store = real_store
+            D._execute = real_execute
 
     def test_cfb_native_runner_is_called_without_network(self):
         inputs = json.dumps({
