@@ -9,8 +9,8 @@ is still required. A row is done only when its acceptance line is true.
 
 | ID | Acceptance | State | Blocker |
 | --- | --- | --- | --- |
-| L1 | One dispatcher, caller paths rejected, store not created if missing | Partial. [#780](https://github.com/bighauss/Sportsedge/pull/780) `7c112402`. | The store is one OS identity's password-database home, not one store across machines. The same uid can delete it. |
-| L2 | Replay never touches the operator registry; two agents, one execution | Partial. [#784](https://github.com/bighauss/Sportsedge/pull/784) `f0767f1f`. | Proved on a mapped uid whose home is not the operator home. Not proved across machines. |
+| L1 | One dispatcher, caller paths rejected, store not created if missing | Partial. [#780](https://github.com/bighauss/Sportsedge/pull/780) `ed1400a7`. The tests use a temporary home and do not delete the operator store. | The store is one OS identity's password-database home, not one store across machines. The same uid can delete it. |
+| L2 | Replay never touches the operator registry; two agents, one execution | Partial. [#784](https://github.com/bighauss/Sportsedge/pull/784) `e9514bac`. No `/etc/passwd` write. The children use a temporary home. | Not proved across machines. |
 | L3 | Control Center is one command list; 34-branch tip is not merged during the pause | Partial. This file is on [#783](https://github.com/bighauss/Sportsedge/pull/783). The prior tip was `42ce739f`. | Pause. Conflicts are not resolved onto main. |
 | L4 | Sentinel detects, reports, and names a human repair; it does not merge or wager | Partial. [#785](https://github.com/bighauss/Sportsedge/pull/785) `445fc50c`. | Not connected to live receipts, CI, or captures. No automated repair. |
 | L5 | Five sports call a real entry or stay an explicit hold | Partial. [#786](https://github.com/bighauss/Sportsedge/pull/786) `1148fc05`. CFB, MLB, and PGA are called and hold. NFL and CBB are inventory only. | Private DraftKings captures are not in the repo. No prices are invented here. |
