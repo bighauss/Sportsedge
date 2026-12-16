@@ -25,6 +25,13 @@ TOKENS = {
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
 }
+AUDIT_TOKENS = {
+    "chatgpt": "chatgpt-audit-token-1",
+    "dot": "dot-audit-token-000001",
+    "claude": "claude-audit-token-01",
+    "grok-engineering": "grok-eng-audit-token1",
+    "grok-build": "grok-build-audit-token",
+}
 
 
 def _sha(raw: bytes) -> str:
@@ -147,6 +154,7 @@ class Dispatch(unittest.TestCase):
         self.anchor = str(self.home.root / "anchor")
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(AUDIT_TOKENS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         self._service_now = D._service_now
@@ -154,6 +162,7 @@ class Dispatch(unittest.TestCase):
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
         os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+        os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
@@ -494,13 +503,16 @@ class Dispatch(unittest.TestCase):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         first = dispatch(**_pins("NFL", SECRET, inputs))
         self.assertFalse(first.get("duplicate", False))
-        clean = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        clean = D.audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
         self.assertEqual(clean["evidence"], "CLEAN")
         self.assertEqual(clean["verified_receipts"], 1)
+        self.assertFalse(clean["certified"])
+        self.assertFalse(clean["self_certification"])
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(clean).encode())
-        refused = D.audit_registry(agent_id="stranger", agent_token=TOKENS["grok-build"])
-        self.assertIn("UNAUTHORIZED_AGENT", refused["hold_reasons"])
-        self.assertNotIn("verified_receipts", refused)
+        reused = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        self.assertIn("AUDIT_TOKEN_REUSED", reused["hold_reasons"])
+        refused = D.audit_registry(agent_id="muse", agent_token=TOKENS["muse"])
+        self.assertIn("UNAUTHORIZED_AUDIT_AGENT", refused["hold_reasons"])
         path = Path(self.reg) / first["request_key"]
         text = path.read_text()
         flipped = re.sub(
@@ -511,12 +523,17 @@ class Dispatch(unittest.TestCase):
         )
         self.assertNotEqual(flipped, text)
         path.write_text(flipped)
-        broken = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        broken = D.audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
         self.assertIn("AUDIT_EVIDENCE_CORRUPT", broken["hold_reasons"])
         self.assertNotIn("evidence", broken)
         self.assertIsNone(broken["card"])
         self.assertEqual(broken["official_counted"], 0)
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(broken).encode())
+        path.unlink()
+        missing = D.audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+        self.assertIn("AUDIT_RECEIPT_MISSING", missing["hold_reasons"])
+        self.assertEqual(missing["official_counted"], 0)
+        self.assertIsNone(missing["card"])
 
     def test_concurrent_callers_execute_once(self):
         import threading
