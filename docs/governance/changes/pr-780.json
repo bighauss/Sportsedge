@@ -9,7 +9,7 @@
   "change_summary": "One Run it dispatcher. Paper only. Holds when pins, freshness evidence, or the audit chain do not verify. No official card and no stake.",
   "assumptions": [
     "The protected diff is the CBB price-orientation test. Frozen model files are not edited.",
-    "A missing clock is not a freshness pass. Replay requires the boolean replay_authorized pin and no window.",
+    "A missing captured_utc is not a freshness pass. The service owns the clock and the one-hour window. SPORTSEDGE_REPLAY is a service environment setting, not an agent argument.",
     "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution.",
     "This manifest is a declaration. It is not a review, a calibration, or permission to bet."
   ],

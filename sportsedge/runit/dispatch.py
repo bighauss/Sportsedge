@@ -10,10 +10,12 @@ map of agent id to a token. A name by itself is not accepted. key_id is
 the first 16 hex characters of the key hash. A different key does not
 replay or discard an older receipt.
 
-A caller-supplied clock is not part of the request. Omitting the clock is
-not a freshness pass. Replay is allowed only when replay_authorized is the
-boolean True and no window was supplied. A window with a missing or invalid
-capture time is not treated as fresh, and a stale verdict is not stored.
+The service owns the clock and the freshness window. An agent cannot pass
+now_utc, max_age_seconds, or replay_authorized. A capture older than
+FRESHNESS_MAX_AGE_SECONDS against the service clock is STALE_CAPTURE and is
+not stored. SPORTSEDGE_REPLAY=1 is a service environment setting, same class
+as the receipt key, and command.py never sets it. A missing or invalid
+captured_utc is not treated as fresh.
 A STORED audit line whose receipt file is gone is held, not executed again.
 The audit head is outside the log, so cutting the end of the log off does
 not make the chain look whole. Deleting the receipt, the log, and the head
@@ -36,6 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = "sportsedge-runit-receipt-v1"
+FRESHNESS_MAX_AGE_SECONDS = 3600
 WIRED = {
     "NFL": "models/nfl/game_model_r2/dist.json",
     "CBB": "models/cbb/sportsedge_cbb_model.py",
@@ -51,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[2]
 METADATA = {
     "agent_id", "executed_at", "code_sha256", "commit_sha", "receipt_mac", "receipt_sha256",
     "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
-    "request_key", "key_id", "replay_authorized",
+    "request_key", "key_id",
 }
 ENTRY_FILES = {
     "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py"),
@@ -380,10 +383,19 @@ def _execute(sport, doc, odds_bytes, inputs_bytes):
     return _execute_pga(doc, odds_bytes)
 
 
+def _service_now():
+    """Clock the service owns. Tests may replace this. Agents cannot pass one."""
+    return datetime.now(timezone.utc)
+
+
+def _replay_owned_by_service() -> bool:
+    """True only for the service environment. Not a request field."""
+    return os.environ.get("SPORTSEDGE_REPLAY") == "1"
+
+
 def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
              odds_bytes=None, inputs_bytes=None, registry_dir, agent_id=None,
-             agent_token=None, code_sha256=None, commit_sha=None,
-             now_utc=None, max_age_seconds=None, replay_authorized=False):
+             agent_token=None, code_sha256=None, commit_sha=None):
     """Return the canonical receipt. A second call with the same pins reads
     the registry and does not execute again."""
     sport = sport.upper() if isinstance(sport, str) else ""
@@ -396,7 +408,6 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         "rng": "DETERMINISTIC_NO_RNG",
         "model_verified": False,
         "agent_id": agent_id,
-        "replay_authorized": replay_authorized is True,
     }
     if agent_id not in AUTHORIZED:
         return _hold("UNAUTHORIZED_AGENT", **base)
@@ -457,7 +468,7 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
-        why = _freshness_failure(doc if isinstance(doc, dict) else None, now_utc, max_age_seconds, replay_authorized is True)
+        why = _freshness_failure(doc if isinstance(doc, dict) else None)
         if why:
             return _hold(why, **base)
         if _missing_stored_receipt(registry, base):
@@ -485,25 +496,16 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
-def _freshness_failure(doc, now_utc, max_age_seconds, replay_authorized=False):
-    """Return a hold reason, or None when the call may proceed.
+def _freshness_failure(doc):
+    """Return a hold reason, or None when the service allows the call.
 
-    Omitting the clock is not a pass. Replay is a separate pin: the boolean
-    True, and only when the caller did not also supply a window. A requested
-    window with missing or invalid evidence fails closed.
+    The window and the clock are not request fields. SPORTSEDGE_REPLAY=1 is
+    the only skip, and only the service process may set it.
     """
-    requested = now_utc is not None or max_age_seconds is not None
-    if replay_authorized is not True and replay_authorized is not False:
-        return "FRESHNESS_EVIDENCE_MISSING"
-    if replay_authorized is True and not requested:
+    if _replay_owned_by_service():
         return None
-    if not requested:
-        return "FRESHNESS_EVIDENCE_MISSING"
-    if now_utc is None or max_age_seconds is None:
-        return "FRESHNESS_EVIDENCE_MISSING"
-    if not isinstance(now_utc, datetime) or now_utc.tzinfo is None:
-        return "FRESHNESS_EVIDENCE_MISSING"
-    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds < 0:
+    now = _service_now()
+    if not isinstance(now, datetime) or now.tzinfo is None:
         return "FRESHNESS_EVIDENCE_MISSING"
     if not isinstance(doc, dict) or "captured_utc" not in doc:
         return "FRESHNESS_EVIDENCE_MISSING"
@@ -513,7 +515,10 @@ def _freshness_failure(doc, now_utc, max_age_seconds, replay_authorized=False):
         return "FRESHNESS_EVIDENCE_MISSING"
     if captured.tzinfo is None:
         return "FRESHNESS_EVIDENCE_MISSING"
-    if (now_utc - captured).total_seconds() > max_age_seconds:
+    age = (now - captured).total_seconds()
+    if age < 0 or age > FRESHNESS_MAX_AGE_SECONDS:
+        if age < 0:
+            return "FRESHNESS_EVIDENCE_MISSING"
         return "STALE_CAPTURE"
     return None
 

@@ -53,13 +53,17 @@ class Command(unittest.TestCase):
         got = execute("Run it NFL")
         self.assertIn("MISSING_PINS", got["hold_reasons"])
         self.assertIn("odds_bytes", got["missing"])
-        self.assertIn("now_utc", got["missing"])
-        self.assertIn("max_age_seconds", got["missing"])
+        self.assertNotIn("now_utc", got["missing"])
+        self.assertNotIn("max_age_seconds", got["missing"])
         self.assertFalse(got["persisted"])
 
     def test_run_it_nfl_uses_the_dispatcher(self):
+        import sportsedge.runit.dispatch as D
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps({"grok-build": "grok-build-test-token"})
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        real = D._service_now
+        D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
         try:
             inputs = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
@@ -80,17 +84,21 @@ class Command(unittest.TestCase):
                     agent_token="grok-build-test-token",
                     code_sha256=_code_pin("NFL"),
                     commit_sha=_head_commit(),
-                    now_utc=datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc),
-                    max_age_seconds=3600,
+                    now_utc=datetime(2026, 12, 1, tzinfo=timezone.utc),
+                    max_age_seconds=10 ** 9,
+                    replay_authorized=True,
                 )
             self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
             self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
             self.assertIsNone(got["card"])
             self.assertEqual(got["official_counted"], 0)
+            self.assertNotIn("replay_authorized", got)
             self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
         finally:
+            D._service_now = real
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+            os.environ.pop("SPORTSEDGE_REPLAY", None)
 
 
 if __name__ == "__main__":
