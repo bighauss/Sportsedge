@@ -410,7 +410,9 @@ class Dispatch(unittest.TestCase):
         self.assertIn("PAPER_NOT_CERTIFIED", first["hold_reasons"])
         self.assertIsNone(first["card"])
         self.assertTrue(first["paper_rows"])
-        self.assertTrue(all(set(row) <= {"game", "market", "selection", "status"} for row in first["paper_rows"]))
+        self.assertTrue(all(set(row) <= {"game", "market", "selection", "status", "price_sha256"}
+                            for row in first["paper_rows"]))
+        self.assertTrue(any(len(row.get("price_sha256", "")) == 64 for row in first["paper_rows"]))
         self.assertEqual(first["official_counted"], 0)
         self.assertGreater(len(first["probabilities"]), 0)
         self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})

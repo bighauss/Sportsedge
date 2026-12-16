@@ -10,12 +10,33 @@ import hashlib
 import json
 
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
+PAIRS = {
+    "NFL": frozenset({"espn", "nflverse"}),
+    "CBB": frozenset({"espn", "cbbd"}),
+    "CFB": frozenset({"espn", "cfbd"}),
+    "MLB": frozenset({"espn", "mlb_statsapi"}),
+    "PGA": frozenset({"espn", "pgatour"}),
+}
 PINS = ("card_sha256", "card_bytes", "primary_sha256", "primary_bytes",
         "second_sha256", "second_bytes")
 
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
+
+
+def _publisher(blob, sport):
+    """The declared publisher, or None. A declaration is not a signature."""
+    try:
+        doc = json.loads(bytes(blob).decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, dict) or doc.get("sport") != sport:
+        return None
+    source = doc.get("source")
+    if source not in PAIRS[sport]:
+        return None
+    return source
 
 
 def _hold(reason):
@@ -65,6 +86,14 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
             or bytes(pins["primary_bytes"]) == bytes(pins["second_bytes"])):
         held = _hold("SECOND_SOURCE_NOT_INDEPENDENT")
         held["sports"] = sports
+        return held
+    left = _publisher(pins["primary_bytes"], sport)
+    right = _publisher(pins["second_bytes"], sport)
+    if left is None or right is None or left == right:
+        held = _hold("SOURCE_NOT_ALLOWLISTED" if left is None or right is None else "SECOND_SOURCE_NOT_INDEPENDENT")
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
         return held
     try:
         card_doc = json.loads(bytes(pins["card_bytes"]).decode())

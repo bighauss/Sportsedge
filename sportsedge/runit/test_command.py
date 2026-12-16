@@ -112,14 +112,29 @@ class Command(unittest.TestCase):
             self.assertNotIn("hashes_verified", bundled)
             self.assertNotIn("inputs_verified", bundled)
             held = execute("Grade it CBB", **pins)
-            self.assertIn("GRADE_RECEIPT_UNREADABLE", held["hold_reasons"])
+            self.assertIn("SOURCE_NOT_ALLOWLISTED", held["hold_reasons"])
             self.assertEqual(held["sports"], ["CBB"])
             self.assertIs(held["hashes_verified"], False)
             self.assertIs(held["sources_independent"], False)
             self.assertNotIn("inputs_verified", held)
+            espn = json.dumps({"sport": "NFL", "source": "espn"}).encode()
+            other = json.dumps({"sport": "NFL", "source": "nflverse"}).encode()
+            paid = json.dumps({"sport": "NFL", "source": "paid_feed"}).encode()
+            named = dict(pins, primary_bytes=espn, primary_sha256=_sha(espn),
+                         second_bytes=other, second_sha256=_sha(other))
+            spaced = espn + b" "
+            self.assertIn("SOURCE_NOT_ALLOWLISTED", execute(
+                "Grade it NFL", **dict(named, second_bytes=paid, second_sha256=_sha(paid)))["hold_reasons"])
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute(
+                "Grade it NFL", **dict(named, second_bytes=spaced, second_sha256=_sha(spaced)))["hold_reasons"])
+            same = json.dumps({"sport": "NFL", "source": "espn", "n": 2}).encode()
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute(
+                "Grade it NFL", **dict(named, second_bytes=same, second_sha256=_sha(same)))["hold_reasons"])
             empty = b'{"card": null}'
-            empty_pins = dict(pins, card_bytes=empty, card_sha256=_sha(empty))
-            self.assertIn("CARD_NOT_IN_RECEIPT", execute("Grade it NFL", **empty_pins)["hold_reasons"])
+            empty_pins = dict(named, card_bytes=empty, card_sha256=_sha(empty))
+            empty_got = execute("Grade it NFL", **empty_pins)
+            self.assertIn("CARD_NOT_IN_RECEIPT", empty_got["hold_reasons"])
+            self.assertIs(empty_got["sources_independent"], False)
             self.assertEqual(held["official_counted"], 0)
             self.assertEqual(held["approved_stake_u"], 0)
             self.assertEqual(held["graded"], 0)
