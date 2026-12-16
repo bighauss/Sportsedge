@@ -4,14 +4,16 @@
   "base_commit": "2b11b1d15e592c487553335be970c8b85870cf7a",
   "protected_paths": [
     "models/cbb/cbb_c1h_shadow.py",
+    "models/cbb/cbb_c2h.py",
     "models/cbb/cbb_run_it.py",
     "models/cbb/test_cbb_c1h_shadow.py",
+    "models/cbb/test_cbb_c2h.py",
     "models/cbb/test_cbb_price_orientation.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
   "change_summary": "One Run it dispatcher. Paper only. Holds when pins, freshness evidence, or the audit chain do not verify. No official card and no stake.",
   "assumptions": [
-    "The protected diff is the CBB orientation gate, the C1H conflicting-anchor hold, and their tests. The frozen research/cbb_first_half pricer is not edited.",
+    "The protected diff is the CBB orientation gate, the first-half and second-half conflicting-anchor holds, and their tests. The frozen research/cbb_first_half pricer is not edited.",
     "A missing captured_utc is not a freshness pass. The service owns the clock and the one-hour window. SPORTSEDGE_REPLAY is a service environment setting, not an agent argument.",
     "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution. The registry and the anchor are outside the checkout, from the password database. dispatch does not create them. A caller registry argument, SPORTSEDGE_ANCHOR_DIR, HOME, or a service.json file does not select a new pair.",
     "A sport code pin hashes that sport's imported closure, including sportsedge/runit/dispatch.py. A changed imported file changes the pin.",
