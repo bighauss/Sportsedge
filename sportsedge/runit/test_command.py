@@ -179,6 +179,61 @@ class Command(unittest.TestCase):
         finally:
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
 
+    def test_grade_it_voids_a_cancellation_and_holds_an_unsupported_market(self):
+        from sportsedge.runit.test_dispatch import TOKENS
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        who = {"agent_id": "grok-build", "agent_token": TOKENS["grok-build"]}
+
+        def pair(sport, publishers, event, selection):
+            card = json.dumps({"selections": [selection]}).encode()
+            docs = [json.dumps({"sport": sport, "source": name, "events": [event]}).encode()
+                    for name in publishers]
+            return execute("Grade it " + sport, **dict(
+                who, card_bytes=card, card_sha256=_sha(card),
+                primary_bytes=docs[0], primary_sha256=_sha(docs[0]),
+                second_bytes=docs[1], second_sha256=_sha(docs[1])))
+
+        try:
+            cancelled = {"sport": "CFB", "status": "cancelled", "event_id": "F1",
+                         "home_score": None, "away_score": None, "home_periods": None, "away_periods": None}
+            voided = pair("CFB", ("espn", "cfbd"), cancelled, {
+                "sport": "CFB", "market": "moneyline", "side": "home", "price": -110,
+                "period": "FG", "event_id": "F1"})
+            self.assertEqual(voided["rows"][0]["result"], "VOID")
+            self.assertEqual(voided["official_counted"], 0)
+            self.assertFalse(voided["persisted"])
+            postponed = dict(cancelled, sport="NFL", status="postponed", event_id="N1")
+            held = pair("NFL", ("espn", "nflverse"), postponed, {
+                "sport": "NFL", "market": "moneyline", "side": "home", "price": -110,
+                "period": "FG", "event_id": "N1"})
+            self.assertEqual(held["rows"][0]["result"], "UNGRADED")
+            self.assertIn("POSTPONED", held["rows"][0]["reason"])
+            tied = {"sport": "NFL", "status": "final", "event_id": "N2", "home_score": 20, "away_score": 20,
+                    "home_periods": [7, 3, 7, 3], "away_periods": [3, 7, 3, 7]}
+            push = pair("NFL", ("espn", "nflverse"), tied, {
+                "sport": "NFL", "market": "moneyline", "side": "home", "price": -110,
+                "period": "FG", "event_id": "N2"})
+            self.assertEqual((push["rows"][0]["result"], push["rows"][0]["reason"]), ("P", "TIED"))
+            self.assertEqual(push["official_counted"], 0)
+            refused = pair("NFL", ("espn", "nflverse"), {
+                "sport": "NFL", "status": "final", "event_id": "N3", "home_score": 24, "away_score": 17,
+                "home_periods": [7, 7, 3, 7], "away_periods": [0, 7, 3, 7]}, {
+                "sport": "NFL", "market": "parlay", "side": "home", "price": -110,
+                "period": "FG", "event_id": "N3"})
+            self.assertIn("UNSUPPORTED_MARKET", refused["hold_reasons"])
+            self.assertEqual(refused["graded"], 0)
+            mlb = pair("MLB", ("espn", "mlb_statsapi"), {
+                "sport": "MLB", "status": "final", "event_id": "M1", "home_score": 4, "away_score": 2,
+                "home_periods": None, "away_periods": None}, {
+                "sport": "MLB", "market": "moneyline", "side": "home", "price": -110,
+                "period": "FG", "event_id": "M1"})
+            self.assertIn("UNSUPPORTED_SPORT", mlb["hold_reasons"])
+            self.assertEqual(mlb["graded"], 0)
+            self.assertEqual(mlb["official_counted"], 0)
+            self.assertFalse(mlb["persisted"])
+        finally:
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")
         self.assertFalse(got["certified"])

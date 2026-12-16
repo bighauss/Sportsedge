@@ -164,8 +164,11 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         try:
             from sportsedge.grading.settlement import SettlementInputError, settle
             record = settle(selection, left)
-        except SettlementInputError:
-            return _hold("SETTLEMENT_INPUT_INVALID")
+        except SettlementInputError as exc:
+            reason = str(exc)
+            if not reason or not reason.isascii() or any(c != "_" and not c.isupper() and not c.isdigit() for c in reason):
+                reason = "SETTLEMENT_INPUT_INVALID"
+            return _hold(reason)
         rows.append({
             "event_id": event_id,
             "market": selection.get("market"),
