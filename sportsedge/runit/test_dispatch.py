@@ -551,6 +551,57 @@ class Dispatch(unittest.TestCase):
             D._store = real_store
             D._execute = real_execute
 
+    def test_a_signed_board_settles_once_when_both_finals_agree(self):
+        from sportsedge.runit.grade import grade
+        board = {"games": [{
+            "book": "DK", "away": "ARI", "home": "SEA",
+            "spread": -3, "sp_a": -110, "sp_h": -110, "total": 44.5, "o": -110, "u": -110,
+            "ml_a": 130, "ml_h": -150, "h1_spread": -1.5, "h1_a": -110, "h1_h": -110,
+            "h1_total": 22.5, "h1_o": -110, "h1_u": -110, "h1_ml_a": 120, "h1_ml_h": -140,
+        }], "props": []}
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                             "board": board}).encode()
+        first = dispatch(**_pins("NFL", SECRET, inputs))
+        raw = (Path(self.reg) / first["request_key"]).read_bytes()
+        event = {"sport": "NFL", "status": "final", "event_id": "ARI@SEA",
+                 "home_team": "SEA", "away_team": "ARI", "home_score": 24, "away_score": 17,
+                 "home_periods": [7, 7, 3, 7], "away_periods": [0, 7, 3, 7]}
+        espn = json.dumps({"sport": "NFL", "source": "espn", "events": [event]}).encode()
+        other = json.dumps({"sport": "NFL", "source": "nflverse", "events": [event]}).encode()
+
+        def pins(card, primary, second):
+            return {
+                "agent_id": "grok-build", "agent_token": TOKENS["grok-build"],
+                "card_sha256": hashlib.sha256(card).hexdigest(), "card_bytes": card,
+                "primary_sha256": hashlib.sha256(primary).hexdigest(), "primary_bytes": primary,
+                "second_sha256": hashlib.sha256(second).hexdigest(), "second_bytes": second,
+            }
+
+        conflict_event = dict(event, home_score=10, home_periods=[3, 7, 0, 0])
+        conflict = json.dumps({"sport": "NFL", "source": "nflverse", "events": [conflict_event]}).encode()
+        refused = grade("NFL", **pins(raw, espn, conflict))
+        self.assertIn("SOURCE_CONFLICT", refused["hold_reasons"])
+        self.assertEqual(refused["graded"], 0)
+        self.assertFalse((self.home.root / "grades" / first["request_key"]).exists())
+        settled = grade("NFL", **pins(raw, espn, other))
+        self.assertEqual(settled["status"], "PAPER")
+        self.assertGreater(settled["graded"], 0)
+        self.assertEqual(settled["official_counted"], 0)
+        self.assertFalse(settled["certified"])
+        self.assertIs(settled["sources_independent"], False)
+        self.assertFalse(settled["duplicate"])
+        self.assertTrue(any(row["market"] == "Spread" and row["result"] == "W" for row in settled["rows"]))
+        self.assertNotIn("-110", json.dumps(settled))
+        again = grade("NFL", **pins(raw, espn, other))
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["graded"], settled["graded"])
+        self.assertEqual(again["official_counted"], 0)
+        other_final = dict(event, home_score=31, home_periods=[7, 7, 7, 10])
+        changed = json.dumps({"sport": "NFL", "source": "nflverse", "events": [other_final]}).encode()
+        blocked = grade("NFL", **pins(raw, espn, changed))
+        self.assertIn("GRADE_ALREADY_RECORDED", blocked["hold_reasons"])
+        self.assertNotIn("-110", (self.home.root / "grades" / first["request_key"]).read_text())
+
     def test_cfb_native_runner_is_called_without_network(self):
         inputs = json.dumps({
             "intake": {},

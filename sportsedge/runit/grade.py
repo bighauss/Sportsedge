@@ -2,12 +2,16 @@
 
 The same pinned bytes produce the same hold. A missing pin, a hash that
 does not match, or two copies of one source do not settle a result.
-This module does not write a ledger, a card, or a stake.
+This module does not write a stake. A paper grade is stored once, privately,
+and a second call with the same sources returns that record.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
+from pathlib import Path
 
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
 PAIRS = {
@@ -115,6 +119,170 @@ def _offer_state(doc) -> str:
     return "PRIVATE_PRICE_HELD"
 
 
+def _finals(blob):
+    """None when the source names no finals. A malformed list is invalid."""
+    doc = json.loads(bytes(blob).decode())
+    if not isinstance(doc, dict) or "events" not in doc:
+        return None
+    events = doc.get("events")
+    if not isinstance(events, list):
+        return "INVALID"
+    out = {}
+    for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("event_id"), str):
+            return "INVALID"
+        event_id = event["event_id"]
+        if event_id in out:
+            return "INVALID"
+        out[event_id] = event
+    return out
+
+
+def _same_final(left, right):
+    keys = ("sport", "status", "event_id", "home_score", "away_score", "home_periods", "away_periods")
+    return all(left.get(key) == right.get(key) for key in keys)
+
+
+def _line(text):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    if value != value:
+        return None
+    return value
+
+
+def _canonical_selection(row, odds, sport):
+    """Map one runner row onto the settlement core. Unknown shapes are not guessed."""
+    game, market, selection = row.get("game"), row.get("market"), row.get("selection")
+    if not all(isinstance(value, str) and value for value in (game, market, selection)):
+        return None
+    if game.count("@") != 1:
+        return None
+    away, home = game.split("@")
+    period = "H1" if market.startswith("1H") else "FG"
+    label = market[3:] if period == "H1" else market
+    base = {"sport": sport, "event_id": game, "period": period, "price": odds,
+            "home_team": home, "away_team": away}
+    if label == "Spread":
+        text = selection.replace(" 1H ", " ")
+        team, _, raw = text.rpartition(" ")
+        line = _line(raw)
+        side = "home" if team == home else "away" if team == away else None
+        if line is None or side is None:
+            return None
+        base.update(market="spread", side=side, line=line)
+        return base
+    if label == "Total":
+        text = selection[3:] if selection.startswith("1H ") else selection
+        side, _, raw = text.partition(" ")
+        line = _line(raw)
+        if side not in ("Over", "Under") or line is None:
+            return None
+        base.update(market="total", side=side.lower(), line=line)
+        return base
+    if label in ("Moneyline", "ML"):
+        team = selection.replace(" 1H ML", "").replace(" ML", "")
+        side = "home" if team == home else "away" if team == away else None
+        if side is None:
+            return None
+        base.update(market="moneyline", side=side)
+        return base
+    return None
+
+
+def _offer_pairs(doc):
+    """Paper rows paired with the private price. The price is not returned to the caller."""
+    from sportsedge.runit.dispatch import _service_layout
+    rows = doc.get("paper_rows")
+    if not isinstance(rows, list):
+        return "CARD_NOT_IN_RECEIPT", []
+    layout = _service_layout()
+    key = doc.get("request_key")
+    if not isinstance(layout, tuple) or not isinstance(key, str):
+        return "PAPER_ROWS_UNPRICED", []
+    try:
+        raw = (layout[0].parent / "offers" / key).read_bytes()
+    except OSError:
+        return "PAPER_ROWS_UNPRICED", []
+    if not _offers_mac_ok(doc, raw):
+        return "OFFER_MISMATCH", []
+    try:
+        offers = json.loads(raw.decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "OFFER_MISMATCH", []
+    if not isinstance(offers, list):
+        return "OFFER_MISMATCH", []
+    found = {}
+    for offer in offers:
+        if not isinstance(offer, dict):
+            return "OFFER_MISMATCH", []
+        ident = (offer.get("game"), offer.get("market"), offer.get("selection"))
+        odds = offer.get("odds")
+        if not all(isinstance(part, str) and part for part in ident):
+            return "OFFER_MISMATCH", []
+        if isinstance(odds, bool) or not isinstance(odds, int) or abs(odds) < 100:
+            return "OFFER_MISMATCH", []
+        if ident in found and found[ident] != odds:
+            return "OFFER_MISMATCH", []
+        found[ident] = odds
+    pairs = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return "OFFER_MISMATCH", []
+        ident = (row.get("game"), row.get("market"), row.get("selection"))
+        if ident not in found:
+            return "OFFER_MISMATCH", []
+        pairs.append((row, found[ident]))
+    return "PRIVATE_PRICE_HELD", pairs
+
+
+def _grade_file(doc):
+    from sportsedge.runit.dispatch import _service_layout
+    layout = _service_layout()
+    if not isinstance(layout, tuple):
+        return None
+    return layout[0].parent / "grades" / doc["request_key"]
+
+
+def _read_grade(path: Path):
+    from sportsedge.runit.dispatch import _key_bytes
+    try:
+        got = json.loads(path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(got, dict):
+        return None
+    mac = got.get("grade_mac")
+    key = _key_bytes()
+    if key is None or not isinstance(mac, str):
+        return None
+    body = {name: value for name, value in got.items() if name != "grade_mac"}
+    expected = hmac.new(key, json.dumps(body, sort_keys=True, separators=(",", ":")).encode(), hashlib.sha256).hexdigest()
+    if len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+        return None
+    return got
+
+
+def _write_grade(path: Path, body: dict):
+    from sportsedge.runit.dispatch import _key_bytes
+    key = _key_bytes()
+    if key is None:
+        return None
+    raw_body = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+    stored = dict(body)
+    stored["grade_mac"] = hmac.new(key, raw_body, hashlib.sha256).hexdigest()
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, json.dumps(stored, sort_keys=True, separators=(",", ":")).encode())
+    finally:
+        os.close(fd)
+    return stored
+
+
 def _hold(reason):
     return {
         "status": "HOLD",
@@ -188,9 +356,127 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["sources_independent"] = False
         return held
     rows = card_doc.get("paper_rows")
-    reason = _offer_state(card_doc) if isinstance(rows, list) and rows else "CARD_NOT_IN_RECEIPT"
-    held = _hold(reason)
-    held["sports"] = sports
-    held["hashes_verified"] = False
-    held["sources_independent"] = False
-    return held
+    if not isinstance(rows, list) or not rows:
+        held = _hold("CARD_NOT_IN_RECEIPT")
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
+    reason, pairs = _offer_pairs(card_doc)
+    if reason != "PRIVATE_PRICE_HELD":
+        held = _hold(reason)
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
+    try:
+        primary = _finals(pins["primary_bytes"])
+        second = _finals(pins["second_bytes"])
+    except (UnicodeDecodeError, json.JSONDecodeError, TypeError):
+        primary = second = "INVALID"
+    if primary is None and second is None:
+        held = _hold("PRIVATE_PRICE_HELD")
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
+    if primary in (None, "INVALID") or second in (None, "INVALID"):
+        held = _hold("FINAL_NOT_IN_SOURCE")
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
+    path = _grade_file(card_doc)
+    if path is not None and path.is_file():
+        prior = _read_grade(path)
+        if prior is None:
+            held = _hold("GRADE_RECORD_UNREADABLE")
+        elif prior.get("primary_sha256") != pins["primary_sha256"] or prior.get("second_sha256") != pins["second_sha256"]:
+            held = _hold("GRADE_ALREADY_RECORDED")
+        else:
+            prior = dict(prior)
+            prior["duplicate"] = True
+            prior.pop("grade_mac", None)
+            return prior
+        held["sports"] = sports
+        held["hashes_verified"] = False
+        held["sources_independent"] = False
+        return held
+    from sportsedge.grading.settlement import SettlementInputError, settle
+    graded_rows = []
+    for row, odds in pairs:
+        event_id = row.get("game")
+        left = primary.get(event_id) if isinstance(event_id, str) else None
+        right = second.get(event_id) if isinstance(event_id, str) else None
+        if left is None or right is None:
+            held = _hold("FINAL_NOT_IN_SOURCE")
+            held["sports"] = sports
+            held["hashes_verified"] = False
+            held["sources_independent"] = False
+            return held
+        if not _same_final(left, right) or left.get("sport") != sport:
+            held = _hold("SOURCE_CONFLICT")
+            held["sports"] = sports
+            held["hashes_verified"] = False
+            held["sources_independent"] = False
+            return held
+        selection = _canonical_selection(row, odds, sport)
+        if selection is None:
+            graded_rows.append({"event_id": event_id, "market": row.get("market"),
+                                "result": "UNGRADED", "reason": "SELECTION_NOT_CANONICAL",
+                                "profit_units": 0, "official_counted": 0})
+            continue
+        try:
+            record = settle(selection, left)
+        except SettlementInputError as exc:
+            text = str(exc)
+            if not text or any(c != "_" and not c.isupper() and not c.isdigit() for c in text):
+                text = "SETTLEMENT_INPUT_INVALID"
+            held = _hold(text)
+            held["sports"] = sports
+            held["hashes_verified"] = False
+            held["sources_independent"] = False
+            return held
+        graded_rows.append({"event_id": event_id, "market": row.get("market"),
+                            "result": record.result, "reason": record.reason,
+                            "profit_units": record.profit_units, "official_counted": 0})
+    body = {
+        "status": "PAPER",
+        "hold_reasons": [],
+        "official_counted": 0,
+        "approved_stake_u": 0,
+        "card": None,
+        "persisted": True,
+        "certified": False,
+        "duplicate": False,
+        "graded": sum(1 for row in graded_rows if row["result"] in {"W", "L", "P", "VOID"}),
+        "held": sum(1 for row in graded_rows if row["result"] == "UNGRADED"),
+        "attempted": len(graded_rows),
+        "rows": graded_rows,
+        "sports": sports,
+        "hashes_verified": False,
+        "sources_independent": False,
+        "primary_sha256": pins["primary_sha256"],
+        "second_sha256": pins["second_sha256"],
+        "request_key": card_doc.get("request_key"),
+    }
+    if path is None:
+        body["persisted"] = False
+        return body
+    try:
+        stored = _write_grade(path, body)
+    except FileExistsError:
+        prior = _read_grade(path)
+        if prior and prior.get("primary_sha256") == pins["primary_sha256"] and prior.get("second_sha256") == pins["second_sha256"]:
+            prior = dict(prior)
+            prior["duplicate"] = True
+            prior.pop("grade_mac", None)
+            return prior
+        held = _hold("GRADE_ALREADY_RECORDED")
+        held["sports"] = sports
+        return held
+    if stored is None:
+        body["persisted"] = False
+        return body
+    stored.pop("grade_mac", None)
+    return stored
