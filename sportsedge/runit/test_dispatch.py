@@ -63,6 +63,9 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         import sportsedge.runit.dispatch as D
         D._service_now = self._service_now
+        anchor = Path(self.reg).parent / (Path(self.reg).name + ".sportsedge-anchor")
+        anchor.unlink(missing_ok=True)
+        anchor.with_name(anchor.name + ".tmp").unlink(missing_ok=True)
         self.tmp.cleanup()
 
     def test_missing_odds_holds_and_does_not_project(self):
@@ -727,6 +730,61 @@ class Dispatch(unittest.TestCase):
         self.assertIsNone(again["projections"])
         self.assertFalse(again["persisted"])
         self.assertFalse((Path(self.reg) / first["request_key"]).exists())
+
+    def test_wiped_receipt_log_and_head_does_not_rerun(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            first = dispatch(**kwargs)
+            dispatch(**kwargs)
+            (Path(self.reg) / first["request_key"]).unlink()
+            (Path(self.reg) / "audit.jsonl").unlink()
+            (Path(self.reg) / "audit.head").unlink()
+            again = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        anchor = Path(self.reg).parent / (Path(self.reg).name + ".sportsedge-anchor")
+        self.assertEqual(calls["n"], 1)
+        self.assertIn("AUDIT_ANCHOR_BROKEN", again["hold_reasons"])
+        self.assertIsNone(again["projections"])
+        self.assertFalse(again["persisted"])
+        self.assertTrue(anchor.is_file())
+        self.assertNotIn(b"DK-PRIVATE-LINE", anchor.read_bytes())
+
+    def test_deleted_anchor_does_not_rerun(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            dispatch(**kwargs)
+            anchor = Path(self.reg).parent / (Path(self.reg).name + ".sportsedge-anchor")
+            anchor.unlink()
+            again = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 1)
+        self.assertIn("AUDIT_ANCHOR_BROKEN", again["hold_reasons"])
+        self.assertIsNone(again["projections"])
+        self.assertFalse(again["persisted"])
 
     def test_truncated_audit_chain_blocks_execution(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
