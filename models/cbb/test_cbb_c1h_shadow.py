@@ -201,6 +201,27 @@ class RunnerIntegration(unittest.TestCase):
                       [(s["market"], s["reason"].split(":", 1)[0]) for s in shadow["skipped"]])
         self.assertTrue(any(s["reason"] == "NO_FG_ANCHOR" for s in shadow["skipped"]))
 
+    def test_a_stamp_without_a_timezone_holds_that_row_and_the_card_still_builds(self):
+        self.assertTrue(R._c1h_stamp_reason(
+            {"captured_utc": "2026-12-16T16:00:00"},
+            {"tipoff_utc": "2026-12-16T23:00:00Z"},
+            "2026-12-16T17:00:00Z").startswith("CAPTURE_TIME_INVALID"))
+        self.assertTrue(R._c1h_stamp_reason(
+            {"captured_utc": "2026-12-16T16:00:00"}, None,
+            "2026-12-16T17:00:00Z").startswith("CAPTURE_TIME_INVALID"))
+        good = "2026-11-21T14:30:00Z"
+        board = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc=good),
+                 row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                 row("SPREAD", "-3", period="1H", tip_utc=S.TIP, captured_utc=good),
+                 row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc="2026-11-21T14:30:00")]
+        with tempfile.TemporaryDirectory() as d:
+            card, _, extra = T.run(d, board_rows=board, totals_order_verified=True)
+        self.assertTrue(card["rows"])
+        shadow = extra["c1h_shadow"]
+        self.assertEqual(sorted(r["market"] for r in shadow["rows"]), ["SPREAD"])
+        self.assertTrue(any(s["market"] == "TOTAL" and s["reason"].startswith("CAPTURE_TIME_INVALID")
+                            for s in shadow["skipped"]))
+
 
 if __name__ == "__main__":
     unittest.main()
