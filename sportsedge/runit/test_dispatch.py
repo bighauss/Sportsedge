@@ -461,6 +461,10 @@ class Dispatch(unittest.TestCase):
         self.assertIsNone(stored["card"])
         self.assertNotIn("-110", raw.decode())
         self.assertEqual(len(json.loads(raw.decode())["offers_mac"]), 64)
+        from sportsedge.runit.dispatch import audit_registry
+        clean = audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+        self.assertEqual(clean["evidence"], "CLEAN")
+        self.assertNotIn("-110", json.dumps(clean))
         offer = self.home.root / "offers" / first["request_key"]
         flipped_offer = bytearray(offer.read_bytes())
         flipped_offer[-2] ^= 1
@@ -469,6 +473,9 @@ class Dispatch(unittest.TestCase):
         self.assertIn("OFFER_MISMATCH", mismatched["hold_reasons"])
         self.assertNotIn("-110", json.dumps(mismatched))
         self.assertEqual(mismatched["graded"], 0)
+        audited = audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+        self.assertIn("AUDIT_OFFER_MISMATCH", audited["hold_reasons"])
+        self.assertNotIn("-110", json.dumps(audited))
         offer.unlink()
         missing = grade("NFL", **pins(raw))
         self.assertIn("PAPER_ROWS_UNPRICED", missing["hold_reasons"])
