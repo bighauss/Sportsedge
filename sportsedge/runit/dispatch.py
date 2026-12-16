@@ -951,6 +951,8 @@ def audit_registry(agent_id=None, agent_token=None):
                 if not item.is_file():
                     continue
                 name = item.name[:-8] if item.name.endswith(".pending") else item.name
+                if item.name.endswith(".pending"):
+                    return _audit_hold("AUDIT_OFFER_ORPHAN" if name not in stored else "AUDIT_OFFER_PENDING")
                 if name not in stored:
                     return _audit_hold("AUDIT_OFFER_ORPHAN")
         return {

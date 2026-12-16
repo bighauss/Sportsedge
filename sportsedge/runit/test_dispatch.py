@@ -475,6 +475,13 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(clean["evidence"], "CLEAN")
         self.assertNotIn("-110", json.dumps(clean))
         offer = self.home.root / "offers" / first["request_key"]
+        pending = self.home.root / "offers" / (first["request_key"] + ".pending")
+        pending.write_bytes(b"pending\n")
+        os.chmod(pending, 0o600)
+        leftover = audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+        self.assertIn("AUDIT_OFFER_PENDING", leftover["hold_reasons"])
+        self.assertNotIn("-110", json.dumps(leftover))
+        pending.unlink()
         flipped_offer = bytearray(offer.read_bytes())
         flipped_offer[-2] ^= 1
         offer.write_bytes(flipped_offer)
