@@ -282,11 +282,13 @@ class CbbReconcile(unittest.TestCase):
         ]
         left, left_holds = R.board_quotes(bridged, slate, common["captured_utc"])
         right, right_holds = R.board_quotes(direct, slate, common["captured_utc"])
-        self.assertEqual(left_holds, [])
-        self.assertEqual(right_holds, [])
-        identity = lambda rows: sorted(
-            (row["market"], str(row["line"]), row["price_a"], row["price_b"]) for row in rows)
-        self.assertEqual(identity(left), identity(right))
+        # Home -3.5 with the dog price on home disagrees with the moneyline.
+        # Both routes withhold the same quotes. Neither prices the board.
+        self.assertEqual(left, [])
+        self.assertEqual(right, [])
+        self.assertEqual(sorted(left_holds), sorted(right_holds))
+        self.assertTrue(left_holds)
+        self.assertTrue(all("ORIENTATION_HOME_AWAY" in row[2] for row in left_holds))
 
     def test_newer_quote_recovers_older_conflict(self):
         # ChatGPT finding 3: an older same-time conflict must not block a strictly newer quote.
