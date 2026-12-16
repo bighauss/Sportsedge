@@ -1,12 +1,14 @@
 """Replay one NFL dispatcher receipt from two OS processes. PAPER / 0u.
 
-The children run in a disposable git worktree. They do not use this
-checkout's service-var, and this test does not delete it. Equal hashes
-are not the proof of one execution: the second receipt must be a reuse.
+The children run in a disposable git worktree. grok-build stores the
+receipt. muse, with the same pins, gets that receipt back and does not
+execute again. A stranger is refused. This test does not delete this
+checkout's service-var.
 """
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,6 +53,7 @@ def _store_snapshot(root: Path) -> dict:
 def _child() -> None:
     import sportsedge.runit.dispatch as D
 
+    agent_id = sys.argv[2]
     got = D.dispatch(
         "NFL",
         model_sha256=_sha((D.ROOT / D.WIRED["NFL"]).read_bytes()),
@@ -59,8 +62,8 @@ def _child() -> None:
         seed=0,
         odds_bytes=SECRET,
         inputs_bytes=INPUTS,
-        agent_id="grok-build",
-        agent_token=TOKENS["grok-build"],
+        agent_id=agent_id,
+        agent_token=sys.argv[3],
         code_sha256=D._code_pin("NFL"),
         commit_sha=D._head_commit(),
     )
@@ -68,15 +71,16 @@ def _child() -> None:
     sys.stdout.write("\n")
 
 
-def _process(checkout: Path) -> subprocess.CompletedProcess:
+def _process(checkout: Path, agent_id: str) -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["SPORTSEDGE_REPLAY"] = "1"
     env.pop("SPORTSEDGE_ANCHOR_DIR", None)
     env["PYTHONPATH"] = str(checkout)
+    token = TOKENS.get(agent_id, "not-a-token")
     return subprocess.run(
-        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child"],
+        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child", agent_id, token],
         cwd=str(checkout),
         env=env,
         capture_output=True,
@@ -101,12 +105,20 @@ class Replay(unittest.TestCase):
             )
             self.assertEqual(created.returncode, 0, created.stderr)
             added = True
-            first_proc = _process(checkout)
-            second_proc = _process(checkout)
+            shutil.copyfile(
+                ROOT / "sportsedge" / "runit" / "test_replay.py",
+                checkout / "sportsedge" / "runit" / "test_replay.py",
+            )
+            first_proc = _process(checkout, "grok-build")
+            second_proc = _process(checkout, "muse")
+            third_proc = _process(checkout, "stranger")
             self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
             self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
+            self.assertEqual(third_proc.returncode, 0, third_proc.stderr)
             first = json.loads(first_proc.stdout)
             second = json.loads(second_proc.stdout)
+            third = json.loads(third_proc.stdout)
+            self.assertEqual(first["agent_id"], "grok-build")
             self.assertFalse(first["duplicate"])
             self.assertTrue(second["duplicate"])
             self.assertEqual(first["request_key"], second["request_key"])
@@ -121,12 +133,21 @@ class Replay(unittest.TestCase):
             self.assertEqual(second["approved_stake_u"], 0)
             self.assertIsNone(first["card"])
             self.assertIsNone(second["card"])
+            self.assertIn("UNAUTHORIZED_AGENT", third["hold_reasons"])
+            self.assertFalse(third["persisted"])
+            self.assertIsNone(third["card"])
             secret = SECRET.decode()
             self.assertNotIn(secret, first_proc.stdout)
             self.assertNotIn(secret, second_proc.stdout)
+            self.assertNotIn(secret, third_proc.stdout)
             audit = checkout / "sportsedge" / "runit" / "service-var" / "registry" / "audit.jsonl"
-            kinds = [json.loads(line)["kind"] for line in audit.read_text().splitlines() if line]
-            self.assertEqual(kinds.count("STORED"), 1)
+            rows = [json.loads(line) for line in audit.read_text().splitlines() if line]
+            stored = [row for row in rows if row["kind"] == "STORED"]
+            reused = [row for row in rows if row["kind"] == "DUPLICATE"]
+            self.assertEqual(len(stored), 1)
+            self.assertEqual(stored[0]["agent_id"], "grok-build")
+            self.assertEqual(len(reused), 1)
+            self.assertEqual(reused[0]["agent_id"], "muse")
             self.assertEqual(_store_snapshot(LOCAL_STORE), before)
         finally:
             if added:
