@@ -65,6 +65,8 @@ def execute(text, **pins):
         forwarded = {name: pins[name] for name in PINS if name in pins}
         forwarded["agent_id"] = pins.get("agent_id")
         forwarded["agent_token"] = pins.get("agent_token")
+        if pins.get("correction_reason") is not None:
+            forwarded["correction_reason"] = pins["correction_reason"]
         return grade(parsed.get("sport"), **forwarded)
     if command == "audit":
         from sportsedge.runit.dispatch import audit_registry
