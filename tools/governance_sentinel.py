@@ -5,24 +5,53 @@ plane. It does not page, merge, auto-revert, revert #777 or #778, or lift
 Isaac's pause. It only reports stable codes from caller-supplied JSON.
 report_incident connects that detection, a verification of those codes, and
 one incident report. repair_action is a required human action string, not a
-git mutation. No code path pushes, merges, reverts, or opens a network
-connection.
+git mutation. A case then moves DETECT, CLASSIFY, ASSIGN, REPAIR, TEST,
+INDEPENDENTLY VERIFY, CLOSE. REPAIR is refused while the merge pause is on.
+CLOSE is refused until an independent verifier has agreed. No code path
+pushes, merges, reverts, or opens a network connection.
 PAPER / 0u. No network. No credentials.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import copy
 import json
 import re
 
 SCHEMA = "sportsedge-public-governance-check-v1"
 REPORT_SCHEMA = "sportsedge-public-governance-check-report-v1"
 INCIDENT_SCHEMA = "sportsedge-governance-incident-v1"
+CASE_SCHEMA = "sportsedge-governance-lifecycle-v1"
 
 REPAIR_NONE = "NONE"
 HUMAN_REVIEW_EXACT_HEAD = "HUMAN_REVIEW_EXACT_HEAD"
 HUMAN_RERUN_REQUIRED_CHECK = "HUMAN_RERUN_REQUIRED_CHECK"
 HUMAN_DO_NOT_MERGE = "HUMAN_DO_NOT_MERGE"
+REPAIR_REFUSED_MERGE_PAUSE = "REPAIR_REFUSED_MERGE_PAUSE"
+CLOSE_REFUSED_UNVERIFIED = "CLOSE_REFUSED_UNVERIFIED"
+
+STAGE_DETECT = "DETECT"
+STAGE_CLASSIFY = "CLASSIFY"
+STAGE_ASSIGN = "ASSIGN"
+STAGE_REPAIR = "REPAIR"
+STAGE_TEST = "TEST"
+STAGE_INDEPENDENTLY_VERIFY = "INDEPENDENTLY VERIFY"
+STAGE_CLOSE = "CLOSE"
+LIFECYCLE = (
+    STAGE_DETECT,
+    STAGE_CLASSIFY,
+    STAGE_ASSIGN,
+    STAGE_REPAIR,
+    STAGE_TEST,
+    STAGE_INDEPENDENTLY_VERIFY,
+    STAGE_CLOSE,
+)
+_ALLOWED_REPAIR_ACTIONS = frozenset({
+    REPAIR_NONE,
+    HUMAN_REVIEW_EXACT_HEAD,
+    HUMAN_RERUN_REQUIRED_CHECK,
+    HUMAN_DO_NOT_MERGE,
+})
 
 MERGED_WITHOUT_EXACT_HEAD_REVIEW = "MERGED_WITHOUT_EXACT_HEAD_REVIEW"
 MERGED_DURING_PAUSE = "MERGED_DURING_PAUSE"
@@ -617,3 +646,310 @@ def report_incident(check_runs, pull_request=None) -> dict:
         "auto_revert": False,
         "pause_lifted": False,
     }
+
+
+def _has_governance_input(fixture: dict) -> bool:
+    """True when the caller supplied a pull request or at least one check run."""
+    if fixture.get("pull_request") is not None or fixture.get("check_run") is not None:
+        return True
+    runs = _check_run_list(fixture)
+    return isinstance(runs, list) and len(runs) > 0
+
+
+def _recompute_case(case: dict) -> tuple[list[str], list[str], bool]:
+    """Run the existing detectors and evaluate again. No new classifier."""
+    fixture = case.get("fixture")
+    if not isinstance(fixture, dict):
+        raise GovernanceSentinelError("INVALID_CASE")
+    detected = _detected_violation_codes(fixture)
+    classified = list(evaluate(fixture)["violations"])
+    return detected, classified, detected == classified
+
+
+def _assigned_action(detected: list[str], classified: list[str], agreed: bool) -> str:
+    if not agreed or detected != classified:
+        return HUMAN_DO_NOT_MERGE
+    return _repair_action(detected)
+
+
+def _lock_case(case: dict) -> None:
+    """This machine does not merge, revert, lift the pause, or count a pass."""
+    codes = set(case.get("detected_codes") or [])
+    classified = case.get("classified_codes")
+    if isinstance(classified, list):
+        codes.update(classified)
+    case["counts_as_failure"] = REQUIRED_CHECK_FAILED in codes
+    case["counts_as_pass"] = False
+    case["auto_revert"] = False
+    case["pause_lifted"] = False
+    case["merged"] = False
+    case["official_counted"] = 0
+
+
+def _copy_case(case: dict) -> dict:
+    if not isinstance(case, dict) or case.get("schema") != CASE_SCHEMA:
+        raise GovernanceSentinelError("INVALID_CASE")
+    if case.get("stage") not in LIFECYCLE:
+        raise GovernanceSentinelError("INVALID_CASE")
+    if type(case.get("merge_pause")) is not bool:
+        raise GovernanceSentinelError("INVALID_CASE")
+    codes = case.get("detected_codes")
+    if not isinstance(codes, list) or any(type(code) is not str for code in codes):
+        raise GovernanceSentinelError("INVALID_CASE")
+    if not isinstance(case.get("fixture"), dict):
+        raise GovernanceSentinelError("INVALID_CASE")
+    if case.get("official_counted") != 0:
+        raise GovernanceSentinelError("INVALID_CASE")
+    try:
+        copied = copy.deepcopy(case)
+    except (TypeError, ValueError) as exc:
+        raise GovernanceSentinelError("INVALID_CASE") from exc
+    return copied
+
+
+def _nonempty_actor(value) -> str:
+    if type(value) is not str or not value.strip() or value != value.strip():
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    return value
+
+
+def _requests_merge(case: dict, evidence) -> bool:
+    if case.get("merged") is True:
+        return True
+    if not isinstance(evidence, dict):
+        return False
+    return evidence.get("merge") is True or evidence.get("auto_merge") is True
+
+
+def _requests_revert(case: dict, evidence) -> bool:
+    if case.get("auto_revert") is True:
+        return True
+    return isinstance(evidence, dict) and evidence.get("auto_revert") is True
+
+
+def open_case(check_runs, pull_request=None, *, merge_pause=True) -> dict:
+    """DETECT one case. The merge pause defaults to on. This does not lift it.
+
+    ``check_runs`` and ``pull_request`` are the same caller-supplied JSON
+    ``report_incident`` already accepts. An empty payload is refused. Codes
+    come only from the existing detectors. Nothing is repaired, merged, or
+    fetched over the network.
+    """
+    if type(merge_pause) is not bool:
+        raise GovernanceSentinelError("INVALID_MERGE_PAUSE")
+    if check_runs is None and pull_request is None:
+        raise GovernanceSentinelError("JSON_EMPTY")
+    fixture = copy.deepcopy(_incident_fixture(check_runs, pull_request))
+    if not _has_governance_input(fixture):
+        raise GovernanceSentinelError("JSON_EMPTY")
+    detected = _detected_violation_codes(fixture)
+    return {
+        "schema": CASE_SCHEMA,
+        "stage": STAGE_DETECT,
+        "fixture": fixture,
+        "detected_codes": detected,
+        "classified_codes": None,
+        "codes_agree": None,
+        "repair_action": None,
+        "merge_pause": merge_pause,
+        "actor": None,
+        "verifier": None,
+        "repaired": False,
+        "test_passed": False,
+        "test_command": None,
+        "independently_verified": False,
+        "closed": False,
+        "counts_as_pass": False,
+        "counts_as_failure": REQUIRED_CHECK_FAILED in detected,
+        "auto_revert": False,
+        "pause_lifted": False,
+        "merged": False,
+        "official_counted": 0,
+    }
+
+
+def _require_unchanged(case: dict, detected: list[str], classified: list[str]) -> None:
+    if detected != list(case["detected_codes"]):
+        raise GovernanceSentinelError("CASE_TAMPERED")
+    if case.get("classified_codes") is not None:
+        agreed = detected == classified
+        if classified != list(case["classified_codes"]) or agreed != case.get("codes_agree"):
+            raise GovernanceSentinelError("CASE_TAMPERED")
+
+
+def _classify_case(case: dict, evidence) -> None:
+    if case.get("stage") != STAGE_DETECT:
+        raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
+    if _requests_merge(case, evidence):
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if _requests_revert(case, evidence):
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    if evidence is not None:
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    detected, classified, agreed = _recompute_case(case)
+    if detected != list(case["detected_codes"]):
+        raise GovernanceSentinelError("CASE_TAMPERED")
+    case["classified_codes"] = classified
+    case["codes_agree"] = agreed
+    case["stage"] = STAGE_CLASSIFY
+
+
+def _assign_case(case: dict, evidence) -> None:
+    if case.get("stage") != STAGE_CLASSIFY:
+        raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
+    if _requests_merge(case, evidence):
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if _requests_revert(case, evidence):
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    if evidence is not None:
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    if not isinstance(case.get("classified_codes"), list) or type(case.get("codes_agree")) is not bool:
+        raise GovernanceSentinelError("CASE_TAMPERED")
+    detected, classified, agreed = _recompute_case(case)
+    _require_unchanged(case, detected, classified)
+    case["repair_action"] = _assigned_action(detected, classified, agreed)
+    case["stage"] = STAGE_ASSIGN
+
+
+def _repair_case(case: dict, evidence) -> None:
+    """Record the assigned human action. Refused while the merge pause is on.
+
+    This does not push, merge, revert, or open a connection. A request to
+    merge is refused even when the pause is off.
+    """
+    if case.get("stage") != STAGE_ASSIGN or not isinstance(case.get("repair_action"), str):
+        raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
+    if case.get("merge_pause") is not False or case.get("pause_lifted") is not False:
+        raise GovernanceSentinelError(REPAIR_REFUSED_MERGE_PAUSE)
+    if _requests_merge(case, evidence):
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if _requests_revert(case, evidence):
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    if not isinstance(evidence, dict):
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    action = evidence.get("action")
+    actor = _nonempty_actor(evidence.get("actor"))
+    if type(action) is not str or action not in _ALLOWED_REPAIR_ACTIONS:
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    detected, classified, agreed = _recompute_case(case)
+    _require_unchanged(case, detected, classified)
+    expected = _assigned_action(detected, classified, agreed)
+    if action != expected or case.get("repair_action") != expected:
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    case["actor"] = actor
+    case["repaired"] = True
+    case["stage"] = STAGE_REPAIR
+
+
+def _test_case(case: dict, evidence) -> None:
+    if case.get("stage") != STAGE_REPAIR or case.get("repaired") is not True:
+        raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
+    if _requests_merge(case, evidence):
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if _requests_revert(case, evidence):
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    if not isinstance(evidence, dict):
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    passed = evidence.get("passed")
+    command = evidence.get("command")
+    if type(passed) is not bool or type(command) is not str or not command.strip():
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    if command != command.strip():
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    if passed is not True:
+        raise GovernanceSentinelError("TEST_NOT_PASSED")
+    detected, classified, agreed = _recompute_case(case)
+    _require_unchanged(case, detected, classified)
+    if not agreed:
+        raise GovernanceSentinelError("NOT_VERIFIED")
+    case["test_passed"] = True
+    case["test_command"] = command
+    case["stage"] = STAGE_TEST
+
+
+def _verify_case(case: dict, evidence) -> None:
+    """INDEPENDENTLY VERIFY. The verifier must differ from the repair actor."""
+    if case.get("stage") != STAGE_TEST or case.get("test_passed") is not True:
+        raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
+    if _requests_merge(case, evidence):
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if _requests_revert(case, evidence):
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    if not isinstance(evidence, dict):
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    verifier = _nonempty_actor(evidence.get("verifier"))
+    if evidence.get("agrees") is not True:
+        raise GovernanceSentinelError("NOT_VERIFIED")
+    actor = case.get("actor")
+    if type(actor) is not str or verifier.casefold() == actor.casefold():
+        raise GovernanceSentinelError("NOT_INDEPENDENT")
+    detected, classified, agreed = _recompute_case(case)
+    _require_unchanged(case, detected, classified)
+    if not agreed:
+        raise GovernanceSentinelError("NOT_VERIFIED")
+    case["verifier"] = verifier
+    case["independently_verified"] = True
+    case["stage"] = STAGE_INDEPENDENTLY_VERIFY
+
+
+def _close_case(case: dict, evidence) -> None:
+    """CLOSE only after independent verification. This does not merge."""
+    if (case.get("stage") != STAGE_INDEPENDENTLY_VERIFY
+            or case.get("independently_verified") is not True
+            or case.get("test_passed") is not True
+            or case.get("repaired") is not True
+            or case.get("pause_lifted") is not False
+            or case.get("merged") is not False
+            or case.get("auto_revert") is not False):
+        raise GovernanceSentinelError(CLOSE_REFUSED_UNVERIFIED)
+    actor = case.get("actor")
+    verifier = case.get("verifier")
+    if (type(actor) is not str or type(verifier) is not str
+            or not actor.strip() or actor.casefold() == verifier.casefold()):
+        raise GovernanceSentinelError(CLOSE_REFUSED_UNVERIFIED)
+    detected, classified, agreed = _recompute_case(case)
+    if (not agreed or detected != list(case.get("detected_codes"))
+            or classified != list(case.get("classified_codes") or [])):
+        raise GovernanceSentinelError(CLOSE_REFUSED_UNVERIFIED)
+    if not isinstance(evidence, dict) or evidence.get("confirm") is not True:
+        raise GovernanceSentinelError("INVALID_EVIDENCE")
+    if evidence.get("merge") is True or evidence.get("auto_merge") is True:
+        raise GovernanceSentinelError("MERGE_REFUSED")
+    if evidence.get("pause_lifted") is True:
+        raise GovernanceSentinelError(REPAIR_REFUSED_MERGE_PAUSE)
+    if evidence.get("auto_revert") is True:
+        raise GovernanceSentinelError("AUTO_REVERT_REFUSED")
+    case["closed"] = True
+    case["stage"] = STAGE_CLOSE
+
+
+def advance_case(case: dict, stage: str, evidence=None) -> dict:
+    """Move one step. Skipping a stage, a paused repair, or an unverified close fails.
+
+    The returned case is a copy. ``case`` is not mutated. ``merged`` stays
+    false. ``pause_lifted`` stays false. ``counts_as_pass`` stays false.
+    """
+    if type(stage) is not str or stage not in LIFECYCLE or stage == STAGE_DETECT:
+        raise GovernanceSentinelError(
+            "UNKNOWN_STAGE" if type(stage) is not str or stage not in LIFECYCLE
+            else "STAGE_OUT_OF_ORDER"
+        )
+    nxt = _copy_case(case)
+    if nxt.get("closed") is True or nxt.get("stage") == STAGE_CLOSE:
+        raise GovernanceSentinelError("CASE_CLOSED")
+    if stage == STAGE_CLASSIFY:
+        _classify_case(nxt, evidence)
+    elif stage == STAGE_ASSIGN:
+        _assign_case(nxt, evidence)
+    elif stage == STAGE_REPAIR:
+        _repair_case(nxt, evidence)
+    elif stage == STAGE_TEST:
+        _test_case(nxt, evidence)
+    elif stage == STAGE_INDEPENDENTLY_VERIFY:
+        _verify_case(nxt, evidence)
+    elif stage == STAGE_CLOSE:
+        _close_case(nxt, evidence)
+    else:
+        raise GovernanceSentinelError("UNKNOWN_STAGE")
+    _lock_case(nxt)
+    return nxt

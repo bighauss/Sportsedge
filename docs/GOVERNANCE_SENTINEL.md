@@ -27,6 +27,19 @@ not a pass and not a failure. Leaving it unclaimed is not a violation.
 shaped like the public #777 / #778 merges (no exact-head `APPROVED`
 review, `merged_at` after the pause) is reported and not reverted.
 
+## Lifecycle
+
+DETECT, CLASSIFY, ASSIGN, REPAIR, TEST, INDEPENDENTLY VERIFY, CLOSE.
+`open_case` is DETECT. `advance_case` is the only later step. Both read
+the classifiers above. They do not call the network, merge, auto-revert,
+or lift the pause. `official_counted` stays 0. `counts_as_pass` stays
+false.
+
+The merge pause defaults to on. REPAIR then raises
+`REPAIR_REFUSED_MERGE_PAUSE`. CLOSE raises `CLOSE_REFUSED_UNVERIFIED`
+unless the recorded test passed and a different verifier has agreed.
+Empty input is refused. A request to merge is refused.
+
 ## Input
 
 UTC timestamps use a `Z` suffix. `head_sha` is the PR head at merge, not
