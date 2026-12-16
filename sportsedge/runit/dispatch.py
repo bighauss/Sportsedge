@@ -100,6 +100,27 @@ def _inside(path: Path) -> bool:
     return path == ROOT or ROOT in path.parents
 
 
+def _real_inside(path: Path) -> bool:
+    try:
+        real = path.resolve()
+        root = ROOT.resolve()
+    except OSError:
+        return False
+    return real == root or root in real.parents
+
+
+def _accept(cand: Path, pending, seen) -> bool:
+    """Queue a real file inside this checkout. Symlinks are not pinned."""
+    if not cand.is_file() or cand.is_symlink() or not _real_inside(cand):
+        return False
+    if cand not in seen:
+        pending.append(cand)
+    return True
+
+
+_LOCAL_TOPS = {"research", "models", "sportsedge", "tools"}
+
+
 def _resolve_relative(path: Path, node, pending, seen, unresolved) -> None:
     """Follow one relative import from the file that contains it."""
     base = path.parent
@@ -109,7 +130,7 @@ def _resolve_relative(path: Path, node, pending, seen, unresolved) -> None:
             unresolved.append(path.relative_to(ROOT).as_posix() + ":RELATIVE_ESCAPES_ROOT")
             return
         base = parent
-    if not _inside(base):
+    if not _inside(base) or not _real_inside(base):
         unresolved.append(path.relative_to(ROOT).as_posix() + ":RELATIVE_ESCAPES_ROOT")
         return
     modules = [node.module] if node.module else [alias.name for alias in node.names]
@@ -120,13 +141,51 @@ def _resolve_relative(path: Path, node, pending, seen, unresolved) -> None:
         rel = Path(*module.split("."))
         found = False
         for cand in (base / rel.with_suffix(".py"), base / rel / "__init__.py"):
-            if cand.is_file() and _inside(cand):
+            if cand.is_symlink() or (cand.is_file() and not _real_inside(cand)):
+                unresolved.append(path.relative_to(ROOT).as_posix() + ":OUTSIDE_CHECKOUT")
                 found = True
-                if cand not in seen:
-                    pending.append(cand)
+                break
+            if _accept(cand, pending, seen):
+                found = True
                 break
         if not found:
             unresolved.append(f"{path.relative_to(ROOT).as_posix()}:{node.level}:{module}")
+
+
+def _resolve_absolute(path: Path, node, pending, seen, unresolved) -> None:
+    """Follow `from package import module` to package/module.py, not only __init__.py."""
+    module = node.module
+    if not isinstance(module, str) or not module:
+        return
+    parts = module.split(".")
+    local = parts[0] in _LOCAL_TOPS
+    bases = [path.parent, *(ROOT / rel for rel in IMPORT_ROOTS), ROOT]
+    found_module = False
+    for base in bases:
+        rel = Path(*parts)
+        for cand in (base / rel.with_suffix(".py"), base / rel / "__init__.py"):
+            if _accept(cand, pending, seen):
+                found_module = True
+                break
+        if found_module:
+            break
+    found_alias = False
+    for alias in node.names:
+        name = alias.name
+        if not isinstance(name, str) or not name or name == "*":
+            continue
+        for base in bases:
+            pkg = base / Path(*parts)
+            hit = False
+            for cand in (pkg / f"{name}.py", pkg / name / "__init__.py"):
+                if _accept(cand, pending, seen):
+                    found_alias = True
+                    hit = True
+                    break
+            if hit:
+                break
+    if local and not found_module and not found_alias:
+        unresolved.append(f"{path.relative_to(ROOT).as_posix()}:0:{module}")
 
 
 class PinUnresolved(Exception):
@@ -161,14 +220,17 @@ def _closure_files(sport: str):
             if not path.is_file() and path not in seen:
                 unresolved.append(str(path))
             continue
-        if not _inside(path):
+        if path.is_symlink() or not _inside(path) or not _real_inside(path):
+            seen.add(path)
+            label = path.relative_to(ROOT).as_posix() if _inside(path) else str(path)
+            unresolved.append(label + ":OUTSIDE_CHECKOUT")
             continue
         seen.add(path)
         if path.suffix != ".py":
             continue
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-        except SyntaxError:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (SyntaxError, ValueError):
             unresolved.append(path.relative_to(ROOT).as_posix() + ":SYNTAX")
             continue
         names = []
@@ -179,7 +241,7 @@ def _closure_files(sport: str):
             elif isinstance(node, ast.ImportFrom) and node.level and node.level > 0:
                 _resolve_relative(path, node, pending, seen, unresolved)
             elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-                names.append(node.module)
+                _resolve_absolute(path, node, pending, seen, unresolved)
             elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".json"):
                 literals.append(node.value)
         bases = [path.parent, *(ROOT / rel for rel in IMPORT_ROOTS), ROOT]
@@ -188,35 +250,48 @@ def _closure_files(sport: str):
             pkg = Path(*name.split(".")) / "__init__.py"
             for base in bases:
                 for cand in (base / rel, base / pkg):
-                    if cand.is_file() and cand not in seen and _inside(cand):
-                        pending.append(cand)
+                    _accept(cand, pending, seen)
         for literal in literals:
             for base in (path.parent, path.parent / "game_model_r2"):
                 cand = base / Path(literal).name
-                if cand.is_file() and cand not in seen and _inside(cand):
-                    pending.append(cand)
+                _accept(cand, pending, seen)
     if unresolved:
         raise PinUnresolved(sorted(set(unresolved)))
     return tuple(sorted(path.relative_to(ROOT).as_posix() for path in seen))
 
 
 def _code_pin(sport: str) -> str:
-    chunks = [(ROOT / rel).read_bytes() for rel in _closure_files(sport)]
+    chunks = []
+    for rel in _closure_files(sport):
+        path = ROOT / rel
+        if path.is_symlink() or not _real_inside(path):
+            raise PinUnresolved((rel + ":OUTSIDE_CHECKOUT",))
+        chunks.append(path.read_bytes())
     return _sha256(b"\0".join(chunks))
 
 
 def _dirty_pinned(rels) -> bool:
-    """True when a pinned file is not the committed blob, or git cannot say."""
+    """True when worktree bytes differ from HEAD, or git cannot say.
+
+    Compares blob hashes. git status hides skip-worktree, assume-unchanged,
+    and a symlink whose target changed.
+    """
     if not rels:
         return True
     try:
-        out = subprocess.run(
-            ["git", "-C", str(ROOT), "status", "--porcelain", "--", *rels],
-            check=True, capture_output=True, text=True,
+        work = subprocess.run(
+            ["git", "-C", str(ROOT), "hash-object", "--", *rels],
+            check=False, capture_output=True, text=True,
         )
-    except (OSError, subprocess.CalledProcessError):
+        committed = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", *[f"HEAD:{rel}" for rel in rels]],
+            check=False, capture_output=True, text=True,
+        )
+    except OSError:
         return True
-    return bool(out.stdout.strip())
+    if work.returncode != 0 or committed.returncode != 0:
+        return True
+    return work.stdout.split() != committed.stdout.split()
 
 
 def _head_commit() -> str:

@@ -803,6 +803,32 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn("models/nfl/runit_nfl.py", cbb)
         self.assertIn("research/cbb_hca/evidence_io.py", cbb)
         self.assertIn("research/cbb_hca/cbb_score_factorial.py", cbb)
+        self.assertIn("research/cbb_calibration/cal_r1.py", cbb)
+        cfb = D._closure_files("CFB")
+        self.assertIn("models/cfb/cfb_ledger.py", cfb)
+        self.assertIn("models/cfb/cfb_capture_store.py", cfb)
+
+    def test_a_symlink_outside_the_checkout_is_not_pinned(self):
+        import ast
+        import sportsedge.runit.dispatch as D
+        outside = tempfile.NamedTemporaryFile(delete=False)
+        outside.write(b"outside\n")
+        outside.close()
+        link = D.ROOT / "research" / "cbb_hca" / "_pin_probe_link.py"
+        link.symlink_to(outside.name)
+        try:
+            node = ast.parse("from ._pin_probe_link import thing").body[0]
+            missing = []
+            pending = []
+            D._resolve_relative(
+                D.ROOT / "research" / "cbb_hca" / "collect_sidecar.py",
+                node, pending, set(), missing,
+            )
+        finally:
+            link.unlink(missing_ok=True)
+            os.unlink(outside.name)
+        self.assertEqual(pending, [])
+        self.assertTrue(any(item.endswith(":OUTSIDE_CHECKOUT") for item in missing))
 
     def test_editing_evidence_io_changes_the_cbb_pin(self):
         import sportsedge.runit.dispatch as D
