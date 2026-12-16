@@ -28,6 +28,42 @@ STATS = {  # frozen-runner market name -> (nflverse columns, ESPN stat keys); va
     "Rush+Rec Yds": (("rushing_yards", "receiving_yards"), ("RUSH_YDS", "REC_YDS")),
 }
 SEL = re.compile(r"^(.+) (\d+)\+ (.+)$")
+# Posted US prop lines are non-negative whole or half points. A leading '+' is
+# the only optional sign; quarter points are Asian splits, not a single side.
+_PROP_LINE = re.compile(r"^\+?(?:0|[1-9][0-9]{0,5})(?:\.0+|\.50*)?$")
+
+
+def _prop_line(raw):
+    """Return a non-negative half-point line, or raise ValueError.
+
+    Bools are not numbers here: float(True) is 1.0 and would settle a real
+    stat as OVER. A negative line is a sign error (Over -0.5 is not a posted
+    yardage total). A quarter-point line must not collapse into one OVER/UNDER.
+    """
+    if isinstance(raw, bool):
+        raise ValueError("bool line")
+    if isinstance(raw, int):
+        text = str(raw)
+    elif isinstance(raw, float):
+        if not math.isfinite(raw) or raw < 0:
+            raise ValueError("non finite or negative line")
+        doubled = raw * 2
+        if doubled != int(doubled):
+            raise ValueError("line not half-point")
+        if raw == int(raw):
+            text = str(int(raw))
+        else:
+            text = format(int(doubled) / 2, "f").rstrip("0").rstrip(".")
+    elif isinstance(raw, str):
+        text = raw.strip()
+    else:
+        raise ValueError("bad line type")
+    if not _PROP_LINE.fullmatch(text):
+        raise ValueError("bad line text")
+    line = float(text)
+    if not math.isfinite(line) or line < 0 or (line * 2) != int(line * 2):
+        raise ValueError("bad line value")
+    return line
 
 
 def _espn_players(raw, game, captured):
@@ -152,10 +188,8 @@ def grade_two_sided(rows, games, nflverse_raw, nflverse_captured, espn):
         if mk not in TWO_SIDED_STATS:
             out.append("UNKNOWN_MARKET"); continue
         try:
-            line = float(r.get("line"))
-        except (TypeError, ValueError):
-            out.append("BAD_LINE"); continue
-        if not math.isfinite(line):
+            line = _prop_line(r.get("line"))
+        except (TypeError, ValueError, OverflowError):
             out.append("BAD_LINE"); continue
         nv_cols, espn_keys = TWO_SIDED_STATS[mk]
         val, hold = _stat_lookup(table, games, nflverse_captured, espn, espn_cache, r.get("game"),
