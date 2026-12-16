@@ -135,6 +135,42 @@ class Command(unittest.TestCase):
             empty_got = execute("Grade it NFL", **empty_pins)
             self.assertIn("CARD_NOT_IN_RECEIPT", empty_got["hold_reasons"])
             self.assertIs(empty_got["sources_independent"], False)
+            event = {"sport": "CBB", "status": "final", "event_id": "C1", "home_score": 80,
+                     "away_score": 70, "home_periods": [40, 40], "away_periods": [35, 35]}
+            card = json.dumps({"selections": [{
+                "sport": "CBB", "market": "spread", "side": "home", "line": -3.5,
+                "price": -110, "period": "FG", "event_id": "C1"}]}).encode()
+            espn = json.dumps({"sport": "CBB", "source": "espn", "events": [event]}).encode()
+            cbbd = json.dumps({"sport": "CBB", "source": "cbbd", "events": [event]}).encode()
+            graded = execute("Grade it CBB", **dict(
+                who, card_bytes=card, card_sha256=_sha(card),
+                primary_bytes=espn, primary_sha256=_sha(espn),
+                second_bytes=cbbd, second_sha256=_sha(cbbd)))
+            self.assertEqual(graded["status"], "PAPER")
+            self.assertEqual(graded["graded"], 1)
+            self.assertEqual(graded["rows"][0]["result"], "W")
+            self.assertEqual(graded["official_counted"], 0)
+            self.assertEqual(graded["approved_stake_u"], 0)
+            self.assertFalse(graded["persisted"])
+            self.assertFalse(graded["certified"])
+            self.assertIs(graded["sources_independent"], False)
+            self.assertIsNone(graded["card"])
+            other_score = dict(event, home_score=60)
+            conflict = json.dumps({"sport": "CBB", "source": "cbbd", "events": [other_score]}).encode()
+            self.assertIn("SOURCE_CONFLICT", execute("Grade it CBB", **dict(
+                who, card_bytes=card, card_sha256=_sha(card),
+                primary_bytes=espn, primary_sha256=_sha(espn),
+                second_bytes=conflict, second_sha256=_sha(conflict)))["hold_reasons"])
+            tied = dict(event, home_score=70, away_score=70, home_periods=[35, 35], away_periods=[30, 40])
+            tie_a = json.dumps({"sport": "CBB", "source": "espn", "events": [tied]}).encode()
+            tie_b = json.dumps({"sport": "CBB", "source": "cbbd", "events": [tied]}).encode()
+            tie = execute("Grade it CBB", **dict(
+                who, card_bytes=card, card_sha256=_sha(card),
+                primary_bytes=tie_a, primary_sha256=_sha(tie_a),
+                second_bytes=tie_b, second_sha256=_sha(tie_b)))
+            self.assertEqual(tie["rows"][0]["result"], "UNGRADED")
+            self.assertEqual(tie["rows"][0]["reason"], "TIED_FINAL_IMPOSSIBLE_CBB")
+            self.assertEqual(tie["official_counted"], 0)
             self.assertEqual(held["official_counted"], 0)
             self.assertEqual(held["approved_stake_u"], 0)
             self.assertEqual(held["graded"], 0)
