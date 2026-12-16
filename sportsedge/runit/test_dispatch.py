@@ -819,10 +819,10 @@ class Dispatch(unittest.TestCase):
             raise D.PinUnresolved(("research/cbb_hca/collect_sidecar.py:1:missing_pin_module",))
 
         saved = D._closure_files
+        kwargs = _pins("NFL", SECRET, inputs)
         D._nfl_projections = wrapped
         D._closure_files = boom
         try:
-            kwargs = _pins("NFL", SECRET, inputs)
             got = dispatch(**kwargs)
         finally:
             D._closure_files = saved

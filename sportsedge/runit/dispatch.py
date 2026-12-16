@@ -545,7 +545,7 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     if _dirty_pinned(pinned_files):
         base["model_verified"] = False
         return _hold("DIRTY_PINNED_TREE", **base)
-    actual_code = _sha256(b"\0".join((ROOT / rel).read_bytes() for rel in pinned_files))
+    actual_code = _code_pin(sport)
     if not _pin(code_sha256) or code_sha256 != actual_code:
         base["model_verified"] = False
         base["code_sha256_actual"] = actual_code
