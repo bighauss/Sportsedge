@@ -30,6 +30,7 @@ from tools.governance_sentinel import (
     STAGE_INDEPENDENTLY_VERIFY,
     STAGE_REPAIR,
     GovernanceSentinelError,
+    MERGE_PAUSE_ON,
     advance_case,
     classify_check_run,
     evaluate,
@@ -640,6 +641,9 @@ class GovernanceSentinelTests(unittest.TestCase):
         self.assertEqual(paused["stage"], STAGE_DETECT)
         self.assertEqual(paused["detected_codes"], [])
         self.assertIs(paused["merge_pause"], True)
+        self.assertIs(MERGE_PAUSE_ON, True)
+        with self.assertRaisesRegex(GovernanceSentinelError, "PAUSE_NOT_CALLER_CONTROLLED"):
+            open_case(FIXTURES["approve_exact_head"], merge_pause=False)
         self.assertIs(paused["pause_lifted"], False)
         self.assertIs(paused["merged"], False)
         self.assertEqual(paused["official_counted"], 0)
@@ -648,6 +652,10 @@ class GovernanceSentinelTests(unittest.TestCase):
         self.assertEqual(paused["stage"], STAGE_DETECT)
         with self.assertRaisesRegex(GovernanceSentinelError, REPAIR_REFUSED_MERGE_PAUSE):
             advance_case(assigned, STAGE_REPAIR, {"action": REPAIR_NONE, "actor": "author"})
+        forced = dict(assigned)
+        forced["merge_pause"] = False
+        with self.assertRaisesRegex(GovernanceSentinelError, REPAIR_REFUSED_MERGE_PAUSE):
+            advance_case(forced, STAGE_REPAIR, {"action": REPAIR_NONE, "actor": "author"})
         self.assertEqual(assigned["stage"], STAGE_ASSIGN)
         self.assertIs(assigned["repaired"], False)
         with self.assertRaisesRegex(GovernanceSentinelError, CLOSE_REFUSED_UNVERIFIED):
@@ -681,84 +689,91 @@ class GovernanceSentinelTests(unittest.TestCase):
             "check_suite": {"event": "pull_request"},
         }]
         snapshot = json.dumps(runs, sort_keys=True)
-        case = open_case(runs, merge_pause=False)
-        self.assertEqual(json.dumps(runs, sort_keys=True), snapshot)
-        self.assertEqual(case["detected_codes"], [REQUIRED_CHECK_FAILED])
-        self.assertIs(case["counts_as_failure"], True)
-        self.assertIs(case["counts_as_pass"], False)
-        self.assertIs(case["merge_pause"], False)
-        tampered = open_case(FIXTURES["no_review"], merge_pause=False)
-        tampered["detected_codes"] = []
-        with self.assertRaisesRegex(GovernanceSentinelError, "CASE_TAMPERED"):
-            advance_case(tampered, "CLASSIFY")
-        self.assertEqual(tampered["stage"], STAGE_DETECT)
-        classified = advance_case(case, "CLASSIFY")
-        assigned = advance_case(classified, "ASSIGN")
-        self.assertEqual(assigned["classified_codes"], [REQUIRED_CHECK_FAILED])
-        self.assertIs(assigned["codes_agree"], True)
-        self.assertEqual(assigned["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
-        self.assertEqual(case["stage"], STAGE_DETECT)
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
-            advance_case(assigned, "REPAIR", {})
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
-            advance_case(assigned, "REPAIR", {
-                "action": HUMAN_REVIEW_EXACT_HEAD, "actor": "author",
+        import tools.governance_sentinel as sentinel
+        previous = sentinel.MERGE_PAUSE_ON
+        sentinel.MERGE_PAUSE_ON = False
+        try:
+            case = open_case(runs)
+            self.assertEqual(json.dumps(runs, sort_keys=True), snapshot)
+            self.assertEqual(case["detected_codes"], [REQUIRED_CHECK_FAILED])
+            self.assertIs(case["counts_as_failure"], True)
+            self.assertIs(case["counts_as_pass"], False)
+            self.assertIs(case["merge_pause"], False)
+            tampered = open_case(FIXTURES["no_review"])
+            tampered["detected_codes"] = []
+            with self.assertRaisesRegex(GovernanceSentinelError, "CASE_TAMPERED"):
+                advance_case(tampered, "CLASSIFY")
+            self.assertEqual(tampered["stage"], STAGE_DETECT)
+            classified = advance_case(case, "CLASSIFY")
+            assigned = advance_case(classified, "ASSIGN")
+            self.assertEqual(assigned["classified_codes"], [REQUIRED_CHECK_FAILED])
+            self.assertIs(assigned["codes_agree"], True)
+            self.assertEqual(assigned["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
+            self.assertEqual(case["stage"], STAGE_DETECT)
+            with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
+                advance_case(assigned, "REPAIR", {})
+            with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
+                advance_case(assigned, "REPAIR", {
+                    "action": HUMAN_REVIEW_EXACT_HEAD, "actor": "author",
+                })
+            with self.assertRaisesRegex(GovernanceSentinelError, "MERGE_REFUSED"):
+                advance_case(assigned, "REPAIR", {
+                    "action": HUMAN_RERUN_REQUIRED_CHECK, "actor": "author", "merge": True,
+                })
+            repaired = advance_case(assigned, "REPAIR", {
+                "action": HUMAN_RERUN_REQUIRED_CHECK, "actor": "author",
             })
-        with self.assertRaisesRegex(GovernanceSentinelError, "MERGE_REFUSED"):
-            advance_case(assigned, "REPAIR", {
-                "action": HUMAN_RERUN_REQUIRED_CHECK, "actor": "author", "merge": True,
+            self.assertEqual(repaired["stage"], STAGE_REPAIR)
+            self.assertIs(repaired["repaired"], True)
+            self.assertIs(repaired["merged"], False)
+            self.assertIs(repaired["pause_lifted"], False)
+            self.assertIs(repaired["auto_revert"], False)
+            command = "python3.11 -m unittest tools.test_governance_sentinel"
+            with self.assertRaisesRegex(GovernanceSentinelError, "TEST_NOT_PASSED"):
+                advance_case(repaired, "TEST", {"passed": False, "command": command})
+            with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
+                advance_case(repaired, "TEST", {"passed": True, "command": " "})
+            with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
+                advance_case(repaired, "TEST", {"passed": 1, "command": command})
+            tested = advance_case(repaired, "TEST", {"passed": True, "command": command})
+            self.assertIs(tested["test_passed"], True)
+            self.assertIs(tested["counts_as_pass"], False)
+            with self.assertRaisesRegex(GovernanceSentinelError, CLOSE_REFUSED_UNVERIFIED):
+                advance_case(tested, STAGE_CLOSE, {"confirm": True})
+            with self.assertRaisesRegex(GovernanceSentinelError, "NOT_INDEPENDENT"):
+                advance_case(tested, STAGE_INDEPENDENTLY_VERIFY, {
+                    "verifier": "author", "agrees": True,
+                })
+            with self.assertRaisesRegex(GovernanceSentinelError, "NOT_VERIFIED"):
+                advance_case(tested, "INDEPENDENTLY VERIFY", {
+                    "verifier": "reviewer", "agrees": False,
+                })
+            with self.assertRaisesRegex(GovernanceSentinelError, "NOT_VERIFIED"):
+                advance_case(tested, "INDEPENDENTLY VERIFY", {"verifier": "reviewer"})
+            verified = advance_case(tested, "INDEPENDENTLY VERIFY", {
+                "verifier": "reviewer", "agrees": True,
             })
-        repaired = advance_case(assigned, "REPAIR", {
-            "action": HUMAN_RERUN_REQUIRED_CHECK, "actor": "author",
-        })
-        self.assertEqual(repaired["stage"], STAGE_REPAIR)
-        self.assertIs(repaired["repaired"], True)
-        self.assertIs(repaired["merged"], False)
-        self.assertIs(repaired["pause_lifted"], False)
-        self.assertIs(repaired["auto_revert"], False)
-        command = "python3.11 -m unittest tools.test_governance_sentinel"
-        with self.assertRaisesRegex(GovernanceSentinelError, "TEST_NOT_PASSED"):
-            advance_case(repaired, "TEST", {"passed": False, "command": command})
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
-            advance_case(repaired, "TEST", {"passed": True, "command": " "})
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
-            advance_case(repaired, "TEST", {"passed": 1, "command": command})
-        tested = advance_case(repaired, "TEST", {"passed": True, "command": command})
-        self.assertIs(tested["test_passed"], True)
-        self.assertIs(tested["counts_as_pass"], False)
-        with self.assertRaisesRegex(GovernanceSentinelError, CLOSE_REFUSED_UNVERIFIED):
-            advance_case(tested, STAGE_CLOSE, {"confirm": True})
-        with self.assertRaisesRegex(GovernanceSentinelError, "NOT_INDEPENDENT"):
-            advance_case(tested, STAGE_INDEPENDENTLY_VERIFY, {
-                "verifier": "author", "agrees": True,
-            })
-        with self.assertRaisesRegex(GovernanceSentinelError, "NOT_VERIFIED"):
-            advance_case(tested, "INDEPENDENTLY VERIFY", {
-                "verifier": "reviewer", "agrees": False,
-            })
-        with self.assertRaisesRegex(GovernanceSentinelError, "NOT_VERIFIED"):
-            advance_case(tested, "INDEPENDENTLY VERIFY", {"verifier": "reviewer"})
-        verified = advance_case(tested, "INDEPENDENTLY VERIFY", {
-            "verifier": "reviewer", "agrees": True,
-        })
-        self.assertIs(verified["independently_verified"], True)
-        self.assertEqual(verified["stage"], STAGE_INDEPENDENTLY_VERIFY)
-        self.assertNotEqual(verified["actor"].casefold(), verified["verifier"].casefold())
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
-            advance_case(verified, "CLOSE", {})
-        with self.assertRaisesRegex(GovernanceSentinelError, "MERGE_REFUSED"):
-            advance_case(verified, "CLOSE", {"confirm": True, "merge": True})
-        closed = advance_case(verified, "CLOSE", {"confirm": True})
-        self.assertEqual(closed["stage"], STAGE_CLOSE)
-        self.assertIs(closed["closed"], True)
-        self.assertIs(closed["merged"], False)
-        self.assertIs(closed["auto_revert"], False)
-        self.assertIs(closed["pause_lifted"], False)
-        self.assertIs(closed["counts_as_pass"], False)
-        self.assertEqual(closed["official_counted"], 0)
-        self.assertEqual(closed["detected_codes"], [REQUIRED_CHECK_FAILED])
-        with self.assertRaisesRegex(GovernanceSentinelError, "CASE_CLOSED"):
-            advance_case(closed, "CLOSE", {"confirm": True})
+            self.assertIs(verified["independently_verified"], True)
+            self.assertEqual(verified["stage"], STAGE_INDEPENDENTLY_VERIFY)
+            self.assertNotEqual(verified["actor"].casefold(), verified["verifier"].casefold())
+            with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_EVIDENCE"):
+                advance_case(verified, "CLOSE", {})
+            with self.assertRaisesRegex(GovernanceSentinelError, "MERGE_REFUSED"):
+                advance_case(verified, "CLOSE", {"confirm": True, "merge": True})
+            closed = advance_case(verified, "CLOSE", {"confirm": True})
+            self.assertEqual(closed["stage"], STAGE_CLOSE)
+            self.assertIs(closed["closed"], True)
+            self.assertIs(closed["merged"], False)
+            self.assertIs(closed["auto_revert"], False)
+            self.assertIs(closed["pause_lifted"], False)
+            self.assertIs(closed["counts_as_pass"], False)
+            self.assertEqual(closed["official_counted"], 0)
+            self.assertEqual(closed["detected_codes"], [REQUIRED_CHECK_FAILED])
+            with self.assertRaisesRegex(GovernanceSentinelError, "CASE_CLOSED"):
+                advance_case(closed, "CLOSE", {"confirm": True})
+        finally:
+            sentinel.MERGE_PAUSE_ON = previous
+        self.assertIs(sentinel.MERGE_PAUSE_ON, True)
 
     def test_lifecycle_refuses_empty_or_skipped_input(self):
         with self.assertRaisesRegex(GovernanceSentinelError, "JSON_EMPTY"):
@@ -767,11 +782,11 @@ class GovernanceSentinelTests(unittest.TestCase):
             open_case([])
         with self.assertRaisesRegex(GovernanceSentinelError, "JSON_EMPTY"):
             open_case({})
-        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_MERGE_PAUSE"):
+        with self.assertRaisesRegex(GovernanceSentinelError, "PAUSE_NOT_CALLER_CONTROLLED"):
             open_case(FIXTURES["approve_exact_head"], merge_pause="off")
         with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_CASE"):
             advance_case({}, "CLASSIFY")
-        started = open_case(FIXTURES["approve_exact_head"], merge_pause=False)
+        started = open_case(FIXTURES["approve_exact_head"])
         with self.assertRaisesRegex(GovernanceSentinelError, "STAGE_OUT_OF_ORDER"):
             advance_case(started, "ASSIGN")
         with self.assertRaisesRegex(GovernanceSentinelError, "STAGE_OUT_OF_ORDER"):

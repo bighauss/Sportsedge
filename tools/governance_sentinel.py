@@ -29,6 +29,8 @@ HUMAN_RERUN_REQUIRED_CHECK = "HUMAN_RERUN_REQUIRED_CHECK"
 HUMAN_DO_NOT_MERGE = "HUMAN_DO_NOT_MERGE"
 REPAIR_REFUSED_MERGE_PAUSE = "REPAIR_REFUSED_MERGE_PAUSE"
 CLOSE_REFUSED_UNVERIFIED = "CLOSE_REFUSED_UNVERIFIED"
+# Owner pause. A caller argument cannot turn this off.
+MERGE_PAUSE_ON = True
 
 STAGE_DETECT = "DETECT"
 STAGE_CLASSIFY = "CLASSIFY"
@@ -727,16 +729,18 @@ def _requests_revert(case: dict, evidence) -> bool:
     return isinstance(evidence, dict) and evidence.get("auto_revert") is True
 
 
-def open_case(check_runs, pull_request=None, *, merge_pause=True) -> dict:
-    """DETECT one case. The merge pause defaults to on. This does not lift it.
+def open_case(check_runs, pull_request=None, *, merge_pause=None) -> dict:
+    """DETECT one case. The pause is MERGE_PAUSE_ON. A caller cannot lift it.
 
     ``check_runs`` and ``pull_request`` are the same caller-supplied JSON
     ``report_incident`` already accepts. An empty payload is refused. Codes
     come only from the existing detectors. Nothing is repaired, merged, or
     fetched over the network.
     """
-    if type(merge_pause) is not bool:
+    if type(MERGE_PAUSE_ON) is not bool:
         raise GovernanceSentinelError("INVALID_MERGE_PAUSE")
+    if merge_pause is not None and merge_pause is not MERGE_PAUSE_ON:
+        raise GovernanceSentinelError("PAUSE_NOT_CALLER_CONTROLLED")
     if check_runs is None and pull_request is None:
         raise GovernanceSentinelError("JSON_EMPTY")
     fixture = copy.deepcopy(_incident_fixture(check_runs, pull_request))
@@ -751,7 +755,7 @@ def open_case(check_runs, pull_request=None, *, merge_pause=True) -> dict:
         "classified_codes": None,
         "codes_agree": None,
         "repair_action": None,
-        "merge_pause": merge_pause,
+        "merge_pause": MERGE_PAUSE_ON,
         "actor": None,
         "verifier": None,
         "repaired": False,
@@ -819,7 +823,8 @@ def _repair_case(case: dict, evidence) -> None:
     """
     if case.get("stage") != STAGE_ASSIGN or not isinstance(case.get("repair_action"), str):
         raise GovernanceSentinelError("STAGE_OUT_OF_ORDER")
-    if case.get("merge_pause") is not False or case.get("pause_lifted") is not False:
+    if (MERGE_PAUSE_ON is not False or case.get("merge_pause") is not False
+            or case.get("pause_lifted") is not False):
         raise GovernanceSentinelError(REPAIR_REFUSED_MERGE_PAUSE)
     if _requests_merge(case, evidence):
         raise GovernanceSentinelError("MERGE_REFUSED")
