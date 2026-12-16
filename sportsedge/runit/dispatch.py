@@ -10,9 +10,16 @@ map of agent id to a token. A name by itself is not accepted. key_id is
 the first 16 hex characters of the key hash. A different key does not
 replay or discard an older receipt.
 
-A caller-supplied clock is not part of the request. A stale verdict is
-not stored. The receipt MAC covers the request key, so a file moved onto
-another request is rejected.
+A caller-supplied clock is not part of the request. Omitting the clock is
+not a freshness pass. Replay is allowed only when replay_authorized is the
+boolean True and no window was supplied. A window with a missing or invalid
+capture time is not treated as fresh, and a stale verdict is not stored.
+A STORED audit line whose receipt file is gone is held, not executed again.
+The audit head is outside the log, so cutting the end of the log off does
+not make the chain look whole. Deleting the receipt, the log, and the head
+together still looks like an empty registry; that wipe is not a hold.
+The receipt MAC covers the request key, so a
+file moved onto another request is rejected.
 """
 from __future__ import annotations
 
@@ -44,7 +51,7 @@ ROOT = Path(__file__).resolve().parents[2]
 METADATA = {
     "agent_id", "executed_at", "code_sha256", "commit_sha", "receipt_mac", "receipt_sha256",
     "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
-    "request_key", "key_id",
+    "request_key", "key_id", "replay_authorized",
 }
 ENTRY_FILES = {
     "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py"),
@@ -376,7 +383,7 @@ def _execute(sport, doc, odds_bytes, inputs_bytes):
 def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
              odds_bytes=None, inputs_bytes=None, registry_dir, agent_id=None,
              agent_token=None, code_sha256=None, commit_sha=None,
-             now_utc=None, max_age_seconds=None):
+             now_utc=None, max_age_seconds=None, replay_authorized=False):
     """Return the canonical receipt. A second call with the same pins reads
     the registry and does not execute again."""
     sport = sport.upper() if isinstance(sport, str) else ""
@@ -389,6 +396,7 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         "rng": "DETERMINISTIC_NO_RNG",
         "model_verified": False,
         "agent_id": agent_id,
+        "replay_authorized": replay_authorized is True,
     }
     if agent_id not in AUTHORIZED:
         return _hold("UNAUTHORIZED_AGENT", **base)
@@ -449,9 +457,11 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
-        if doc is not None and _stale(doc, now_utc, max_age_seconds):
-            return _hold("STALE_CAPTURE", **base)
-        _note_missing_receipt(registry, base)
+        why = _freshness_failure(doc if isinstance(doc, dict) else None, now_utc, max_age_seconds, replay_authorized is True)
+        if why:
+            return _hold(why, **base)
+        if _missing_stored_receipt(registry, base):
+            return _hold("RECEIPT_MISSING", **base)
         prior = _prior(registry, base)
         if prior is not None:
             return prior
@@ -475,11 +485,37 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
-def _stale(doc, now_utc, max_age_seconds) -> bool:
-    if max_age_seconds is None or now_utc is None or "captured_utc" not in doc:
-        return False
-    captured = _when(doc["captured_utc"])
-    return (now_utc - captured).total_seconds() > max_age_seconds
+def _freshness_failure(doc, now_utc, max_age_seconds, replay_authorized=False):
+    """Return a hold reason, or None when the call may proceed.
+
+    Omitting the clock is not a pass. Replay is a separate pin: the boolean
+    True, and only when the caller did not also supply a window. A requested
+    window with missing or invalid evidence fails closed.
+    """
+    requested = now_utc is not None or max_age_seconds is not None
+    if replay_authorized is not True and replay_authorized is not False:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if replay_authorized is True and not requested:
+        return None
+    if not requested:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if now_utc is None or max_age_seconds is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if not isinstance(now_utc, datetime) or now_utc.tzinfo is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds < 0:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if not isinstance(doc, dict) or "captured_utc" not in doc:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    try:
+        captured = _when(doc["captured_utc"])
+    except (ValueError, TypeError, OSError):
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if captured.tzinfo is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if (now_utc - captured).total_seconds() > max_age_seconds:
+        return "STALE_CAPTURE"
+    return None
 
 
 def _lock(registry: Path):
@@ -579,12 +615,19 @@ def _load_authenticated(path: Path, base: dict):
     return got
 
 
-def _note_missing_receipt(registry: Path, base: dict):
+def _missing_stored_receipt(registry: Path, base: dict) -> bool:
+    """True when the audit says this request was stored and the file is gone.
+
+    That is not a license to execute again. The hold stays until the original
+    receipt is present and verifies, or a separately authorized recovery is
+    recorded outside this path.
+    """
     path = registry / base["request_key"]
     if path.exists() or not _audit_has(registry, "STORED", base["request_key"]):
-        return
+        return False
     _audit(registry, {"kind": "RECEIPT_MISSING", "sport": base.get("sport"),
                       "agent_id": base.get("agent_id"), "request_key": base.get("request_key")})
+    return True
 
 
 def _audit_has(registry: Path, kind: str, request_key: str) -> bool:
@@ -603,14 +646,34 @@ def _audit_has(registry: Path, kind: str, request_key: str) -> bool:
     return False
 
 
-def _audit_ok(registry: Path) -> bool:
+def _audit_lines(registry: Path) -> list:
     path = registry / "audit.jsonl"
     if not path.exists():
+        return []
+    return [line for line in path.read_bytes().splitlines() if line]
+
+
+def _write_audit_head(registry: Path, lines: list):
+    last = lines[-1] if lines else b""
+    body = {"n": len(lines), "last": _sha256(last), "key_id": _key_id()}
+    body["mac"] = hmac.new(_key_bytes(), _canonical(body), hashlib.sha256).hexdigest()
+    path = registry / "audit.head"
+    fd = os.open(path, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, _canonical(body))
+    finally:
+        os.close(fd)
+
+
+def _audit_ok(registry: Path) -> bool:
+    lines = _audit_lines(registry)
+    head_path = registry / "audit.head"
+    if not lines and not head_path.exists():
         return True
+    if not lines or not head_path.exists():
+        return False
     previous = b""
-    for line in path.read_bytes().splitlines():
-        if not line:
-            continue
+    for line in lines:
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -628,16 +691,31 @@ def _audit_ok(registry: Path) -> bool:
         if not isinstance(mac, str) or len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
             return False
         previous = line
+    try:
+        head = json.loads(head_path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(head, dict):
+        return False
+    kid = head.get("key_id")
+    if isinstance(kid, str) and kid and kid != _key_id():
+        return "key"
+    if kid != _key_id():
+        return False
+    mac = head.get("mac")
+    payload = {key: value for key, value in head.items() if key != "mac"}
+    expected = hmac.new(_key_bytes(), _canonical(payload), hashlib.sha256).hexdigest()
+    if not isinstance(mac, str) or len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+        return False
+    if head.get("n") != len(lines) or head.get("last") != _sha256(lines[-1]):
+        return False
     return True
 
 
 def _audit(registry: Path, event: dict):
     path = registry / "audit.jsonl"
-    previous = b""
-    if path.exists():
-        lines = [line for line in path.read_bytes().splitlines() if line]
-        if lines:
-            previous = lines[-1]
+    lines = _audit_lines(registry)
+    previous = lines[-1] if lines else b""
     event = dict(event)
     event["at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     event["prev"] = _sha256(previous)
@@ -648,3 +726,4 @@ def _audit(registry: Path, event: dict):
         os.write(fd, _canonical(event) + b"\n")
     finally:
         os.close(fd)
+    _write_audit_head(registry, _audit_lines(registry))

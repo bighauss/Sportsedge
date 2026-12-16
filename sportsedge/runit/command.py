@@ -9,7 +9,7 @@ from sportsedge.runit.dispatch import dispatch
 SPORTS = {"nfl": "NFL", "cbb": "CBB", "cfb": "CFB", "mlb": "MLB", "pga": "PGA"}
 PIN_FIELDS = ("model_sha256", "odds_snapshot_sha256", "inputs_sha256", "seed",
               "odds_bytes", "inputs_bytes", "registry_dir", "agent_id", "agent_token",
-              "code_sha256", "commit_sha")
+              "code_sha256", "commit_sha", "now_utc", "max_age_seconds")
 
 
 def parse(text):
@@ -66,7 +66,7 @@ def execute(text, **pins):
             "official_counted": 0,
             "approved_stake_u": 0,
             "card": None,
-            "commands": ["run it", "run it nfl", "run it cbb", "run it cfb",
+            "commands": ["run it", "run it all", "run it nfl", "run it cbb", "run it cfb",
                          "run it mlb", "run it pga", "grade it", "audit it",
                          "repair it", "show me the final card", "show me system status"],
             "live_execution": False,
