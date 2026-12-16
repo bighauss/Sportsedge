@@ -123,13 +123,22 @@ def lane_caps(card):
 
 
 def apply_owner_price_scope(rows):
-    """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope."""
+    """Refuse whole two-sided quotes (grouped by game and market) that break the owner scope.
+
+    Ruling B (Dec 15 2026, INTEGRATION_ORDER.md SS4): the Dec 12 ML band
+    (-179..+199) was a pricing-scope rule and fell with the Dec 13/14
+    all-markets restoration, so the ML_BAND refusal is no longer applied
+    here (moneyline=False). Only the +250 cap survives, checked inside
+    OS.refusal for every market; the delivered-card +250 presentation cap
+    is a separate, still-standing rule and is untouched.
+    RECONSTRUCTED locally; not the original reviewed commit.
+    """
     groups = {}
     for r in rows:
         groups.setdefault((r.get("gameId"), r.get("market")), []).append(r)
     kept, refused = [], []
     for (_, market), rs in groups.items():
-        why = OS.refusal([r.get("odds") for r in rs], moneyline=market in ("ML", "1H ML"))
+        why = OS.refusal([r.get("odds") for r in rs], moneyline=False)
         if why:
             refused.append((rs[0].get("game"), f"{market}: {why}"))
         else:
