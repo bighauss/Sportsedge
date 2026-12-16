@@ -18,8 +18,10 @@ as the receipt key, and command.py never sets it. A missing or invalid
 captured_utc is not treated as fresh.
 A STORED audit line whose receipt file is gone is held, not executed again.
 The audit head is outside the log, so cutting the end of the log off does
-not make the chain look whole. Deleting the receipt, the log, and the head
-together still looks like an empty registry; that wipe is not a hold.
+not make the chain look whole. A sibling anchor, <registry>.sportsedge-anchor,
+records every stored request outside the registry directory. Deleting the
+receipt, the log, and the head does not clear that anchor, and the request
+is not run again. Deleting the anchor as well removes the only local record.
 The receipt MAC covers the request key, so a
 file moved onto another request is rejected.
 """
@@ -468,6 +470,11 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
+        anchor = _anchor_status(registry)
+        if anchor == "key":
+            return _hold("KEY_ID_MISMATCH", **base)
+        if not anchor:
+            return _hold("AUDIT_ANCHOR_BROKEN", **base)
         why = _freshness_failure(doc if isinstance(doc, dict) else None)
         if why:
             return _hold(why, **base)
@@ -589,6 +596,7 @@ def _store(registry: Path, base: dict, receipt: dict) -> dict:
         "request_key": base.get("request_key"),
         "executed_at": receipt.get("executed_at"),
     })
+    _anchor_note(registry, base["request_key"])
     stored = dict(receipt)
     stored["duplicate"] = False
     return stored
@@ -732,3 +740,83 @@ def _audit(registry: Path, event: dict):
     finally:
         os.close(fd)
     _write_audit_head(registry, _audit_lines(registry))
+
+
+def _anchor_path(registry: Path) -> Path:
+    """Beside the registry, not inside it. A wipe of the directory leaves this."""
+    return registry.parent / (registry.name + ".sportsedge-anchor")
+
+
+def _stored_request_keys(registry: Path):
+    keys = []
+    for line in _audit_lines(registry):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if event.get("kind") == "STORED" and isinstance(event.get("request_key"), str):
+            keys.append(event["request_key"])
+    return keys
+
+
+def _load_anchor(registry: Path):
+    path = _anchor_path(registry)
+    if not path.exists():
+        return None
+    try:
+        doc = json.loads(path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(doc, dict):
+        return False
+    kid = doc.get("key_id")
+    if isinstance(kid, str) and kid and kid != _key_id():
+        return "key"
+    if kid != _key_id():
+        return False
+    mac = doc.get("mac")
+    payload = {key: value for key, value in doc.items() if key != "mac"}
+    expected = hmac.new(_key_bytes(), _canonical(payload), hashlib.sha256).hexdigest()
+    if not isinstance(mac, str) or len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+        return False
+    keys = doc.get("request_keys")
+    if not isinstance(keys, list) or any(type(key) is not str for key in keys):
+        return False
+    return keys
+
+
+def _write_anchor(registry: Path, keys: list):
+    body = {"request_keys": list(keys), "key_id": _key_id()}
+    body["mac"] = hmac.new(_key_bytes(), _canonical(body), hashlib.sha256).hexdigest()
+    path = _anchor_path(registry)
+    temporary = path.with_name(path.name + ".tmp")
+    fd = os.open(temporary, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, _canonical(body))
+    finally:
+        os.close(fd)
+    os.replace(temporary, path)
+    os.chmod(path, 0o600)
+
+
+def _anchor_status(registry: Path):
+    """True when the outside anchor lists the same STORED requests as the log."""
+    loaded = _load_anchor(registry)
+    if loaded == "key" or loaded is False:
+        return loaded
+    stored = _stored_request_keys(registry)
+    if stored is None:
+        return False
+    if loaded is None:
+        return not stored
+    return loaded == stored
+
+
+def _anchor_note(registry: Path, request_key: str):
+    loaded = _load_anchor(registry)
+    if loaded == "key" or loaded is False:
+        return
+    keys = list(loaded or [])
+    if request_key not in keys:
+        keys.append(request_key)
+    _write_anchor(registry, keys)
