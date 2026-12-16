@@ -795,6 +795,31 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
+def _offers_bound(path: Path, key: str) -> bool:
+    """True when the private file matches the receipt MAC. The price is not returned."""
+    try:
+        doc = json.loads(path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(doc, dict):
+        return False
+    mac = doc.get("offers_mac")
+    retained = doc.get("private_bytes_retained") is True
+    offer = path.parent.parent / "offers" / key
+    exists = offer.is_file()
+    if not isinstance(mac, str):
+        return not retained and not exists
+    key_bytes = _key_bytes()
+    if key_bytes is None or not exists:
+        return False
+    try:
+        raw = offer.read_bytes()
+    except OSError:
+        return False
+    expected = hmac.new(key_bytes, raw, hashlib.sha256).hexdigest()
+    return len(mac) == len(expected) and hmac.compare_digest(mac, expected)
+
+
 def _receipt_signature_ok(path: Path, request_key: str, executor) -> bool:
     """True when the file is the signed receipt for this stored request. No body is returned."""
     try:
@@ -907,6 +932,8 @@ def audit_registry(agent_id=None, agent_token=None):
                 return _audit_hold("AUDIT_RECEIPT_MISSING")
             if not _receipt_signature_ok(path, key, executor):
                 return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
+            if not _offers_bound(path, key):
+                return _audit_hold("AUDIT_OFFER_MISMATCH")
         return {
             "status": "REPORT",
             "hold_reasons": [],
