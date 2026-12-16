@@ -46,13 +46,13 @@ class GradeItCBB(unittest.TestCase):
     setUp = TD.Dispatch.setUp
     tearDown = TD.Dispatch.tearDown
 
-    def _receipt(self, markets):
+    def _receipt(self, markets, extra=None):
         import sportsedge.runit.dispatch as D
         card = _card(markets)
         real = D._execute_cbb
 
         def fake(_doc):
-            paper, offers = D._cbb_paper(card)
+            paper, offers = D._cbb_paper(card, extra)
             return {"runner": "cbb_run_it.build", "hold": "PAPER_NOT_CERTIFIED", "projections": None,
                     "probabilities": None, "ranking": [], "card": None, "paper_rows": paper,
                     "offer_rows": offers}
@@ -133,6 +133,20 @@ class GradeItCBB(unittest.TestCase):
         got = self._grade(raw, _doc("espn", [missing]), _doc("cbbd", [missing]))
         self.assertIn("EVENT_IDENTITY_UNVERIFIED", got["hold_reasons"])
         self.assertFalse((self.home.root / "grades").exists() and any((self.home.root / "grades").iterdir()))
+
+    def test_a_held_period_stays_ungraded_beside_a_priced_spread(self):
+        extra = {"quotes_unmatched": [("Away U @ Home U", "SPREAD",
+                                       "UNSUPPORTED_PERIOD: full-game model cannot price period quote")]}
+        _first, raw = self._receipt([("spread", -3.5, None)], extra)
+        got = self._grade(raw, _doc("espn", [_event()]), _doc("cbbd", [_event()]))
+        self.assertEqual(got["status"], "PAPER", got)
+        held = [row for row in got["rows"] if row["result"] == "UNGRADED"]
+        priced = [row for row in got["rows"] if row["market"] == "spread"]
+        self.assertEqual(len(held), 1)
+        self.assertEqual(held[0]["reason"], "UNSUPPORTED_PERIOD: full-game model cannot price period quote")
+        self.assertFalse(held[0]["counted"])
+        self.assertEqual({row["side"]: row["result"] for row in priced}, {"home": "W", "away": "L"})
+        self.assertNotIn("-110", json.dumps(got))
 
     def test_source_lineage(self):
         _first, raw = self._receipt([("spread", -3.5, None)])

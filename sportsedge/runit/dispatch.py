@@ -644,6 +644,28 @@ def _cbb_paper(card, extra=None):
                  status=row.get("status"), line=row.get("line"),
                  home_team_id=home_id, away_team_id=away_id,
                  price_a=price_a, price_b=price_b)
+    for item in extra.get("quotes_unmatched") or []:
+        if not isinstance(item, (tuple, list)) or len(item) < 3:
+            continue
+        label, market, reason = item[0], item[1], item[2]
+        if not isinstance(market, str) or not isinstance(reason, str) or not reason:
+            continue
+        if any(ch.isdigit() for ch in reason):
+            reason = "HELD_DETAIL_REDACTED"
+        paper.append({"game": label if isinstance(label, str) else None, "market": market,
+                      "status": "HELD", "held_reason": reason})
+    for row in extra.get("second_half_projections") or []:
+        if not isinstance(row, dict) or not isinstance(row.get("game_id"), str) or not row.get("game_id"):
+            continue
+        home_id, away_id = teams.get(row["game_id"], (None, None))
+        reason = row.get("reason") or row.get("status") or "H2_NOT_A_PRICED_MARKET"
+        if not isinstance(reason, str) or any(ch.isdigit() for ch in reason):
+            reason = "H2_NOT_A_PRICED_MARKET"
+        item = {"game_id": row["game_id"], "market": "2h", "status": "HELD", "held_reason": reason}
+        if isinstance(home_id, str) and isinstance(away_id, str) and home_id and away_id and home_id != away_id:
+            item["home_team_id"] = home_id
+            item["away_team_id"] = away_id
+        paper.append(item)
     return paper, offers
 
 
