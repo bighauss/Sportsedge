@@ -184,8 +184,7 @@ def load_schedule(wh, freeze_utc):
 # ---------------------------------------------------------------- walk-forward engine
 class Engine:
     PSUM = ["tgt", "t_att", "car", "t_car", "att", "rz_car", "t_rz_car", "rz_tgt", "t_rz_tgt",
-            "rec", "ycd", "ryd", "cmp", "pyd", "ptd", "int", "snap", "snap_w", "n",
-            "rtd", "ctd", "x_rtd", "x_ctd"]
+            "rec", "ycd", "ryd", "cmp", "pyd", "ptd", "int", "snap", "snap_w", "n"]
     TSUM = ["att", "car", "rz_car", "rz_tgt", "n"]
 
     def __init__(self, params=None):
@@ -216,9 +215,6 @@ class Engine:
             snap = r.get("snap")
             vals = {c: r.get(c, 0.0) for c in self.PSUM}
             vals["n"] = 1.0
-            td = self.p["td"]   # usage-implied TDs of this game, for the optional player TD-skill term
-            vals["x_rtd"] = td["b_rz_r"] * vals["rz_car"] + td["b_r"] * vals["car"]
-            vals["x_ctd"] = td["b_rz_c"] * vals["rz_tgt"] + td["b_c"] * vals["tgt"]
             vals["snap"], vals["snap_w"] = (snap, 1.0) if snap is not None else (0.0, 0.0)
             for c in self.PSUM:
                 s[c] = lp * s[c] + vals[c]
@@ -253,17 +249,12 @@ class Engine:
              "int": att * rate("int", "att", pr["int"], ps["att"]),
              "rtd": td["b_rz_r"] * rz_car + td["b_r"] * car,
              "ctd": td["b_rz_c"] * rz_tgt + td["b_c"] * tgt}
-        sk = self.p.get("td_skill")
-        if sk:   # shrunk player TD efficiency: (observed + k) / (usage-implied + k), prior weeks only
-            m["rtd"] *= (s["rtd"] + sk["k_r"]) / (s["x_rtd"] + sk["k_r"])
-            m["ctd"] *= (s["ctd"] + sk["k_c"]) / (s["x_ctd"] + sk["k_c"])
         feats = {"tgt_share": sh(s["tgt"], s["t_att"]), "carry_share": sh(s["car"], s["t_car"]),
                  "att_share": sh(s["att"], s["t_att"]), "rz_carry_share": sh(s["rz_car"], s["t_rz_car"]),
                  "rz_tgt_share": sh(s["rz_tgt"], s["t_rz_tgt"]),
                  "snap_share": sh(s["snap"], s["snap_w"]) if s["snap_w"] > 0 else None,
                  "team_pass_att": T["att"], "team_carries": T["car"], "team_plays": T["att"] + T["car"],
-                 "rz_car_exp": rz_car, "rz_tgt_exp": rz_tgt, "ew_games": s["n"],
-                 "td_ew": (s["rtd"], s["x_rtd"], s["ctd"], s["x_ctd"])}
+                 "rz_car_exp": rz_car, "rz_tgt_exp": rz_tgt, "ew_games": s["n"]}
         return m, feats
 
 

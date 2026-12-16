@@ -77,7 +77,7 @@ Run after the counted `models/nfl/runit_nfl.py` card; these never change it.
 
 ### Setup and reproducibility (any agent)
 - Python deps: `pip install -r requirements.txt pytest`. Only env var needed: `CBBD_API_KEY` (CBB). Without it CBB fails closed; no substitute source is allowed on the card of record.
-- NFL warehouse, first run (~1.2 GB): `python research/nfl_warehouse/warehouse.py --seasons 2019-2026 --out $WH` (a range; a comma list is rejected). Pregame refresh: same with `--seasons 2026` (prints NEW/UNCHANGED per table; receipts in `$WH/receipts.jsonl`). Schedule = newest `$WH/schedules/*.csv`.
+- NFL warehouse, first run (~1.2 GB): `python research/nfl_warehouse/warehouse.py --seasons 2019,2020,2021,2022,2023,2024,2025,2026 --out $WH`. Pregame refresh: same with `--seasons 2026` (prints NEW/UNCHANGED per table; receipts in `$WH/receipts.jsonl`). Schedule = newest `$WH/schedules/*.csv`.
 - Injury/QB check: `python research/nfl_injury_snapshot/snapshot.py --season 2026 --week W --games $WH/schedules/<newest>.csv --out PRIVATE_DIR`; QB rows with Out/Doubtful/Questionable give `--hold-teams`.
 - Weather (informational, never changes probabilities): build `game_id,kickoff_utc,roof,lat,lon` from the schedule plus `research/nfl_venues/venues.csv`, then `python -m research.nfl_weather_flag.flag games.csv flags.csv receipts.json`.
 - D2 is deterministic for a given warehouse, board, `--freeze-utc`, `--seed 20261213` and `--sims 20000` (defaults); params `research/nfl_drive_sim/params.json` (record `recalibration_20261213`). U1 params `research/nfl_usage_props/params.json`.

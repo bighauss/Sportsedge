@@ -93,17 +93,3 @@ except the .4 bin (pred .449, obs .375, n 496). Read honestly:
 ## Research pricing correction: integer yard lines
 
 Positive yards are bucketed to the nearest positive integer (a positive draw below 1.5 yards becomes 1). For a positive integer line `n`, the push mass is `F(n)-F(n-1)`; the adjacent half-lines share that same discrete CDF. A one-sided `n+` rung includes the push mass. The fitted atom represents all nonpositive yards, not an identified zero-versus-negative split: at lines at or below zero this pricer returns `NO_MODEL: SIGNED_YARD_TAIL`, until a signed tail is fitted using pregame-available training data. Nonfinite lines are rejected. The checked-in parameter/holdout artifacts are the pre-correction continuous distribution; the discretization is a structural research change, not a recalibration or a claim of improved holdout accuracy. It requires a fresh point-in-time rerun before any model promotion. PAPER / 0u.
-
-## U1-TD challenger: player TD skill (2026-12-14). PAPER / 0u, not the frozen U1
-- **Defect found on the BUF@GB run (2026-12-13):** U1 prices rush/rec TDs with one league-wide rate per
-  (red-zone) touch, so player finishing skill is invisible. Holdout 2025-26 anytime TD: Josh Allen
-  predicted 0.246 vs observed 0.536 over 28 games; RBs as a group over-predicted (0.303 vs 0.270).
-- **Term:** `rtd *= (EW observed rush TDs + k_r) / (EW usage-implied rush TDs + k_r)`, same for `ctd`
-  with `k_c`; EW weights = `lam_player`, prior weeks only. Off unless params carry `td_skill`.
-- **Fit / evidence:** `td_skill_eval.py` -> `td_skill_report.json`. k_r = 3, k_c = 5 picked on 2019-2024
-  REG only; holdout 2025-26 REG anytime-TD log loss 0.47120 -> 0.46917, better for QB, RB, WR and TE;
-  game-clustered paired gain 17.8 (95% CI 6.4 to 29.6, 475 games). Not a DK edge claim.
-- **Params:** `params_td_skill_20261214.json` = frozen `params.json` + `td_skill`. `params.json` is
-  unchanged, so the preregistered forward test above still scores frozen U1. Run the challenger in
-  shadow with `cli.py --params research/nfl_usage_props/params_td_skill_20261214.json`. Promotion to
-  frozen U1 needs its own forward test and the owner's word. A `fit_eval.py` refit does not fit `td_skill`.
