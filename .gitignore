@@ -13,3 +13,4 @@ integrations/observability/*.bin
 
 # cross-check puller outputs (third-party data; never committed)
 research/lane_intakes/
+sportsedge/runit/service-var/

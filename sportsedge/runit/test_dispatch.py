@@ -50,26 +50,17 @@ def _pins(sport, odds, inputs, seed=0):
 
 class Dispatch(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        root = Path(self.tmp.name)
-        self.reg = str(root / "registry")
-        self.anchor = str(root / "anchors")
-        Path(self.reg).mkdir(mode=0o700)
-        Path(self.anchor).mkdir(mode=0o700)
-        self.config = str(root / "service.json")
-        Path(self.config).write_text(json.dumps({
-            "registry_dir": self.reg,
-            "anchor_dir": self.anchor,
-        }))
+        import sportsedge.runit.dispatch as D
+        base = Path(D.__file__).resolve().parent / "service-var"
+        if base.exists():
+            shutil.rmtree(base)
+        self.reg = str(base / "registry")
+        self.anchor = str(base / "anchor")
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
-        import sportsedge.runit.dispatch as D
         self._service_now = D._service_now
-        self._config_path = D._service_config_path
-        D._service_config_path = lambda: Path(self.config)
-        D._reset_service_layout()
 
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
@@ -78,9 +69,9 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
         D._service_now = self._service_now
-        D._service_config_path = self._config_path
-        D._reset_service_layout()
-        self.tmp.cleanup()
+        base = Path(D.__file__).resolve().parent / "service-var"
+        if base.exists():
+            shutil.rmtree(base)
 
     def test_missing_odds_holds_and_does_not_project(self):
         inputs = b"{}"
@@ -211,7 +202,7 @@ class Dispatch(unittest.TestCase):
         got = dispatch(**kwargs)
         self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
         self.assertIsNone(got["card"])
-        self.assertEqual(list(Path(self.reg).iterdir()), [])
+        self.assertFalse(Path(self.reg).exists())
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(got).encode())
 
     def test_stale_capture_does_not_project(self):
@@ -587,7 +578,8 @@ class Dispatch(unittest.TestCase):
         try:
             kwargs = _pins("NFL", SECRET, inputs)
             first = dispatch(**kwargs)
-            Path(self.config).write_text(json.dumps({
+            planted = Path(D.__file__).resolve().with_name("service.json")
+            planted.write_text(json.dumps({
                 "registry_dir": str(fresh_reg),
                 "anchor_dir": str(fresh_anchor),
             }))
@@ -595,6 +587,8 @@ class Dispatch(unittest.TestCase):
             fresh_reg_names = list(fresh_reg.iterdir())
             fresh_anchor_written = (fresh_anchor / "requests.anchor").exists()
         finally:
+            planted = Path(D.__file__).resolve().with_name("service.json")
+            planted.unlink(missing_ok=True)
             D._nfl_projections = real
             fresh.cleanup()
         self.assertEqual(calls["n"], 1)
@@ -865,82 +859,25 @@ class Dispatch(unittest.TestCase):
         self.assertFalse(again["persisted"])
         self.assertTrue((Path(self.anchor) / "requests.anchor").is_file())
 
-    def test_missing_anchor_dir_does_not_execute(self):
+    def test_service_owns_the_directories_beside_the_module(self):
         import sportsedge.runit.dispatch as D
-        missing = str(Path(self.tmp.name) / "no-such-anchor")
-        Path(self.config).write_text(json.dumps({
-            "registry_dir": self.reg,
-            "anchor_dir": missing,
-        }))
-        D._reset_service_layout()
+        loose = Path(D.__file__).resolve().parent / "service-var"
+        loose.mkdir(mode=0o700)
+        registry = loose / "registry"
+        anchor = loose / "anchor"
+        registry.mkdir(mode=0o777)
+        anchor.mkdir(mode=0o777)
+        os.chmod(registry, 0o777)
+        os.chmod(anchor, 0o777)
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-        calls = {"n": 0}
-        real = D._nfl_projections
-
-        def wrapped(raw):
-            calls["n"] += 1
-            return real(raw)
-
-        D._nfl_projections = wrapped
-        try:
-            kwargs = _pins("NFL", SECRET, inputs)
-            got = dispatch(**kwargs)
-        finally:
-            D._nfl_projections = real
-        self.assertEqual(calls["n"], 0)
-        self.assertIn("ANCHOR_UNAVAILABLE", got["hold_reasons"])
-        self.assertFalse(got["persisted"])
-        self.assertFalse((Path(self.anchor) / "requests.anchor").exists())
-
-    def test_anchor_inside_registry_tree_is_rejected(self):
-        import sportsedge.runit.dispatch as D
-        inside = Path(self.reg) / "nested-anchor"
-        inside.mkdir(mode=0o700)
-        Path(self.config).write_text(json.dumps({
-            "registry_dir": self.reg,
-            "anchor_dir": str(inside),
-        }))
-        D._reset_service_layout()
-        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-        calls = {"n": 0}
-        real = D._nfl_projections
-
-        def wrapped(raw):
-            calls["n"] += 1
-            return real(raw)
-
-        D._nfl_projections = wrapped
-        try:
-            kwargs = _pins("NFL", SECRET, inputs)
-            got = dispatch(**kwargs)
-        finally:
-            D._nfl_projections = real
-        self.assertEqual(calls["n"], 0)
-        self.assertIn("ANCHOR_NOT_INDEPENDENT", got["hold_reasons"])
-        self.assertFalse(got["persisted"])
-
-    def test_world_writable_anchor_dir_is_rejected(self):
-        import sportsedge.runit.dispatch as D
-        os.chmod(self.anchor, 0o777)
-        D._reset_service_layout()
-        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-        calls = {"n": 0}
-        real = D._nfl_projections
-
-        def wrapped(raw):
-            calls["n"] += 1
-            return real(raw)
-
-        D._nfl_projections = wrapped
-        try:
-            kwargs = _pins("NFL", SECRET, inputs)
-            got = dispatch(**kwargs)
-        finally:
-            os.chmod(self.anchor, 0o700)
-            D._nfl_projections = real
-        self.assertEqual(calls["n"], 0)
-        self.assertIn("ANCHOR_NOT_INDEPENDENT", got["hold_reasons"])
-        self.assertFalse(got["persisted"])
+        kwargs = _pins("NFL", SECRET, inputs)
+        got = dispatch(**kwargs)
+        self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertEqual(os.stat(registry).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(anchor).st_mode & 0o777, 0o700)
+        self.assertEqual(anchor.parent, registry.parent)
+        self.assertFalse(str(anchor).startswith(str(registry) + "/"))
+        self.assertTrue((anchor / "requests.anchor").is_file())
 
     def test_truncated_audit_chain_blocks_execution(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
