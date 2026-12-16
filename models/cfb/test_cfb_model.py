@@ -1,10 +1,17 @@
 """End-to-end test on synthetic samples. Network not used. Run: python3 test_cfb_model.py"""
 import os, sys, csv, tempfile, socket
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-socket.socket = None  # hard network OFF
 import sportsedge_cfb_model as m
 
 def main():
+    saved = socket.socket
+    socket.socket = None  # hard network OFF for this run only
+    try:
+        _main()
+    finally:
+        socket.socket = saved
+
+def _main():
     out = tempfile.mkdtemp()
     card, projs = m.run_card(os.path.join(HERE, "samples", "inputs.json"), out)
     assert len(projs) == 2
