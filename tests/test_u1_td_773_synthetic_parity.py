@@ -1,12 +1,17 @@
-"""#773 evidence: synthetic pricing-mean parity. PAPER / 0u. Not a card.
+"""#773 evidence: synthetic pricing-output parity. PAPER / 0u. Not a card.
 
 Proves only that, on the 8-week synthetic league from
 research/nfl_usage_props/test_usage_props.py (test_td_skill_off_by_default /
-_td_league), the projected mean dicts are identical in usage_props.py at
-4dc5ff47^ and at HEAD when params have no td_skill. The pinned sha256 is that
-canonical JSON. The params are the frozen research/nfl_usage_props/params.json,
-not Engine defaults. It is not a warehouse holdout, not a rerun of
-td_skill_report.json, and not a promotion.
+_td_league), the pricing output is identical in usage_props.py at
+4dc5ff47^ and at HEAD when params have no td_skill. Pricing output is
+every pricing field Engine.project already returns (the whole mean dict,
+not only the touchdown components), every market mean the frozen module
+already defines, and the anytime / 2+ probabilities at the lines
+prob_over already clamps. Features such as td_ew are not included.
+Odds and stakes are not included. The pinned sha256 is that canonical
+JSON. The params are the frozen research/nfl_usage_props/params.json,
+not Engine defaults. official_counted 0. It is not a warehouse holdout,
+not a rerun of td_skill_report.json, and not a promotion.
 
 The public repo has research/nfl_warehouse/warehouse.py and no receipts or
 table bytes. load_warehouse on an empty directory must fail closed.
@@ -25,10 +30,12 @@ REPO = Path(__file__).resolve().parents[1]
 PARENT_REV = "4dc5ff47^"
 HEAD_REV = "HEAD"
 FREEZE_UTC = "2026-12-14T01:03:43Z"
-# json.dumps({pid: mean_dict}, sort_keys=True, separators=(",", ":"), allow_nan=False)
-# after folding the 8-week synthetic league with frozen params.json, not Engine.DEFAULT.
-PINNED_PRICING_MEAN_SHA256 = (
-    "d0e5c655b3a977db2e1e97c59bf5feaa05983cee6f9d2611f21747962fff2036"
+OFFICIAL_COUNTED = 0
+# json.dumps of the wider pricing output, sort_keys=True, separators=(",", ":"),
+# allow_nan=False. Not features (td_ew). Not odds. Not a stake.
+# Lines 0.5 and 1.5 are the clamps inside prob_over, not a quoted price.
+PINNED_PRICING_OUTPUT_SHA256 = (
+    "87e2496697e5e9db75ec5947c84be766245b6e5d63c7877da11c8305b2c04a11"
 )
 PINNED_PARAMS_JSON_SHA256 = (
     "422e5ff051c9d41f97946295c8e9980ea442d52120ae5bb0a5bfc86135dc3ee6"
@@ -100,21 +107,49 @@ def _td_league(module, weeks=8):
     )
 
 
-def _pricing_means(module, rows, params):
-    """Projected mean dicts only. Excludes feats, including the td_ew feature."""
+def _odds_or_stake(key):
+    text = str(key).lower()
+    return any(part in text for part in ("odds", "stake", "price"))
+
+
+def _pricing_output(module, rows, params):
+    """Every pricing field project() returns, plus market means and the
+    anytime/2+ probability pair. Excludes feats, including td_ew.
+    """
     engine = module.Engine(copy.deepcopy(params))
     for week_rows in module.by_week(rows):
         engine.update(week_rows)
-    means = {}
+    priced = {}
     for pid in sorted(engine.meta):
         projected = engine.project(pid)
         if projected is None:
             raise AssertionError(pid)
         player_means, feats = projected
         if "td_ew" in player_means:
-            raise AssertionError("td_ew is a feature, not a pricing mean")
-        means[pid] = player_means
-    return means
+            raise AssertionError("td_ew is a feature, not a pricing field")
+        feature_keys = set(feats)
+        means = {
+            key: value
+            for key, value in player_means.items()
+            if key not in feature_keys and not _odds_or_stake(key)
+        }
+        if set(means) <= {"rtd", "ctd"}:
+            raise AssertionError("pricing output is not only the touchdown mean")
+        markets = {}
+        for market in sorted(module.MARKETS):
+            if _odds_or_stake(market):
+                continue
+            markets[market] = module.mean_of(market, player_means)
+        probabilities = {}
+        for market, line in (("anytime_td", 0.5), ("td_2plus", 1.5)):
+            p_over, p_push = module.prob_over(market, player_means, line, params)
+            probabilities[market] = {"p_over": p_over, "p_push": p_push}
+        priced[pid] = {
+            "means": means,
+            "markets": markets,
+            "probabilities": probabilities,
+        }
+    return priced
 
 
 class U1TdSyntheticParityTest(unittest.TestCase):
@@ -144,36 +179,46 @@ class U1TdSyntheticParityTest(unittest.TestCase):
         self.assertNotIn("td_skill", loaded)
         self.assertNotIn("td_skill", self.params)
 
-    def test_pricing_means_match_across_challenger_without_td_skill(self):
+    def test_pricing_output_matches_across_challenger_without_td_skill(self):
+        self.assertEqual(OFFICIAL_COUNTED, 0)
         self.assertNotIn("td_skill", self.params)
-        before_means = _pricing_means(self.before, _td_league(self.before), self.params)
-        after_means = _pricing_means(self.after, _td_league(self.after), self.params)
-        before_json = _canonical(before_means)
-        after_json = _canonical(after_means)
+        before = _pricing_output(self.before, _td_league(self.before), self.params)
+        after = _pricing_output(self.after, _td_league(self.after), self.params)
+        before_json = _canonical(before)
+        after_json = _canonical(after)
         self.assertEqual(before_json, after_json)
         digest = _sha256(before_json)
-        self.assertEqual(digest, PINNED_PRICING_MEAN_SHA256)
-        self.assertEqual(_sha256(after_json), PINNED_PRICING_MEAN_SHA256)
-        # td_ew may exist on HEAD features. It is not part of the pinned means.
+        self.assertEqual(digest, PINNED_PRICING_OUTPUT_SHA256)
+        self.assertEqual(_sha256(after_json), PINNED_PRICING_OUTPUT_SHA256)
+        self.assertNotIn("td_ew", before_json)
+        self.assertNotIn("odds", before_json)
+        self.assertNotIn("stake", before_json)
+        self.assertNotIn("price", before_json)
+        self.assertNotIn("official_counted", before_json)
+        self.assertIn("pass_yds", before["qb"]["markets"])
+        self.assertIn("rush_yds", before["qb"]["markets"])
+        self.assertIn("anytime_td", before["qb"]["probabilities"])
+        self.assertGreater(set(before["qb"]["means"]), {"rtd", "ctd"})
+        # td_ew may exist on HEAD features. It is not part of the pinned output.
         engine = self.after.Engine(copy.deepcopy(self.params))
         for week_rows in self.after.by_week(_td_league(self.after)):
             engine.update(week_rows)
         means, feats = engine.project("qb")
         self.assertIn("td_ew", feats)
         self.assertNotIn("td_ew", means)
-        self.assertEqual(set(before_means), {"qb", "rb"})
+        self.assertEqual(set(before), {"qb", "rb"})
 
     def test_td_skill_on_head_only_moves_a_mean(self):
-        base = _pricing_means(self.after, _td_league(self.after), self.params)
+        base = _pricing_output(self.after, _td_league(self.after), self.params)
         skilled = copy.deepcopy(self.params)
         skilled["td_skill"] = {"k_r": 3, "k_c": 5}
-        moved = _pricing_means(self.after, _td_league(self.after), skilled)
+        moved = _pricing_output(self.after, _td_league(self.after), skilled)
         self.assertNotEqual(base, moved)
         self.assertNotEqual(_sha256(_canonical(base)), _sha256(_canonical(moved)))
         # Difference on this fixture only. Not a holdout log loss.
         changed = [
             pid for pid in base
-            if base[pid] != moved[pid]
+            if base[pid]["means"] != moved[pid]["means"]
         ]
         self.assertTrue(changed)
 
