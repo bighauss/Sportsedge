@@ -23,6 +23,9 @@ class Command(unittest.TestCase):
         self.assertIsNone(parse("Run it")["sport"])
         self.assertEqual(parse("Run it ALL")["sport"], "ALL")
         self.assertEqual(parse("Grade it")["command"], "grade")
+        self.assertIsNone(parse("Grade it")["sport"])
+        self.assertEqual(parse("Grade it NFL")["sport"], "NFL")
+        self.assertEqual(parse("Grade it ALL")["sport"], "ALL")
         self.assertEqual(parse("Repair it")["command"], "repair")
         self.assertEqual(parse("Show me the final card")["command"], "card")
         self.assertEqual(parse("Show me system status")["command"], "status")
@@ -31,7 +34,7 @@ class Command(unittest.TestCase):
     def test_repair_grade_and_card_do_not_invent_a_result(self):
         for phrase, reason in (
             ("Repair it", "REPAIR_NOT_AUTHORIZED"),
-            ("Grade it", "GRADER_NOT_WIRED"),
+            ("Grade it", "SPORT_REQUIRED"),
             ("Show me the final card", "NO_CERTIFIED_CARD"),
             ("Run it", "SPORT_REQUIRED"),
             ("Run it ALL", "ALL_NOT_ONE_EXECUTION"),
@@ -48,7 +51,7 @@ class Command(unittest.TestCase):
         home = IsolatedHome()
         try:
             got = execute("Audit it")
-            self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+            self.assertIn("UNAUTHORIZED_AUDIT_AGENT", got["hold_reasons"])
             self.assertEqual(got["official_counted"], 0)
             self.assertIsNone(got["card"])
             self.assertFalse(got["certified"])
@@ -58,12 +61,13 @@ class Command(unittest.TestCase):
             home.close()
 
     def test_audit_of_an_empty_store_is_not_a_grade(self):
-        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS
+        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS, AUDIT_TOKENS
         home = IsolatedHome()
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(AUDIT_TOKENS)
         try:
-            got = execute("Audit it", agent_id="grok-build", agent_token=TOKENS["grok-build"])
+            got = execute("Audit it", agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
             self.assertEqual(got["status"], "REPORT")
             self.assertEqual(got["evidence"], "CLEAN")
             self.assertEqual(got["stored_receipts"], 0)
@@ -76,6 +80,32 @@ class Command(unittest.TestCase):
             home.close()
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+            os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
+
+    def test_grade_it_holds_until_two_independent_sources_verify(self):
+        card, primary, second = b"card-v1", b"primary-final", b"second-final"
+        pins = {
+            "card_sha256": _sha(card), "card_bytes": card,
+            "primary_sha256": _sha(primary), "primary_bytes": primary,
+            "second_sha256": _sha(second), "second_bytes": second,
+        }
+        bare = execute("Grade it NFL")
+        self.assertIn("MISSING_GRADE_PINS", bare["hold_reasons"])
+        self.assertEqual(bare["graded"], 0)
+        self.assertFalse(bare["persisted"])
+        mismatched = dict(pins, card_bytes=b"other")
+        self.assertIn("GRADE_HASH_MISMATCH", execute("Grade it CBB", **mismatched)["hold_reasons"])
+        copied = dict(pins, second_bytes=primary, second_sha256=_sha(primary))
+        self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute("Grade it CFB", **copied)["hold_reasons"])
+        held = execute("Grade it ALL", **pins)
+        self.assertIn("GRADE_RECEIPT_UNREADABLE", held["hold_reasons"])
+        self.assertEqual(held["sports"], ["NFL", "CBB", "CFB", "MLB", "PGA"])
+        self.assertTrue(held["inputs_verified"])
+        self.assertEqual(held["official_counted"], 0)
+        self.assertEqual(held["approved_stake_u"], 0)
+        self.assertEqual(held["graded"], 0)
+        self.assertIsNone(held["card"])
+        self.assertFalse(held["persisted"])
 
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")

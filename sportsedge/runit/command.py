@@ -20,7 +20,11 @@ def parse(text):
     if words == ["show", "me", "the", "final", "card"]:
         return {"command": "card"}
     if words == ["grade", "it"]:
-        return {"command": "grade"}
+        return {"command": "grade", "sport": None}
+    if words == ["grade", "it", "all"]:
+        return {"command": "grade", "sport": "ALL"}
+    if words[:2] == ["grade", "it"] and len(words) == 3 and words[2] in SPORTS:
+        return {"command": "grade", "sport": SPORTS[words[2]]}
     if words == ["audit", "it"]:
         return {"command": "audit"}
     if words == ["repair", "it"]:
@@ -55,7 +59,8 @@ def execute(text, **pins):
     if command == "repair":
         return _hold("REPAIR_NOT_AUTHORIZED")
     if command == "grade":
-        return _hold("GRADER_NOT_WIRED")
+        from sportsedge.runit.grade import PINS, grade
+        return grade(parsed.get("sport"), **{name: pins[name] for name in PINS if name in pins})
     if command == "audit":
         from sportsedge.runit.dispatch import audit_registry
         return audit_registry(agent_id=pins.get("agent_id"), agent_token=pins.get("agent_token"))
@@ -69,7 +74,9 @@ def execute(text, **pins):
             "approved_stake_u": 0,
             "card": None,
             "commands": ["run it", "run it all", "run it nfl", "run it cbb", "run it cfb",
-                         "run it mlb", "run it pga", "grade it", "audit it",
+                         "run it mlb", "run it pga", "grade it", "grade it all",
+                         "grade it nfl", "grade it cbb", "grade it cfb", "grade it mlb",
+                         "grade it pga", "audit it",
                          "repair it", "show me the final card", "show me system status"],
             "live_execution": False,
         }

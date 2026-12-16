@@ -62,6 +62,7 @@ WIRED = {
     "PGA": "models/pga/tournament_sim.py",
 }
 AUTHORIZED = frozenset({"grok-build", "muse", "chatgpt", "grok-bot", "rocky"})
+AUDIT_AGENTS = frozenset({"chatgpt", "dot", "claude", "grok-engineering", "grok-build"})
 CBB_FIELDS = ("season", "now_utc", "games", "boxes", "observed_utc", "ratings_body",
               "ratings_receipt", "espn", "espn_sha", "espn_captured", "board_rows",
               "board_captured_utc")
@@ -309,6 +310,44 @@ def _head_commit() -> str:
 
 def _key_id() -> str:
     return _sha256(_key_bytes())[:16]
+
+
+def _token_table(env_name):
+    raw = os.environ.get(env_name, "")
+    if not raw:
+        return None
+    try:
+        table = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(table, dict):
+        return None
+    return table
+
+
+def _audit_failure(agent_id, token):
+    """An audit credential is not an execution token. Muse is not an auditor."""
+    if agent_id not in AUDIT_AGENTS:
+        return "UNAUTHORIZED_AUDIT_AGENT"
+    if isinstance(token, str):
+        execution = _token_table("SPORTSEDGE_AGENT_TOKENS")
+        if isinstance(execution, dict):
+            for item in execution.values():
+                if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
+                    return "AUDIT_TOKEN_REUSED"
+    table = _token_table("SPORTSEDGE_AUDIT_TOKENS")
+    if table is None:
+        return "AUDIT_AUTH_UNAVAILABLE"
+    tokens = [value for value in table.values() if isinstance(value, str)]
+    if len(tokens) != len(set(tokens)):
+        return "AUDIT_TOKEN_NOT_UNIQUE"
+    expected = table.get(agent_id)
+    if (not isinstance(expected, str) or len(expected) < 16
+            or not isinstance(token, str) or len(token) != len(expected)):
+        return "UNAUTHORIZED_AUDIT_AGENT"
+    if not hmac.compare_digest(token, expected):
+        return "UNAUTHORIZED_AUDIT_AGENT"
+    return ""
 
 
 def _agent_failure(agent_id, token):
@@ -746,9 +785,9 @@ def audit_registry(agent_id=None, agent_token=None):
     chain, an anchor that lists every stored request, and a signature on every
     stored receipt. Anything short of that is a hold, not a verdict.
     """
-    if agent_id not in AUTHORIZED:
-        return _audit_hold("UNAUTHORIZED_AGENT")
-    why = _agent_failure(agent_id, agent_token)
+    if agent_id not in AUDIT_AGENTS:
+        return _audit_hold("UNAUTHORIZED_AUDIT_AGENT")
+    why = _audit_failure(agent_id, agent_token)
     if why:
         return _audit_hold(why)
     if _key_bytes() is None:
@@ -797,7 +836,9 @@ def audit_registry(agent_id=None, agent_token=None):
                 return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
         for key, executor in stored.items():
             path = registry / key
-            if not path.is_file() or not _receipt_signature_ok(path, key, executor):
+            if not path.is_file():
+                return _audit_hold("AUDIT_RECEIPT_MISSING")
+            if not _receipt_signature_ok(path, key, executor):
                 return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
         return {
             "status": "REPORT",
@@ -807,6 +848,7 @@ def audit_registry(agent_id=None, agent_token=None):
             "card": None,
             "persisted": False,
             "certified": False,
+            "self_certification": False,
             "evidence": "CLEAN",
             "stored_receipts": len(stored),
             "verified_receipts": len(stored),
