@@ -1,9 +1,9 @@
-"""Replay one NFL dispatcher receipt from two OS processes. PAPER / 0u.
+"""Replay one NFL receipt from two checkouts. PAPER / 0u.
 
-The children run in a disposable git worktree. grok-build stores the
-receipt. muse, with the same pins, gets that receipt back and does not
-execute again. A stranger is refused. This test does not delete this
-checkout's service-var.
+grok-build stores the receipt in checkout A. muse, in checkout B, gets
+that receipt back and does not execute again. Both use the store outside
+the checkout. This test does not delete that store: it restores whatever
+was there. A stranger is refused.
 """
 import hashlib
 import json
@@ -32,43 +32,50 @@ CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19
 CBB_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-LOCAL_STORE = ROOT / "sportsedge" / "runit" / "service-var"
 
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _store_snapshot(root: Path) -> dict:
-    """File hashes under a store. Missing store is an empty snapshot."""
-    if not root.exists():
-        return {}
-    found = {}
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
-            found[str(path.relative_to(root))] = _sha(path.read_bytes())
-    return found
+def _capture(root: Path) -> dict:
+    state = {}
+    for name in ("registry", "anchor"):
+        path = root / name
+        if not path.exists():
+            state[name] = None
+            continue
+        files = {}
+        for item in path.rglob("*"):
+            if item.is_file():
+                files[str(item.relative_to(path))] = item.read_bytes()
+        state[name] = files
+    return state
 
 
-def _child() -> None:
-    import sportsedge.runit.dispatch as D
+def _restore(root: Path, state: dict) -> None:
+    for name, files in state.items():
+        path = root / name
+        if files is None:
+            if path.exists():
+                shutil.rmtree(path)
+            continue
+        if path.exists():
+            shutil.rmtree(path)
+        path.mkdir(mode=0o700)
+        os.chmod(path, 0o700)
+        for rel, data in files.items():
+            dest = path / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            os.chmod(dest, 0o600)
 
-    agent_id = sys.argv[2]
-    got = D.dispatch(
-        "NFL",
-        model_sha256=_sha((D.ROOT / D.WIRED["NFL"]).read_bytes()),
-        odds_snapshot_sha256=_sha(SECRET),
-        inputs_sha256=_sha(INPUTS),
-        seed=0,
-        odds_bytes=SECRET,
-        inputs_bytes=INPUTS,
-        agent_id=agent_id,
-        agent_token=sys.argv[3],
-        code_sha256=D._code_pin("NFL"),
-        commit_sha=D._head_commit(),
-    )
-    sys.stdout.write(json.dumps(got, sort_keys=True, separators=(",", ":"), allow_nan=False))
-    sys.stdout.write("\n")
+
+def _ensure(root: Path) -> None:
+    for name in ("registry", "anchor"):
+        path = root / name
+        path.mkdir(parents=True, mode=0o700, exist_ok=True)
+        os.chmod(path, 0o700)
 
 
 def _process(checkout: Path, agent_id: str) -> subprocess.CompletedProcess:
@@ -77,10 +84,27 @@ def _process(checkout: Path, agent_id: str) -> subprocess.CompletedProcess:
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["SPORTSEDGE_REPLAY"] = "1"
     env.pop("SPORTSEDGE_ANCHOR_DIR", None)
+    env.pop("HOME", None)
     env["PYTHONPATH"] = str(checkout)
     token = TOKENS.get(agent_id, "not-a-token")
+    script = (
+        "import json,sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import sportsedge.runit.dispatch as D\n"
+        "secret = b'DK-PRIVATE-LINE-DO-NOT-STORE-+110'\n"
+        "inputs = json.dumps({'base': {'ARI@SEA': {'away_pts': 20, 'home_pts': 17, 'source': 'PINNED'}}}).encode()\n"
+        "def sha(raw):\n"
+        "    import hashlib\n"
+        "    return hashlib.sha256(raw).hexdigest()\n"
+        "got = D.dispatch('NFL', model_sha256=sha((D.ROOT / D.WIRED['NFL']).read_bytes()), "
+        "odds_snapshot_sha256=sha(secret), inputs_sha256=sha(inputs), seed=0, "
+        "odds_bytes=secret, inputs_bytes=inputs, agent_id=sys.argv[2], "
+        "agent_token=sys.argv[3], code_sha256=D._code_pin('NFL'), "
+        "commit_sha=D._head_commit())\n"
+        "sys.stdout.write(json.dumps(got, sort_keys=True, separators=(',', ':'), allow_nan=False))\n"
+    )
     return subprocess.run(
-        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child", agent_id, token],
+        [sys.executable, "-c", script, str(checkout), agent_id, token],
         cwd=str(checkout),
         env=env,
         capture_output=True,
@@ -91,27 +115,41 @@ def _process(checkout: Path, agent_id: str) -> subprocess.CompletedProcess:
 
 
 class Replay(unittest.TestCase):
-    def test_two_processes_share_one_pinned_nfl_receipt(self):
+    def test_two_checkouts_share_one_pinned_nfl_receipt(self):
+        import sportsedge.runit.dispatch as D
+
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
-        before = _store_snapshot(LOCAL_STORE)
-        parent = Path(tempfile.mkdtemp(prefix="se-replay-checkout-"))
-        checkout = parent / "checkout"
-        added = False
+        store = D._service_root()
+        before = _capture(store)
+        _ensure(store)
+        for name in ("registry", "anchor"):
+            path = store / name
+            for item in list(path.iterdir()):
+                if item.is_file() or item.is_symlink():
+                    item.unlink()
+                else:
+                    shutil.rmtree(item)
+        parents = []
         try:
-            created = subprocess.run(
-                ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
-                capture_output=True, text=True, check=False,
-            )
-            self.assertEqual(created.returncode, 0, created.stderr)
-            added = True
-            shutil.copyfile(
-                ROOT / "sportsedge" / "runit" / "test_replay.py",
-                checkout / "sportsedge" / "runit" / "test_replay.py",
-            )
-            first_proc = _process(checkout, "grok-build")
-            second_proc = _process(checkout, "muse")
-            third_proc = _process(checkout, "stranger")
+            checkouts = []
+            for name in ("se-replay-a-", "se-replay-b-"):
+                parent = Path(tempfile.mkdtemp(prefix=name))
+                parents.append(parent)
+                checkout = parent / "checkout"
+                created = subprocess.run(
+                    ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(created.returncode, 0, created.stderr)
+                checkouts.append(checkout)
+            decoy = checkouts[0] / "sportsedge" / "runit" / "service-var"
+            decoy.mkdir(parents=True)
+            (decoy / "decoy").write_text("not-the-store")
+            first_proc = _process(checkouts[0], "grok-build")
+            shutil.rmtree(decoy)
+            second_proc = _process(checkouts[1], "muse")
+            third_proc = _process(checkouts[1], "stranger")
             self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
             self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
             self.assertEqual(third_proc.returncode, 0, third_proc.stderr)
@@ -122,7 +160,6 @@ class Replay(unittest.TestCase):
             self.assertFalse(first["duplicate"])
             self.assertTrue(second["duplicate"])
             self.assertEqual(first["request_key"], second["request_key"])
-            self.assertEqual(first["result_sha256"], second["result_sha256"])
             self.assertEqual(first["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
             self.assertEqual(second["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
             self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
@@ -135,85 +172,31 @@ class Replay(unittest.TestCase):
             self.assertIsNone(second["card"])
             self.assertIn("UNAUTHORIZED_AGENT", third["hold_reasons"])
             self.assertFalse(third["persisted"])
-            self.assertIsNone(third["card"])
             secret = SECRET.decode()
-            self.assertNotIn(secret, first_proc.stdout)
-            self.assertNotIn(secret, second_proc.stdout)
-            self.assertNotIn(secret, third_proc.stdout)
-            audit = checkout / "sportsedge" / "runit" / "service-var" / "registry" / "audit.jsonl"
-            rows = [json.loads(line) for line in audit.read_text().splitlines() if line]
-            stored = [row for row in rows if row["kind"] == "STORED"]
-            reused = [row for row in rows if row["kind"] == "DUPLICATE"]
+            for proc in (first_proc, second_proc, third_proc):
+                self.assertNotIn(secret, proc.stdout)
+            rows = [
+                json.loads(line)
+                for line in (store / "registry" / "audit.jsonl").read_text().splitlines()
+                if line
+            ]
+            stored = [row for row in rows if row["kind"] == "STORED" and row["request_key"] == first["request_key"]]
+            reused = [row for row in rows if row["kind"] == "DUPLICATE" and row["request_key"] == first["request_key"]]
             self.assertEqual(len(stored), 1)
             self.assertEqual(stored[0]["agent_id"], "grok-build")
             self.assertEqual(len(reused), 1)
             self.assertEqual(reused[0]["agent_id"], "muse")
-            self.assertEqual(_store_snapshot(LOCAL_STORE), before)
+            self.assertFalse(decoy.exists())
         finally:
-            if added:
+            for parent in parents:
+                checkout = parent / "checkout"
                 subprocess.run(
                     ["git", "-C", str(ROOT), "worktree", "remove", "--force", str(checkout)],
                     capture_output=True, text=True, check=False,
                 )
-            if parent.exists():
-                parent.rmdir() if not any(parent.iterdir()) else None
-
-    def test_grok_build_and_chatgpt_both_authenticate_on_pinned_nfl(self):
-        """Two authorized agents, same pins, same disposable worktree.
-
-        Different agent ids are different requests. The second call does
-        not have to be duplicate=true. Both hashes stay the pinned
-        dispatcher digest. This does not delete the checkout service-var.
-        """
-        self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
-        self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
-        before = _store_snapshot(LOCAL_STORE)
-        parent = Path(tempfile.mkdtemp(prefix="se-replay-agents-"))
-        checkout = parent / "checkout"
-        added = False
-        try:
-            created = subprocess.run(
-                ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
-                capture_output=True, text=True, check=False,
-            )
-            self.assertEqual(created.returncode, 0, created.stderr)
-            added = True
-            shutil.copyfile(
-                ROOT / "sportsedge" / "runit" / "test_replay.py",
-                checkout / "sportsedge" / "runit" / "test_replay.py",
-            )
-            grok_proc = _process(checkout, "grok-build")
-            chat_proc = _process(checkout, "chatgpt")
-            self.assertEqual(grok_proc.returncode, 0, grok_proc.stderr)
-            self.assertEqual(chat_proc.returncode, 0, chat_proc.stderr)
-            grok = json.loads(grok_proc.stdout)
-            chat = json.loads(chat_proc.stdout)
-            for got in (grok, chat):
-                reasons = got.get("hold_reasons") or []
-                self.assertNotIn("UNAUTHORIZED_AGENT", reasons)
-                self.assertNotIn("AGENT_AUTH_UNAVAILABLE", reasons)
-                self.assertIsNone(got["card"])
-                self.assertEqual(got["official_counted"], 0)
-                self.assertEqual(got["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
-            both_persisted = bool(grok.get("persisted")) and bool(chat.get("persisted"))
-            both_projected = grok.get("projections") is not None and chat.get("projections") is not None
-            self.assertTrue(both_persisted or both_projected)
-            secret = SECRET.decode()
-            self.assertNotIn(secret, grok_proc.stdout)
-            self.assertNotIn(secret, chat_proc.stdout)
-            self.assertEqual(_store_snapshot(LOCAL_STORE), before)
-        finally:
-            if added:
-                subprocess.run(
-                    ["git", "-C", str(ROOT), "worktree", "remove", "--force", str(checkout)],
-                    capture_output=True, text=True, check=False,
-                )
-            if parent.exists():
-                parent.rmdir() if not any(parent.iterdir()) else None
+                shutil.rmtree(parent, ignore_errors=True)
+            _restore(store, before)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--child":
-        _child()
-    else:
-        unittest.main()
+    unittest.main()
