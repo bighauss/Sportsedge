@@ -3,6 +3,10 @@
 This module is the public governance check, not a private Sentinel replacement. It reads caller-supplied GitHub check-run JSON. It does not call the network. It is not a monitoring product, dashboard, or private control
 plane. It does not page, merge, auto-revert, revert #777 or #778, or lift
 Isaac's pause. It only reports stable codes from caller-supplied JSON.
+report_incident connects that detection, a verification of those codes, and
+one incident report. repair_action is a required human action string, not a
+git mutation. No code path pushes, merges, reverts, or opens a network
+connection.
 PAPER / 0u. No network. No credentials.
 """
 from __future__ import annotations
@@ -13,6 +17,12 @@ import re
 
 SCHEMA = "sportsedge-public-governance-check-v1"
 REPORT_SCHEMA = "sportsedge-public-governance-check-report-v1"
+INCIDENT_SCHEMA = "sportsedge-governance-incident-v1"
+
+REPAIR_NONE = "NONE"
+HUMAN_REVIEW_EXACT_HEAD = "HUMAN_REVIEW_EXACT_HEAD"
+HUMAN_RERUN_REQUIRED_CHECK = "HUMAN_RERUN_REQUIRED_CHECK"
+HUMAN_DO_NOT_MERGE = "HUMAN_DO_NOT_MERGE"
 
 MERGED_WITHOUT_EXACT_HEAD_REVIEW = "MERGED_WITHOUT_EXACT_HEAD_REVIEW"
 MERGED_DURING_PAUSE = "MERGED_DURING_PAUSE"
@@ -434,3 +444,176 @@ def evaluate(fixture: dict | str | bytes) -> dict:
     report["auto_revert"] = False
     report["pause_lifted"] = False
     return report
+
+
+_EXACT_HEAD_REPAIR_CODES = frozenset({
+    SKIP_COUNTED_AS_PASS,
+    MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+    APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
+})
+_RERUN_REPAIR_CODES = frozenset({
+    REQUIRED_CHECK_FAILED,
+    REQUIRED_CHECK_PENDING,
+    REQUIRED_CHECK_SKIPPED,
+})
+_FIXTURE_KEYS = frozenset({
+    "schema", "pull_request", "check_run", "claimed_as_verdict",
+    "github_checks", "required_checks", "check_runs",
+})
+
+
+def _repair_action(codes: list[str]) -> str:
+    """Map classifier codes to one human action. Not a git mutation.
+
+    MERGED_DURING_PAUSE is HUMAN_DO_NOT_MERGE even when other codes are
+    present. SKIP_COUNTED_AS_PASS, a missing exact-head approval, and a
+    superseded approval are HUMAN_REVIEW_EXACT_HEAD. REQUIRED_CHECK_FAILED,
+    REQUIRED_CHECK_PENDING, and a skipped required check that is not the
+    designed twin are HUMAN_RERUN_REQUIRED_CHECK. No violation codes is NONE.
+    """
+    found = set(codes)
+    if not found:
+        return REPAIR_NONE
+    if MERGED_DURING_PAUSE in found:
+        return HUMAN_DO_NOT_MERGE
+    if found & _EXACT_HEAD_REPAIR_CODES:
+        return HUMAN_REVIEW_EXACT_HEAD
+    if found & _RERUN_REPAIR_CODES:
+        return HUMAN_RERUN_REQUIRED_CHECK
+    return HUMAN_DO_NOT_MERGE
+
+
+def _run_names(runs: list) -> list[str]:
+    names = []
+    seen = set()
+    for run in runs:
+        if not isinstance(run, dict):
+            raise GovernanceSentinelError("INVALID_CHECK_RUN")
+        name = run.get("name")
+        if isinstance(name, str) and name and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return names
+
+
+def _fixture_from_runs(runs: list) -> dict:
+    if not isinstance(runs, list):
+        raise GovernanceSentinelError("INVALID_CHECK_RUNS")
+    copied = []
+    for run in runs:
+        if not isinstance(run, dict):
+            raise GovernanceSentinelError("INVALID_CHECK_RUN")
+        copied.append(dict(run))
+    return {"check_runs": copied, "required_checks": _run_names(copied)}
+
+
+def _with_supplied_required_names(fixture: dict) -> dict:
+    """Pass supplied run names into the existing required-check classifier.
+
+    An explicit required_checks list is unchanged. github_checks keeps its
+    own list when it has one. Otherwise a check_runs array is that list.
+    This does not invent a new code.
+    """
+    if "required_checks" in fixture:
+        return fixture
+    wrapped = fixture.get("github_checks")
+    if isinstance(wrapped, dict) and "required_checks" in wrapped:
+        return fixture
+    if isinstance(wrapped, dict) and "check_runs" not in fixture:
+        runs = wrapped.get("check_runs")
+        if isinstance(runs, list):
+            copied = dict(wrapped)
+            copied["required_checks"] = _run_names(runs)
+            replaced = dict(fixture)
+            replaced["github_checks"] = copied
+            return replaced
+    runs = fixture.get("check_runs")
+    if isinstance(runs, list):
+        replaced = dict(fixture)
+        replaced["required_checks"] = _run_names(runs)
+        return replaced
+    return fixture
+
+
+def _base_fixture(check_runs) -> dict:
+    if isinstance(check_runs, (str, bytes)):
+        payload = parse_fixture(check_runs)
+    elif isinstance(check_runs, list):
+        return _fixture_from_runs(check_runs)
+    elif check_runs is None:
+        return {}
+    elif isinstance(check_runs, dict):
+        payload = dict(check_runs)
+    else:
+        raise GovernanceSentinelError("INVALID_CHECK_RUNS")
+    if not payload:
+        return {}
+    if _FIXTURE_KEYS.intersection(payload):
+        return payload
+    if "name" in payload:
+        return _fixture_from_runs([payload])
+    raise GovernanceSentinelError("INVALID_CHECK_RUNS")
+
+
+def _incident_fixture(check_runs, pull_request) -> dict:
+    fixture = _base_fixture(check_runs)
+    if pull_request is not None:
+        if isinstance(pull_request, (str, bytes)):
+            pull_request = parse_fixture(pull_request)
+        if not isinstance(pull_request, dict):
+            raise GovernanceSentinelError("INVALID_PULL_REQUEST")
+        fixture = dict(fixture)
+        fixture["pull_request"] = pull_request
+    return _with_supplied_required_names(fixture)
+
+
+def _detected_violation_codes(fixture: dict) -> list[str]:
+    """Violation codes from the existing classifiers. Not a new detector."""
+    if not isinstance(fixture, dict):
+        raise GovernanceSentinelError("FIXTURE_NOT_OBJECT")
+    schema = fixture.get("schema")
+    if schema is not None and schema != SCHEMA:
+        raise GovernanceSentinelError("UNKNOWN_SCHEMA")
+    violations = []
+    pull_request = fixture.get("pull_request")
+    if pull_request is not None:
+        violations.extend(merged_pr_violations(pull_request))
+    check_run = fixture.get("check_run")
+    if check_run is not None:
+        claimed = fixture.get("claimed_as_verdict")
+        if "claimed_as_verdict" not in fixture and isinstance(check_run, dict):
+            claimed = check_run.get("claimed_as_verdict")
+        classified = classify_check_run(check_run, claimed_as_verdict=claimed)
+        violations.extend(classified["violations"])
+    violations.extend(required_check_codes(fixture))
+    return sorted(set(violations))
+
+
+def report_incident(check_runs, pull_request=None) -> dict:
+    """Detect, verify, and report one incident. Read-only.
+
+    ``check_runs`` is caller-supplied GitHub check-run JSON: a list of check
+    runs, one check run, an evaluate fixture, or JSON text of those. A list
+    is the required set, except the designed pull_request twin, which the
+    existing classifier already ignores. ``pull_request`` overrides a PR
+    embedded in the fixture. Codes come only from the existing classifiers.
+    ``verified`` is true only when those codes and evaluate agree that there
+    is no violation. ``repair_action`` is the human action, never a push,
+    merge, revert, or network call. A clean verdict is not counts_as_pass.
+    """
+    fixture = _incident_fixture(check_runs, pull_request)
+    detected = _detected_violation_codes(fixture)
+    confirmed = evaluate(fixture)
+    confirmed_codes = list(confirmed["violations"])
+    agreed = detected == confirmed_codes
+    codes = detected if agreed else sorted(set(detected) | set(confirmed_codes))
+    return {
+        "schema": INCIDENT_SCHEMA,
+        "detected_codes": codes,
+        "verified": agreed and not codes,
+        "repair_action": _repair_action(codes) if agreed else HUMAN_DO_NOT_MERGE,
+        "counts_as_pass": False,
+        "counts_as_failure": REQUIRED_CHECK_FAILED in codes,
+        "auto_revert": False,
+        "pause_lifted": False,
+    }

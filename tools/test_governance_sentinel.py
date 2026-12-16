@@ -8,9 +8,14 @@ import unittest
 
 from tools.governance_sentinel import (
     APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
+    HUMAN_DO_NOT_MERGE,
+    HUMAN_RERUN_REQUIRED_CHECK,
+    HUMAN_REVIEW_EXACT_HEAD,
+    INCIDENT_SCHEMA,
     MERGED_DURING_PAUSE,
     MERGED_WITHOUT_EXACT_HEAD_REVIEW,
     PAUSE_AT,
+    REPAIR_NONE,
     REQUIRED_CHECK_FAILED,
     REQUIRED_CHECK_PENDING,
     REQUIRED_CHECK_SKIPPED,
@@ -20,6 +25,7 @@ from tools.governance_sentinel import (
     classify_check_run,
     evaluate,
     parse_fixture,
+    report_incident,
 )
 
 HEAD = "a" * 40
@@ -396,6 +402,224 @@ class GovernanceSentinelTests(unittest.TestCase):
             self.assertEqual(report["violations"], [REQUIRED_CHECK_FAILED], conclusion)
             self.assertIs(report["counts_as_failure"], True, conclusion)
             self.assertIs(report["counts_as_pass"], False, conclusion)
+
+    def test_report_incident_schema_and_no_network_calls(self):
+        source = Path(__file__).resolve().parent / "governance_sentinel.py"
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        called = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if isinstance(func, ast.Name):
+                called.add(func.id)
+            elif isinstance(func, ast.Attribute):
+                called.add(func.attr)
+        forbidden = {
+            "urlopen", "urlretrieve", "Popen", "popen", "system",
+            "check_output", "check_call", "socket", "connect",
+            "getaddrinfo", "create_connection",
+        }
+        self.assertTrue(called.isdisjoint(forbidden))
+        incident = report_incident(FIXTURES["approve_exact_head"])
+        self.assertEqual(incident["schema"], INCIDENT_SCHEMA)
+        self.assertEqual(set(incident), {
+            "schema", "detected_codes", "verified", "repair_action",
+            "counts_as_pass", "counts_as_failure", "auto_revert", "pause_lifted",
+        })
+        self.assertIs(incident["auto_revert"], False)
+        self.assertIs(incident["pause_lifted"], False)
+        self.assertIs(incident["counts_as_pass"], False)
+
+    def test_clean_verdict_is_verified_with_no_repair(self):
+        incident = report_incident(json.dumps(_pr(BEFORE, [_approve(HEAD)])))
+        self.assertEqual(incident["detected_codes"], [])
+        self.assertIs(incident["verified"], True)
+        self.assertEqual(incident["repair_action"], REPAIR_NONE)
+        self.assertIs(incident["counts_as_pass"], False)
+        self.assertIs(incident["counts_as_failure"], False)
+        runs = [{
+            "name": "trusted-high-risk-manifest",
+            "status": "completed",
+            "conclusion": "success",
+            "check_suite": {"event": "pull_request_target"},
+        }]
+        clean = report_incident(runs, _pr(BEFORE, [_approve(HEAD)])["pull_request"])
+        self.assertEqual(clean["detected_codes"], [])
+        self.assertIs(clean["verified"], True)
+        self.assertEqual(clean["repair_action"], REPAIR_NONE)
+        self.assertIs(clean["counts_as_pass"], False)
+
+    def test_required_check_failure_pending_and_skip_ask_for_a_rerun(self):
+        failed = report_incident([{
+            "name": "unit",
+            "status": "completed",
+            "conclusion": "failure",
+        }])
+        self.assertEqual(failed["detected_codes"], [REQUIRED_CHECK_FAILED])
+        self.assertIs(failed["verified"], False)
+        self.assertEqual(failed["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
+        self.assertIs(failed["counts_as_failure"], True)
+        self.assertIs(failed["auto_revert"], False)
+        pending = report_incident({
+            "name": "lint",
+            "status": "queued",
+            "conclusion": None,
+        })
+        self.assertEqual(pending["detected_codes"], [REQUIRED_CHECK_PENDING])
+        self.assertEqual(pending["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
+        self.assertIs(pending["verified"], False)
+        skipped = report_incident([{
+            "name": "unit",
+            "status": "completed",
+            "conclusion": "skipped",
+            "check_suite": {"event": "pull_request"},
+        }])
+        self.assertEqual(skipped["detected_codes"], [REQUIRED_CHECK_SKIPPED])
+        self.assertEqual(skipped["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
+        self.assertIs(skipped["counts_as_failure"], False)
+
+    def test_designed_twin_skip_is_not_an_incident(self):
+        runs = [{
+            "name": "trusted-high-risk-manifest",
+            "status": "completed",
+            "conclusion": "skipped",
+            "check_suite": {"event": "pull_request"},
+        }]
+        incident = report_incident(runs)
+        self.assertEqual(incident["detected_codes"], [])
+        self.assertIs(incident["verified"], True)
+        self.assertEqual(incident["repair_action"], REPAIR_NONE)
+        self.assertIs(incident["counts_as_pass"], False)
+
+    def test_skip_counted_as_pass_needs_exact_head_review(self):
+        incident = report_incident(FIXTURES["skipped_twin_claimed_as_pass"])
+        self.assertEqual(incident["detected_codes"], [SKIP_COUNTED_AS_PASS])
+        self.assertNotIn(SKIP_IS_NOT_THE_VERDICT, incident["detected_codes"])
+        self.assertIs(incident["verified"], False)
+        self.assertEqual(incident["repair_action"], HUMAN_REVIEW_EXACT_HEAD)
+        self.assertIs(incident["auto_revert"], False)
+        self.assertIs(incident["pause_lifted"], False)
+
+    def test_missing_or_superseded_exact_head_review_is_human_review(self):
+        missing = report_incident(FIXTURES["no_review"])
+        self.assertEqual(missing["detected_codes"], [MERGED_WITHOUT_EXACT_HEAD_REVIEW])
+        self.assertEqual(missing["repair_action"], HUMAN_REVIEW_EXACT_HEAD)
+        self.assertIs(missing["verified"], False)
+        reviews = [
+            {"state": "APPROVED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"},
+            {"state": "CHANGES_REQUESTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:20:00Z"},
+        ]
+        superseded = report_incident(_pr(BEFORE, reviews))
+        self.assertEqual(superseded["detected_codes"], [
+            APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
+            MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+        ])
+        self.assertEqual(superseded["repair_action"], HUMAN_REVIEW_EXACT_HEAD)
+
+    def test_merged_during_pause_is_do_not_merge_even_with_other_codes(self):
+        paused = report_incident(FIXTURES["merge_during_pause"])
+        self.assertEqual(paused["detected_codes"], [MERGED_DURING_PAUSE])
+        self.assertEqual(json.loads(FIXTURES["merge_during_pause"])["pull_request"]["merged_at"],
+                         PAUSE_AT)
+        self.assertEqual(paused["repair_action"], HUMAN_DO_NOT_MERGE)
+        self.assertIs(paused["verified"], False)
+        self.assertIs(paused["auto_revert"], False)
+        self.assertIs(paused["pause_lifted"], False)
+        pr = {
+            "merged": True,
+            "merged_at": "2026-12-16T05:26:09Z",
+            "head_sha": HEAD,
+            "reviews": [],
+        }
+        runs = [{
+            "name": "unit",
+            "status": "completed",
+            "conclusion": "failure",
+        }]
+        both = report_incident(runs, pr)
+        self.assertEqual(both["detected_codes"], [
+            MERGED_DURING_PAUSE,
+            MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+            REQUIRED_CHECK_FAILED,
+        ])
+        self.assertEqual(both["repair_action"], HUMAN_DO_NOT_MERGE)
+        self.assertIs(both["counts_as_failure"], True)
+
+    def test_exact_head_review_outranks_a_required_check_rerun(self):
+        pr = _pr(BEFORE, [])["pull_request"]
+        runs = [{
+            "name": "unit",
+            "status": "in_progress",
+            "conclusion": None,
+        }]
+        incident = report_incident(runs, pr)
+        self.assertEqual(incident["detected_codes"], [
+            MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+            REQUIRED_CHECK_PENDING,
+        ])
+        self.assertEqual(incident["repair_action"], HUMAN_REVIEW_EXACT_HEAD)
+        self.assertIs(incident["verified"], False)
+
+    def test_explicit_required_checks_are_not_widened(self):
+        fixture = {
+            "required_checks": ["unit"],
+            "check_runs": [
+                {"name": "unit", "status": "completed", "conclusion": "success"},
+                {"name": "lint", "status": "completed", "conclusion": "failure"},
+            ],
+        }
+        incident = report_incident(fixture)
+        self.assertEqual(incident["detected_codes"], [])
+        self.assertIs(incident["verified"], True)
+        self.assertEqual(incident["repair_action"], REPAIR_NONE)
+        wrapped = {
+            "github_checks": {
+                "required_checks": ["unit"],
+                "check_runs": [{
+                    "name": "unit",
+                    "status": "completed",
+                    "conclusion": "failure",
+                }],
+            },
+        }
+        failed = report_incident(json.dumps(wrapped).encode("utf-8"))
+        self.assertEqual(failed["detected_codes"], [REQUIRED_CHECK_FAILED])
+        self.assertEqual(failed["repair_action"], HUMAN_RERUN_REQUIRED_CHECK)
+
+    def test_pull_request_argument_overrides_and_inputs_are_not_mutated(self):
+        fixture = json.loads(FIXTURES["approve_exact_head"])
+        pause = json.loads(FIXTURES["merge_during_pause"])["pull_request"]
+        runs = [{
+            "name": "unit",
+            "status": "completed",
+            "conclusion": "success",
+            "check_suite": {"event": "pull_request"},
+        }]
+        before = (
+            json.dumps(fixture, sort_keys=True),
+            json.dumps(pause, sort_keys=True),
+            json.dumps(runs, sort_keys=True),
+        )
+        incident = report_incident(runs, pause)
+        self.assertEqual(incident["repair_action"], HUMAN_DO_NOT_MERGE)
+        self.assertEqual(incident["detected_codes"], [MERGED_DURING_PAUSE])
+        overridden = report_incident(fixture, pause)
+        self.assertEqual(overridden["detected_codes"], [MERGED_DURING_PAUSE])
+        self.assertEqual(overridden["repair_action"], HUMAN_DO_NOT_MERGE)
+        self.assertEqual((
+            json.dumps(fixture, sort_keys=True),
+            json.dumps(pause, sort_keys=True),
+            json.dumps(runs, sort_keys=True),
+        ), before)
+
+    def test_bad_incident_input_is_refused_without_a_repair_side_effect(self):
+        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_CHECK_RUNS"):
+            report_incident(42)
+        with self.assertRaisesRegex(GovernanceSentinelError, "INVALID_PULL_REQUEST"):
+            report_incident([], pull_request=["not-a-pr"])
+        with self.assertRaisesRegex(GovernanceSentinelError, "UNKNOWN_SCHEMA"):
+            report_incident({"schema": "other-schema"})
 
 
 if __name__ == "__main__":
