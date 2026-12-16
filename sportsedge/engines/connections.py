@@ -1,8 +1,9 @@
-"""Connection records for the five native sport engines. PAPER / 0u.
+"""Module inventory for five public sport files. PAPER / 0u.
 
-Reads the public entry that already exists in each frozen model. Does not
-call it, does not price, grade, or settle, and does not add a simulator.
-A failed import is HOLD / IMPORT_FAILED with the exception type name only.
+This is not the Run it dispatcher and not stage readiness. A failed import
+says the probed module did not load. It does not say canonical pricing,
+grading, or settlement failed. Those stages are NOT_MEASURED here.
+Dispatch entry names are recorded for parity and are not imported or called.
 official_counted and approved_stake_u stay 0. card is None.
 """
 from __future__ import annotations
@@ -15,8 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SPORTS = ("NFL", "CBB", "CFB", "MLB", "PGA")
 LABEL = "PAPER_0U"
+ROLE = "MODULE_INVENTORY"
 
-# Native callables already defined in the frozen files. Not a second engine.
+# Probed callables. Not the dispatcher entries, and not a second engine.
 ENTRIES = {
     "NFL": ("models.nfl.game_model_r2.nfl_game_model", "walk_forward"),
     "CBB": ("models.cbb.sportsedge_cbb_model", "run_card"),
@@ -25,52 +27,20 @@ ENTRIES = {
     "PGA": ("models.pga.tournament_sim", "simulate"),
 }
 
+# Names only. The same callables the Run it dispatcher uses. Not imported and not called.
+DISPATCH_ENTRIES = {
+    "NFL": "models.nfl.runit_nfl:run",
+    "CBB": "models.cbb.cbb_run_it:build",
+    "CFB": "models.cfb.cfb_run_it:run",
+    "MLB": "models.mlb.sportsedge_mlb_model:run_card",
+    "PGA": "models.pga.snapshot_gate:validate_snapshot",
+}
+
 _SINGLE = {
     "CBB": ("models/cbb/sportsedge_cbb_model.py",),
     "CFB": ("models/cfb/sportsedge_cfb_model.py",),
     "MLB": ("models/mlb/sportsedge_mlb_model.py",),
     "PGA": ("models/pga/tournament_sim.py",),
-}
-
-# Applied only after the native entry imports. Not a market verification.
-# NFL walk_forward does not price. runit_nfl.run and runit_grade.prepare need
-# a captured board / private folder. settlement.settle needs that captured price.
-# CBB price_row requires two captured prices and the frozen module has no grade().
-# CFB price_game and cfb_grading.grade need captured lines and a private cards dir.
-# MLB run_card prices only paired odds. settlement.SPORT_PERIODS has no MLB,
-# and run_card does not call mlb_statsapi_grader.
-# PGA simulate takes no odds and records no dead-heat settlement.
-_HOLDS = {
-    "NFL": {
-        "reason": "PRIVATE_CAPTURE_REQUIRED",
-        "pricing": "PRIVATE_CAPTURE_REQUIRED",
-        "grading": "PRIVATE_CAPTURE_REQUIRED",
-        "settlement": "PRIVATE_CAPTURE_REQUIRED",
-    },
-    "CBB": {
-        "reason": "PRIVATE_CAPTURE_REQUIRED",
-        "pricing": "PRIVATE_CAPTURE_REQUIRED",
-        "grading": "GRADER_NOT_WIRED",
-        "settlement": "PRIVATE_CAPTURE_REQUIRED",
-    },
-    "CFB": {
-        "reason": "PRIVATE_CAPTURE_REQUIRED",
-        "pricing": "PRIVATE_CAPTURE_REQUIRED",
-        "grading": "PRIVATE_CAPTURE_REQUIRED",
-        "settlement": "PRIVATE_CAPTURE_REQUIRED",
-    },
-    "MLB": {
-        "reason": "PRIVATE_CAPTURE_REQUIRED",
-        "pricing": "PRIVATE_CAPTURE_REQUIRED",
-        "grading": "GRADER_NOT_WIRED",
-        "settlement": "SETTLEMENT_NOT_WIRED",
-    },
-    "PGA": {
-        "reason": "PRICING_NOT_WIRED",
-        "pricing": "PRICING_NOT_WIRED",
-        "grading": "GRADER_NOT_WIRED",
-        "settlement": "SETTLEMENT_NOT_WIRED",
-    },
 }
 
 
@@ -121,18 +91,22 @@ def _resolve(module_name, attr):
     return fn
 
 
-def _record(sport, entry_point, hashes, reason, pricing, grading, settlement, import_error):
+def _record(sport, entry_point, hashes, reason, import_error):
     return {
         "sport": sport,
         "status": "HOLD",
+        "role": ROLE,
+        "canonical": False,
         "reason": reason,
         "import_error": import_error,
         "entry_point": entry_point,
+        "dispatch_entry": DISPATCH_ENTRIES[sport],
         "frozen_sha256": hashes,
-        "pricing": pricing,
+        "pricing": "NOT_MEASURED",
         "card": None,
-        "grading": grading,
-        "settlement": settlement,
+        "grading": "NOT_MEASURED",
+        "settlement": "NOT_MEASURED",
+        "stage_evidence": "NOT_DISPATCH_EVIDENCE",
         "official_counted": 0,
         "approved_stake_u": 0,
         "market_verified": False,
@@ -141,7 +115,7 @@ def _record(sport, entry_point, hashes, reason, pricing, grading, settlement, im
 
 
 def connect(sport):
-    """One sport's connection. Always HOLD. Never calls the native entry."""
+    """One probed module. Always HOLD. Never calls the probed entry or dispatch."""
     if sport not in SPORTS:
         raise ValueError("UNKNOWN_SPORT")
     module_name, attr = ENTRIES[sport]
@@ -150,14 +124,10 @@ def connect(sport):
     try:
         _resolve(module_name, attr)
     except Exception as exc:
-        name = type(exc).__name__
-        return _record(sport, entry_point, hashes, "IMPORT_FAILED",
-                       "IMPORT_FAILED", "IMPORT_FAILED", "IMPORT_FAILED", name)
-    hold = _HOLDS[sport]
-    return _record(sport, entry_point, hashes, hold["reason"], hold["pricing"],
-                   hold["grading"], hold["settlement"], None)
+        return _record(sport, entry_point, hashes, "IMPORT_FAILED", type(exc).__name__)
+    return _record(sport, entry_point, hashes, "MODULE_PRESENT", None)
 
 
 def connect_all():
-    """NFL, CBB, CFB, MLB, PGA in that order. Each card is None."""
+    """NFL, CBB, CFB, MLB, PGA in that order. Inventory only. Each card is None."""
     return tuple(connect(sport) for sport in SPORTS)

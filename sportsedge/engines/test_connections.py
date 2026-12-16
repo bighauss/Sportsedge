@@ -1,4 +1,4 @@
-"""Five native engines stay HOLD. Frozen sha256 pins fail if those bytes change."""
+"""Five probed modules stay HOLD. This is inventory, not dispatch readiness."""
 from __future__ import annotations
 
 import hashlib
@@ -49,6 +49,15 @@ ENTRY_SOURCE = {
     "CFB": ("models/cfb/sportsedge_cfb_model.py", "def run_card("),
     "MLB": ("models/mlb/sportsedge_mlb_model.py", "def run_card("),
     "PGA": ("models/pga/tournament_sim.py", "def simulate("),
+}
+
+# Dispatcher callables. Names and source text only. Not imported.
+DISPATCH_SOURCE = {
+    "NFL": ("models/nfl/runit_nfl.py", "def run("),
+    "CBB": ("models/cbb/cbb_run_it.py", "def build("),
+    "CFB": ("models/cfb/cfb_run_it.py", "def run("),
+    "MLB": ("models/mlb/sportsedge_mlb_model.py", "def run_card("),
+    "PGA": ("models/pga/snapshot_gate.py", "def validate_snapshot("),
 }
 
 
@@ -102,6 +111,12 @@ class SportEngineConnections(unittest.TestCase):
             self.assertIs(type(row["approved_stake_u"]), int)
             self.assertIs(row["market_verified"], False)
             self.assertEqual(row["label"], "PAPER_0U")
+            self.assertEqual(row["role"], "MODULE_INVENTORY")
+            self.assertIs(row["canonical"], False)
+            self.assertEqual(row["stage_evidence"], "NOT_DISPATCH_EVIDENCE")
+            self.assertEqual(row["pricing"], "NOT_MEASURED")
+            self.assertEqual(row["grading"], "NOT_MEASURED")
+            self.assertEqual(row["settlement"], "NOT_MEASURED")
             self.assertNotIn("simulations", row)
             self.assertNotIn("players", row)
             module_name, attr = connections.ENTRIES[sport]
@@ -134,43 +149,56 @@ class SportEngineConnections(unittest.TestCase):
             except Exception as exc:
                 self.assertEqual(row["status"], "HOLD")
                 self.assertEqual(row["reason"], "IMPORT_FAILED")
-                self.assertEqual(row["pricing"], "IMPORT_FAILED")
-                self.assertEqual(row["grading"], "IMPORT_FAILED")
-                self.assertEqual(row["settlement"], "IMPORT_FAILED")
+                self.assertEqual(row["pricing"], "NOT_MEASURED")
+                self.assertEqual(row["grading"], "NOT_MEASURED")
+                self.assertEqual(row["settlement"], "NOT_MEASURED")
                 self.assertEqual(row["import_error"], type(exc).__name__)
                 self.assertNotIn(" ", row["import_error"])
                 self.assertNotIn(str(exc), blob)
                 self.assertIsNone(row["card"])
             else:
                 self.assertEqual(row["status"], "HOLD")
+                self.assertEqual(row["reason"], "MODULE_PRESENT")
                 self.assertIsNone(row["import_error"])
-                self.assertNotEqual(row["reason"], "IMPORT_FAILED")
-                self.assertIn(row["reason"], {
-                    "PRICING_NOT_WIRED", "GRADER_NOT_WIRED",
-                    "SETTLEMENT_NOT_WIRED", "PRIVATE_CAPTURE_REQUIRED",
-                })
+                self.assertEqual(row["pricing"], "NOT_MEASURED")
 
     def test_structural_holds_when_the_entry_imports(self):
-        expected = {
-            "CBB": ("PRIVATE_CAPTURE_REQUIRED", "PRIVATE_CAPTURE_REQUIRED",
-                    "GRADER_NOT_WIRED", "PRIVATE_CAPTURE_REQUIRED"),
-            "CFB": ("PRIVATE_CAPTURE_REQUIRED", "PRIVATE_CAPTURE_REQUIRED",
-                    "PRIVATE_CAPTURE_REQUIRED", "PRIVATE_CAPTURE_REQUIRED"),
-            "MLB": ("PRIVATE_CAPTURE_REQUIRED", "PRIVATE_CAPTURE_REQUIRED",
-                    "GRADER_NOT_WIRED", "SETTLEMENT_NOT_WIRED"),
-            "PGA": ("PRICING_NOT_WIRED", "PRICING_NOT_WIRED",
-                    "GRADER_NOT_WIRED", "SETTLEMENT_NOT_WIRED"),
-        }
-        for sport, (reason, pricing, grading, settlement) in expected.items():
+        for sport in ("CBB", "CFB", "MLB", "PGA"):
             row = connections.connect(sport)
             self.assertIsNone(row["import_error"], sport)
             self.assertEqual(row["status"], "HOLD")
+            self.assertEqual(row["reason"], "MODULE_PRESENT", sport)
             self.assertEqual(
-                (row["reason"], row["pricing"], row["grading"], row["settlement"]),
-                (reason, pricing, grading, settlement),
+                (row["pricing"], row["grading"], row["settlement"]),
+                ("NOT_MEASURED", "NOT_MEASURED", "NOT_MEASURED"),
                 sport,
             )
+            self.assertEqual(row["stage_evidence"], "NOT_DISPATCH_EVIDENCE")
             self.assertIsNone(row["card"])
+
+    def test_inventory_entry_is_not_dispatch_readiness(self):
+        rows = {row["sport"]: row for row in connections.connect_all()}
+        for sport, (rel, signature) in DISPATCH_SOURCE.items():
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(signature, text, sport)
+            row = rows[sport]
+            self.assertEqual(row["dispatch_entry"], connections.DISPATCH_ENTRIES[sport])
+            self.assertEqual(row["role"], "MODULE_INVENTORY")
+            self.assertIs(row["canonical"], False)
+            if row["reason"] == "IMPORT_FAILED":
+                self.assertNotEqual(row["pricing"], "IMPORT_FAILED")
+                self.assertNotEqual(row["grading"], "IMPORT_FAILED")
+                self.assertNotEqual(row["settlement"], "IMPORT_FAILED")
+            probed = connections.ENTRIES[sport]
+            probed_name = probed[0] + ":" + probed[1]
+            self.assertEqual(row["entry_point"], probed_name)
+            if sport == "MLB":
+                self.assertEqual(probed_name, row["dispatch_entry"])
+            else:
+                self.assertNotEqual(probed_name, row["dispatch_entry"], sport)
+        source = (ROOT / "sportsedge" / "engines" / "connections.py").read_text(encoding="utf-8")
+        self.assertNotIn("sportsedge.runit", source)
+        self.assertNotIn("importlib.import_module(DISPATCH", source)
 
     def test_unknown_sport_is_refused(self):
         with self.assertRaisesRegex(ValueError, "UNKNOWN_SPORT"):
