@@ -21,8 +21,8 @@ TOKENS = {
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
 }
-# Observed from two python3.11 processes on the ARI@SEA 20/17 base, then
-# re-run. This is a dispatcher result_sha256. It is not a card hash.
+# Observed from two processes on the ARI@SEA 20/17 base, then re-run.
+# The child uses this interpreter, not a hard-coded python3.11.
 PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
 # #779 pins these synthetic CBB hashes. They must not be reused here.
 CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
@@ -62,7 +62,7 @@ def _process(registry_dir: str) -> subprocess.CompletedProcess:
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["PYTHONPATH"] = str(ROOT)
     return subprocess.run(
-        ["python3.11", "-m", "sportsedge.runit.test_replay", "--child", registry_dir],
+        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child", registry_dir],
         cwd=str(ROOT),
         env=env,
         capture_output=True,
