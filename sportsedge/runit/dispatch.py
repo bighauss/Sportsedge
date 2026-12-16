@@ -68,7 +68,7 @@ ROOT = Path(__file__).resolve().parents[2]
 METADATA = {
     "agent_id", "executed_at", "code_sha256", "commit_sha", "receipt_mac", "receipt_sha256",
     "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
-    "request_key", "key_id",
+    "request_key", "key_id", "reader_agent_id",
 }
 ENTRY_FILES = {
     "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py"),
@@ -732,6 +732,55 @@ def _quarantine(registry: Path, path: Path, base: dict, kind: str):
                       "request_key": base.get("request_key")})
 
 
+def _stored_executor(registry: Path, request_key: str):
+    """Agent on the first STORED audit line. None when it is missing or repeated differently."""
+    executor = None
+    for line in _audit_lines(registry):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if event.get("kind") != "STORED" or event.get("request_key") != request_key:
+            continue
+        agent = event.get("agent_id")
+        if executor is None:
+            executor = agent
+        elif agent != executor:
+            return None
+    return executor
+
+
+def _as_duplicate(loaded: dict, base: dict, registry: Path):
+    """Return the stored receipt and record who read it. Do not change who executed it."""
+    executor = loaded.get("agent_id")
+    reader = base.get("agent_id")
+    recorded = _stored_executor(registry, base.get("request_key"))
+    if executor not in AUTHORIZED or reader not in AUTHORIZED or recorded != executor:
+        _audit(registry, {
+            "kind": "IDENTITY_MISMATCH",
+            "sport": base.get("sport"),
+            "agent_id": reader if isinstance(reader, str) else None,
+            "executor_agent_id": executor if isinstance(executor, str) else None,
+            "reader_agent_id": reader if isinstance(reader, str) else None,
+            "request_key": base.get("request_key"),
+        })
+        return _hold("RECEIPT_IDENTITY_MISMATCH", **base)
+    out = dict(loaded)
+    out["duplicate"] = True
+    out["reader_agent_id"] = reader
+    out["official_counted"] = 0
+    out["approved_stake_u"] = 0
+    _audit(registry, {
+        "kind": "DUPLICATE",
+        "sport": base.get("sport"),
+        "agent_id": executor,
+        "executor_agent_id": executor,
+        "reader_agent_id": reader,
+        "request_key": base.get("request_key"),
+    })
+    return out
+
+
 def _prior(registry: Path, base: dict):
     path = registry / base["request_key"]
     if not path.exists():
@@ -742,12 +791,7 @@ def _prior(registry: Path, base: dict):
     if loaded is None:
         _quarantine(registry, path, base, "REGISTRY_TAMPER")
         return None
-    loaded["duplicate"] = True
-    loaded["official_counted"] = 0
-    loaded["approved_stake_u"] = 0
-    _audit(registry, {"kind": "DUPLICATE", "sport": base.get("sport"), "agent_id": base.get("agent_id"),
-                      "request_key": base.get("request_key")})
-    return loaded
+    return _as_duplicate(loaded, base, registry)
 
 
 def _store(registry: Path, anchor_dir: Path, base: dict, receipt: dict) -> dict:
@@ -767,12 +811,7 @@ def _store(registry: Path, anchor_dir: Path, base: dict, receipt: dict) -> dict:
         if loaded is None:
             _quarantine(registry, path, base, "REGISTRY_TAMPER")
             return _store(registry, anchor_dir, base, receipt)
-        loaded["duplicate"] = True
-        loaded["official_counted"] = 0
-        loaded["approved_stake_u"] = 0
-        _audit(registry, {"kind": "DUPLICATE", "sport": base.get("sport"), "agent_id": base.get("agent_id"),
-                          "request_key": base.get("request_key")})
-        return loaded
+        return _as_duplicate(loaded, base, registry)
     try:
         os.write(fd, raw)
     finally:
