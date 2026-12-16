@@ -689,6 +689,67 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
+def audit_registry():
+    """Read the service audit. Do not execute, write, or return a receipt body."""
+    held = {
+        "status": "HOLD",
+        "official_counted": 0,
+        "approved_stake_u": 0,
+        "card": None,
+        "persisted": False,
+        "certified": False,
+    }
+    layout = _service_layout()
+    if layout == "unavailable":
+        held["hold_reasons"] = ["AUDIT_STORE_UNAVAILABLE"]
+        return held
+    if layout == "rejected":
+        held["hold_reasons"] = ["ANCHOR_NOT_INDEPENDENT"]
+        return held
+    registry, _anchor = layout
+    chain = _audit_ok(registry)
+    if chain == "key":
+        held["hold_reasons"] = ["KEY_ID_MISMATCH"]
+        return held
+    if not chain:
+        held["hold_reasons"] = ["AUDIT_CHAIN_BROKEN"]
+        return held
+    stored = {}
+    for line in _audit_lines(registry):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            held["hold_reasons"] = ["AUDIT_CHAIN_BROKEN"]
+            return held
+        if event.get("kind") != "STORED" or not isinstance(event.get("request_key"), str):
+            continue
+        stored.setdefault(event["request_key"], event.get("agent_id"))
+    mismatches = 0
+    for key, executor in stored.items():
+        path = registry / key
+        if not path.is_file():
+            mismatches += 1
+            continue
+        try:
+            got = json.loads(path.read_bytes().decode())
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            mismatches += 1
+            continue
+        if not isinstance(got, dict) or got.get("agent_id") != executor:
+            mismatches += 1
+    return {
+        "status": "REPORT",
+        "hold_reasons": [],
+        "official_counted": 0,
+        "approved_stake_u": 0,
+        "card": None,
+        "persisted": False,
+        "certified": False,
+        "stored_receipts": len(stored),
+        "identity_mismatches": mismatches,
+    }
+
+
 def _freshness_failure(doc):
     """Return a hold reason, or None when the service allows the call.
 

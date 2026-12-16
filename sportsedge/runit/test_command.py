@@ -32,7 +32,6 @@ class Command(unittest.TestCase):
         for phrase, reason in (
             ("Repair it", "REPAIR_NOT_AUTHORIZED"),
             ("Grade it", "GRADER_NOT_WIRED"),
-            ("Audit it", "AUDIT_NOT_WIRED"),
             ("Show me the final card", "NO_CERTIFIED_CARD"),
             ("Run it", "SPORT_REQUIRED"),
             ("Run it ALL", "ALL_NOT_ONE_EXECUTION"),
@@ -43,6 +42,21 @@ class Command(unittest.TestCase):
             self.assertIsNone(got["card"])
             self.assertIn(reason, got["hold_reasons"])
             self.assertFalse(got["persisted"])
+
+    def test_audit_reads_the_isolated_store_and_does_not_grade(self):
+        from sportsedge.runit.test_dispatch import IsolatedHome
+        home = IsolatedHome()
+        try:
+            missing = execute("Audit it")
+            self.assertEqual(missing["status"], "REPORT")
+            self.assertEqual(missing["stored_receipts"], 0)
+            self.assertEqual(missing["identity_mismatches"], 0)
+            self.assertEqual(missing["official_counted"], 0)
+            self.assertIsNone(missing["card"])
+            self.assertFalse(missing["certified"])
+            self.assertFalse(missing["persisted"])
+        finally:
+            home.close()
 
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")
