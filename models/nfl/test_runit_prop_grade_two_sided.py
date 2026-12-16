@@ -40,7 +40,15 @@ class TwoSided(unittest.TestCase):
                        row("Jahmyr Gibbs", "Rush+Rec Yds", "90.5"), row("Amon-Ra St. Brown", "Receptions", "7.5")])
         self.assertEqual(got, ["OVER", "UNDER", "OVER", "OVER", "OVER", "UNDER", "OVER", "OVER", "OVER", "UNDER"])
 
-    def test_integer_line_equal_to_stat_is_push(self):
+    def test_negative_quarter_and_bool_lines_are_not_a_single_side(self):
+        # Before the fix these settled OVER: Over -0.5 and a quarter line are
+        # not posted whole/half props, and float(True) is 1.0.
+        bad = [row("Jared Goff", "Pass Yds", line) for line in
+               (-0.5, "-0.5", 2.25, "2.25", True, False, "1e2", "289.25")]
+        self.assertEqual(self.go(bad), ["BAD_LINE"] * len(bad))
+        self.assertEqual(self.go([row("Jared Goff", "Pass Yds", "289.5"),
+                                  row("Jared Goff", "Pass Yds", "+290.0")]),
+                         ["OVER", "PUSH"])
         self.assertEqual(self.go([row("Amon-Ra St. Brown", "Rec Yds", "88"), row("Amon-Ra St. Brown", "Receptions", 7),
                                   row("Jared Goff", "Pass Yds", "290.0")]), ["PUSH", "PUSH", "PUSH"])
 
