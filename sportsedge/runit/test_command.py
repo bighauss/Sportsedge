@@ -1,6 +1,7 @@
 """The phrase an agent hears is the same dispatcher, or a hold. PAPER / 0u."""
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -65,23 +66,12 @@ class Command(unittest.TestCase):
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps({"grok-build": "grok-build-test-token"})
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         real_now = D._service_now
-        real_config = D._service_config_path
         D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
-        root = tempfile.TemporaryDirectory()
+        base = Path(D.__file__).resolve().parent / "service-var"
+        if base.exists():
+            shutil.rmtree(base)
+        caller = Path(tempfile.mkdtemp())
         try:
-            registry = Path(root.name) / "registry"
-            anchor = Path(root.name) / "anchors"
-            caller = Path(root.name) / "caller-registry"
-            registry.mkdir(mode=0o700)
-            anchor.mkdir(mode=0o700)
-            caller.mkdir(mode=0o700)
-            config = Path(root.name) / "service.json"
-            config.write_text(json.dumps({
-                "registry_dir": str(registry),
-                "anchor_dir": str(anchor),
-            }))
-            D._service_config_path = lambda: config
-            D._reset_service_layout()
             os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
             inputs = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
@@ -105,6 +95,7 @@ class Command(unittest.TestCase):
                 max_age_seconds=10 ** 9,
                 replay_authorized=True,
             )
+            registry = base / "registry"
             self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
             self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
             self.assertIsNone(got["card"])
@@ -116,11 +107,12 @@ class Command(unittest.TestCase):
             source = Path(execute.__code__.co_filename).read_text()
             self.assertNotIn("os.environ", source)
             self.assertNotIn("registry_dir", source)
+            self.assertNotIn("service.json", source)
         finally:
             D._service_now = real_now
-            D._service_config_path = real_config
-            D._reset_service_layout()
-            root.cleanup()
+            if base.exists():
+                shutil.rmtree(base)
+            shutil.rmtree(caller)
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
             os.environ.pop("SPORTSEDGE_REPLAY", None)
