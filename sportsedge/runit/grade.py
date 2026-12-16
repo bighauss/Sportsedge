@@ -75,6 +75,6 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
     else:
         held = _hold("GRADE_RECEIPT_UNREADABLE")
     held["sports"] = sports
-    held["hashes_verified"] = True
+    held["hashes_verified"] = False
     held["sources_independent"] = False
     return held

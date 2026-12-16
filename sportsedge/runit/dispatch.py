@@ -325,16 +325,44 @@ def _token_table(env_name):
     return table
 
 
+def _tables_share_a_token(left, right):
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return False
+    right_tokens = [value for value in right.values() if isinstance(value, str)]
+    for item in left.values():
+        if not isinstance(item, str):
+            continue
+        for other in right_tokens:
+            if len(item) == len(other) and hmac.compare_digest(item, other):
+                return True
+    return False
+
+
+def _audit_configuration_failure(execution):
+    """A shared token across the two maps refuses every call, not only the audit."""
+    raw = os.environ.get("SPORTSEDGE_AUDIT_TOKENS", "")
+    if not raw:
+        return ""
+    audit = _token_table("SPORTSEDGE_AUDIT_TOKENS")
+    if not isinstance(audit, dict):
+        return "AUDIT_AUTH_UNAVAILABLE"
+    if isinstance(execution, dict) and _tables_share_a_token(execution, audit):
+        return "AUDIT_TOKEN_REUSED"
+    return ""
+
+
 def _audit_failure(agent_id, token):
     """An audit credential is not an execution token. Muse is not an auditor."""
     if agent_id not in AUDIT_AGENTS:
         return "UNAUTHORIZED_AUDIT_AGENT"
-    if isinstance(token, str):
-        execution = _token_table("SPORTSEDGE_AGENT_TOKENS")
-        if isinstance(execution, dict):
-            for item in execution.values():
-                if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
-                    return "AUDIT_TOKEN_REUSED"
+    execution = _token_table("SPORTSEDGE_AGENT_TOKENS")
+    why = _audit_configuration_failure(execution)
+    if why:
+        return why
+    if isinstance(token, str) and isinstance(execution, dict):
+        for item in execution.values():
+            if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
+                return "AUDIT_TOKEN_REUSED"
     table = _token_table("SPORTSEDGE_AUDIT_TOKENS")
     if table is None:
         return "AUDIT_AUTH_UNAVAILABLE"
@@ -366,7 +394,7 @@ def _agent_failure(agent_id, token):
         return "UNAUTHORIZED_AGENT"
     if not hmac.compare_digest(token, expected):
         return "UNAUTHORIZED_AGENT"
-    return ""
+    return _audit_configuration_failure(table)
 
 
 def _key_bytes():
@@ -490,6 +518,17 @@ def _execute_nfl(doc, inputs_bytes):
             "model_p": round(float(row["model_p"]), 6),
             "status": row.get("status"),
         })
+    paper = []
+    for row in result["rows"]:
+        if not isinstance(row, dict):
+            continue
+        item = {}
+        for key in ("game", "market", "selection", "status"):
+            value = row.get(key)
+            if isinstance(value, str) and value:
+                item[key] = value
+        if all(item.get(key) for key in ("game", "market", "selection")):
+            paper.append(item)
     return {
         "runner": "runit_nfl.run",
         "hold": "PAPER_NOT_CERTIFIED",
@@ -497,6 +536,7 @@ def _execute_nfl(doc, inputs_bytes):
         "probabilities": probabilities,
         "ranking": [],
         "card": None,
+        "paper_rows": paper,
         "validated_count": len(result["card"]),
         "experimental_count": len(result["experimental_card"]),
     }

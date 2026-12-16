@@ -409,6 +409,8 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(first["runner"], "runit_nfl.run")
         self.assertIn("PAPER_NOT_CERTIFIED", first["hold_reasons"])
         self.assertIsNone(first["card"])
+        self.assertTrue(first["paper_rows"])
+        self.assertTrue(all(set(row) <= {"game", "market", "selection", "status"} for row in first["paper_rows"]))
         self.assertEqual(first["official_counted"], 0)
         self.assertGreater(len(first["probabilities"]), 0)
         self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
@@ -496,6 +498,23 @@ class Dispatch(unittest.TestCase):
         self.assertIsNone(got["card"])
         self.assertEqual(got["official_counted"], 0)
         self.assertEqual(list(Path(self.reg).iterdir()), [])
+
+    def test_a_shared_audit_token_blocks_execution(self):
+        audit = dict(AUDIT_TOKENS)
+        audit["dot"] = TOKENS["muse"]
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(audit)
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        got = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertIn("AUDIT_TOKEN_REUSED", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertIsNone(got["card"])
+        self.assertIsNone(got.get("paper_rows"))
+        self.assertEqual(got["official_counted"], 0)
+        self.assertEqual([item for item in Path(self.reg).iterdir() if item.name != ".lock"], [])
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = "{"
+        broken = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertIn("AUDIT_AUTH_UNAVAILABLE", broken["hold_reasons"])
+        self.assertFalse(broken["persisted"])
 
     def test_audit_rejects_a_broken_receipt_signature(self):
         import re

@@ -114,7 +114,7 @@ class Command(unittest.TestCase):
             held = execute("Grade it CBB", **pins)
             self.assertIn("GRADE_RECEIPT_UNREADABLE", held["hold_reasons"])
             self.assertEqual(held["sports"], ["CBB"])
-            self.assertTrue(held["hashes_verified"])
+            self.assertIs(held["hashes_verified"], False)
             self.assertIs(held["sources_independent"], False)
             self.assertNotIn("inputs_verified", held)
             empty = b'{"card": null}'
