@@ -11,15 +11,29 @@ def go(intake=INTAKE):
 
 
 class CfbOwnerScope(unittest.TestCase):
-    def test_props_refused_with_reason(self):
+    def test_props_not_refused_under_superseded_owner_rule(self):
+        # Owner-side update under Ruling B (Dec 15 2026): the Dec 12
+        # OWNER_RULE_NO_CFB_PROPS refusal was superseded by the Dec 13/14
+        # all-markets restoration. Props are no longer refused by that rule;
+        # a one-sided prop still never reaches the card (no no-vig pair) and
+        # travels the coverage path with its own named reason.
+        # RECONSTRUCTED locally; not the original reviewed commit.
         card, _, wh, _ = go()
         self.assertFalse([r for r in card if r["market"].startswith("Prop")])
-        self.assertIn(("UCLA @ Michigan", R.NO_PROPS_REASON + ": Wayne Knight rush_yds"), wh)
+        self.assertFalse(any(R.NO_PROPS_REASON in why for _, why in wh))
+        self.assertIn(("UCLA @ Michigan", "prop Nobody Here rush_yds: player identity not unique in CFBD"), wh)
 
-    def test_ml_band_refuses_minus_180_quote_whole(self):
+    def test_out_of_band_ml_quote_priced_under_ruling_b(self):
+        # Owner-side update under Ruling B (Dec 15 2026): the Dec 12 ML band
+        # (-179..+199) fell with the all-markets restoration, so the fixture's
+        # -180/+150 quote is priced whole and no OWNER_ML_BAND refusal appears.
+        # (Discovered during the Ruling B execution run: this test asserted the
+        # same superseded band as the props test asserted the superseded
+        # no-props rule; the 178/1 projection did not account for it.)
+        # RECONSTRUCTED locally; not the original reviewed commit.
         card, _, wh, _ = go()       # fixture ML: Michigan +150 / UCLA -180
-        self.assertFalse([r for r in card if r["market"] == "ML"])
-        self.assertTrue(any("OWNER_ML_BAND" in why for _, why in wh))
+        self.assertEqual([r["odds"] for r in card if r["market"] == "ML"], [150])
+        self.assertFalse(any("OWNER_ML_BAND" in why for _, why in wh))
 
     def test_in_band_ml_kept_and_long_tt_refused(self):
         kept, refused = R.apply_owner_price_scope(
