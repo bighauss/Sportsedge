@@ -1,11 +1,11 @@
 """Replay one NFL receipt in an isolated home. PAPER / 0u.
 
-The children patch the password lookup to a temporary directory. They
-do not write /etc/passwd or /etc/group, and this test does not create,
-clear, or restore the operator registry. grok-build and muse start
-together. One receipt is stored. chatgpt reuses it. A stranger is refused.
+The children patch the password lookup to a temporary directory and
+refuse to open or list the operator runit store. This file does not
+read that store. grok-build and muse start together. One receipt is
+stored. chatgpt reuses it. A stranger is refused. Both checkouts are
+clean detached HEAD commits. Working-tree files are not copied in.
 """
-import hashlib
 import json
 import os
 import pwd
@@ -28,32 +28,24 @@ PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e88829
 CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
 CBB_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
 ROOT = Path(__file__).resolve().parents[2]
-_REAL_GETPWUID = pwd.getpwuid
+KEPT = (
+    "agent_id", "duplicate", "request_key", "result_sha256", "projections",
+    "official_counted", "approved_stake_u", "card", "hold_reasons", "persisted",
+    "status", "commit_sha",
+)
 
 
-def _sha(raw: bytes) -> str:
-    return hashlib.sha256(raw).hexdigest()
+def _operator_prefix() -> str:
+    """Path string only. Do not list or read this directory."""
+    home = pwd.getpwuid(os.getuid()).pw_dir
+    return os.path.abspath(os.path.join(home, ".local", "share", "sportsedge", "runit"))
 
 
-def _operator_store() -> Path:
-    return Path(_REAL_GETPWUID(os.getuid()).pw_dir) / ".local" / "share" / "sportsedge" / "runit"
-
-
-def _snapshot(root: Path):
-    if not root.exists():
-        return None
-    found = {}
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
-            found[str(path.relative_to(root))] = _sha(path.read_bytes())
-    return found
-
-
-def _share(root: Path) -> None:
-    for dirpath, _dirnames, filenames in os.walk(root):
-        os.chmod(dirpath, 0o755)
-        for name in filenames:
-            os.chmod(Path(dirpath) / name, 0o644)
+def _git(checkout: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", "-C", str(checkout), *args],
+        capture_output=True, text=True, check=False,
+    )
 
 
 def _command(checkout: Path, agent_id: str, home: Path):
@@ -65,8 +57,51 @@ def _command(checkout: Path, agent_id: str, home: Path):
     env.pop("HOME", None)
     env["PYTHONPATH"] = str(checkout)
     token = TOKENS.get(agent_id, "not-a-token")
+    kept = ",".join(repr(key) for key in KEPT)
     script = (
-        "import json,os,pwd,sys\n"
+        "import io,json,os,pwd,sys\n"
+        "real_home = pwd.getpwuid(os.getuid()).pw_dir\n"
+        "forbidden = os.path.abspath(os.path.join(real_home, '.local', 'share', 'sportsedge', 'runit'))\n"
+        "def blocked(path):\n"
+        "    if isinstance(path, int):\n"
+        "        return False\n"
+        "    try:\n"
+        "        raw = os.path.abspath(os.fspath(path))\n"
+        "    except (TypeError, ValueError):\n"
+        "        return False\n"
+        "    return raw == forbidden or raw.startswith(forbidden + os.sep)\n"
+        "real_open = io.open\n"
+        "def guard_open(file, *args, **kwargs):\n"
+        "    if blocked(file):\n"
+        "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
+        "    return real_open(file, *args, **kwargs)\n"
+        "io.open = guard_open\n"
+        "real_scan = os.scandir\n"
+        "def guard_scan(path='.'):\n"
+        "    if blocked(path):\n"
+        "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
+        "    return real_scan(path)\n"
+        "os.scandir = guard_scan\n"
+        "real_list = os.listdir\n"
+        "def guard_list(path='.'):\n"
+        "    if blocked(path):\n"
+        "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
+        "    return real_list(path)\n"
+        "os.listdir = guard_list\n"
+        "try:\n"
+        "    guard_open(os.path.join(forbidden, 'audit.jsonl'), 'rb')\n"
+        "except PermissionError as exc:\n"
+        "    if 'OPERATOR_STORE_BLOCKED' not in str(exc):\n"
+        "        raise\n"
+        "else:\n"
+        "    raise SystemExit('guard failed open')\n"
+        "try:\n"
+        "    guard_scan(forbidden)\n"
+        "except PermissionError as exc:\n"
+        "    if 'OPERATOR_STORE_BLOCKED' not in str(exc):\n"
+        "        raise\n"
+        "else:\n"
+        "    raise SystemExit('guard failed scan')\n"
         "home = sys.argv[2]\n"
         "class Identity:\n"
         "    def __init__(self, directory):\n"
@@ -85,9 +120,7 @@ def _command(checkout: Path, agent_id: str, home: Path):
         "odds_bytes=secret, inputs_bytes=inputs, agent_id=sys.argv[3], "
         "agent_token=sys.argv[4], code_sha256=D._code_pin('NFL'), "
         "commit_sha=D._head_commit())\n"
-        "kept = {key: got.get(key) for key in ("
-        "'agent_id','duplicate','request_key','result_sha256','projections',"
-        "'official_counted','approved_stake_u','card','hold_reasons','persisted','status')}\n"
+        f"kept = {{key: got.get(key) for key in ({kept})}}\n"
         "sys.stdout.write(json.dumps(kept, sort_keys=True, separators=(',', ':'), allow_nan=False))\n"
     )
     return [sys.executable, "-c", script, str(checkout), str(home), agent_id, token], env
@@ -111,16 +144,19 @@ class Replay(unittest.TestCase):
     def test_isolated_home_reuses_one_receipt(self):
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
-        before = _snapshot(_operator_store())
         home = Path(tempfile.mkdtemp(prefix="se-replay-home-"))
         store = home / ".local" / "share" / "sportsedge" / "runit"
+        sentinel_root = Path(tempfile.mkdtemp(prefix="se-replay-sentinel-"))
+        canary = sentinel_root / "canary"
+        canary.write_bytes(b"sentinel-not-the-operator-store")
         parents = []
         try:
+            self.assertFalse(str(store).startswith(_operator_prefix()))
+            self.assertFalse(str(sentinel_root).startswith(_operator_prefix()))
             for name in ("registry", "anchor"):
                 path = store / name
                 path.mkdir(parents=True, mode=0o700)
                 os.chmod(path, 0o700)
-            self.assertFalse(str(store).startswith(str(_operator_store())))
             checkouts = []
             for label in ("a-", "b-"):
                 parent = Path(tempfile.mkdtemp(prefix="se-replay-" + label))
@@ -131,11 +167,15 @@ class Replay(unittest.TestCase):
                     capture_output=True, text=True, check=False,
                 )
                 self.assertEqual(made.returncode, 0, made.stderr)
-                shutil.copyfile(
-                    ROOT / "sportsedge" / "runit" / "dispatch.py",
-                    checkout / "sportsedge" / "runit" / "dispatch.py",
-                )
-                _share(checkout)
+                status = _git(checkout, "status", "--porcelain")
+                self.assertEqual(status.returncode, 0, status.stderr)
+                self.assertEqual(status.stdout, "")
+                head = _git(checkout, "rev-parse", "HEAD")
+                root_head = _git(ROOT, "rev-parse", "HEAD")
+                self.assertEqual(head.stdout.strip(), root_head.stdout.strip())
+                blob = _git(checkout, "rev-parse", "HEAD:sportsedge/runit/dispatch.py")
+                hashed = _git(checkout, "hash-object", "sportsedge/runit/dispatch.py")
+                self.assertEqual(blob.stdout.strip(), hashed.stdout.strip())
                 checkouts.append(checkout)
             grok_proc = _start(checkouts[0], "grok-build", home)
             muse_proc = _start(checkouts[1], "muse", home)
@@ -153,12 +193,14 @@ class Replay(unittest.TestCase):
             stranger_body = json.loads(stranger.stdout)
             self.assertEqual(len([body for body in (grok_body, muse_body) if not body["duplicate"]]), 1)
             self.assertEqual(len([body for body in (grok_body, muse_body) if body["duplicate"]]), 1)
+            head = _git(checkouts[0], "rev-parse", "HEAD").stdout.strip()
             for body in (grok_body, muse_body, chat_body):
                 self.assertEqual(body["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
                 self.assertEqual(body["projections"], {"ARI@SEA": [20.0, 17.0]})
                 self.assertEqual(body["official_counted"], 0)
                 self.assertEqual(body["approved_stake_u"], 0)
                 self.assertIsNone(body["card"])
+                self.assertEqual(body["commit_sha"], head)
             self.assertTrue(chat_body["duplicate"])
             self.assertEqual(chat_body["request_key"], grok_body["request_key"])
             self.assertIn("UNAUTHORIZED_AGENT", stranger_body["hold_reasons"])
@@ -168,7 +210,7 @@ class Replay(unittest.TestCase):
                 self.assertNotIn(secret, proc.stdout)
             rows = [json.loads(line) for line in (store / "registry" / "audit.jsonl").read_text().splitlines() if line]
             self.assertEqual(len([row for row in rows if row["kind"] == "STORED"]), 1)
-            self.assertEqual(_snapshot(_operator_store()), before)
+            self.assertEqual(canary.read_bytes(), b"sentinel-not-the-operator-store")
         finally:
             for parent in parents:
                 checkout = parent / "checkout"
@@ -178,7 +220,8 @@ class Replay(unittest.TestCase):
                 )
                 shutil.rmtree(parent, ignore_errors=True)
             shutil.rmtree(home, ignore_errors=True)
-            self.assertEqual(_snapshot(_operator_store()), before)
+            self.assertEqual(canary.read_bytes(), b"sentinel-not-the-operator-store")
+            shutil.rmtree(sentinel_root, ignore_errors=True)
 
 
 if __name__ == "__main__":

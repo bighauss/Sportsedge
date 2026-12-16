@@ -3,6 +3,7 @@
 PAPER / 0u. No private capture is written. Official results stay refused.
 """
 import hashlib
+import io
 import json
 import os
 import pwd
@@ -51,25 +52,58 @@ def _pins(sport, odds, inputs, seed=0):
     )
 
 
-def _operator_store() -> Path:
-    """The real uid's store. Tests may read it. They must not create or delete it."""
-    return Path(_REAL_GETPWUID(os.getuid()).pw_dir) / ".local" / "share" / "sportsedge" / "runit"
-
-
 _REAL_GETPWUID = pwd.getpwuid
+_OPERATOR_PREFIX = os.path.abspath(
+    os.path.join(_REAL_GETPWUID(os.getuid()).pw_dir, ".local", "share", "sportsedge", "runit")
+)
 
 
-def _snapshot(root: Path):
-    if not root.exists():
-        return None
-    found = {}
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
-            found[str(path.relative_to(root))] = _sha(path.read_bytes())
-    return found
+def _operator_prefix() -> str:
+    """Captured before any password-lookup patch. Path string only."""
+    return _OPERATOR_PREFIX
 
 
-OPERATOR_BEFORE = _snapshot(_operator_store())
+def _under_operator(path) -> bool:
+    if isinstance(path, int):
+        return False
+    try:
+        raw = os.path.abspath(os.fspath(path))
+    except (TypeError, ValueError):
+        return False
+    prefix = _OPERATOR_PREFIX
+    return raw == prefix or raw.startswith(prefix + os.sep)
+
+
+_GUARD_HITS = []
+_REAL_IO_OPEN = io.open
+_REAL_SCANDIR = os.scandir
+_REAL_LISTDIR = os.listdir
+
+
+def _guard_open(file, *args, **kwargs):
+    if _under_operator(file):
+        _GUARD_HITS.append(os.fspath(file))
+        raise PermissionError("OPERATOR_STORE_BLOCKED")
+    return _REAL_IO_OPEN(file, *args, **kwargs)
+
+
+def _guard_scandir(path="."):
+    if _under_operator(path):
+        _GUARD_HITS.append(os.fspath(path))
+        raise PermissionError("OPERATOR_STORE_BLOCKED")
+    return _REAL_SCANDIR(path)
+
+
+def _guard_listdir(path="."):
+    if _under_operator(path):
+        _GUARD_HITS.append(os.fspath(path))
+        raise PermissionError("OPERATOR_STORE_BLOCKED")
+    return _REAL_LISTDIR(path)
+
+
+io.open = _guard_open
+os.scandir = _guard_scandir
+os.listdir = _guard_listdir
 
 
 class _Identity:
@@ -91,7 +125,7 @@ class IsolatedHome:
         self.root = D._service_root()
         if not str(self.root).startswith(home):
             raise AssertionError("isolated store escaped the temporary home")
-        if self.root == _operator_store():
+        if os.path.abspath(str(self.root)) == _operator_prefix() or str(self.root).startswith(_operator_prefix() + os.sep):
             raise AssertionError("isolated store is the operator store")
         for name in ("registry", "anchor"):
             path = self.root / name
@@ -101,7 +135,7 @@ class IsolatedHome:
     def close(self):
         self.module.pwd.getpwuid = self._saved
         self.tmp.cleanup()
-        if _snapshot(_operator_store()) != OPERATOR_BEFORE:
+        if _GUARD_HITS:
             raise AssertionError("test touched the operator store")
 
 
@@ -986,14 +1020,49 @@ class Dispatch(unittest.TestCase):
             )
             self.assertEqual(created.returncode, 0, created.stderr)
             added = True
-            shutil.copyfile(Path(D.__file__), checkout / "sportsedge" / "runit" / "dispatch.py")
+            status = subprocess.run(
+                ["git", "-C", str(checkout), "status", "--porcelain"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(status.stdout, "")
+            blob = subprocess.run(
+                ["git", "-C", str(checkout), "rev-parse", "HEAD:sportsedge/runit/dispatch.py"],
+                capture_output=True, text=True, check=False,
+            )
+            hashed = subprocess.run(
+                ["git", "-C", str(checkout), "hash-object", "sportsedge/runit/dispatch.py"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(blob.stdout.strip(), hashed.stdout.strip())
             env = os.environ.copy()
             env["PYTHONPATH"] = str(checkout)
             env["SPORTSEDGE_REPLAY"] = "1"
             env.pop("SPORTSEDGE_ANCHOR_DIR", None)
             env.pop("HOME", None)
             script = (
-                "import json,os,pwd,sys\n"
+                "import io,json,os,pwd,sys\n"
+                "real_home = pwd.getpwuid(os.getuid()).pw_dir\n"
+                "forbidden = os.path.abspath(os.path.join(real_home, '.local', 'share', 'sportsedge', 'runit'))\n"
+                "def blocked(path):\n"
+                "    if isinstance(path, int):\n"
+                "        return False\n"
+                "    try:\n"
+                "        raw = os.path.abspath(os.fspath(path))\n"
+                "    except (TypeError, ValueError):\n"
+                "        return False\n"
+                "    return raw == forbidden or raw.startswith(forbidden + os.sep)\n"
+                "real_open = io.open\n"
+                "def guard_open(file, *args, **kwargs):\n"
+                "    if blocked(file):\n"
+                "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
+                "    return real_open(file, *args, **kwargs)\n"
+                "io.open = guard_open\n"
+                "real_scan = os.scandir\n"
+                "def guard_scan(path='.'):\n"
+                "    if blocked(path):\n"
+                "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
+                "    return real_scan(path)\n"
+                "os.scandir = guard_scan\n"
                 "home = sys.argv[2]\n"
                 "class Identity:\n"
                 "    def __init__(self, directory):\n"
@@ -1033,7 +1102,7 @@ class Dispatch(unittest.TestCase):
                     capture_output=True, text=True, check=False,
                 )
             shutil.rmtree(parent, ignore_errors=True)
-        self.assertEqual(_snapshot(_operator_store()), OPERATOR_BEFORE)
+        self.assertEqual(_GUARD_HITS, [])
 
     def test_operator_store_is_not_used(self):
         sentinel_home = tempfile.TemporaryDirectory()
@@ -1048,8 +1117,8 @@ class Dispatch(unittest.TestCase):
                 path.mkdir(mode=0o700)
                 os.chmod(path, 0o700)
             self.assertEqual(sentinel.read_bytes(), b"operator-sentinel")
-            self.assertFalse(str(self.reg).startswith(str(_operator_store())))
-            self.assertEqual(_snapshot(_operator_store()), OPERATOR_BEFORE)
+            self.assertFalse(str(self.reg).startswith(_operator_prefix()))
+            self.assertEqual(_GUARD_HITS, [])
         finally:
             sentinel_home.cleanup()
 
