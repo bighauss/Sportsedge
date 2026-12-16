@@ -153,6 +153,15 @@ class GradeItCBB(unittest.TestCase):
         self.assertEqual(final["status"], "PAPER")
         self.assertEqual({r["result"] for r in final["rows"]}, {"W", "L"})
 
+    def test_two_alternate_lines_of_one_market_do_not_collide(self):
+        _first, raw = self._receipt([("alt_spread", -2.5, None), ("alt_spread", -7.5, None)])
+        got = self._grade(raw, _doc("espn", [_event()]), _doc("cbbd", [_event()]))
+        self.assertEqual(got["status"], "PAPER", got)
+        res = {(r["side"], r["result"]) for r in got["rows"]}
+        # Home by 5: -2.5 covers, -7.5 does not.
+        self.assertEqual(len(got["rows"]), 4)
+        self.assertEqual(res, {("home", "W"), ("away", "L"), ("home", "L"), ("away", "W")})
+
     def test_cancelled_is_void(self):
         _first, raw = self._receipt([("spread", -3.5, None)])
         gone = _event(status="cancelled")

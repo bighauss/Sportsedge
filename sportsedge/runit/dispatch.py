@@ -587,6 +587,7 @@ def _cbb_paper(card):
             if (isinstance(price_a, int) and not isinstance(price_a, bool) and abs(price_a) >= 100
                     and isinstance(price_b, int) and not isinstance(price_b, bool) and abs(price_b) >= 100):
                 offers.append({"game_id": game_id, "market": market["market"],
+                               "line": item.get("line"),
                                "price_a": price_a, "price_b": price_b})
     return paper, offers
 
@@ -1172,7 +1173,12 @@ def _offer_bytes(offers):
             if (isinstance(price_a, bool) or not isinstance(price_a, int) or abs(price_a) < 100
                     or isinstance(price_b, bool) or not isinstance(price_b, int) or abs(price_b) < 100):
                 return None
-            clean.append({"game_id": game_id, "market": market, "price_a": price_a, "price_b": price_b})
+            line = row.get("line")
+            if line is not None and (isinstance(line, bool) or not isinstance(line, (int, float)) or line != line):
+                return None
+            # The line is part of the key: two alternate lines of one market are two offers.
+            clean.append({"game_id": game_id, "market": market, "line": line,
+                          "price_a": price_a, "price_b": price_b})
             continue
         odds = row.get("odds")
         if isinstance(odds, bool) or not isinstance(odds, int):

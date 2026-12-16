@@ -334,6 +334,7 @@ def _offer_pairs(doc):
             price_a, price_b = offer.get("price_a"), offer.get("price_b")
             if not all(isinstance(part, str) and part for part in ident):
                 return "OFFER_MISMATCH", []
+            ident = ident + (offer.get("line"),)
             if (isinstance(price_a, bool) or not isinstance(price_a, int) or abs(price_a) < 100
                     or isinstance(price_b, bool) or not isinstance(price_b, int) or abs(price_b) < 100):
                 return "OFFER_MISMATCH", []
@@ -355,7 +356,7 @@ def _offer_pairs(doc):
         if not isinstance(row, dict):
             return "OFFER_MISMATCH", []
         if row.get("game_id") and not row.get("selection"):
-            ident = (row.get("game_id"), row.get("market"))
+            ident = (row.get("game_id"), row.get("market"), row.get("line"))
         else:
             ident = (row.get("game"), row.get("market"), row.get("selection"))
         if ident not in found:
