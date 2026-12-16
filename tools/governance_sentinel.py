@@ -1,6 +1,6 @@
-"""Public governance check over merged-PR and check-run JSON.
+"""Public governance check over merged-PR and GitHub check-run JSON.
 
-This module is the public governance check, not a private Sentinel replacement. It is not a monitoring product, dashboard, or private control
+This module is the public governance check, not a private Sentinel replacement. It reads caller-supplied GitHub check-run JSON. It does not call the network. It is not a monitoring product, dashboard, or private control
 plane. It does not page, merge, auto-revert, revert #777 or #778, or lift
 Isaac's pause. It only reports stable codes from caller-supplied JSON.
 PAPER / 0u. No network. No credentials.
@@ -18,6 +18,10 @@ MERGED_WITHOUT_EXACT_HEAD_REVIEW = "MERGED_WITHOUT_EXACT_HEAD_REVIEW"
 MERGED_DURING_PAUSE = "MERGED_DURING_PAUSE"
 SKIP_COUNTED_AS_PASS = "SKIP_COUNTED_AS_PASS"
 SKIP_IS_NOT_THE_VERDICT = "SKIP_IS_NOT_THE_VERDICT"
+APPROVAL_SUPERSEDED_BY_LATER_REJECTION = "APPROVAL_SUPERSEDED_BY_LATER_REJECTION"
+REQUIRED_CHECK_FAILED = "REQUIRED_CHECK_FAILED"
+REQUIRED_CHECK_SKIPPED = "REQUIRED_CHECK_SKIPPED"
+REQUIRED_CHECK_PENDING = "REQUIRED_CHECK_PENDING"
 
 # Isaac's pause: 11:24 PM CT on Dec 15, 2026. Inclusive. Checker only reports.
 PAUSE_AT = "2026-12-16T05:24:00Z"
@@ -28,6 +32,14 @@ VERDICT_CHECK_NAME = "trusted-high-risk-manifest"
 VERDICT_EVENT = "pull_request_target"
 TWIN_EVENT = "pull_request"
 FORMAL_APPROVE_STATE = "APPROVED"
+_DECISIVE_REVIEW_STATES = frozenset({"APPROVED", "CHANGES_REQUESTED", "DISMISSED"})
+_REJECTION_STATES = frozenset({"CHANGES_REQUESTED", "DISMISSED"})
+_FAILURE_CONCLUSIONS = frozenset({
+    "failure", "timed_out", "cancelled", "startup_failure", "action_required", "stale",
+})
+_PENDING_STATUSES = frozenset({
+    "queued", "in_progress", "pending", "waiting", "requested",
+})
 
 _TS = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?Z$"
@@ -123,20 +135,55 @@ def _reviews(pull_request: dict) -> list:
     return reviews
 
 
-def has_exact_head_approve(pull_request: dict) -> bool:
-    """True only for a formal APPROVED review on the merged head SHA.
+def _decisive_head_reviews(pull_request: dict) -> list:
+    """Decisive reviews on the exact head, oldest submitted_at first.
 
-    A review on an older SHA does not count. COMMENTED, CHANGES_REQUESTED,
-    DISMISSED, and PENDING do not count. The merge commit SHA is not the head.
+    APPROVED, CHANGES_REQUESTED, and DISMISSED decide the standing state.
+    COMMENTED does not. A missing submitted_at sorts first and keeps list
+    order, so fixtures that have no timestamps still use the last decisive
+    review. A later rejection on the same head replaces an earlier approval.
     """
     head = _head_sha(pull_request)
-    for review in _reviews(pull_request):
+    chosen = []
+    for index, review in enumerate(_reviews(pull_request)):
         if not isinstance(review, dict):
             raise GovernanceSentinelError("INVALID_REVIEW")
-        if (review.get("state") == FORMAL_APPROVE_STATE
-                and review.get("commit_id") == head):
-            return True
-    return False
+        if review.get("commit_id") != head:
+            continue
+        if review.get("state") not in _DECISIVE_REVIEW_STATES:
+            continue
+        submitted = review.get("submitted_at", "")
+        if submitted is None:
+            submitted = ""
+        if not isinstance(submitted, str):
+            raise GovernanceSentinelError("INVALID_REVIEW")
+        chosen.append((submitted, index, review))
+    chosen.sort(key=lambda item: (item[0], item[1]))
+    return [item[2] for item in chosen]
+
+
+def has_exact_head_approve(pull_request: dict) -> bool:
+    """True only when the latest decisive review on the head is APPROVED.
+
+    A review on an older SHA does not count. COMMENTED and PENDING do not
+    change the standing state. CHANGES_REQUESTED and DISMISSED do. An earlier
+    APPROVED does not survive a later rejection on the same commit. The merge
+    commit SHA is not the head.
+    """
+    ordered = _decisive_head_reviews(pull_request)
+    return bool(ordered) and ordered[-1].get("state") == FORMAL_APPROVE_STATE
+
+
+def approval_superseded(pull_request: dict) -> bool:
+    """True when an earlier APPROVED on this head is followed by a rejection.
+
+    A lone CHANGES_REQUESTED is not this code. A later APPROVED is not this
+    code. The rejection has to be the standing state.
+    """
+    ordered = _decisive_head_reviews(pull_request)
+    if not ordered or ordered[-1].get("state") not in _REJECTION_STATES:
+        return False
+    return any(review.get("state") == FORMAL_APPROVE_STATE for review in ordered[:-1])
 
 
 def merged_pr_violations(pull_request: dict) -> list[str]:
@@ -149,6 +196,8 @@ def merged_pr_violations(pull_request: dict) -> list[str]:
     if not _is_merged(pull_request):
         return []
     violations = []
+    if approval_superseded(pull_request):
+        violations.append(APPROVAL_SUPERSEDED_BY_LATER_REJECTION)
     if not has_exact_head_approve(pull_request):
         violations.append(MERGED_WITHOUT_EXACT_HEAD_REVIEW)
     merged_at = pull_request.get("merged_at")
@@ -232,6 +281,95 @@ def classify_check_run(check_run: dict, *, claimed_as_verdict: bool) -> dict:
     }
 
 
+def _check_run_list(fixture: dict):
+    """GitHub check_runs list, or the github_checks wrapper. No network."""
+    if "check_runs" in fixture and fixture["check_runs"] is not None:
+        runs = fixture["check_runs"]
+    elif isinstance(fixture.get("github_checks"), dict) and (
+            fixture["github_checks"].get("check_runs") is not None):
+        runs = fixture["github_checks"]["check_runs"]
+    elif fixture.get("required_checks") is not None and isinstance(fixture.get("check_run"), dict):
+        runs = [fixture["check_run"]]
+    else:
+        return None
+    if not isinstance(runs, list):
+        raise GovernanceSentinelError("INVALID_CHECK_RUNS")
+    return runs
+
+
+def _required_names(fixture: dict) -> list:
+    names = fixture.get("required_checks")
+    if names is None and isinstance(fixture.get("github_checks"), dict):
+        names = fixture["github_checks"].get("required_checks")
+    if names is None:
+        return []
+    if not isinstance(names, list) or any(type(name) is not str or not name for name in names):
+        raise GovernanceSentinelError("INVALID_REQUIRED_CHECKS")
+    return names
+
+
+def _latest_run(runs: list) -> dict:
+    ranked = []
+    for index, run in enumerate(runs):
+        if not isinstance(run, dict):
+            raise GovernanceSentinelError("INVALID_CHECK_RUN")
+        stamp = run.get("completed_at") or run.get("started_at") or ""
+        if stamp is None:
+            stamp = ""
+        if not isinstance(stamp, str):
+            raise GovernanceSentinelError("INVALID_CHECK_RUN")
+        ranked.append((stamp, index, run))
+    ranked.sort(key=lambda item: (item[0], item[1]))
+    return ranked[-1][2]
+
+
+def _required_finding(run: dict):
+    status = run.get("status")
+    if status is not None and not isinstance(status, str):
+        raise GovernanceSentinelError("INVALID_CHECK_RUN")
+    status_norm = status.strip().lower() if isinstance(status, str) else ""
+    conclusion = _conclusion(run)
+    if conclusion in _FAILURE_CONCLUSIONS:
+        return REQUIRED_CHECK_FAILED
+    if conclusion == "skipped":
+        return REQUIRED_CHECK_SKIPPED
+    if conclusion == "" or status_norm in _PENDING_STATUSES or (
+            status_norm not in {"", "completed"}):
+        return REQUIRED_CHECK_PENDING
+    return None
+
+
+def required_check_codes(fixture: dict) -> list:
+    """Codes for required GitHub check runs. The designed twin is not one.
+
+    A skipped pull_request event of trusted-high-risk-manifest is ignored.
+    failure, timed_out, cancelled, startup_failure, action_required, and
+    stale are REQUIRED_CHECK_FAILED. A skipped required check that is not
+    that twin is REQUIRED_CHECK_SKIPPED. An unfinished run is
+    REQUIRED_CHECK_PENDING.
+    """
+    names = _required_names(fixture)
+    runs = _check_run_list(fixture)
+    if not names or runs is None:
+        return []
+    for run in runs:
+        if not isinstance(run, dict):
+            raise GovernanceSentinelError("INVALID_CHECK_RUN")
+    codes = []
+    for name in names:
+        matched = [run for run in runs if run.get("name") == name and not is_pull_request_twin(run)]
+        if not matched:
+            twins = [run for run in runs if run.get("name") == name and is_pull_request_twin(run)]
+            if twins and name == VERDICT_CHECK_NAME:
+                continue
+            codes.append(REQUIRED_CHECK_PENDING)
+            continue
+        finding = _required_finding(_latest_run(matched))
+        if finding:
+            codes.append(finding)
+    return codes
+
+
 def _blank_report() -> dict:
     return {
         "schema": REPORT_SCHEMA,
@@ -252,6 +390,11 @@ def evaluate(fixture: dict | str | bytes) -> dict:
     ``claimed_as_verdict`` true means the caller is passing ``check_run`` in
     as the verdict. A skipped twin then yields SKIP_COUNTED_AS_PASS and
     SKIP_IS_NOT_THE_VERDICT, and still counts as neither pass nor failure.
+
+    ``check_runs`` or ``github_checks.check_runs`` is GitHub check-run JSON.
+    Required names come from ``required_checks``. A failed required check sets
+    counts_as_failure. A successful verdict does not set counts_as_pass.
+    This function does not call the network.
     """
     if isinstance(fixture, (str, bytes)):
         fixture = parse_fixture(fixture)
@@ -280,6 +423,12 @@ def evaluate(fixture: dict | str | bytes) -> dict:
         report["is_verdict_job"] = classified["is_verdict_job"]
         report["counts_as_pass"] = classified["counts_as_pass"]
         report["counts_as_failure"] = classified["counts_as_failure"]
+    required = required_check_codes(fixture)
+    violations.extend(required)
+    result_codes.extend(required)
+    if REQUIRED_CHECK_FAILED in required:
+        report["counts_as_failure"] = True
+    report["counts_as_pass"] = False
     report["violations"] = sorted(set(violations))
     report["result_codes"] = sorted(set(result_codes))
     report["auto_revert"] = False

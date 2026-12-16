@@ -7,9 +7,13 @@ from pathlib import Path
 import unittest
 
 from tools.governance_sentinel import (
+    APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
     MERGED_DURING_PAUSE,
     MERGED_WITHOUT_EXACT_HEAD_REVIEW,
     PAUSE_AT,
+    REQUIRED_CHECK_FAILED,
+    REQUIRED_CHECK_PENDING,
+    REQUIRED_CHECK_SKIPPED,
     SKIP_COUNTED_AS_PASS,
     SKIP_IS_NOT_THE_VERDICT,
     GovernanceSentinelError,
@@ -106,6 +110,8 @@ class GovernanceSentinelTests(unittest.TestCase):
         self.assertIn("public governance check", doc)
         self.assertIn("not a private Sentinel replacement", doc)
         self.assertIn("PAPER / 0u", doc)
+        self.assertIn("does not call the network", doc)
+        self.assertIn("GitHub check-run JSON", doc)
 
     def test_module_does_not_import_network_process_or_gh(self):
         source = Path(__file__).resolve().parent / "governance_sentinel.py"
@@ -256,6 +262,140 @@ class GovernanceSentinelTests(unittest.TestCase):
         report = evaluate(raw)
         self.assertEqual(report["violations"], [SKIP_COUNTED_AS_PASS])
         self.assertIn(SKIP_IS_NOT_THE_VERDICT, report["result_codes"])
+
+    def test_later_rejection_supersedes_an_earlier_approval(self):
+        reviews = [
+            {"state": "APPROVED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"},
+            {"state": "COMMENTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:10:00Z"},
+            {"state": "CHANGES_REQUESTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:20:00Z"},
+        ]
+        report = evaluate(json.dumps(_pr(BEFORE, reviews)))
+        self.assertEqual(report["violations"], [
+            APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
+            MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+        ])
+        dismissed = [
+            {"state": "CHANGES_REQUESTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:30:00Z"},
+            {"state": "APPROVED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"},
+            {"state": "DISMISSED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:40:00Z"},
+        ]
+        again = evaluate(json.dumps(_pr(BEFORE, dismissed)))
+        self.assertEqual(again["violations"], [
+            APPROVAL_SUPERSEDED_BY_LATER_REJECTION,
+            MERGED_WITHOUT_EXACT_HEAD_REVIEW,
+        ])
+
+    def test_lone_changes_requested_is_not_a_superseded_approval(self):
+        review = {"state": "CHANGES_REQUESTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"}
+        report = evaluate(json.dumps(_pr(BEFORE, [review])))
+        self.assertEqual(report["violations"], [MERGED_WITHOUT_EXACT_HEAD_REVIEW])
+        self.assertNotIn(APPROVAL_SUPERSEDED_BY_LATER_REJECTION, report["violations"])
+
+    def test_later_approval_stands_and_a_comment_does_not_unset_it(self):
+        reviews = [
+            {"state": "CHANGES_REQUESTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"},
+            {"state": "APPROVED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:10:00Z"},
+            {"state": "COMMENTED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:20:00Z"},
+        ]
+        report = evaluate(json.dumps(_pr(BEFORE, reviews)))
+        self.assertEqual(report["violations"], [])
+        other_sha = [
+            {"state": "APPROVED", "commit_id": HEAD, "submitted_at": "2026-12-16T04:00:00Z"},
+            {"state": "CHANGES_REQUESTED", "commit_id": "b" * 40, "submitted_at": "2026-12-16T05:00:00Z"},
+        ]
+        self.assertEqual(evaluate(json.dumps(_pr(BEFORE, other_sha)))["violations"], [])
+
+    def test_github_check_runs_flag_failure_skip_and_pending(self):
+        fixture = {
+            "schema": "sportsedge-public-governance-check-v1",
+            "required_checks": ["trusted-high-risk-manifest", "unit", "lint"],
+            "check_runs": [
+                {
+                    "name": "trusted-high-risk-manifest",
+                    "status": "completed",
+                    "conclusion": "skipped",
+                    "check_suite": {"event": "pull_request"},
+                },
+                {
+                    "name": "trusted-high-risk-manifest",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "completed_at": "2026-12-16T05:00:00Z",
+                    "check_suite": {"event": "pull_request_target"},
+                },
+                {
+                    "name": "unit",
+                    "status": "completed",
+                    "conclusion": "skipped",
+                    "check_suite": {"event": "pull_request"},
+                },
+                {
+                    "name": "lint",
+                    "status": "in_progress",
+                    "conclusion": None,
+                    "check_suite": {"event": "pull_request"},
+                },
+            ],
+        }
+        report = evaluate(fixture)
+        self.assertEqual(report["violations"], [
+            REQUIRED_CHECK_FAILED,
+            REQUIRED_CHECK_PENDING,
+            REQUIRED_CHECK_SKIPPED,
+        ])
+        self.assertIs(report["counts_as_failure"], True)
+        self.assertIs(report["counts_as_pass"], False)
+        self.assertIs(report["auto_revert"], False)
+
+    def test_designed_twin_skip_is_not_a_required_check_failure(self):
+        fixture = {
+            "required_checks": ["trusted-high-risk-manifest"],
+            "check_runs": [{
+                "name": "trusted-high-risk-manifest",
+                "status": "completed",
+                "conclusion": "skipped",
+                "check_suite": {"event": "pull_request"},
+            }],
+        }
+        report = evaluate(fixture)
+        self.assertEqual(report["violations"], [])
+        self.assertIs(report["counts_as_failure"], False)
+        self.assertIs(report["counts_as_pass"], False)
+
+    def test_successful_verdict_is_not_counted_as_a_pass(self):
+        fixture = {
+            "github_checks": {
+                "required_checks": ["trusted-high-risk-manifest"],
+                "check_runs": [{
+                    "name": "trusted-high-risk-manifest",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "check_suite": {"event": "pull_request_target"},
+                }],
+            },
+        }
+        report = evaluate(fixture)
+        self.assertEqual(report["violations"], [])
+        self.assertIs(report["counts_as_pass"], False)
+        self.assertIs(report["counts_as_failure"], False)
+
+    def test_other_failure_conclusions_are_required_check_failures(self):
+        for conclusion in (
+            "timed_out", "cancelled", "startup_failure", "action_required", "stale",
+        ):
+            fixture = {
+                "required_checks": ["unit"],
+                "check_runs": [{
+                    "name": "unit",
+                    "status": "completed",
+                    "conclusion": conclusion,
+                    "check_suite": {"id": 1},
+                }],
+            }
+            report = evaluate(fixture)
+            self.assertEqual(report["violations"], [REQUIRED_CHECK_FAILED], conclusion)
+            self.assertIs(report["counts_as_failure"], True, conclusion)
+            self.assertIs(report["counts_as_pass"], False, conclusion)
 
 
 if __name__ == "__main__":
