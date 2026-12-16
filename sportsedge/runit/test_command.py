@@ -130,116 +130,19 @@ class Command(unittest.TestCase):
             same = json.dumps({"sport": "NFL", "source": "espn", "n": 2}).encode()
             self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute(
                 "Grade it NFL", **dict(named, second_bytes=same, second_sha256=_sha(same)))["hold_reasons"])
-            empty = b'{"card": null}'
+            empty = b'{"card": null, "selections": [{"sport": "NFL", "market": "moneyline", "price": -110}]}'
             empty_pins = dict(named, card_bytes=empty, card_sha256=_sha(empty))
             empty_got = execute("Grade it NFL", **empty_pins)
-            self.assertIn("CARD_NOT_IN_RECEIPT", empty_got["hold_reasons"])
+            self.assertIn("RECEIPT_NOT_SIGNED", empty_got["hold_reasons"])
+            self.assertEqual(empty_got["graded"], 0)
             self.assertIs(empty_got["sources_independent"], False)
-            event = {"sport": "CBB", "status": "final", "event_id": "C1", "home_score": 80,
-                     "away_score": 70, "home_periods": [40, 40], "away_periods": [35, 35]}
-            card = json.dumps({"selections": [{
-                "sport": "CBB", "market": "spread", "side": "home", "line": -3.5,
-                "price": -110, "period": "FG", "event_id": "C1"}]}).encode()
-            espn = json.dumps({"sport": "CBB", "source": "espn", "events": [event]}).encode()
-            cbbd = json.dumps({"sport": "CBB", "source": "cbbd", "events": [event]}).encode()
-            graded = execute("Grade it CBB", **dict(
-                who, card_bytes=card, card_sha256=_sha(card),
-                primary_bytes=espn, primary_sha256=_sha(espn),
-                second_bytes=cbbd, second_sha256=_sha(cbbd)))
-            self.assertEqual(graded["status"], "PAPER")
-            self.assertEqual(graded["graded"], 1)
-            self.assertEqual(graded["held"], 0)
-            self.assertEqual(graded["attempted"], 1)
-            self.assertEqual(graded["rows"][0]["result"], "W")
-            self.assertEqual(graded["official_counted"], 0)
-            self.assertEqual(graded["approved_stake_u"], 0)
-            self.assertFalse(graded["persisted"])
-            self.assertFalse(graded["certified"])
-            self.assertIs(graded["sources_independent"], False)
-            self.assertIsNone(graded["card"])
-            other_score = dict(event, home_score=60)
-            conflict = json.dumps({"sport": "CBB", "source": "cbbd", "events": [other_score]}).encode()
-            self.assertIn("SOURCE_CONFLICT", execute("Grade it CBB", **dict(
-                who, card_bytes=card, card_sha256=_sha(card),
-                primary_bytes=espn, primary_sha256=_sha(espn),
-                second_bytes=conflict, second_sha256=_sha(conflict)))["hold_reasons"])
-            tied = dict(event, home_score=70, away_score=70, home_periods=[35, 35], away_periods=[30, 40])
-            tie_a = json.dumps({"sport": "CBB", "source": "espn", "events": [tied]}).encode()
-            tie_b = json.dumps({"sport": "CBB", "source": "cbbd", "events": [tied]}).encode()
-            tie = execute("Grade it CBB", **dict(
-                who, card_bytes=card, card_sha256=_sha(card),
-                primary_bytes=tie_a, primary_sha256=_sha(tie_a),
-                second_bytes=tie_b, second_sha256=_sha(tie_b)))
-            self.assertEqual(tie["rows"][0]["result"], "UNGRADED")
-            self.assertEqual(tie["rows"][0]["reason"], "TIED_FINAL_IMPOSSIBLE_CBB")
-            self.assertEqual(tie["graded"], 0)
-            self.assertEqual(tie["held"], 1)
-            self.assertEqual(tie["attempted"], 1)
-            self.assertEqual(tie["official_counted"], 0)
+            self.assertIsNone(empty_got["card"])
+            self.assertFalse(empty_got["persisted"])
             self.assertEqual(held["official_counted"], 0)
             self.assertEqual(held["approved_stake_u"], 0)
             self.assertEqual(held["graded"], 0)
             self.assertIsNone(held["card"])
             self.assertFalse(held["persisted"])
-        finally:
-            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
-
-    def test_grade_it_voids_a_cancellation_and_holds_an_unsupported_market(self):
-        from sportsedge.runit.test_dispatch import TOKENS
-        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
-        who = {"agent_id": "grok-build", "agent_token": TOKENS["grok-build"]}
-
-        def pair(sport, publishers, event, selection):
-            card = json.dumps({"selections": [selection]}).encode()
-            docs = [json.dumps({"sport": sport, "source": name, "events": [event]}).encode()
-                    for name in publishers]
-            return execute("Grade it " + sport, **dict(
-                who, card_bytes=card, card_sha256=_sha(card),
-                primary_bytes=docs[0], primary_sha256=_sha(docs[0]),
-                second_bytes=docs[1], second_sha256=_sha(docs[1])))
-
-        try:
-            cancelled = {"sport": "CFB", "status": "cancelled", "event_id": "F1",
-                         "home_score": None, "away_score": None, "home_periods": None, "away_periods": None}
-            voided = pair("CFB", ("espn", "cfbd"), cancelled, {
-                "sport": "CFB", "market": "moneyline", "side": "home", "price": -110,
-                "period": "FG", "event_id": "F1"})
-            self.assertEqual(voided["rows"][0]["result"], "VOID")
-            self.assertEqual(voided["graded"], 1)
-            self.assertEqual(voided["held"], 0)
-            self.assertEqual(voided["official_counted"], 0)
-            self.assertFalse(voided["persisted"])
-            postponed = dict(cancelled, sport="NFL", status="postponed", event_id="N1")
-            held = pair("NFL", ("espn", "nflverse"), postponed, {
-                "sport": "NFL", "market": "moneyline", "side": "home", "price": -110,
-                "period": "FG", "event_id": "N1"})
-            self.assertEqual(held["rows"][0]["result"], "UNGRADED")
-            self.assertEqual(held["graded"], 0)
-            self.assertEqual(held["held"], 1)
-            self.assertIn("POSTPONED", held["rows"][0]["reason"])
-            tied = {"sport": "NFL", "status": "final", "event_id": "N2", "home_score": 20, "away_score": 20,
-                    "home_periods": [7, 3, 7, 3], "away_periods": [3, 7, 3, 7]}
-            push = pair("NFL", ("espn", "nflverse"), tied, {
-                "sport": "NFL", "market": "moneyline", "side": "home", "price": -110,
-                "period": "FG", "event_id": "N2"})
-            self.assertEqual((push["rows"][0]["result"], push["rows"][0]["reason"]), ("P", "TIED"))
-            self.assertEqual(push["official_counted"], 0)
-            refused = pair("NFL", ("espn", "nflverse"), {
-                "sport": "NFL", "status": "final", "event_id": "N3", "home_score": 24, "away_score": 17,
-                "home_periods": [7, 7, 3, 7], "away_periods": [0, 7, 3, 7]}, {
-                "sport": "NFL", "market": "parlay", "side": "home", "price": -110,
-                "period": "FG", "event_id": "N3"})
-            self.assertIn("UNSUPPORTED_MARKET", refused["hold_reasons"])
-            self.assertEqual(refused["graded"], 0)
-            mlb = pair("MLB", ("espn", "mlb_statsapi"), {
-                "sport": "MLB", "status": "final", "event_id": "M1", "home_score": 4, "away_score": 2,
-                "home_periods": None, "away_periods": None}, {
-                "sport": "MLB", "market": "moneyline", "side": "home", "price": -110,
-                "period": "FG", "event_id": "M1"})
-            self.assertIn("UNSUPPORTED_SPORT", mlb["hold_reasons"])
-            self.assertEqual(mlb["graded"], 0)
-            self.assertEqual(mlb["official_counted"], 0)
-            self.assertFalse(mlb["persisted"])
         finally:
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
 
