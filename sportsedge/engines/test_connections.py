@@ -1,4 +1,4 @@
-"""Five probed modules stay HOLD. This is inventory, not dispatch readiness."""
+"""Five sports stay HOLD. NFL and CBB are inventory. CFB, MLB, and PGA are called."""
 from __future__ import annotations
 
 import hashlib
@@ -87,7 +87,10 @@ class SportEngineConnections(unittest.TestCase):
             "import sportsedge.engines.connections as c\n"
             "import sys\n"
             "assert c.SPORTS == ('NFL', 'CBB', 'CFB', 'MLB', 'PGA')\n"
+            "assert c.CALLS == {'CFB': 0, 'MLB': 0, 'PGA': 0}\n"
             "assert 'models.pga.tournament_sim' not in sys.modules\n"
+            "assert 'models.cfb.cfb_run_it' not in sys.modules\n"
+            "assert 'models.mlb.sportsedge_mlb_model' not in sys.modules\n"
             "assert 'models.nfl.game_model_r2.nfl_game_model' not in sys.modules\n"
             "assert 'models.cbb.sportsedge_cbb_model' not in sys.modules\n"
         )
@@ -111,7 +114,19 @@ class SportEngineConnections(unittest.TestCase):
             self.assertIs(type(row["approved_stake_u"]), int)
             self.assertIs(row["market_verified"], False)
             self.assertEqual(row["label"], "PAPER_0U")
-            self.assertEqual(row["role"], "MODULE_INVENTORY")
+            if sport in connections.CALLED_ENTRIES:
+                self.assertEqual(row["role"], "CALLED_HOLD")
+                self.assertIs(row["attempted"], True)
+                self.assertEqual(row["reason"], row["observed_code"])
+                self.assertTrue(row["observed_code"])
+                self.assertNotIn(" ", row["observed_code"])
+                called = connections.CALLED_ENTRIES[sport]
+                self.assertEqual(row["called_entry"], called[0] + ":" + called[1])
+            else:
+                self.assertEqual(row["role"], "MODULE_INVENTORY")
+                self.assertIs(row["attempted"], False)
+                self.assertIsNone(row["observed_code"])
+                self.assertIsNone(row["called_entry"])
             self.assertIs(row["canonical"], False)
             self.assertEqual(row["stage_evidence"], "NOT_DISPATCH_EVIDENCE")
             self.assertEqual(row["pricing"], "NOT_MEASURED")
@@ -158,16 +173,29 @@ class SportEngineConnections(unittest.TestCase):
                 self.assertIsNone(row["card"])
             else:
                 self.assertEqual(row["status"], "HOLD")
-                self.assertEqual(row["reason"], "MODULE_PRESENT")
                 self.assertIsNone(row["import_error"])
                 self.assertEqual(row["pricing"], "NOT_MEASURED")
+                if sport in connections.CALLED_ENTRIES:
+                    self.assertIs(row["attempted"], True)
+                    self.assertEqual(row["reason"], row["observed_code"])
+                else:
+                    self.assertEqual(row["reason"], "MODULE_PRESENT")
+                    self.assertIsNone(row["observed_code"])
+                    self.assertIs(row["attempted"], False)
 
     def test_structural_holds_when_the_entry_imports(self):
-        for sport in ("CBB", "CFB", "MLB", "PGA"):
+        row = connections.connect("CBB")
+        self.assertIsNone(row["import_error"])
+        self.assertEqual(row["status"], "HOLD")
+        self.assertEqual(row["reason"], "MODULE_PRESENT")
+        self.assertIs(row["attempted"], False)
+        self.assertIsNone(row["card"])
+        for sport in ("CFB", "MLB", "PGA"):
             row = connections.connect(sport)
             self.assertIsNone(row["import_error"], sport)
             self.assertEqual(row["status"], "HOLD")
-            self.assertEqual(row["reason"], "MODULE_PRESENT", sport)
+            self.assertEqual(row["role"], "CALLED_HOLD", sport)
+            self.assertEqual(row["reason"], row["observed_code"], sport)
             self.assertEqual(
                 (row["pricing"], row["grading"], row["settlement"]),
                 ("NOT_MEASURED", "NOT_MEASURED", "NOT_MEASURED"),
@@ -175,6 +203,7 @@ class SportEngineConnections(unittest.TestCase):
             )
             self.assertEqual(row["stage_evidence"], "NOT_DISPATCH_EVIDENCE")
             self.assertIsNone(row["card"])
+            self.assertEqual(row["official_counted"], 0)
 
     def test_inventory_entry_is_not_dispatch_readiness(self):
         rows = {row["sport"]: row for row in connections.connect_all()}
@@ -183,7 +212,13 @@ class SportEngineConnections(unittest.TestCase):
             self.assertIn(signature, text, sport)
             row = rows[sport]
             self.assertEqual(row["dispatch_entry"], connections.DISPATCH_ENTRIES[sport])
-            self.assertEqual(row["role"], "MODULE_INVENTORY")
+            if sport in connections.CALLED_ENTRIES:
+                self.assertEqual(row["role"], "CALLED_HOLD")
+                self.assertIs(row["attempted"], True)
+            else:
+                self.assertEqual(row["role"], "MODULE_INVENTORY")
+                self.assertIs(row["attempted"], False)
+                self.assertIsNone(row["called_entry"])
             self.assertIs(row["canonical"], False)
             if row["reason"] == "IMPORT_FAILED":
                 self.assertNotEqual(row["pricing"], "IMPORT_FAILED")
@@ -199,6 +234,90 @@ class SportEngineConnections(unittest.TestCase):
         source = (ROOT / "sportsedge" / "engines" / "connections.py").read_text(encoding="utf-8")
         self.assertNotIn("sportsedge.runit", source)
         self.assertNotIn("importlib.import_module(DISPATCH", source)
+
+    def test_cfb_mlb_pga_are_called_and_hold(self):
+        from models.cfb import cfb_run_it as cfb
+        from models.mlb import sportsedge_mlb_model as mlb
+        from models.pga import tournament_sim as pga
+
+        originals = {"CFB": cfb.run, "MLB": mlb.run_card, "PGA": pga.simulate}
+        seen = []
+
+        def _spy(sport, fn):
+            def wrapped(*args, **kwargs):
+                seen.append((sport, args, kwargs))
+                return fn(*args, **kwargs)
+            return wrapped
+
+        cfb.run = _spy("CFB", originals["CFB"])
+        mlb.run_card = _spy("MLB", originals["MLB"])
+        pga.simulate = _spy("PGA", originals["PGA"])
+        before = dict(connections.CALLS)
+        try:
+            rows = {sport: connections.connect(sport) for sport in ("CFB", "MLB", "PGA")}
+            self.assertEqual([sport for sport, _args, _kwargs in seen], ["CFB", "MLB", "PGA"])
+            for sport, args, kwargs in seen:
+                self.assertEqual(kwargs, {})
+                row = rows[sport]
+                self.assertEqual(connections.CALLS[sport], before[sport] + 1)
+                self.assertIs(row["attempted"], True)
+                self.assertEqual(row["official_counted"], 0)
+                self.assertIs(type(row["official_counted"]), int)
+                self.assertEqual(row["approved_stake_u"], 0)
+                self.assertIsNone(row["card"])
+                self.assertEqual(row["status"], "HOLD")
+                called = connections.CALLED_ENTRIES[sport]
+                self.assertEqual(row["called_entry"], called[0] + ":" + called[1])
+                try:
+                    originals[sport](*args, **kwargs)
+                except Exception as exc:
+                    self.assertEqual(row["observed_code"], connections.observed_code(exc))
+                    self.assertEqual(row["reason"], row["observed_code"])
+                else:
+                    self.fail(sport + " returned a value; the probe must not keep a quote")
+                if sport == "CFB":
+                    self.assertEqual(args[0], {})
+                    self.assertNotIn("injuries", args[0])
+                    self.assertIsNone(args[0].get("lines"))
+                    self.assertEqual(args[1], {"games": [], "advanced": []})
+                elif sport == "MLB":
+                    self.assertEqual(args, ({},))
+                else:
+                    self.assertEqual(args, ([],))
+            nfl_calls = dict(connections.CALLS)
+            nfl = connections.connect("NFL")
+            cbb = connections.connect("CBB")
+            self.assertEqual(connections.CALLS, nfl_calls)
+            self.assertIs(nfl["attempted"], False)
+            self.assertIs(cbb["attempted"], False)
+            self.assertIsNone(nfl["card"])
+            self.assertIsNone(cbb["card"])
+            self.assertEqual(cbb["official_counted"], 0)
+            self.assertEqual(nfl["official_counted"], 0)
+        finally:
+            cfb.run = originals["CFB"]
+            mlb.run_card = originals["MLB"]
+            pga.simulate = originals["PGA"]
+
+    def test_calls_do_not_write_a_card(self):
+        code = (
+            "import os, sys, tempfile\n"
+            "from pathlib import Path\n"
+            "os.chdir(tempfile.mkdtemp())\n"
+            "sys.path.insert(0, " + repr(str(ROOT)) + ")\n"
+            "import sportsedge.engines.connections as c\n"
+            "for sport in ('CFB', 'MLB', 'PGA'):\n"
+            "    row = c.connect(sport)\n"
+            "    assert row['card'] is None, sport\n"
+            "    assert row['official_counted'] == 0, sport\n"
+            "    assert row['attempted'] is True, sport\n"
+            "    assert row['observed_code'], sport\n"
+            "names = sorted(p.name for p in Path('.').iterdir())\n"
+            "assert names == [], names\n"
+        )
+        run = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_unknown_sport_is_refused(self):
         with self.assertRaisesRegex(ValueError, "UNKNOWN_SPORT"):
