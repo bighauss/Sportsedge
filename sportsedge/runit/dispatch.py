@@ -487,15 +487,6 @@ def _nfl_projections(inputs_bytes: bytes):
     return {game: [pts[0], pts[1]] for game, pts in sorted(forecasts.items())}
 
 
-def _price_sha(odds):
-    """Hash of an American price. The price itself is not stored."""
-    if isinstance(odds, bool) or not isinstance(odds, (int, float)):
-        return None
-    if isinstance(odds, float) and not odds.is_integer():
-        return None
-    return hashlib.sha256(str(int(odds)).encode()).hexdigest()
-
-
 def _execute_nfl(doc, inputs_bytes):
     _on_path(ROOT / "models" / "nfl")
     import runit_nfl as runner
@@ -537,9 +528,6 @@ def _execute_nfl(doc, inputs_bytes):
             if isinstance(value, str) and value:
                 item[key] = value
         if all(item.get(key) for key in ("game", "market", "selection")):
-            priced = _price_sha(row.get("odds"))
-            if priced:
-                item["price_sha256"] = priced
             paper.append(item)
     return {
         "runner": "runit_nfl.run",
