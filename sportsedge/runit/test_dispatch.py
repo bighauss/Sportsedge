@@ -253,6 +253,35 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(second["duplicate"])
         self.assertEqual(first["official_counted"], 0)
 
+    def test_a_screenshot_is_stored_and_not_read_as_a_board(self):
+        import base64
+        import stat
+        import struct
+        import zlib
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+        raw = b"\x89PNG\r\n\x1a\n"
+        raw += chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        raw += chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00"))
+        raw += chunk(b"IEND", b"")
+        sha = hashlib.sha256(raw).hexdigest()
+        body = json.dumps({"screenshot_sha256": sha, "screenshot_b64": base64.b64encode(raw).decode()}).encode()
+        got = dispatch(**_pins("CBB", SECRET, body))
+        self.assertIn("SCREENSHOT_NOT_TRANSCRIBED", got["hold_reasons"])
+        self.assertIsNone(got["card"])
+        self.assertEqual(got["screenshot_sha256"], sha)
+        self.assertTrue(got["screenshot_stored"])
+        blob = json.dumps(got)
+        self.assertNotIn("screenshot_b64", blob)
+        self.assertNotIn(base64.b64encode(raw).decode(), blob)
+        path = self.home.root / "screenshots" / sha
+        self.assertEqual(path.read_bytes(), raw)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        bad = json.dumps({"screenshot_sha256": "a" * 64, "screenshot_b64": base64.b64encode(raw).decode()}).encode()
+        refused = dispatch(**_pins("CBB", SECRET, bad))
+        self.assertIn("SCREENSHOT_REJECTED", refused["hold_reasons"])
+        self.assertFalse((self.home.root / "screenshots" / ("a" * 64)).exists())
+
     def test_cbb_card_rows_keep_the_event_id_and_not_the_price(self):
         import sportsedge.runit.dispatch as D
         card = {"rows": [{
