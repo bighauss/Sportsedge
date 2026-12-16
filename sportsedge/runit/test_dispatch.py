@@ -465,6 +465,15 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertTrue(second["duplicate"])
         self.assertEqual(second["agent_id"], "grok-build")
+        self.assertEqual(second["reader_agent_id"], "muse")
+        self.assertNotIn("reader_agent_id", first)
+        events = [json.loads(line) for line in (Path(self.reg) / "audit.jsonl").read_text().splitlines() if line]
+        stored = next(event for event in events if event["kind"] == "STORED")
+        duplicate = next(event for event in events if event["kind"] == "DUPLICATE")
+        self.assertEqual(stored["agent_id"], "grok-build")
+        self.assertEqual(duplicate["executor_agent_id"], "grok-build")
+        self.assertEqual(duplicate["reader_agent_id"], "muse")
+        self.assertEqual(duplicate["agent_id"], "grok-build")
 
     def test_concurrent_callers_execute_once(self):
         import threading
