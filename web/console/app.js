@@ -52,6 +52,20 @@
     clearTimeout(toast._timeout);
     toast._timeout = setTimeout(() => {node.hidden=true;}, 5500);
   }
+  function tabFromHash(hash) {
+    const raw = String(hash == null ? '' : hash).replace(/^#/, '');
+    const known = {
+      'view-overview': 'overview',
+      'overview': 'overview',
+      'view-markets': 'markets',
+      'markets': 'markets',
+      'view-sources': 'sources',
+      'sources': 'sources',
+      'view-toolkit': 'toolkit',
+      'toolkit': 'toolkit'
+    };
+    return Object.prototype.hasOwnProperty.call(known, raw) ? known[raw] : 'overview';
+  }
   function navigate(tab) {
     if (!['overview','markets','sources','toolkit'].includes(tab)) return;
     state.view = tab;
@@ -189,6 +203,10 @@
   }
   function init(){
     populateStatic();render();
+    navigate(tabFromHash(window.location.hash));
+    window.addEventListener('hashchange', function () {
+      navigate(tabFromHash(window.location.hash));
+    });
     document.querySelectorAll('[data-tab]').forEach(n=>n.addEventListener('click',()=>navigate(n.dataset.tab)));
     document.querySelectorAll('[data-goto]').forEach(n=>n.addEventListener('click',()=>navigate(n.dataset.goto)));
     for(const id of ['importTop','heroImport','sourceImport'])$(id).addEventListener('click',importFile);
