@@ -5,6 +5,7 @@ PAPER / 0u. No private capture is written. Official results stay refused.
 import hashlib
 import json
 import os
+import pwd
 import shutil
 import subprocess
 import sys
@@ -50,17 +51,66 @@ def _pins(sport, odds, inputs, seed=0):
     )
 
 
+def _operator_store() -> Path:
+    """The real uid's store. Tests may read it. They must not create or delete it."""
+    return Path(_REAL_GETPWUID(os.getuid()).pw_dir) / ".local" / "share" / "sportsedge" / "runit"
+
+
+_REAL_GETPWUID = pwd.getpwuid
+
+
+def _snapshot(root: Path):
+    if not root.exists():
+        return None
+    found = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            found[str(path.relative_to(root))] = _sha(path.read_bytes())
+    return found
+
+
+OPERATOR_BEFORE = _snapshot(_operator_store())
+
+
+class _Identity:
+    def __init__(self, home):
+        self.pw_dir = home
+        self.pw_uid = os.getuid()
+
+
+class IsolatedHome:
+    """A password-database home that is not the operator account."""
+
+    def __init__(self):
+        import sportsedge.runit.dispatch as D
+        self.module = D
+        self.tmp = tempfile.TemporaryDirectory()
+        self._saved = D.pwd.getpwuid
+        home = self.tmp.name
+        D.pwd.getpwuid = lambda uid, home=home: _Identity(home)
+        self.root = D._service_root()
+        if not str(self.root).startswith(home):
+            raise AssertionError("isolated store escaped the temporary home")
+        if self.root == _operator_store():
+            raise AssertionError("isolated store is the operator store")
+        for name in ("registry", "anchor"):
+            path = self.root / name
+            path.mkdir(parents=True, mode=0o700)
+            os.chmod(path, 0o700)
+
+    def close(self):
+        self.module.pwd.getpwuid = self._saved
+        self.tmp.cleanup()
+        if _snapshot(_operator_store()) != OPERATOR_BEFORE:
+            raise AssertionError("test touched the operator store")
+
+
 class Dispatch(unittest.TestCase):
     def setUp(self):
         import sportsedge.runit.dispatch as D
-        base = D._service_root()
-        self.reg = str(base / "registry")
-        self.anchor = str(base / "anchor")
-        for path in (Path(self.reg), Path(self.anchor)):
-            if path.exists():
-                shutil.rmtree(path)
-            path.mkdir(parents=True, mode=0o700)
-            os.chmod(path, 0o700)
+        self.home = IsolatedHome()
+        self.reg = str(self.home.root / "registry")
+        self.anchor = str(self.home.root / "anchor")
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
@@ -74,10 +124,7 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
         D._service_now = self._service_now
-        for path in (Path(self.reg), Path(self.anchor)):
-            if path.exists():
-                os.chmod(path, 0o700)
-                shutil.rmtree(path)
+        self.home.close()
 
     def test_missing_odds_holds_and_does_not_project(self):
         inputs = b"{}"
@@ -940,7 +987,13 @@ class Dispatch(unittest.TestCase):
             env.pop("SPORTSEDGE_ANCHOR_DIR", None)
             env.pop("HOME", None)
             script = (
-                "import json,sys\n"
+                "import json,os,pwd,sys\n"
+                "home = sys.argv[2]\n"
+                "class Identity:\n"
+                "    def __init__(self, directory):\n"
+                "        self.pw_dir = directory\n"
+                "        self.pw_uid = os.getuid()\n"
+                "pwd.getpwuid = lambda uid, home=home: Identity(home)\n"
                 "sys.path.insert(0, sys.argv[1])\n"
                 "import sportsedge.runit.dispatch as D\n"
                 "secret = b'DK-PRIVATE-LINE-DO-NOT-STORE-+110'\n"
@@ -957,7 +1010,7 @@ class Dispatch(unittest.TestCase):
                 "'persisted': got['persisted'], 'hold': got['hold_reasons']}))\n"
             )
             proc = subprocess.run(
-                [sys.executable, "-c", script, str(checkout)],
+                [sys.executable, "-c", script, str(checkout), self.home.tmp.name],
                 cwd=str(checkout), env=env, capture_output=True, text=True, timeout=120, check=False,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -974,6 +1027,25 @@ class Dispatch(unittest.TestCase):
                     capture_output=True, text=True, check=False,
                 )
             shutil.rmtree(parent, ignore_errors=True)
+        self.assertEqual(_snapshot(_operator_store()), OPERATOR_BEFORE)
+
+    def test_operator_store_is_not_used(self):
+        sentinel_home = tempfile.TemporaryDirectory()
+        try:
+            registry = Path(sentinel_home.name) / ".local" / "share" / "sportsedge" / "runit" / "registry"
+            registry.mkdir(parents=True)
+            sentinel = registry / "SENTINEL"
+            sentinel.write_bytes(b"operator-sentinel")
+            for path in (Path(self.reg), Path(self.anchor)):
+                if path.exists():
+                    shutil.rmtree(path)
+                path.mkdir(mode=0o700)
+                os.chmod(path, 0o700)
+            self.assertEqual(sentinel.read_bytes(), b"operator-sentinel")
+            self.assertFalse(str(self.reg).startswith(str(_operator_store())))
+            self.assertEqual(_snapshot(_operator_store()), OPERATOR_BEFORE)
+        finally:
+            sentinel_home.cleanup()
 
     def test_deleting_checkout_service_var_does_not_execute(self):
         import sportsedge.runit.dispatch as D

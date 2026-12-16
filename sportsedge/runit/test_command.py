@@ -67,14 +67,8 @@ class Command(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         real_now = D._service_now
         D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
-        base = D._service_root()
-        registry = base / "registry"
-        anchor = base / "anchor"
-        for path in (registry, anchor):
-            if path.exists():
-                shutil.rmtree(path)
-            path.mkdir(parents=True, mode=0o700)
-            os.chmod(path, 0o700)
+        from sportsedge.runit.test_dispatch import IsolatedHome
+        home = IsolatedHome()
         caller = Path(tempfile.mkdtemp())
         try:
             os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
@@ -100,7 +94,7 @@ class Command(unittest.TestCase):
                 max_age_seconds=10 ** 9,
                 replay_authorized=True,
             )
-            registry = D._service_root() / "registry"
+            registry = home.root / "registry"
             self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
             self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
             self.assertIsNone(got["card"])
@@ -115,10 +109,7 @@ class Command(unittest.TestCase):
             self.assertNotIn("service.json", source)
         finally:
             D._service_now = real_now
-            store = D._service_root()
-            for path in (store / "registry", store / "anchor"):
-                if path.exists():
-                    shutil.rmtree(path)
+            home.close()
             shutil.rmtree(caller)
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
