@@ -23,7 +23,7 @@ TOKENS = {
 }
 # Observed from two processes on the ARI@SEA 20/17 base.
 # The child uses this interpreter, not a hard-coded python3.11.
-# SPORTSEDGE_REPLAY is set by this harness, not by a dispatch argument.
+# SPORTSEDGE_REPLAY and SPORTSEDGE_ANCHOR_DIR are set by this harness, not by a dispatch argument.
 # This digest is the dispatcher receipt, not the #779 CBB hashes.
 PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
 # #779 pins these synthetic CBB hashes. They must not be reused here.
@@ -58,11 +58,12 @@ def _child(registry_dir: str) -> None:
     sys.stdout.write("\n")
 
 
-def _process(registry_dir: str) -> subprocess.CompletedProcess:
+def _process(registry_dir: str, anchor_dir: str) -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["SPORTSEDGE_REPLAY"] = "1"
+    env["SPORTSEDGE_ANCHOR_DIR"] = anchor_dir
     env["PYTHONPATH"] = str(ROOT)
     return subprocess.run(
         [sys.executable, "-m", "sportsedge.runit.test_replay", "--child", registry_dir],
@@ -79,9 +80,13 @@ class Replay(unittest.TestCase):
     def test_two_processes_share_one_pinned_nfl_receipt(self):
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
-        with tempfile.TemporaryDirectory() as first_dir, tempfile.TemporaryDirectory() as second_dir:
-            first_proc = _process(first_dir)
-            second_proc = _process(second_dir)
+        with tempfile.TemporaryDirectory() as root:
+            registry = Path(root) / "registry"
+            anchor = Path(root) / "anchors"
+            registry.mkdir(mode=0o700)
+            anchor.mkdir(mode=0o700)
+            first_proc = _process(str(registry), str(anchor))
+            second_proc = _process(str(registry), str(anchor))
         self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
         self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
         first = json.loads(first_proc.stdout)
