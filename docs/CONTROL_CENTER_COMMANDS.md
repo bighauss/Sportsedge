@@ -45,3 +45,14 @@ name, the tip SHA, and the tip commit subject (`git log -1 --format=%s`).
 
 Those 34 branches are unmerged inputs, not alternate engines. They were not
 merged. The merge pause is on.
+
+## Consolidation recommendation
+
+`docs/control_center_consolidation.json` compares those 34 tips with
+`git merge-base --is-ancestor`. Where one tip contains the others, that
+tip is `keep` and the contained tips are redundant ancestors. Tips that
+are not ancestors of each other stay separate unmerged inputs.
+
+The keep set is a recommendation, not a merge. No branch was merged and
+no remote branch was deleted.
+
