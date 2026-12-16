@@ -158,6 +158,59 @@ class Replay(unittest.TestCase):
             if parent.exists():
                 parent.rmdir() if not any(parent.iterdir()) else None
 
+    def test_grok_build_and_chatgpt_both_authenticate_on_pinned_nfl(self):
+        """Two authorized agents, same pins, same disposable worktree.
+
+        Different agent ids are different requests. The second call does
+        not have to be duplicate=true. Both hashes stay the pinned
+        dispatcher digest. This does not delete the checkout service-var.
+        """
+        self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
+        self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
+        before = _store_snapshot(LOCAL_STORE)
+        parent = Path(tempfile.mkdtemp(prefix="se-replay-agents-"))
+        checkout = parent / "checkout"
+        added = False
+        try:
+            created = subprocess.run(
+                ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(created.returncode, 0, created.stderr)
+            added = True
+            shutil.copyfile(
+                ROOT / "sportsedge" / "runit" / "test_replay.py",
+                checkout / "sportsedge" / "runit" / "test_replay.py",
+            )
+            grok_proc = _process(checkout, "grok-build")
+            chat_proc = _process(checkout, "chatgpt")
+            self.assertEqual(grok_proc.returncode, 0, grok_proc.stderr)
+            self.assertEqual(chat_proc.returncode, 0, chat_proc.stderr)
+            grok = json.loads(grok_proc.stdout)
+            chat = json.loads(chat_proc.stdout)
+            for got in (grok, chat):
+                reasons = got.get("hold_reasons") or []
+                self.assertNotIn("UNAUTHORIZED_AGENT", reasons)
+                self.assertNotIn("AGENT_AUTH_UNAVAILABLE", reasons)
+                self.assertIsNone(got["card"])
+                self.assertEqual(got["official_counted"], 0)
+                self.assertEqual(got["result_sha256"], PINNED_DISPATCHER_RESULT_SHA256)
+            both_persisted = bool(grok.get("persisted")) and bool(chat.get("persisted"))
+            both_projected = grok.get("projections") is not None and chat.get("projections") is not None
+            self.assertTrue(both_persisted or both_projected)
+            secret = SECRET.decode()
+            self.assertNotIn(secret, grok_proc.stdout)
+            self.assertNotIn(secret, chat_proc.stdout)
+            self.assertEqual(_store_snapshot(LOCAL_STORE), before)
+        finally:
+            if added:
+                subprocess.run(
+                    ["git", "-C", str(ROOT), "worktree", "remove", "--force", str(checkout)],
+                    capture_output=True, text=True, check=False,
+                )
+            if parent.exists():
+                parent.rmdir() if not any(parent.iterdir()) else None
+
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--child":
