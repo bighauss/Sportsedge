@@ -41,6 +41,7 @@ from HEAD is DIRTY_PINNED_TREE and is not executed.
 from __future__ import annotations
 
 import ast
+import base64
 import fcntl
 import hashlib
 import hmac
@@ -669,11 +670,54 @@ def _cbb_paper(card, extra=None):
     return paper, offers
 
 
+def _store_screenshot(doc):
+    """Keep a verified image private. This does not read markets out of it."""
+    if not isinstance(doc, dict) or ("screenshot_sha256" not in doc and "screenshot_b64" not in doc):
+        return None
+    sha, blob = doc.get("screenshot_sha256"), doc.get("screenshot_b64")
+    if not isinstance(sha, str) or len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
+        return {"hold": "SCREENSHOT_REJECTED"}
+    if not isinstance(blob, str) or not blob:
+        return {"hold": "SCREENSHOT_BYTES_REQUIRED", "screenshot_sha256": sha}
+    try:
+        raw = base64.b64decode(blob, validate=True)
+    except ValueError:
+        return {"hold": "SCREENSHOT_REJECTED"}
+    if not (raw.startswith(b"\x89PNG\r\n\x1a\n") or raw.startswith(b"\xff\xd8\xff")):
+        return {"hold": "SCREENSHOT_REJECTED"}
+    if not raw or len(raw) > 15_000_000 or hashlib.sha256(raw).hexdigest() != sha:
+        return {"hold": "SCREENSHOT_REJECTED"}
+    layout = _service_layout()
+    if not isinstance(layout, tuple):
+        return {"hold": "SCREENSHOT_REJECTED"}
+    directory = layout[0].parent / "screenshots"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(directory, 0o700)
+    path = directory / sha
+    if path.exists():
+        if path.read_bytes() != raw:
+            return {"hold": "SCREENSHOT_REJECTED"}
+    else:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, raw)
+        finally:
+            os.close(fd)
+    return {"screenshot_sha256": sha, "screenshot_bytes": len(raw), "screenshot_stored": True}
+
+
 def _execute_cbb(doc):
+    shot = _store_screenshot(doc)
+    if isinstance(shot, dict) and shot.get("hold"):
+        return {"runner": "cbb_run_it.build", "hold": shot["hold"], "card": None,
+                "screenshot_sha256": shot.get("screenshot_sha256")}
     missing = [name for name in CBB_FIELDS if name not in doc]
     if missing:
-        return {"runner": "cbb_run_it.build", "hold": "CBB_PRIVATE_CAPTURE_REQUIRED",
-                "missing": missing, "card": None}
+        out = {"runner": "cbb_run_it.build", "hold": "SCREENSHOT_NOT_TRANSCRIBED" if shot else "CBB_PRIVATE_CAPTURE_REQUIRED",
+               "missing": missing, "card": None}
+        if shot:
+            out.update(shot)
+        return out
     _on_path(ROOT / "models" / "cbb")
     import cbb_run_it as runner
     args = dict(doc)
@@ -682,7 +726,7 @@ def _execute_cbb(doc):
         args["work"] = work
         card, _names, _extra = runner.build(**{key: args[key] for key in CBB_FIELDS}, work=work)
     paper, offers = _cbb_paper(card, _extra)
-    return {
+    out = {
         "runner": "cbb_run_it.build",
         "hold": "PAPER_NOT_CERTIFIED",
         "projections": None,
@@ -694,6 +738,9 @@ def _execute_cbb(doc):
         "card_sha256": card.get("card_sha256"),
         "official_counted_seen": card.get("official_counted"),
     }
+    if shot:
+        out.update(shot)
+    return out
 
 
 def _no_network(*_args, **_kwargs):
