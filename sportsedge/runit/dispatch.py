@@ -815,6 +815,10 @@ def audit_registry(agent_id=None, agent_token=None):
             return _audit_hold("KEY_ID_MISMATCH")
         if not agreed:
             return _audit_hold("AUDIT_ANCHOR_BROKEN")
+        loaded = _load_anchor(anchor)
+        stored_keys = _stored_request_keys(registry)
+        if isinstance(loaded, list) and loaded and not stored_keys:
+            return _audit_hold("AUDIT_ANCHOR_ORPHAN")
         stored = {}
         for line in _audit_lines(registry):
             try:

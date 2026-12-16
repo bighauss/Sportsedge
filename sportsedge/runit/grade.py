@@ -30,12 +30,16 @@ def _hold(reason):
 
 
 def grade(sport, **pins):
-    """Grade one sport, or every sport, from pinned bytes. Or hold."""
+    """Check one sport's pins. Do not treat one bundle as five sports."""
     if sport is None:
         return _hold("SPORT_REQUIRED")
-    if sport != "ALL" and sport not in SPORTS:
+    if sport == "OUT_OF_SCOPE":
+        return _hold("SPORT_OUT_OF_SCOPE")
+    if sport == "ALL":
+        return _hold("ALL_REQUIRES_PER_SPORT_BUNDLES")
+    if sport not in SPORTS:
         return _hold("UNKNOWN_SPORT")
-    sports = list(SPORTS) if sport == "ALL" else [sport]
+    sports = [sport]
     missing = [name for name in PINS if pins.get(name) is None]
     if missing:
         held = _hold("MISSING_GRADE_PINS")
@@ -59,5 +63,5 @@ def grade(sport, **pins):
         return held
     held = _hold("GRADE_RECEIPT_UNREADABLE")
     held["sports"] = sports
-    held["inputs_verified"] = True
+    held["hashes_verified"] = True
     return held
