@@ -4,7 +4,8 @@ Proves only that, on the 8-week synthetic league from
 research/nfl_usage_props/test_usage_props.py (test_td_skill_off_by_default /
 _td_league), the projected mean dicts are identical in usage_props.py at
 4dc5ff47^ and at HEAD when params have no td_skill. The pinned sha256 is that
-canonical JSON. It is not a warehouse holdout, not a rerun of
+canonical JSON. The params are the frozen research/nfl_usage_props/params.json,
+not Engine defaults. It is not a warehouse holdout, not a rerun of
 td_skill_report.json, and not a promotion.
 
 The public repo has research/nfl_warehouse/warehouse.py and no receipts or
@@ -25,9 +26,9 @@ PARENT_REV = "4dc5ff47^"
 HEAD_REV = "HEAD"
 FREEZE_UTC = "2026-12-14T01:03:43Z"
 # json.dumps({pid: mean_dict}, sort_keys=True, separators=(",", ":"), allow_nan=False)
-# after folding the 8-week synthetic league below, shared params with no td_skill.
+# after folding the 8-week synthetic league with frozen params.json, not Engine.DEFAULT.
 PINNED_PRICING_MEAN_SHA256 = (
-    "66edcc48a11293afeeb419e20ec667e64704c202735c0b34b732064687f7d5ee"
+    "d0e5c655b3a977db2e1e97c59bf5feaa05983cee6f9d2611f21747962fff2036"
 )
 PINNED_PARAMS_JSON_SHA256 = (
     "422e5ff051c9d41f97946295c8e9980ea442d52120ae5bb0a5bfc86135dc3ee6"
@@ -123,7 +124,9 @@ class U1TdSyntheticParityTest(unittest.TestCase):
         root = Path(cls._tmp.name)
         cls.before = _load_usage_props(PARENT_REV, root / "before")
         cls.after = _load_usage_props(HEAD_REV, root / "after")
-        cls.params = copy.deepcopy(cls.before.DEFAULT)
+        raw = (REPO / "research" / "nfl_usage_props" / "params.json").read_bytes()
+        cls.params = json.loads(raw)
+        cls.params_sha = hashlib.sha256(raw).hexdigest()
 
     @classmethod
     def tearDownClass(cls):
@@ -132,12 +135,14 @@ class U1TdSyntheticParityTest(unittest.TestCase):
     def test_params_json_has_no_td_skill_and_pinned_sha(self):
         path = REPO / "research" / "nfl_usage_props" / "params.json"
         raw = path.read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), PINNED_PARAMS_JSON_SHA256)
         loaded = json.loads(raw)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), PINNED_PARAMS_JSON_SHA256)
+        self.assertEqual(self.params_sha, PINNED_PARAMS_JSON_SHA256)
+        self.assertEqual(self.params, loaded)
+        self.assertIsNot(self.params, self.before.DEFAULT)
+        self.assertIsNot(self.params, self.after.DEFAULT)
         self.assertNotIn("td_skill", loaded)
         self.assertNotIn("td_skill", self.params)
-        self.assertNotIn("td_skill", self.before.DEFAULT)
-        self.assertNotIn("td_skill", self.after.DEFAULT)
 
     def test_pricing_means_match_across_challenger_without_td_skill(self):
         self.assertNotIn("td_skill", self.params)
