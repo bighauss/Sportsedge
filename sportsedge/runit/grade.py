@@ -60,6 +60,17 @@ def _stored_receipt(doc, raw: bytes) -> bool:
     return _receipt_signature_ok(path, key, doc.get("agent_id"))
 
 
+def _offers_mac_ok(doc, raw: bytes) -> bool:
+    import hmac
+    from sportsedge.runit.dispatch import _key_bytes
+    mac = doc.get("offers_mac")
+    key = _key_bytes()
+    if key is None or not isinstance(mac, str):
+        return False
+    expected = hmac.new(key, raw, hashlib.sha256).hexdigest()
+    return len(mac) == len(expected) and hmac.compare_digest(mac, expected)
+
+
 def _offer_state(doc) -> str:
     """Whether the private file covers the paper rows. The price is not returned."""
     from sportsedge.runit.dispatch import _service_layout
@@ -72,9 +83,14 @@ def _offer_state(doc) -> str:
         return "PAPER_ROWS_UNPRICED"
     try:
         raw = (layout[0].parent / "offers" / key).read_bytes()
-        offers = json.loads(raw.decode())
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except OSError:
         return "PAPER_ROWS_UNPRICED"
+    if not _offers_mac_ok(doc, raw):
+        return "OFFER_MISMATCH"
+    try:
+        offers = json.loads(raw.decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "OFFER_MISMATCH"
     if not isinstance(offers, list):
         return "OFFER_MISMATCH"
     found = {}
