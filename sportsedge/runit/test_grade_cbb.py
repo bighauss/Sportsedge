@@ -15,6 +15,7 @@ TIP = "2026-12-15T01:00:00Z"
 
 def _card(markets, status="PRICED_PAPER"):
     return {"rows": [{"game_id": GAME, "season": "2027", "tipoff_utc": TIP, "status": "PROJECTED",
+                      "home_team_id": "HOME1", "away_team_id": "AWAY1",
                       "markets": [{"market": m, "status": st or status,
                                    "quote": {"price_a": -110, "price_b": -110, "line": line}}
                                   for m, line, st in markets]}]}
@@ -23,6 +24,7 @@ def _card(markets, status="PRICED_PAPER"):
 def _event(**over):
     event = {"sport": "CBB", "status": "final", "event_id": GAME, "season": 2027,
              "start_utc": "2026-12-15T01:05:00Z", "home_team": "Home U", "away_team": "Away U",
+             "home_team_id": "HOME1", "away_team_id": "AWAY1",
              "home_score": 75, "away_score": 70,
              # Home leads the first half 35-33; the game goes to overtime 67-67, home wins OT 8-3.
              "home_periods": [35, 32, 8], "away_periods": [33, 34, 3]}
@@ -116,6 +118,19 @@ class GradeItCBB(unittest.TestCase):
         self.assertIn("EVENT_IDENTITY_MISMATCH", got["hold_reasons"])
         bare = {k: v for k, v in _event().items() if k != "start_utc"}
         got = self._grade(raw, _doc("espn", [bare]), _doc("cbbd", [bare]))
+        self.assertIn("EVENT_IDENTITY_UNVERIFIED", got["hold_reasons"])
+        self.assertFalse((self.home.root / "grades").exists() and any((self.home.root / "grades").iterdir()))
+
+    def test_reversed_team_ids_are_not_stored(self):
+        _first, raw = self._receipt([("spread", -3.5, None)])
+        flipped = _event(home_team_id="AWAY1", away_team_id="HOME1")
+        got = self._grade(raw, _doc("espn", [flipped]), _doc("cbbd", [flipped]))
+        self.assertIn("EVENT_IDENTITY_MISMATCH", got["hold_reasons"])
+        one = _event()
+        got = self._grade(raw, _doc("espn", [one]), _doc("cbbd", [flipped]))
+        self.assertIn("EVENT_IDENTITY_MISMATCH", got["hold_reasons"])
+        missing = {k: v for k, v in _event().items() if k != "home_team_id"}
+        got = self._grade(raw, _doc("espn", [missing]), _doc("cbbd", [missing]))
         self.assertIn("EVENT_IDENTITY_UNVERIFIED", got["hold_reasons"])
         self.assertFalse((self.home.root / "grades").exists() and any((self.home.root / "grades").iterdir()))
 

@@ -563,12 +563,17 @@ def _cbb_priced(price_a, price_b):
     return ok
 
 
-def _cbb_add(paper, offers, *, game_id, market, status, line=None, season=None, tipoff=None, price_a=None, price_b=None):
+def _cbb_add(paper, offers, *, game_id, market, status, line=None, season=None, tipoff=None,
+             home_team_id=None, away_team_id=None, price_a=None, price_b=None):
     item = {"game_id": game_id, "market": market, "status": status}
     if season is not None:
         item["season"] = season
     if tipoff is not None:
         item["tipoff_utc"] = tipoff
+    if (isinstance(home_team_id, str) and home_team_id and isinstance(away_team_id, str)
+            and away_team_id and home_team_id != away_team_id):
+        item["home_team_id"] = home_team_id
+        item["away_team_id"] = away_team_id
     if isinstance(line, (int, float)) and not isinstance(line, bool):
         item["line"] = line
     paper.append(item)
@@ -579,7 +584,7 @@ def _cbb_add(paper, offers, *, game_id, market, status, line=None, season=None, 
 
 def _cbb_paper(card, extra=None):
     """Redacted CBB rows plus a private two-price offer. Prices stay off the receipt."""
-    paper, offers = [], []
+    paper, offers, teams = [], [], {}
     if not isinstance(card, dict):
         return paper, offers
     for row in card.get("rows") or []:
@@ -588,6 +593,9 @@ def _cbb_paper(card, extra=None):
         game_id = row.get("game_id")
         if not isinstance(game_id, str) or not game_id:
             continue
+        home_id, away_id = row.get("home_team_id"), row.get("away_team_id")
+        if isinstance(home_id, str) and isinstance(away_id, str) and home_id and away_id and home_id != away_id:
+            teams[game_id] = (home_id, away_id)
         for market in row.get("markets") or []:
             if not isinstance(market, dict) or not isinstance(market.get("market"), str):
                 continue
@@ -595,6 +603,7 @@ def _cbb_paper(card, extra=None):
             _cbb_add(paper, offers, game_id=game_id, market=market["market"],
                      status=market.get("status") or row.get("status"), line=quote.get("line"),
                      season=row.get("season"), tipoff=row.get("tipoff_utc"),
+                     home_team_id=home_id, away_team_id=away_id,
                      price_a=quote.get("price_a"), price_b=quote.get("price_b"))
     if not isinstance(extra, dict):
         return paper, offers
@@ -609,8 +618,10 @@ def _cbb_paper(card, extra=None):
         prices = rung.get("price") if isinstance(rung.get("price"), (tuple, list)) else (None, None)
         if len(prices) != 2:
             prices = (None, None)
+        home_id, away_id = teams.get(game_id, (None, None))
         _cbb_add(paper, offers, game_id=game_id, market=kind, status="LADDER_PAPER",
-                 line=rung.get("line"), price_a=prices[0], price_b=prices[1])
+                 line=rung.get("line"), home_team_id=home_id, away_team_id=away_id,
+                 price_a=prices[0], price_b=prices[1])
     shadow = extra.get("c1h_shadow") if isinstance(extra.get("c1h_shadow"), dict) else {}
     names = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "ML": "1h_ml",
              "TT_HOME": "1h_team_total_home", "TT_AWAY": "1h_team_total_away"}
@@ -628,8 +639,10 @@ def _cbb_paper(card, extra=None):
             price_a, price_b = row.get("price_over"), row.get("price_under")
         else:
             price_a = price_b = None
+        home_id, away_id = teams.get(game_id, (None, None))
         _cbb_add(paper, offers, game_id=game_id, market=market,
                  status=row.get("status"), line=row.get("line"),
+                 home_team_id=home_id, away_team_id=away_id,
                  price_a=price_a, price_b=price_b)
     return paper, offers
 
