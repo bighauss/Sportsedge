@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -51,11 +53,14 @@ def _pins(sport, odds, inputs, seed=0):
 class Dispatch(unittest.TestCase):
     def setUp(self):
         import sportsedge.runit.dispatch as D
-        base = Path(D.__file__).resolve().parent / "service-var"
-        if base.exists():
-            shutil.rmtree(base)
+        base = D._service_root()
         self.reg = str(base / "registry")
         self.anchor = str(base / "anchor")
+        for path in (Path(self.reg), Path(self.anchor)):
+            if path.exists():
+                shutil.rmtree(path)
+            path.mkdir(parents=True, mode=0o700)
+            os.chmod(path, 0o700)
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
@@ -69,9 +74,10 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
         D._service_now = self._service_now
-        base = Path(D.__file__).resolve().parent / "service-var"
-        if base.exists():
-            shutil.rmtree(base)
+        for path in (Path(self.reg), Path(self.anchor)):
+            if path.exists():
+                os.chmod(path, 0o700)
+                shutil.rmtree(path)
 
     def test_missing_odds_holds_and_does_not_project(self):
         inputs = b"{}"
@@ -202,7 +208,7 @@ class Dispatch(unittest.TestCase):
         got = dispatch(**kwargs)
         self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
         self.assertIsNone(got["card"])
-        self.assertFalse(Path(self.reg).exists())
+        self.assertFalse(Path(self.reg).joinpath("audit.jsonl").exists())
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(got).encode())
 
     def test_stale_capture_does_not_project(self):
@@ -859,25 +865,147 @@ class Dispatch(unittest.TestCase):
         self.assertFalse(again["persisted"])
         self.assertTrue((Path(self.anchor) / "requests.anchor").is_file())
 
-    def test_service_owns_the_directories_beside_the_module(self):
+    def test_missing_anchor_dir_does_not_execute(self):
         import sportsedge.runit.dispatch as D
-        loose = Path(D.__file__).resolve().parent / "service-var"
-        loose.mkdir(mode=0o700)
-        registry = loose / "registry"
-        anchor = loose / "anchor"
-        registry.mkdir(mode=0o777)
-        anchor.mkdir(mode=0o777)
-        os.chmod(registry, 0o777)
-        os.chmod(anchor, 0o777)
+        shutil.rmtree(self.anchor)
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            got = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 0)
+        self.assertIn("ANCHOR_UNAVAILABLE", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertFalse(Path(self.anchor).exists())
+
+    def test_anchor_inside_registry_tree_is_rejected(self):
+        import sportsedge.runit.dispatch as D
+        registry = Path(self.reg).resolve()
+        anchor = Path(self.anchor).resolve()
+        self.assertFalse(D._anchor_rejected(registry, anchor))
+        self.assertFalse(str(anchor).startswith(str(registry) + os.sep))
+        nested = registry / "nested-anchor"
+        self.assertTrue(D._anchor_rejected(registry, nested))
+
+    def test_world_writable_anchor_dir_is_rejected(self):
+        import sportsedge.runit.dispatch as D
+        os.chmod(self.anchor, 0o777)
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            got = dispatch(**kwargs)
+        finally:
+            os.chmod(self.anchor, 0o700)
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 0)
+        self.assertIn("ANCHOR_NOT_INDEPENDENT", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+
+    def test_second_worktree_does_not_execute(self):
+        import sportsedge.runit.dispatch as D
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        got = dispatch(**kwargs)
-        self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
-        self.assertEqual(os.stat(registry).st_mode & 0o777, 0o700)
-        self.assertEqual(os.stat(anchor).st_mode & 0o777, 0o700)
-        self.assertEqual(anchor.parent, registry.parent)
-        self.assertFalse(str(anchor).startswith(str(registry) + "/"))
-        self.assertTrue((anchor / "requests.anchor").is_file())
+        first = dispatch(**kwargs)
+        parent = Path(tempfile.mkdtemp(prefix="se-store-checkout-"))
+        checkout = parent / "checkout"
+        added = False
+        try:
+            created = subprocess.run(
+                ["git", "-C", str(D.ROOT), "worktree", "add", "--detach", str(checkout), "HEAD"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(created.returncode, 0, created.stderr)
+            added = True
+            shutil.copyfile(Path(D.__file__), checkout / "sportsedge" / "runit" / "dispatch.py")
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(checkout)
+            env["SPORTSEDGE_REPLAY"] = "1"
+            env.pop("SPORTSEDGE_ANCHOR_DIR", None)
+            env.pop("HOME", None)
+            script = (
+                "import json,sys\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "import sportsedge.runit.dispatch as D\n"
+                "secret = b'DK-PRIVATE-LINE-DO-NOT-STORE-+110'\n"
+                "inputs = json.dumps({'base': {'ARI@SEA': {'away_pts': 20, 'home_pts': 17, 'source': 'PINNED'}}}).encode()\n"
+                "def sha(raw):\n"
+                "    import hashlib\n"
+                "    return hashlib.sha256(raw).hexdigest()\n"
+                "got = D.dispatch('NFL', model_sha256=sha((D.ROOT / D.WIRED['NFL']).read_bytes()), "
+                "odds_snapshot_sha256=sha(secret), inputs_sha256=sha(inputs), seed=0, "
+                "odds_bytes=secret, inputs_bytes=inputs, agent_id='grok-build', "
+                "agent_token='grok-build-test-token', code_sha256=D._code_pin('NFL'), "
+                "commit_sha=D._head_commit())\n"
+                "sys.stdout.write(json.dumps({'duplicate': got['duplicate'], 'result_sha256': got['result_sha256'], "
+                "'persisted': got['persisted'], 'hold': got['hold_reasons']}))\n"
+            )
+            proc = subprocess.run(
+                [sys.executable, "-c", script, str(checkout)],
+                cwd=str(checkout), env=env, capture_output=True, text=True, timeout=120, check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            second = json.loads(proc.stdout)
+            self.assertTrue(second["duplicate"])
+            self.assertEqual(second["result_sha256"], first["result_sha256"])
+            self.assertNotIn("DK-PRIVATE-LINE", proc.stdout)
+            kinds = [json.loads(line)["kind"] for line in (Path(self.reg) / "audit.jsonl").read_text().splitlines() if line]
+            self.assertEqual(kinds.count("STORED"), 1)
+        finally:
+            if added:
+                subprocess.run(
+                    ["git", "-C", str(D.ROOT), "worktree", "remove", "--force", str(checkout)],
+                    capture_output=True, text=True, check=False,
+                )
+            shutil.rmtree(parent, ignore_errors=True)
+
+    def test_deleting_checkout_service_var_does_not_execute(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        checkout_store = Path(D.__file__).resolve().parent / "service-var"
+        D._nfl_projections = wrapped
+        try:
+            if checkout_store.exists():
+                shutil.rmtree(checkout_store)
+            checkout_store.mkdir(mode=0o700)
+            kwargs = _pins("NFL", SECRET, inputs)
+            first = dispatch(**kwargs)
+            shutil.rmtree(checkout_store)
+            again = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+            if checkout_store.exists():
+                shutil.rmtree(checkout_store)
+        self.assertEqual(calls["n"], 1)
+        self.assertFalse(first["duplicate"])
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(first["result_sha256"], again["result_sha256"])
+        self.assertFalse(checkout_store.exists())
+        kinds = [json.loads(line)["kind"] for line in (Path(self.reg) / "audit.jsonl").read_text().splitlines() if line]
+        self.assertEqual(kinds.count("STORED"), 1)
 
     def test_truncated_audit_chain_blocks_execution(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()

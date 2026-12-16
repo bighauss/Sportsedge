@@ -19,14 +19,16 @@ captured_utc is not treated as fresh.
 A STORED audit line whose receipt file is gone is held, not executed again.
 The audit head is outside the log, so cutting the end of the log off does
 not make the chain look whole. The registry and the anchor are
-sportsedge/runit/service-var/registry and sportsedge/runit/service-var/anchor.
-Those paths are the directory of this file. There is no service.json and no
-environment variable for them. dispatch does not take a registry argument.
-A caller who passes registry_dir, or sets SPORTSEDGE_ANCHOR_DIR, is
-CALLER_PATH_REJECTED and does not execute. The service creates both
-directories and sets them to mode 0700.
-Deleting the registry directory does not delete the anchor, and the request
-is not run again. The anchor is written before the receipt. A crash in
+<passwd home>/.local/share/sportsedge/runit/registry and
+<passwd home>/.local/share/sportsedge/runit/anchor. The home directory
+comes from the password database, not from HOME, a service.json file,
+or an environment variable. dispatch does not take a registry argument
+and it does not create these directories. If either one is missing, the
+call is ANCHOR_UNAVAILABLE and does not execute. A caller who passes
+registry_dir, or sets SPORTSEDGE_ANCHOR_DIR, is CALLER_PATH_REJECTED.
+The anchor is not inside the registry. Deleting a checkout, or deleting
+sportsedge/runit/service-var, does not delete this store.
+The anchor is written before the receipt. A crash in
 between is a hold, not a second execution.
 The receipt MAC covers the request key, so a
 file moved onto another request is rejected.
@@ -39,6 +41,7 @@ import hashlib
 import hmac
 import json
 import os
+import pwd
 import subprocess
 import sys
 import tempfile
@@ -428,6 +431,8 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     layout = _service_layout()
     if layout == "unavailable":
         return _hold("ANCHOR_UNAVAILABLE", **base)
+    if layout == "rejected":
+        return _hold("ANCHOR_NOT_INDEPENDENT", **base)
     registry, anchor_dir = layout
     if sport not in WIRED:
         return _hold("UNKNOWN_SPORT", **base)
@@ -764,18 +769,29 @@ def _audit(registry: Path, event: dict):
     _write_audit_head(registry, _audit_lines(registry))
 
 
+def _service_root() -> Path:
+    """One store for this user, outside every checkout. Not HOME."""
+    return Path(pwd.getpwuid(os.getuid()).pw_dir) / ".local" / "share" / "sportsedge" / "runit"
+
+
+def _anchor_rejected(registry: Path, anchor: Path) -> bool:
+    registry = registry.resolve()
+    anchor = anchor.resolve()
+    return anchor == registry or registry in anchor.parents or anchor in registry.parents
+
+
 def _service_layout():
-    """The only registry and anchor. Both sit beside this file."""
-    base = Path(__file__).resolve().parent / "service-var"
-    registry = base / "registry"
-    anchor = base / "anchor"
+    """Use the operator's store. Never create it."""
+    root = _service_root()
+    registry = root / "registry"
+    anchor = root / "anchor"
     try:
-        base.mkdir(mode=0o700, exist_ok=True)
-        registry.mkdir(mode=0o700, exist_ok=True)
-        anchor.mkdir(mode=0o700, exist_ok=True)
-        os.chmod(base, 0o700)
-        os.chmod(registry, 0o700)
-        os.chmod(anchor, 0o700)
+        if not registry.is_dir() or not anchor.is_dir():
+            return "unavailable"
+        if _anchor_rejected(registry, anchor):
+            return "rejected"
+        if registry.stat().st_mode & 0o077 or anchor.stat().st_mode & 0o077:
+            return "rejected"
     except OSError:
         return "unavailable"
     return registry.resolve(), anchor.resolve()
