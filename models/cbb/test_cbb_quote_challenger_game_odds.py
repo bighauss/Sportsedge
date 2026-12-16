@@ -127,3 +127,12 @@ def test_mixed_case_market_and_side_price_like_lowercase(tmp_path):
         game_rows(lower)[0]["market_p"], abs=1e-9)
     assert game_rows(mixed)[0]["model_p"] == pytest.approx(
         game_rows(lower)[0]["model_p"], abs=1e-9)
+
+
+def test_bogus_moneyline_side_is_dropped_not_a_crash(tmp_path):
+    bad = {"game_id": "g", "market": "ml", "side": "bogus", "line": "",
+           "price_american": "-110", "opp_price_american": ""}
+    res = M.run_card(fixture(tmp_path, odds=[bad, H1_HOME, H1_AWAY]), tmp_path / "out")
+    assert "g ml bogus NO_PRICE_PAIR:UNKNOWN_MARKET_SIDE" in res["dropped"]
+    assert len(game_rows(res)) == 1
+
