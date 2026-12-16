@@ -767,6 +767,69 @@ class Dispatch(unittest.TestCase):
         cbb = D._closure_files("CBB")
         self.assertIn("models/cbb/cbb_run_it.py", cbb)
         self.assertNotIn("models/nfl/runit_nfl.py", cbb)
+        self.assertIn("research/cbb_hca/evidence_io.py", cbb)
+        self.assertIn("research/cbb_hca/cbb_score_factorial.py", cbb)
+
+    def test_editing_evidence_io_changes_the_cbb_pin(self):
+        import sportsedge.runit.dispatch as D
+        path = D.ROOT / "research" / "cbb_hca" / "evidence_io.py"
+        original = path.read_bytes()
+        before = D._code_pin("CBB")
+        try:
+            path.write_bytes(original + b"\n")
+            self.assertNotEqual(D._code_pin("CBB"), before)
+        finally:
+            path.write_bytes(original)
+        self.assertEqual(D._code_pin("CBB"), before)
+
+    def test_dirty_pinned_file_does_not_execute(self):
+        import sportsedge.runit.dispatch as D
+        path = D.ROOT / "research" / "cbb_hca" / "evidence_io.py"
+        original = path.read_bytes()
+        inputs = b'{"captured_utc":"2026-12-16T12:00:00Z"}'
+        try:
+            path.write_bytes(original + b"\n# dirty-pin-probe\n")
+            kwargs = _pins("CBB", SECRET, inputs)
+            kwargs["code_sha256"] = D._code_pin("CBB")
+            kwargs["commit_sha"] = D._head_commit()
+            got = dispatch(**kwargs)
+        finally:
+            path.write_bytes(original)
+        self.assertIn("DIRTY_PINNED_TREE", got["hold_reasons"])
+        self.assertFalse(got["model_verified"])
+        self.assertFalse(got["persisted"])
+        self.assertIsNone(got["card"])
+
+    def test_unresolved_relative_import_does_not_execute(self):
+        import ast
+        import sportsedge.runit.dispatch as D
+        node = ast.parse("from .missing_pin_module import thing").body[0]
+        missing = []
+        D._resolve_relative(D.ROOT / "research" / "cbb_hca" / "collect_sidecar.py", node, [], set(), missing)
+        self.assertTrue(any(item.endswith(":1:missing_pin_module") for item in missing))
+        inputs = b'{"captured_utc":"2026-12-16T12:00:00Z"}'
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        def boom(sport):
+            raise D.PinUnresolved(("research/cbb_hca/collect_sidecar.py:1:missing_pin_module",))
+
+        saved = D._closure_files
+        D._nfl_projections = wrapped
+        D._closure_files = boom
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            got = dispatch(**kwargs)
+        finally:
+            D._closure_files = saved
+            D._nfl_projections = real
+        self.assertIn("CODE_PIN_UNRESOLVED", got["hold_reasons"])
+        self.assertEqual(calls["n"], 0)
+        self.assertFalse(got["persisted"])
 
     def test_a_different_key_does_not_replay_or_discard(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
