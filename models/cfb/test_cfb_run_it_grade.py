@@ -79,6 +79,19 @@ class Grade(unittest.TestCase):
             G.grade(p, FINALS, PLAYERS, [], now=NOW)
             self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 0)
 
+    def test_invalid_odds_are_held_and_not_written(self):
+        self.assertIsNone(G._american_profit(float("nan")))
+        self.assertIsNone(G._american_profit(float("inf")))
+        for odds in (0, True, 50, None, "text"):
+            with self.subTest(odds=odds), tempfile.TemporaryDirectory() as d:
+                path = seed(d, [dict(ROWS[0], odds=odds)])
+                counts = G.grade(path, FINALS, PLAYERS, [], now=NOW)
+                self.assertEqual(counts.get("held:INVALID_ODDS"), 1)
+                self.assertNotIn("graded", counts)
+                self.assertEqual([e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"], [])
+                retry = G.grade(path, FINALS, PLAYERS, [], now=NOW)
+                self.assertEqual(retry.get("held:INVALID_ODDS"), 1)
+
     def test_losses_kept_and_tamper_refused(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
