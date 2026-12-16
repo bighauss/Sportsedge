@@ -108,18 +108,23 @@ def _td_league(module, weeks=8):
 
 
 def _odds_or_stake(key):
+    """Quote fields only. A model field that merely contains 'price' stays."""
     text = str(key).lower()
-    return any(part in text for part in ("odds", "stake", "price"))
+    if text in {"odds", "stake"}:
+        return True
+    return text.endswith("_odds") or text.endswith("_stake") or text.startswith("odds_") or text.startswith("stake_")
 
 
 def _pricing_output(module, rows, params):
     """Every pricing field project() returns, plus market means and the
     anytime/2+ probability pair. Excludes feats, including td_ew.
+    Dropped keys are quote fields only, and the caller must see that list.
     """
     engine = module.Engine(copy.deepcopy(params))
     for week_rows in module.by_week(rows):
         engine.update(week_rows)
     priced = {}
+    dropped = []
     for pid in sorted(engine.meta):
         projected = engine.project(pid)
         if projected is None:
@@ -128,16 +133,20 @@ def _pricing_output(module, rows, params):
         if "td_ew" in player_means:
             raise AssertionError("td_ew is a feature, not a pricing field")
         feature_keys = set(feats)
-        means = {
-            key: value
-            for key, value in player_means.items()
-            if key not in feature_keys and not _odds_or_stake(key)
-        }
+        means = {}
+        for key, value in player_means.items():
+            if key in feature_keys:
+                continue
+            if _odds_or_stake(key):
+                dropped.append((pid, "means", key))
+                continue
+            means[key] = value
         if set(means) <= {"rtd", "ctd"}:
             raise AssertionError("pricing output is not only the touchdown mean")
         markets = {}
         for market in sorted(module.MARKETS):
             if _odds_or_stake(market):
+                dropped.append((pid, "markets", market))
                 continue
             markets[market] = module.mean_of(market, player_means)
         probabilities = {}
@@ -149,7 +158,7 @@ def _pricing_output(module, rows, params):
             "markets": markets,
             "probabilities": probabilities,
         }
-    return priced
+    return priced, dropped
 
 
 class U1TdSyntheticParityTest(unittest.TestCase):
@@ -182,8 +191,10 @@ class U1TdSyntheticParityTest(unittest.TestCase):
     def test_pricing_output_matches_across_challenger_without_td_skill(self):
         self.assertEqual(OFFICIAL_COUNTED, 0)
         self.assertNotIn("td_skill", self.params)
-        before = _pricing_output(self.before, _td_league(self.before), self.params)
-        after = _pricing_output(self.after, _td_league(self.after), self.params)
+        before, before_dropped = _pricing_output(self.before, _td_league(self.before), self.params)
+        after, after_dropped = _pricing_output(self.after, _td_league(self.after), self.params)
+        self.assertEqual(before_dropped, [])
+        self.assertEqual(after_dropped, [])
         before_json = _canonical(before)
         after_json = _canonical(after)
         self.assertEqual(before_json, after_json)
@@ -208,11 +219,20 @@ class U1TdSyntheticParityTest(unittest.TestCase):
         self.assertNotIn("td_ew", means)
         self.assertEqual(set(before), {"qb", "rb"})
 
+    def test_a_model_field_named_price_is_not_dropped(self):
+        self.assertFalse(_odds_or_stake("fair_price"))
+        self.assertFalse(_odds_or_stake("price_mean"))
+        self.assertFalse(_odds_or_stake("price_a"))
+        self.assertTrue(_odds_or_stake("odds"))
+        self.assertTrue(_odds_or_stake("stake"))
+        self.assertTrue(_odds_or_stake("american_odds"))
+        self.assertTrue(_odds_or_stake("stake_units"))
+
     def test_td_skill_on_head_only_moves_a_mean(self):
-        base = _pricing_output(self.after, _td_league(self.after), self.params)
+        base, _dropped = _pricing_output(self.after, _td_league(self.after), self.params)
         skilled = copy.deepcopy(self.params)
         skilled["td_skill"] = {"k_r": 3, "k_c": 5}
-        moved = _pricing_output(self.after, _td_league(self.after), skilled)
+        moved, _moved_dropped = _pricing_output(self.after, _td_league(self.after), skilled)
         self.assertNotEqual(base, moved)
         self.assertNotEqual(_sha256(_canonical(base)), _sha256(_canonical(moved)))
         # Difference on this fixture only. Not a holdout log loss.
