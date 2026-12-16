@@ -121,6 +121,12 @@ def _cbb_identity(row, event):
         return "EVENT_IDENTITY_MISMATCH"
     if abs((start - tip).total_seconds()) > REMATCH_WINDOW_S:
         return "EVENT_IDENTITY_MISMATCH"
+    row_home, row_away = row.get("home_team_id"), row.get("away_team_id")
+    event_home, event_away = event.get("home_team_id"), event.get("away_team_id")
+    if not all(isinstance(value, str) and value for value in (row_home, row_away, event_home, event_away)):
+        return "EVENT_IDENTITY_UNVERIFIED"
+    if row_home == row_away or (row_home, row_away) != (event_home, event_away):
+        return "EVENT_IDENTITY_MISMATCH"
     return None
 
 
@@ -568,7 +574,7 @@ def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins
             if (left.get("season"), left.get("start_utc")) != (right.get("season"), right.get("start_utc")):
                 why = "SOURCE_CONFLICT"
             else:
-                why = _cbb_identity(row, left)
+                why = _cbb_identity(row, left) or _cbb_identity(row, right)
             if why:
                 held = _hold(why)
                 held["sports"] = sports

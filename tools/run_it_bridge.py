@@ -42,7 +42,7 @@ CBB_MILESTONES = {"PLAYER_POINTS_AT_LEAST", "PLAYER_REBOUNDS_AT_LEAST", "PLAYER_
                   "PLAYER_PA_AT_LEAST"}
 # One live main line per event/period: a new main line REPLACES the old one (ladders keep every line).
 CBB_MAIN_LINE = {"SPREAD", "TOTAL", "ML"}
-CBB_PERIODS = {"FG", "H1", "H2"}
+CBB_PERIODS = {"FG", "1H", "H2"}
 AMERICAN = re.compile(r"[+-]?\d{3,5}")
 
 
@@ -324,6 +324,8 @@ def normalize_cbb(board_csv, captured_utc, now):
             excluded.append({"row": n, "reason": "ROW_COLUMN_COUNT"})
             continue
         r = dict(zip(CBB_HEADER, (c.strip() for c in raw)))
+        if r["period"] == "H1":
+            r["period"] = "1H"
         why = _cbb_row_reason(r, now, request_cap)
         if why:
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
