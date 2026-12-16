@@ -421,6 +421,14 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn("-110", blob)
         self.assertNotIn("DK-PRIVATE-LINE", blob)
         self.assertNotIn("\"odds\"", blob)
+        self.assertTrue(first["private_bytes_retained"])
+        offer = self.home.root / "offers" / first["request_key"]
+        self.assertTrue(offer.is_file())
+        self.assertEqual(offer.stat().st_mode & 0o777, 0o600)
+        hidden = offer.read_text()
+        self.assertIn("-110", hidden)
+        self.assertNotIn("DK-PRIVATE-LINE", hidden)
+        self.assertNotIn(hidden, blob)
 
     def test_a_stored_receipt_is_not_a_graded_card(self):
         from sportsedge.runit.grade import grade

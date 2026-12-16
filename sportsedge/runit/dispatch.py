@@ -1,7 +1,8 @@
 """One Run it command for every agent. PAPER / 0u.
 
 Private odds bytes are checked against the caller's snapshot hash and then
-dropped. A missing byte string, a hash mismatch, a bad pin, or a missing
+dropped. Priced rows are written under the service root in offers/, mode 0600,
+and are not copied into the receipt. A missing byte string, a hash mismatch, a bad pin, or a missing
 receipt key is not written to the registry, so a later valid call can run.
 
 Keys are not committed. Deliver them only on the private path:
@@ -418,10 +419,11 @@ def _mac(body: dict) -> str:
 
 def _finish(body: dict, *, persist: bool) -> dict:
     body = dict(body)
+    retained = body.get("private_bytes_retained") is True
     body["schema"] = SCHEMA
     body["official_counted"] = 0
     body["approved_stake_u"] = 0
-    body["private_bytes_retained"] = False
+    body["private_bytes_retained"] = retained
     body["persisted"] = persist
     body["result_sha256"] = _result_sha(body)
     if persist:
@@ -519,6 +521,7 @@ def _execute_nfl(doc, inputs_bytes):
             "status": row.get("status"),
         })
     paper = []
+    offers = []
     for row in result["rows"]:
         if not isinstance(row, dict):
             continue
@@ -529,6 +532,17 @@ def _execute_nfl(doc, inputs_bytes):
                 item[key] = value
         if all(item.get(key) for key in ("game", "market", "selection")):
             paper.append(item)
+            odds = row.get("odds")
+            if isinstance(odds, bool) or not isinstance(odds, (int, float)):
+                continue
+            if isinstance(odds, float) and not odds.is_integer():
+                continue
+            offers.append({
+                "game": item["game"],
+                "market": item["market"],
+                "selection": item["selection"],
+                "odds": int(odds),
+            })
     return {
         "runner": "runit_nfl.run",
         "hold": "PAPER_NOT_CERTIFIED",
@@ -537,6 +551,7 @@ def _execute_nfl(doc, inputs_bytes):
         "ranking": [],
         "card": None,
         "paper_rows": paper,
+        "offer_rows": offers,
         "validated_count": len(result["card"]),
         "experimental_count": len(result["experimental_card"]),
     }
@@ -756,8 +771,10 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             produced = _execute(sport, doc, bytes(odds_bytes), bytes(inputs_bytes))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
             return _store(registry, anchor_dir, base, _hold("INPUTS_SHAPE", persist=True, **base))
+        offers = produced.pop("offer_rows", None)
         body = dict(base)
         body.update(produced)
+        body["private_bytes_retained"] = _write_offers(registry.parent, base["request_key"], offers)
         if produced.get("hold") == "PAPER_NOT_CERTIFIED":
             reasons = ["PAPER_NOT_CERTIFIED"]
         else:
@@ -1007,6 +1024,40 @@ def _prior(registry: Path, base: dict):
         _quarantine(registry, path, base, "REGISTRY_TAMPER")
         return None
     return _as_duplicate(loaded, base, registry)
+
+
+def _write_offers(root: Path, request_key: str, offers) -> bool:
+    """Keep priced rows off the receipt. The file is not returned to the caller."""
+    if not isinstance(offers, list) or not offers:
+        return False
+    if not isinstance(request_key, str) or "/" in request_key or request_key.startswith("."):
+        return False
+    clean = []
+    for row in offers:
+        if not isinstance(row, dict):
+            return False
+        odds = row.get("odds")
+        if isinstance(odds, bool) or not isinstance(odds, int):
+            return False
+        item = {"odds": odds}
+        for key in ("game", "market", "selection"):
+            value = row.get(key)
+            if not isinstance(value, str) or not value:
+                return False
+            item[key] = value
+        clean.append(item)
+    directory = root / "offers"
+    try:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        os.chmod(directory, 0o700)
+        fd = os.open(directory / request_key, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, _canonical(clean))
+        finally:
+            os.close(fd)
+    except OSError:
+        return False
+    return True
 
 
 def _store(registry: Path, anchor_dir: Path, base: dict, receipt: dict) -> dict:
