@@ -693,65 +693,129 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
-def audit_registry():
-    """Read the service audit. Do not execute, write, or return a receipt body."""
-    held = {
+def _receipt_signature_ok(path: Path, request_key: str, executor) -> bool:
+    """True when the file is the signed receipt for this stored request. No body is returned."""
+    try:
+        got = json.loads(path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(got, dict) or got.get("key_id") != _key_id():
+        return False
+    mac = got.get("receipt_mac")
+    if _key_bytes() is None or not isinstance(mac, str):
+        return False
+    expected = _mac(got)
+    if len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+        return False
+    if path.name != request_key or got.get("request_key") != request_key:
+        return False
+    if got.get("agent_id") != executor or executor not in AUTHORIZED:
+        return False
+    try:
+        bound = _request_key(got)
+    except (KeyError, TypeError):
+        return False
+    return bound == request_key
+
+
+def _audit_hold(reason):
+    return {
         "status": "HOLD",
+        "hold_reasons": [reason],
         "official_counted": 0,
         "approved_stake_u": 0,
         "card": None,
         "persisted": False,
         "certified": False,
     }
+
+
+def _shared_lock(directory: Path):
+    path = directory / ".lock"
+    if not path.is_file():
+        return None
+    fd = os.open(path, os.O_RDWR)
+    fcntl.flock(fd, fcntl.LOCK_SH)
+    return os.fdopen(fd, "a+")
+
+
+def audit_registry(agent_id=None, agent_token=None):
+    """Read the service audit. Do not execute, write, or return a receipt body.
+
+    A clean report requires an authorized caller, a receipt key, a valid audit
+    chain, an anchor that lists every stored request, and a signature on every
+    stored receipt. Anything short of that is a hold, not a verdict.
+    """
+    if agent_id not in AUTHORIZED:
+        return _audit_hold("UNAUTHORIZED_AGENT")
+    why = _agent_failure(agent_id, agent_token)
+    if why:
+        return _audit_hold(why)
+    if _key_bytes() is None:
+        return _audit_hold("RECEIPT_KEY_UNAVAILABLE")
     layout = _service_layout()
     if layout == "unavailable":
-        held["hold_reasons"] = ["AUDIT_STORE_UNAVAILABLE"]
-        return held
+        return _audit_hold("AUDIT_STORE_UNAVAILABLE")
     if layout == "rejected":
-        held["hold_reasons"] = ["ANCHOR_NOT_INDEPENDENT"]
-        return held
-    registry, _anchor = layout
-    chain = _audit_ok(registry)
-    if chain == "key":
-        held["hold_reasons"] = ["KEY_ID_MISMATCH"]
-        return held
-    if not chain:
-        held["hold_reasons"] = ["AUDIT_CHAIN_BROKEN"]
-        return held
-    stored = {}
-    for line in _audit_lines(registry):
+        return _audit_hold("ANCHOR_NOT_INDEPENDENT")
+    registry, anchor = layout
+    registry_lock = anchor_lock = None
+    try:
         try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            held["hold_reasons"] = ["AUDIT_CHAIN_BROKEN"]
-            return held
-        if event.get("kind") != "STORED" or not isinstance(event.get("request_key"), str):
-            continue
-        stored.setdefault(event["request_key"], event.get("agent_id"))
-    mismatches = 0
-    for key, executor in stored.items():
-        path = registry / key
-        if not path.is_file():
-            mismatches += 1
-            continue
-        try:
-            got = json.loads(path.read_bytes().decode())
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-            mismatches += 1
-            continue
-        if not isinstance(got, dict) or got.get("agent_id") != executor:
-            mismatches += 1
-    return {
-        "status": "REPORT",
-        "hold_reasons": [],
-        "official_counted": 0,
-        "approved_stake_u": 0,
-        "card": None,
-        "persisted": False,
-        "certified": False,
-        "stored_receipts": len(stored),
-        "identity_mismatches": mismatches,
-    }
+            registry_lock = _shared_lock(registry)
+            anchor_lock = _shared_lock(anchor)
+        except OSError:
+            return _audit_hold("AUDIT_STORE_UNAVAILABLE")
+        chain = _audit_ok(registry)
+        if chain == "key":
+            return _audit_hold("KEY_ID_MISMATCH")
+        if not chain:
+            return _audit_hold("AUDIT_CHAIN_BROKEN")
+        agreed = _anchor_agrees(anchor, registry)
+        if agreed == "key":
+            return _audit_hold("KEY_ID_MISMATCH")
+        if not agreed:
+            return _audit_hold("AUDIT_ANCHOR_BROKEN")
+        stored = {}
+        for line in _audit_lines(registry):
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                return _audit_hold("AUDIT_CHAIN_BROKEN")
+            if event.get("kind") != "STORED" or not isinstance(event.get("request_key"), str):
+                continue
+            key = event["request_key"]
+            agent = event.get("agent_id")
+            if key in stored and stored[key] != agent:
+                return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
+            stored.setdefault(key, agent)
+        allowed = {".lock", "audit.jsonl", "audit.head"}
+        for item in registry.iterdir():
+            if not item.is_file() or item.name in allowed:
+                continue
+            if item.name not in stored:
+                return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
+        for key, executor in stored.items():
+            path = registry / key
+            if not path.is_file() or not _receipt_signature_ok(path, key, executor):
+                return _audit_hold("AUDIT_EVIDENCE_CORRUPT")
+        return {
+            "status": "REPORT",
+            "hold_reasons": [],
+            "official_counted": 0,
+            "approved_stake_u": 0,
+            "card": None,
+            "persisted": False,
+            "certified": False,
+            "evidence": "CLEAN",
+            "stored_receipts": len(stored),
+            "verified_receipts": len(stored),
+        }
+    finally:
+        for handle in (anchor_lock, registry_lock):
+            if handle is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                handle.close()
 
 
 def _freshness_failure(doc):

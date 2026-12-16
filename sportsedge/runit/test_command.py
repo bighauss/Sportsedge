@@ -43,20 +43,39 @@ class Command(unittest.TestCase):
             self.assertIn(reason, got["hold_reasons"])
             self.assertFalse(got["persisted"])
 
-    def test_audit_reads_the_isolated_store_and_does_not_grade(self):
+    def test_audit_without_a_caller_holds(self):
         from sportsedge.runit.test_dispatch import IsolatedHome
         home = IsolatedHome()
         try:
-            missing = execute("Audit it")
-            self.assertEqual(missing["status"], "REPORT")
-            self.assertEqual(missing["stored_receipts"], 0)
-            self.assertEqual(missing["identity_mismatches"], 0)
-            self.assertEqual(missing["official_counted"], 0)
-            self.assertIsNone(missing["card"])
-            self.assertFalse(missing["certified"])
-            self.assertFalse(missing["persisted"])
+            got = execute("Audit it")
+            self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertFalse(got["certified"])
+            self.assertFalse(got["persisted"])
+            self.assertNotIn("stored_receipts", got)
         finally:
             home.close()
+
+    def test_audit_of_an_empty_store_is_not_a_grade(self):
+        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS
+        home = IsolatedHome()
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        try:
+            got = execute("Audit it", agent_id="grok-build", agent_token=TOKENS["grok-build"])
+            self.assertEqual(got["status"], "REPORT")
+            self.assertEqual(got["evidence"], "CLEAN")
+            self.assertEqual(got["stored_receipts"], 0)
+            self.assertEqual(got["verified_receipts"], 0)
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertFalse(got["certified"])
+            self.assertFalse(got["persisted"])
+        finally:
+            home.close()
+            os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
 
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")
