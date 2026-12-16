@@ -1,42 +1,40 @@
 # Control Center commands
 
 PAPER / 0u. `official_counted` is 0. `approved_stake_u` is 0. $0.
-NBA and NHL are excluded. This is the one command list. It is not a second
-Control Center app, UI, or scheduler.
+NBA and NHL are excluded. This is the phrase list. It is not a second
+Control Center app, UI, scheduler, or command parser.
 
-None of these phrases emit an official card.
+None of these phrases emit an official card. This file does not decide
+what they do. Draft #780 does.
 
 ## The one list
 
-| Phrase | What it does here |
+| Phrase | Where it is recognized |
 | --- | --- |
-| Run it | Hold. A sport is required. |
-| Run it ALL | Hold. ALL is not one execution. |
-| Run it NFL | Hold `DISPATCH_ON_780`. This catalog is not a second dispatcher. |
-| Run it CBB | Hold `DISPATCH_ON_780`. |
-| Run it CFB | Hold `DISPATCH_ON_780`. |
-| Run it MLB | Hold `DISPATCH_ON_780`. |
-| Run it PGA | Hold `DISPATCH_ON_780`. |
-| Grade it | Hold. Grading is not wired on this branch. |
-| Audit it | Hold. Audit is not wired on this branch. |
-| Repair it | Hold. Repair does not edit the repo. |
-| Show me the final card | Hold. There is no certified card. |
-| Show me system status | Report only. Not a certification and not a card. |
+| Run it | `sportsedge/runit/command.py` on draft #780 |
+| Run it ALL | Same parser. ALL is not one execution. |
+| Run it NFL | Same parser. |
+| Run it CBB | Same parser. |
+| Run it CFB | Same parser. |
+| Run it MLB | Same parser. |
+| Run it PGA | Same parser. |
+| Grade it | Same parser. |
+| Audit it | Same parser. |
+| Repair it | Same parser. Repair does not edit the repo. |
+| Show me the final card | Same parser. |
+| Show me system status | Same parser. A status report is not a certification. |
 
-Case and extra internal whitespace do not change the phrase. Anything else,
-including `Run it NBA` and `Run it NHL`, is an unknown command and holds.
+Case and extra internal whitespace are the parser's concern, not this
+catalog's. `Run it NBA` and `Run it NHL` are not in the list.
 
-## Implementation head
+## One parser
 
-Review the command interface on draft #780, branch
-`origin/build/runit-dispatch-20261215`, file `sportsedge/runit/command.py`.
-The SHA read for this catalog is `fd8389a9eaeffa5ab08cd747ea9ffdf4e4350a0c`.
-
-This branch does not copy that dispatcher and does not edit `sportsedge/runit`.
-`sportsedge/control/commands.py` only parses the list above. It does not
-import or shell anything, does not write a card, and returns
-`official_counted` 0 and `approved_stake_u` 0. A single-sport `Run it`
-holds with `DISPATCH_ON_780`.
+The only implementation is draft #780, branch
+`build/runit-dispatch-20261215`, file `sportsedge/runit/command.py`.
+`sportsedge/control/commands.py` stores the phrase tuple and the name
+`sportsedge.runit.command`. It does not define `parse` or `execute`, and
+it does not import or shell that module. Do not keep a second copy here.
+The #780 head moves; this catalog does not pin one.
 
 ## The 34 branches
 
