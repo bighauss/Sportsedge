@@ -44,7 +44,6 @@ def _pins(sport, odds, inputs, seed=0):
         agent_token=TOKENS["grok-build"],
         code_sha256=D._code_pin(sport) if sport in WIRED else "a" * 64,
         commit_sha=D._head_commit(),
-        replay_authorized=True,
     )
 
 
@@ -54,10 +53,16 @@ class Dispatch(unittest.TestCase):
         self.reg = self.tmp.name
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_REPLAY"] = "1"
+        import sportsedge.runit.dispatch as D
+        self._service_now = D._service_now
 
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
         os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        import sportsedge.runit.dispatch as D
+        D._service_now = self._service_now
         self.tmp.cleanup()
 
     def test_missing_odds_holds_and_does_not_project(self):
@@ -200,12 +205,14 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(got).encode())
 
     def test_stale_capture_does_not_project(self):
+        import sportsedge.runit.dispatch as D
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
         inputs = json.dumps({
             "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
             "captured_utc": "2026-12-01T00:00:00Z",
         }).encode()
         calls = {"n": 0}
-        import sportsedge.runit.dispatch as D
         real = D._nfl_projections
 
         def wrapped(raw):
@@ -216,8 +223,6 @@ class Dispatch(unittest.TestCase):
         try:
             kwargs = _pins("NFL", SECRET, inputs)
             kwargs["registry_dir"] = self.reg
-            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
-            kwargs["max_age_seconds"] = 3600
             got = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
@@ -228,6 +233,8 @@ class Dispatch(unittest.TestCase):
 
     def test_missing_capture_time_is_not_treated_as_fresh(self):
         import sportsedge.runit.dispatch as D
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         calls = {"n": 0}
         real = D._nfl_projections
@@ -240,8 +247,6 @@ class Dispatch(unittest.TestCase):
         try:
             kwargs = _pins("NFL", SECRET, inputs)
             kwargs["registry_dir"] = self.reg
-            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
-            kwargs["max_age_seconds"] = 3600
             missing = dispatch(**kwargs)
             bad = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
@@ -249,15 +254,17 @@ class Dispatch(unittest.TestCase):
             }).encode()
             bad_pins = _pins("NFL", SECRET, bad)
             bad_pins["registry_dir"] = self.reg
-            bad_pins["now_utc"] = kwargs["now_utc"]
-            bad_pins["max_age_seconds"] = 3600
             invalid = dispatch(**bad_pins)
-            partial = dict(kwargs)
-            partial.pop("max_age_seconds")
-            half = dispatch(**partial)
+            future = json.dumps({
+                "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                "captured_utc": "2026-12-16T00:00:00Z",
+            }).encode()
+            future_pins = _pins("NFL", SECRET, future)
+            future_pins["registry_dir"] = self.reg
+            ahead = dispatch(**future_pins)
         finally:
             D._nfl_projections = real
-        for got in (missing, invalid, half):
+        for got in (missing, invalid, ahead):
             self.assertIn("FRESHNESS_EVIDENCE_MISSING", got["hold_reasons"])
             self.assertNotIn("STALE_CAPTURE", got["hold_reasons"])
             self.assertFalse(got["persisted"])
@@ -265,17 +272,19 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(calls["n"], 0)
         self.assertFalse(any(item.name not in {".lock", "audit.jsonl", "audit.head"} for item in Path(self.reg).iterdir()))
 
-    def test_no_freshness_window_remains_the_replay_policy(self):
+    def test_service_replay_is_not_an_agent_argument(self):
+        import sportsedge.runit.dispatch as D
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
         kwargs["registry_dir"] = self.reg
+        with self.assertRaises(TypeError):
+            dispatch(**kwargs, now_utc=datetime(2026, 12, 15, tzinfo=timezone.utc), max_age_seconds=3600)
+        with self.assertRaises(TypeError):
+            dispatch(**kwargs, replay_authorized=True)
         got = dispatch(**kwargs)
         self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
-        self.assertNotIn("FRESHNESS_EVIDENCE_MISSING", got["hold_reasons"])
-
-    def test_omitted_clock_is_not_a_freshness_skip(self):
-        import sportsedge.runit.dispatch as D
-        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        self.assertNotIn("replay_authorized", got)
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
         calls = {"n": 0}
         real = D._nfl_projections
 
@@ -285,17 +294,13 @@ class Dispatch(unittest.TestCase):
 
         D._nfl_projections = wrapped
         try:
-            kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
-            kwargs["replay_authorized"] = False
-            got = dispatch(**kwargs)
+            held = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
         self.assertEqual(calls["n"], 0)
-        self.assertIn("FRESHNESS_EVIDENCE_MISSING", got["hold_reasons"])
-        self.assertFalse(got["persisted"])
-        self.assertIsNone(got["projections"])
-        self.assertFalse(got["replay_authorized"])
+        self.assertIn("FRESHNESS_EVIDENCE_MISSING", held["hold_reasons"])
+        self.assertIsNone(held["projections"])
+        self.assertFalse(held["persisted"])
 
     def test_nfl_board_is_priced_by_the_native_runner_and_redacted(self):
         board = {"games": [{
@@ -462,16 +467,15 @@ class Dispatch(unittest.TestCase):
             "captured_utc": "2026-12-15T18:00:00Z",
         }).encode()
         D._nfl_projections = wrapped
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
         try:
             stale = _pins("NFL", SECRET, old)
             stale["registry_dir"] = self.reg
-            stale["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
-            stale["max_age_seconds"] = 3600
+            D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
             held = dispatch(**stale)
             corrected = _pins("NFL", SECRET, fresh)
             corrected["registry_dir"] = self.reg
-            corrected["now_utc"] = datetime(2026, 12, 15, 18, 30, tzinfo=timezone.utc)
-            corrected["max_age_seconds"] = 3600
+            D._service_now = lambda: datetime(2026, 12, 15, 18, 30, tzinfo=timezone.utc)
             ran = dispatch(**corrected)
         finally:
             D._nfl_projections = real
@@ -554,19 +558,15 @@ class Dispatch(unittest.TestCase):
             return real(raw)
 
         D._nfl_projections = wrapped
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
         try:
             kwargs = _pins("NFL", SECRET, inputs)
             kwargs["registry_dir"] = self.reg
-            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
-            kwargs["max_age_seconds"] = 3600
+            D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
             stale = dispatch(**kwargs)
-            kwargs.pop("now_utc")
-            kwargs.pop("max_age_seconds")
+            D._service_now = lambda: datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)
             later = dispatch(**kwargs)
-            fresh_clock = dict(kwargs)
-            fresh_clock["now_utc"] = datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)
-            fresh_clock["max_age_seconds"] = 3600
-            inside = dispatch(**fresh_clock)
+            inside = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
         self.assertIn("STALE_CAPTURE", stale["hold_reasons"])
@@ -583,8 +583,12 @@ class Dispatch(unittest.TestCase):
         }).encode()
         kwargs = _pins("NFL", SECRET, inputs)
         kwargs["registry_dir"] = self.reg
+        import sportsedge.runit.dispatch as D
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
         fresh = dispatch(**kwargs)
-        stale = dispatch(**kwargs, now_utc=datetime(2026, 12, 20, tzinfo=timezone.utc), max_age_seconds=3600)
+        D._service_now = lambda: datetime(2026, 12, 20, tzinfo=timezone.utc)
+        stale = dispatch(**kwargs)
         self.assertEqual(fresh["projections"], {"ARI@SEA": [20.0, 17.0]})
         self.assertIn("STALE_CAPTURE", stale["hold_reasons"])
         self.assertIsNone(stale["projections"])
