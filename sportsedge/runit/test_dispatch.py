@@ -535,6 +535,20 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(missing["official_counted"], 0)
         self.assertIsNone(missing["card"])
 
+    def test_wiped_registry_with_a_kept_anchor_is_not_clean(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        first = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertIn("request_key", first)
+        for item in Path(self.reg).iterdir():
+            if item.is_file():
+                item.unlink()
+        wiped = D.audit_registry(agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+        self.assertIn("AUDIT_ANCHOR_ORPHAN", wiped["hold_reasons"])
+        self.assertNotIn("evidence", wiped)
+        self.assertEqual(wiped["official_counted"], 0)
+        self.assertIsNone(wiped["card"])
+
     def test_concurrent_callers_execute_once(self):
         import threading
         import sportsedge.runit.dispatch as D

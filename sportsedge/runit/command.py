@@ -25,6 +25,8 @@ def parse(text):
         return {"command": "grade", "sport": "ALL"}
     if words[:2] == ["grade", "it"] and len(words) == 3 and words[2] in SPORTS:
         return {"command": "grade", "sport": SPORTS[words[2]]}
+    if words[:2] == ["grade", "it"] and len(words) == 3 and words[2] in {"nba", "nhl"}:
+        return {"command": "grade", "sport": "OUT_OF_SCOPE"}
     if words == ["audit", "it"]:
         return {"command": "audit"}
     if words == ["repair", "it"]:
