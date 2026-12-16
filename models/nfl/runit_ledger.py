@@ -85,7 +85,7 @@ def _num(v):
 
 
 def _american(v):
-    return _num(v) and abs(v) >= 100
+    return _num(v) and abs(v) >= 100 and v == int(v)
 
 
 GAME_ODDS = ("sp_a", "sp_h", "o", "u", "ml_a", "ml_h", "h1_a", "h1_h",
@@ -247,10 +247,14 @@ def _signal(x):
 
 
 def team_abbr(name, abbr):
-    for k, v in abbr.items():
-        if k in name:
-            return v
-    return None
+    """Longest key contained in name wins ('LAC' over 'LA'); a tie between
+    different teams is ambiguous and returns None (row becomes unknown_team)."""
+    hits = [(len(k), v) for k, v in abbr.items() if k in name]
+    if not hits:
+        return None
+    top = max(n for n, _ in hits)
+    found = {v for n, v in hits if n == top}
+    return found.pop() if len(found) == 1 else None
 
 
 def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):

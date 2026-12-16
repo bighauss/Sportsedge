@@ -1,0 +1,14 @@
+{
+ "source": "nfelo",
+ "url": "https://www.nfeloapp.com/nfl-power-ratings/",
+ "pulled_at_utc": "2026-12-12T19:53:50.984057Z",
+ "pull_local_time": "13:53",
+ "as_of_local_date": "2026-12-12",
+ "as_of_timezone": "America/Chicago",
+ "bytes": 4712,
+ "sha256": "25d38be2bf7b4fcc4db91e9de0d78369ec3c194ff24f406ef275f7c360fd0bdd",
+ "team_rows": 32,
+ "evidence_state": "verified-by-pull",
+ "route": "Owner order Dec 12 2026; benchmark cross-check only, not a pricing input",
+ "last_modified": null
+}

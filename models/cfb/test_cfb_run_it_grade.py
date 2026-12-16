@@ -44,6 +44,13 @@ class Grade(unittest.TestCase):
                     self.assertEqual(retry["graded"], 6)
                     self.assertEqual(retry["already_graded"], 1)
 
+    def test_ml_pick_matching_neither_team_is_not_graded(self):
+        row = dict(ROWS[2], pick="Ucla")  # not the exact CFBD home or away name
+        self.assertEqual(G.result(row, FINALS[0], {}), (None, "PICK_TEAM_UNMATCHED"))
+        for pick, want in (("UCLA", "W"), ("Michigan", "L")):
+            with self.subTest(pick=pick):
+                self.assertEqual(G.result(dict(ROWS[2], pick=pick), FINALS[0], {}), (want, None))
+
     def test_results_and_pending(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
@@ -87,3 +94,41 @@ class Grade(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecondSourceAndSeasonType(unittest.TestCase):
+    """Model standard item 5: a CFBD final grades only when ESPN independently confirms it."""
+    def espn(self, hs, as_, start="2026-11-21T20:30Z"):
+        sys.path.insert(0, str(ROOT / "models" / "common")); import second_source as SS
+        return SS.espn_events([json.dumps({"events": [{"id": "77", "date": start, "competitions": [
+            {"status": {"type": {"completed": True}},
+             "competitors": [{"homeAway": "home", "score": str(hs)}, {"homeAway": "away", "score": str(as_)}]}]}]}).encode()])
+
+    def finals(self):
+        return [dict(FINALS[0], startDate="2026-11-21T20:30:00.000Z"), FINALS[1]]
+
+    def test_confirmed_grades(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = G.grade(seed(d), self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(c["graded"], 6); self.assertEqual(c["second_source_confirmed"], 6)
+
+    def test_disagreement_holds_every_row_of_the_game(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            c = G.grade(p, self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 21))
+            self.assertEqual(c["held:SECOND_SOURCE_UNCONFIRMED"], 6)
+            self.assertFalse([e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"])
+            again = G.grade(p, self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(again["graded"], 6)                     # held rows grade on a later run
+
+    def test_missing_start_time_holds(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = G.grade(seed(d), FINALS, PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(c["held:SECOND_SOURCE_NO_START_TIME"], 6)
+
+    def test_season_type_query(self):
+        self.assertEqual(G.finals_query(2026, 1, "postseason"),
+                         {"year": "2026", "week": "1", "seasonType": "postseason"})
+        self.assertEqual(G.finals_query(2026, 14, "regular")["seasonType"], "regular")
+        with self.assertRaisesRegex(ValueError, "SEASON_TYPE_INVALID"):
+            G.finals_query(2026, 1, "bowl")

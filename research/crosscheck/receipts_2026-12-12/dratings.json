@@ -1,0 +1,32 @@
+{
+ "source": "dratings",
+ "pulled_at_utc": "2026-12-12T19:53:51.203363Z",
+ "pull_local_time": "13:53",
+ "as_of_local_date": "2026-12-12",
+ "as_of_timezone": "America/Chicago",
+ "evidence_state": "verified-by-pull",
+ "route": "Owner order Dec 12 2026; cross-check only, not a pricing input",
+ "files": {
+  "cbb": {
+   "url": "https://www.dratings.com/predictor/ncaa-basketball-predictions/",
+   "file": "2026-12-12_cbb.csv",
+   "bytes": 7960,
+   "sha256": "777ffe232953b966ba74ee89b89d48ebc5f9eaf0ce535ebccd3a61b4a78bf3bc",
+   "game_rows": 83
+  },
+  "cfb": {
+   "url": "https://www.dratings.com/predictor/ncaa-football-predictions/",
+   "file": "2026-12-12_cfb.csv",
+   "bytes": 639,
+   "sha256": "c756f89c6685662f62bb76cc605824bd190a2f9f3e0f14ea6bd8d8f67721c0a1",
+   "game_rows": 5
+  },
+  "nfl": {
+   "url": "https://www.dratings.com/predictor/nfl-football-predictions/",
+   "file": "2026-12-12_nfl.csv",
+   "bytes": 1462,
+   "sha256": "5e82a0b4d9ef724e41510729133c39d803f7a5776999de9940ec91cf46fa2353",
+   "game_rows": 13
+  }
+ }
+}

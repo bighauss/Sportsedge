@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 from sportsedge.validation import nfl_frozen_csv
 from sportsedge.validation import espn_final_evidence as espn
+from sportsedge.validation import nflverse_second_source as second
 from sportsedge.validation import paper_grade_batch as batch
 from sportsedge.validation import paper_ledger as ledger
 
@@ -32,11 +33,14 @@ def dry_run(manifest, *, now=None, private_receipt=None, include_intake_rows=Fal
         if include_intake_rows:
             result['csv_rows'] = rows
         return result
-    if (not isinstance(plan, dict) or set(plan) != {'schema', 'entries'}
+    if (not isinstance(plan, dict) or set(plan) - {'nflverse_games'} != {'schema', 'entries'}
             or plan['schema'] != SCHEMA or not isinstance(plan['entries'], list)
             or not 0 < len(plan['entries']) <= batch.MAX_PICKS):
         raise ledger.Blocked('INVALID_BRIDGE_MANIFEST')
-    staged, intake, temporary = [], [], []
+    staged, intake, temporary, checks = [], [], [], Counter()
+    table = None
+    if 'nflverse_games' in plan:
+        table, second_captured = second.load(path.parent, plan['nflverse_games'], asof)
 
     def write(doc):
         raw = json.dumps(doc, sort_keys=True, allow_nan=False).encode()
@@ -73,16 +77,26 @@ def dry_run(manifest, *, now=None, private_receipt=None, include_intake_rows=Fal
                 report = espn.inspect(raw, event_id=market.event_id, sport=market.sport,
                                       home_espn_id=pick['home_id'], away_espn_id=pick['away_id'],
                                       captured_utc=captured.isoformat(), kickoff_utc=kickoff.isoformat())
+                if table is not None:
+                    verdict = (second.confirm(report['candidate'], table) if second_captured > kickoff
+                               else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
+                    checks[verdict] += 1
+                    if verdict != 'SECOND_SOURCE_AGREES':
+                        intake.append(verdict)
+                        continue
                 final = dict(report['candidate'], source_original_sha256=digest)
                 row['final'] = dict(write(final), captured_at_utc=captured.isoformat())
                 intake.append('FINAL_STAGED')
             except batch.BAD_INPUT:
                 intake.append('FINAL_INPUT_BLOCKED')
         spec = write(dict(schema=batch.SCHEMA, entries=staged))
-        rejected = {i for i, status in enumerate(intake) if status == 'FINAL_INPUT_BLOCKED'}
+        rejected = {i for i, status in enumerate(intake)
+                    if status == 'FINAL_INPUT_BLOCKED' or status.startswith('SECOND_SOURCE_')}
         result = batch.run_batch(path.parent / spec['path'], now=asof, rejected_final_indices=rejected)
         result['espn_intake'] = dict(Counter(intake))
         result['manifest_entries'] = len(staged)
+        result['second_source'] = second.LABEL if table is not None else 'NOT_SUPPLIED'
+        result['second_source_checks'] = dict(checks)
         if not sum(result['picks'].values()) == len(intake) == len(staged) == len(plan['entries']):
             raise ledger.Blocked('GRADE_DENOMINATOR_MISMATCH')
         if include_intake_rows:
@@ -115,6 +129,9 @@ def main(argv=None):
         print('ESPN_PAPER_BRIDGE_BLOCKED')
         return 2
     print(json.dumps(result, sort_keys=True))
+    # Two-source standard: without the nflverse cross-check the run is not a grade.
+    if result.get('second_source') != second.LABEL:
+        return 2
     return 2 if any(('BLOCKED' in k or k == 'INVALID_ENTRY')
                     for group in ('picks', 'results', 'prices', 'espn_intake') for k in result.get(group, {})) else 0
 

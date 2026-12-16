@@ -1,0 +1,24 @@
+{
+  "param_set": "clean_bn_20261207",
+  "params": {
+    "hca": 2.0818576201182055,
+    "sig_m": 12.630004234064014,
+    "sig_t": 17.385991336933994,
+    "sig_tt": 10.744646361332919,
+    "s_m": 0.6784434249063401,
+    "s_t": 0.47198177499102045,
+    "sig_1h_m": 9.785780951770223,
+    "sig_1h_t": 10.304488216897639,
+    "sig_1h_tt": 7.105349855007338
+  },
+  "status": "CHALLENGER parameter set \u2014 installed as the CBB card-path default by owner order (Isaac, 2026-12-07 18:13 CT: 'Just fix college basketball and send the card'). Evidence status under Ruling 08-01: ARCHITECTURE READ, not confirmatory (clean-frame refit fresh window Dec 4-6: N=120 games, K=3 dates, ESS at rho=1 = 1.54). The frozen A0 set (cbb_params.json) is unchanged and remains the benchmark.",
+  "source": "cbb_clean_refit_20261207/results/params_bn.json (clean-frame bivariate-normal refit, joint variance identity; fit pool 1,304 games <= 2026-12-03, exact-match-or-frozen-alias-map frame only)",
+  "source_sha256": "fcd61cdf006cd34ba7c85aba613a318b6ab959bb1d6003f04094bae59fcaecf7",
+  "fit_window": "games <= 2026-12-03 (clean frame)",
+  "n_train_games": 1304,
+  "rho": 0.30937891148158714,
+  "carried_from_a0": {
+    "hca": "carried unchanged from frozen cbb_params.json \u2014 the refit repriced widths and 1H shares only; projection means were not refit"
+  },
+  "note": "Widths fitted JOINTLY under the variance identity (fit margin/total/correlation, derive team-total sigma) per the standing refit rule. sig_tt is derived, never fitted independently. The card path prices with this set's {sig_m, sig_t, sig_tt, s_t, sig_1h_m, sig_1h_t, sig_1h_tt}; 1H team-total means use this set's s_t, the construction sig_1h_tt was fitted around. Projection means remain the A0 project_game construction."
+}

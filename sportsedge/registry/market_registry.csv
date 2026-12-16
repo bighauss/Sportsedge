@@ -1,0 +1,426 @@
+sport,section,family,alternate,status,model,note
+NFL,game,Moneyline,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
+NFL,game,Point spread,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
+NFL,game,Alternate spreads,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,game,Game total,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
+NFL,game,Alternate game totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,game,Team totals,no,RESEARCH_ONLY,frozen r5 lane experimental card; validated card weight 0,
+NFL,game,Alternate team totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,game,Winning margin,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Exact score,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Regulation three-way result,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Odd/even scoring,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Highest-scoring half,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Highest-scoring quarter,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Overtime yes/no,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Either team to reach X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Both teams to reach X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Race to X points,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Halftime/full-time result,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Team to win both halves,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,game,Spread coverage in both halves,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Moneyline,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Three-way winner,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Spread,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate spread,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Total,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate total,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Team totals,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Alternate team totals,yes,PARLAY_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,"period (halves, quarters)",Winning margin,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"period (halves, quarters)",Scoring specials,no,NO_MODEL,,
+NFL,"period (halves, quarters)",Player period props,no,NO_MODEL,,
+NFL,passing props,Passing yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
+NFL,passing props,Passing touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Passing attempts,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Completions,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Interceptions thrown,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,passing props,Longest completion,no,NO_MODEL,,
+NFL,passing props,Yards on first completion,no,NO_MODEL,,
+NFL,passing props,Alternate passing yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate passing touchdowns,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate completions,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,passing props,Alternate passing attempts,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,rushing props,Rushing yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
+NFL,rushing props,Rushing attempts,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,rushing props,Rushing touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,rushing props,Longest rush,no,NO_MODEL,,
+NFL,rushing props,Yards on first attempt,no,NO_MODEL,,
+NFL,rushing props,Alternate rushing yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,rushing props,Alternate rushing attempts,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,receiving props,Receiving yards,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
+NFL,receiving props,Receptions,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified family list
+NFL,receiving props,Receiving touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,receiving props,Longest reception,no,NO_MODEL,,
+NFL,receiving props,Yards on first reception,no,NO_MODEL,,
+NFL,receiving props,Alternate receiving yards,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,receiving props,Alternate receptions,yes,PARLAY_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+NFL,combined player props,Passing + rushing yards,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,combined player props,Rushing + receiving yards,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,combined player props,Combined touchdowns,no,NO_MODEL,,
+NFL,combined player props,Multiple-player combined yards,no,NO_MODEL,,
+NFL,combined player props,Multiple-player combined receptions,no,NO_MODEL,,
+NFL,combined player props,Player statistical head-to-head,no,NO_MODEL,,
+NFL,combined player props,Game statistical leaders,no,NO_MODEL,,
+NFL,combined player props,Player performance combinations,no,NO_MODEL,,
+NFL,touchdown,Anytime touchdown,no,RESEARCH_ONLY,research/nfl_props_two_sided/p2s_window.py (P2S-1 window),unverified; no +250 cap (owner)
+NFL,touchdown,First touchdown,no,NO_MODEL,,
+NFL,touchdown,Last touchdown,no,NO_MODEL,,
+NFL,touchdown,Multiple touchdowns,no,RESEARCH_ONLY,research/nfl_usage_props/cli.py (U1 usage projections; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,touchdown,First team touchdown,no,NO_MODEL,,
+NFL,touchdown,Touchdown in a specified half or quarter,no,NO_MODEL,,
+NFL,touchdown,Defensive/special teams touchdown,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,touchdown,Touchdown scorer and game result combinations,no,NO_MODEL,,
+NFL,touchdown,Total touchdowns,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,touchdown,Team touchdowns,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,touchdown,"Passing, rushing and receiving touchdown specials",no,NO_MODEL,,
+NFL,defensive props,Sacks,no,NO_MODEL,,
+NFL,defensive props,Solo tackles,no,NO_MODEL,,
+NFL,defensive props,Assisted tackles,no,NO_MODEL,,
+NFL,defensive props,Tackles + assists,no,NO_MODEL,,
+NFL,defensive props,Defensive interceptions,no,NO_MODEL,,
+NFL,defensive props,Defensive touchdowns,no,NO_MODEL,,
+NFL,defensive props,Forced fumbles and fumble recoveries,no,NO_MODEL,,
+NFL,kicking and special teams,Field goals made,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,kicking and special teams,Longest field goal,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,kicking and special teams,Extra points,no,NO_MODEL,,
+NFL,kicking and special teams,Kicking points,no,NO_MODEL,,
+NFL,kicking and special teams,Punts,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,kicking and special teams,Longest punt,no,NO_MODEL,,
+NFL,kicking and special teams,Return yards,no,NO_MODEL,,
+NFL,kicking and special teams,Kickoff and punt return touchdowns,no,NO_MODEL,,
+NFL,"team, drive and play",Total offensive yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Team passing yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Team rushing yards,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",First scoring team,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",First scoring method,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",First drive outcome,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Drive result,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Drive yards,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next score,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next touchdown,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",Next play result,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,"team, drive and play",First downs,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Turnovers,no,RESEARCH_ONLY,research/nfl_drive_sim/d2_board.py (D2 drive sim; unvalidated),experimental (owner: all NFL priced Dec 13)
+NFL,"team, drive and play",Longest scoring play,no,NO_MODEL,,
+NFL,"team, drive and play",Longest fourth-down conversion,no,OWNER_EXCLUDED,,owner excluded from pregame scope (Dec 13)
+NFL,futures,Super Bowl winner,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Conference winner,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Division winner,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Regular-season win totals,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Playoff qualification,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Playoff seeding,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,MVP,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Offensive/defensive player of the year,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Offensive/defensive rookie of the year,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Coach of the year,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Comeback player of the year,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Season statistical leaders,no,NOT_CAPTURED,,futures: no capture path
+NFL,futures,Season-long player totals,no,NOT_CAPTURED,,futures: no capture path
+CFB,game and period,Full-game moneyline,no,SUPPORTED,frozen CFB engine (H1_SHARE 0.5); unvalidated,
+CFB,game and period,Spread,no,SUPPORTED,frozen CFB engine (H1_SHARE 0.5); unvalidated,
+CFB,game and period,Alternate spread,yes,PARLAY_ONLY,frozen CFB engine (H1_SHARE 0.5); unvalidated,"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CFB,game and period,Total,no,SUPPORTED,frozen CFB engine (H1_SHARE 0.5); unvalidated,
+CFB,game and period,Alternate total,yes,PARLAY_ONLY,frozen CFB engine (H1_SHARE 0.5); unvalidated,"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CFB,game and period,Team totals,no,NO_MODEL,,
+CFB,game and period,Alternate team totals,yes,NO_MODEL,,
+CFB,game and period,First-half spread,no,SUPPORTED,frozen CFB engine (H1_SHARE 0.5); unvalidated,
+CFB,game and period,First-half total,no,SUPPORTED,frozen CFB engine (H1_SHARE 0.5); unvalidated,
+CFB,game and period,First-half moneyline,no,NO_MODEL,,
+CFB,game and period,First-half team totals,no,NOT_OFFERED,,none in DK Dec 5-11 captures
+CFB,game and period,Second-half markets,no,NO_MODEL,,
+CFB,game and period,Quarter markets,no,NO_MODEL,,
+CFB,game and period,Three-way period winners,no,NO_MODEL,,
+CFB,game and period,Exact score,no,NO_MODEL,,
+CFB,game and period,Winning margin,no,NO_MODEL,,
+CFB,game and period,Highest-scoring half,no,NO_MODEL,,
+CFB,game and period,Highest-scoring quarter,no,NO_MODEL,,
+CFB,game and period,Race to points,no,NO_MODEL,,
+CFB,game and period,Odd/even totals,no,NO_MODEL,,
+CFB,game and period,Halftime/full-time result,no,NO_MODEL,,
+CFB,game and period,Overtime specials,no,NO_MODEL,,
+CFB,player props,Passing yards,no,NO_MODEL,,
+CFB,player props,Passing touchdowns,no,NO_MODEL,,
+CFB,player props,Passing attempts,no,NO_MODEL,,
+CFB,player props,Completions,no,NO_MODEL,,
+CFB,player props,Interceptions,no,NO_MODEL,,
+CFB,player props,Longest completion,no,NO_MODEL,,
+CFB,player props,Rushing yards,no,NO_MODEL,,
+CFB,player props,Rushing attempts,no,NO_MODEL,,
+CFB,player props,Rushing touchdowns,no,NO_MODEL,,
+CFB,player props,Longest rush,no,NO_MODEL,,
+CFB,player props,Receiving yards,no,NO_MODEL,,
+CFB,player props,Receptions,no,NO_MODEL,,
+CFB,player props,Receiving touchdowns,no,NO_MODEL,,
+CFB,player props,Longest reception,no,NO_MODEL,,
+CFB,player props,Combined rushing and receiving yards,no,NO_MODEL,,
+CFB,player props,Combined passing and rushing yards,no,NO_MODEL,,
+CFB,player props,Alternate player-stat thresholds,yes,NO_MODEL,,
+CFB,player props,Player head-to-head and statistical leaders,no,NO_MODEL,,
+CFB,scoring and team specials,Anytime touchdown scorer,no,NO_MODEL,,
+CFB,scoring and team specials,First touchdown scorer,no,NO_MODEL,,
+CFB,scoring and team specials,Last touchdown scorer,no,NO_MODEL,,
+CFB,scoring and team specials,Multiple touchdowns,no,NO_MODEL,,
+CFB,scoring and team specials,Team touchdowns,no,NO_MODEL,,
+CFB,scoring and team specials,Total touchdowns,no,NO_MODEL,,
+CFB,scoring and team specials,Team passing yards,no,NO_MODEL,,
+CFB,scoring and team specials,Team rushing yards,no,NO_MODEL,,
+CFB,scoring and team specials,Total offensive yards,no,NO_MODEL,,
+CFB,scoring and team specials,Combined team statistics,no,NO_MODEL,,
+CFB,scoring and team specials,Either-team statistical thresholds,no,NO_MODEL,,
+CFB,scoring and team specials,First drive,no,NO_MODEL,,
+CFB,scoring and team specials,First scoring play,no,NO_MODEL,,
+CFB,scoring and team specials,Scoring method,no,NO_MODEL,,
+CFB,scoring and team specials,Field goals,no,NO_MODEL,,
+CFB,scoring and team specials,Defensive and special teams scoring,no,NO_MODEL,,
+CFB,live,Live game lines,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,live,Live period lines,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,live,Live touchdown scorers,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,live,Live drive outcomes,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,live,Live play outcomes,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,live,Next scoring team,no,NOT_CAPTURED,,live markets: no live capture path
+CFB,futures,National championship winner,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Conference championship winner,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,College Football Playoff qualification,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Regular-season win totals,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Conference win totals,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Heisman Trophy,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Other individual awards,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Bowl winners,no,NOT_CAPTURED,,futures: no capture path
+CFB,futures,Season statistical leaders,no,NOT_CAPTURED,,futures: no capture path
+CBB,full game,Moneyline,no,SUPPORTED,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),owner band -179..+199; Illinois games off card
+CBB,full game,Point spread,no,SUPPORTED,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),Illinois games off card
+CBB,full game,Alternate spreads,yes,PARLAY_ONLY,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,full game,Game total,no,SUPPORTED,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),
+CBB,full game,Alternate game totals,yes,PARLAY_ONLY,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,full game,Home team total,no,SUPPORTED,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),
+CBB,full game,Away team total,no,SUPPORTED,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),
+CBB,full game,Alternate team totals,yes,PARLAY_ONLY,models/cbb/cbb_run_it.py (frozen FG engine; unvalidated),"owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,full game,Both teams' scoring thresholds,no,NO_MODEL,,
+CBB,full game,Winning margin,no,NO_MODEL,,
+CBB,full game,Exact score,no,NO_MODEL,,
+CBB,full game,Odd/even points,no,NO_MODEL,,
+CBB,full game,Overtime yes/no,no,NO_MODEL,,
+CBB,first half,Moneyline,no,SUPPORTED,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)",1H ML assumes tied half pushes
+CBB,first half,Three-way winner,no,NO_MODEL,,
+CBB,first half,Spread,no,SUPPORTED,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)",
+CBB,first half,Alternate spreads,yes,PARLAY_ONLY,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)","owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,first half,Total,no,SUPPORTED,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)",
+CBB,first half,Alternate totals,yes,PARLAY_ONLY,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)","owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,first half,Home team total,no,SUPPORTED,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)",
+CBB,first half,Away team total,no,SUPPORTED,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)",
+CBB,first half,Alternate team totals,yes,PARLAY_ONLY,"models/cbb/cbb_c1h_shadow.py (frozen C1H; on card by owner ruling, unvalidated)","owner ruling Dec 13: alts/long odds for parlays and SGP only, not the straight card"
+CBB,second half,Moneyline,no,NO_MODEL,,
+CBB,second half,Three-way winner,no,NO_MODEL,,
+CBB,second half,Spread,no,RESEARCH_ONLY,"models/cbb/cbbd_half_evidence.py (H2 expected scores, no variance)",no price
+CBB,second half,Alternate spreads,yes,NO_MODEL,,
+CBB,second half,Total,no,RESEARCH_ONLY,"models/cbb/cbbd_half_evidence.py (H2 expected scores, no variance)",no price
+CBB,second half,Alternate totals,yes,NO_MODEL,,
+CBB,second half,Home team total,no,RESEARCH_ONLY,"models/cbb/cbbd_half_evidence.py (H2 expected scores, no variance)",no price
+CBB,second half,Away team total,no,RESEARCH_ONLY,"models/cbb/cbbd_half_evidence.py (H2 expected scores, no variance)",no price
+CBB,second half,Alternate team totals,yes,NO_MODEL,,
+CBB,half combinations,Team to win both halves,no,NO_MODEL,,
+CBB,half combinations,Spread coverage in both halves,no,NO_MODEL,,
+CBB,half combinations,Highest-scoring half,no,NO_MODEL,,
+CBB,half combinations,Halftime/full-time result,no,NO_MODEL,,
+CBB,player props,Points,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Rebounds,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Three-pointers made,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Steals,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Blocks,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Turnovers,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + rebounds,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Rebounds + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Points + rebounds + assists,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Steals + blocks,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Double-double,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Triple-double,no,RESEARCH_ONLY,research/cbb_player_props (CP1),owner: CBB props priced (Dec 13)
+CBB,player props,Alternate points,yes,NO_MODEL,,
+CBB,player props,Alternate rebounds,yes,NO_MODEL,,
+CBB,player props,Alternate assists,yes,NO_MODEL,,
+CBB,player props,Alternate three-pointers,yes,NO_MODEL,,
+CBB,player props,First-half player statistics,no,NO_MODEL,,
+CBB,specialty,First basket scorer,no,NO_MODEL,,
+CBB,specialty,First team basket scorer,no,NO_MODEL,,
+CBB,specialty,First scoring method,no,NO_MODEL,,
+CBB,specialty,Race to X points,no,NO_MODEL,,
+CBB,specialty,Highest-scoring player,no,NO_MODEL,,
+CBB,specialty,Most rebounds,no,NO_MODEL,,
+CBB,specialty,Most assists,no,NO_MODEL,,
+CBB,specialty,Player head-to-head,no,NO_MODEL,,
+CBB,specialty,Combined player performance,no,NO_MODEL,,
+CBB,specialty,Player performance and team result,no,NO_MODEL,,
+CBB,specialty,Team three-pointers,no,NO_MODEL,,
+CBB,specialty,Combined team three-pointers,no,NO_MODEL,,
+CBB,futures,NCAA national championship,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Final Four qualification,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Elite Eight qualification,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Sweet Sixteen qualification,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Conference championship,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Conference tournament championship,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Tournament region winner,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Tournament advancement,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,National player of the year,no,NOT_CAPTURED,,futures: no capture path
+CBB,futures,Tournament most outstanding player,no,NOT_CAPTURED,,futures: no capture path
+MLB,full game,Moneyline,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,full game,Run line,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,full game,Alternate run lines,yes,NO_MODEL,,
+MLB,full game,Game total runs,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,full game,Alternate totals,yes,NO_MODEL,,
+MLB,full game,Team totals,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,full game,Alternate team totals,yes,NO_MODEL,,
+MLB,full game,Winning margin,no,NO_MODEL,,
+MLB,full game,Exact score,no,NO_MODEL,,
+MLB,full game,Total hits,no,NO_MODEL,,
+MLB,full game,Team hits,no,NO_MODEL,,
+MLB,full game,Total home runs,no,NO_MODEL,,
+MLB,full game,Team home runs,no,NO_MODEL,,
+MLB,full game,Total strikeouts,no,NO_MODEL,,
+MLB,full game,Extra innings yes/no,no,NO_MODEL,,
+MLB,full game,Odd/even runs,no,NO_MODEL,,
+MLB,innings,First-inning run (YRFI/NRFI),no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,innings,First-inning winner,no,NO_MODEL,,
+MLB,innings,First-inning team total,no,NO_MODEL,,
+MLB,innings,First-inning total runs,no,NO_MODEL,,
+MLB,innings,First-inning three-way moneyline,no,NO_MODEL,,
+MLB,innings,First three innings,no,NO_MODEL,,
+MLB,innings,First five innings moneyline,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,innings,First five innings total,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,innings,First seven innings,no,NO_MODEL,,
+MLB,innings,Individual inning winner,no,NO_MODEL,,
+MLB,innings,Individual inning totals,no,NO_MODEL,,
+MLB,innings,Individual inning team totals,no,NO_MODEL,,
+MLB,innings,Alternate inning lines,yes,NO_MODEL,,
+MLB,innings,First five innings three-way result,no,NO_MODEL,,
+MLB,batter props,Hits,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,batter props,Total bases,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,batter props,Home runs,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,batter props,Runs scored,no,NO_MODEL,,
+MLB,batter props,Runs batted in,no,NO_MODEL,,
+MLB,batter props,Singles,no,NO_MODEL,,
+MLB,batter props,Doubles,no,NO_MODEL,,
+MLB,batter props,Triples,no,NO_MODEL,,
+MLB,batter props,Walks,no,NO_MODEL,,
+MLB,batter props,Strikeouts,no,NO_MODEL,,
+MLB,batter props,Stolen bases,no,NO_MODEL,,
+MLB,batter props,Hits + runs + RBIs,no,NO_MODEL,,
+MLB,batter props,Multiple hits,no,NO_MODEL,,
+MLB,batter props,Multiple home runs,no,NO_MODEL,,
+MLB,batter props,Alternate total bases,yes,NO_MODEL,,
+MLB,batter props,Alternate RBIs,yes,NO_MODEL,,
+MLB,batter props,Alternate hits,yes,NO_MODEL,,
+MLB,batter props,Batter hit in a specified inning,no,NO_MODEL,,
+MLB,batter props,Batter plate appearance result,no,NO_MODEL,,
+MLB,batter props,Batter head-to-head,no,NO_MODEL,,
+MLB,pitcher props,Strikeouts,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,pitcher props,Alternate strikeouts,yes,NO_MODEL,,
+MLB,pitcher props,Pitching outs recorded,no,RESEARCH_ONLY,"models/mlb/sportsedge_mlb_model.py (existing code, not audited this session; offseason)",
+MLB,pitcher props,Innings pitched,no,NO_MODEL,,
+MLB,pitcher props,Hits allowed,no,NO_MODEL,,
+MLB,pitcher props,Earned runs allowed,no,NO_MODEL,,
+MLB,pitcher props,Walks allowed,no,NO_MODEL,,
+MLB,pitcher props,Home runs allowed,no,NO_MODEL,,
+MLB,pitcher props,Total pitches,no,NO_MODEL,,
+MLB,pitcher props,Pitcher to record a win,no,NO_MODEL,,
+MLB,pitcher props,First-inning strikeouts,no,NO_MODEL,,
+MLB,pitcher props,First-five-inning pitching statistics,no,NO_MODEL,,
+MLB,pitcher props,Pitcher head-to-head,no,NO_MODEL,,
+MLB,pitcher props,Combined pitcher strikeouts,no,NO_MODEL,,
+MLB,game specials,First team to score,no,NO_MODEL,,
+MLB,game specials,First player to score,no,NO_MODEL,,
+MLB,game specials,First home run,no,NO_MODEL,,
+MLB,game specials,Last home run,no,NO_MODEL,,
+MLB,game specials,Either batter to record a home run,no,NO_MODEL,,
+MLB,game specials,Combined batter statistics,no,NO_MODEL,,
+MLB,game specials,Both players to record a hit,no,NO_MODEL,,
+MLB,game specials,Both teams to score X runs,no,NO_MODEL,,
+MLB,game specials,Race to X runs,no,NO_MODEL,,
+MLB,game specials,Grand slam,no,NO_MODEL,,
+MLB,game specials,No-hitter,no,NO_MODEL,,
+MLB,game specials,Perfect game,no,NO_MODEL,,
+MLB,futures,World Series winner,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,American League winner,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,National League winner,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Division winner,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Regular-season win totals,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Playoff qualification,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Series winner,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Series correct score,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,MVP,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Cy Young,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Rookie of the year,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Manager of the year,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Home run leader,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Strikeout leader,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Batting champion,no,NOT_CAPTURED,,futures: no capture path
+MLB,futures,Season-long player statistics,no,NOT_CAPTURED,,futures: no capture path
+PGA,tournament,Outright winner,no,RESEARCH_ONLY,"models/pga/tournament_sim.py (existing code, not audited this session)",
+PGA,tournament,Winner excluding specified golfers,no,NO_MODEL,,
+PGA,tournament,Top 5,no,RESEARCH_ONLY,"models/pga/tournament_sim.py (existing code, not audited this session)",
+PGA,tournament,Top 10,no,RESEARCH_ONLY,"models/pga/tournament_sim.py (existing code, not audited this session)",
+PGA,tournament,Top 20,no,RESEARCH_ONLY,"models/pga/tournament_sim.py (existing code, not audited this session)",
+PGA,tournament,Top 30,no,NO_MODEL,,
+PGA,tournament,Top 40,no,NO_MODEL,,
+PGA,tournament,Other finishing-position thresholds,no,NO_MODEL,,
+PGA,tournament,Exact finishing position,no,NO_MODEL,,
+PGA,tournament,Finishing position over/under,no,NO_MODEL,,
+PGA,tournament,Winning score,no,NO_MODEL,,
+PGA,tournament,Winning margin,no,NO_MODEL,,
+PGA,tournament,Playoff yes/no,no,NO_MODEL,,
+PGA,tournament,Wire-to-wire winner,no,NO_MODEL,,
+PGA,tournament,Make the cut,no,RESEARCH_ONLY,"models/pga/tournament_sim.py (existing code, not audited this session)",
+PGA,tournament,Miss the cut,no,NO_MODEL,,
+PGA,tournament,Cut-line score,no,NO_MODEL,,
+PGA,tournament,First-round leader,no,NO_MODEL,,
+PGA,tournament,Individual round leader,no,NO_MODEL,,
+PGA,tournament matchups,Two-ball matchup,no,NO_MODEL,,
+PGA,tournament matchups,Three-ball matchup,no,NO_MODEL,,
+PGA,tournament matchups,Tournament head-to-head,no,NO_MODEL,,
+PGA,tournament matchups,Tournament group winner,no,NO_MODEL,,
+PGA,tournament matchups,Tournament matchup handicap,no,NO_MODEL,,
+PGA,tournament matchups,Top nationality,no,NO_MODEL,,
+PGA,tournament matchups,Top regional player,no,NO_MODEL,,
+PGA,tournament matchups,Top amateur,no,NO_MODEL,,
+PGA,tournament matchups,Best finishing position within a group,no,NO_MODEL,,
+PGA,round,Round winner,no,NO_MODEL,,
+PGA,round,Round leader,no,NO_MODEL,,
+PGA,round,Top round finish,no,NO_MODEL,,
+PGA,round,Round matchup,no,NO_MODEL,,
+PGA,round,Round three-ball,no,NO_MODEL,,
+PGA,round,Round scoring total,no,NO_MODEL,,
+PGA,round,Round score over/under,no,NO_MODEL,,
+PGA,round,Birdies,no,NO_MODEL,,
+PGA,round,Bogeys,no,NO_MODEL,,
+PGA,round,Eagles,no,NO_MODEL,,
+PGA,round,Pars,no,NO_MODEL,,
+PGA,round,Birdies or better,no,NO_MODEL,,
+PGA,round,Bogeys or worse,no,NO_MODEL,,
+PGA,round,Fairways hit,no,NO_MODEL,,
+PGA,round,Greens in regulation,no,NO_MODEL,,
+PGA,round,Putts,no,NO_MODEL,,
+PGA,round,Driving distance,no,NO_MODEL,,
+PGA,round,Hole-in-one,no,NO_MODEL,,
+PGA,round,Round statistical leaders,no,NO_MODEL,,
+PGA,hole,Hole winner,no,NO_MODEL,,
+PGA,hole,Hole matchup,no,NO_MODEL,,
+PGA,hole,Hole score,no,NO_MODEL,,
+PGA,hole,Hole birdie or better,no,NO_MODEL,,
+PGA,hole,Hole par,no,NO_MODEL,,
+PGA,hole,Hole bogey or worse,no,NO_MODEL,,
+PGA,hole,Hole hole-in-one,no,NO_MODEL,,
+PGA,hole,Individual hole specials,no,NO_MODEL,,
+PGA,hole,Multi-hole scoring totals,no,NO_MODEL,,
+PGA,futures,Masters winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,PGA Championship winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,U.S. Open winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Open Championship winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,FedEx Cup winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Ryder Cup winner,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Major championship wins,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Multiple major wins,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Grand Slam,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Season tournament wins,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Player of the year,no,NOT_CAPTURED,,futures: no capture path
+PGA,futures,Qualification markets,no,NOT_CAPTURED,,futures: no capture path

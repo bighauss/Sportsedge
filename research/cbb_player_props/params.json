@@ -1,0 +1,138 @@
+{
+ "carry": 0.25,
+ "fit_n": 89749,
+ "grid": [
+  {
+   "deviance": 12.88615,
+   "lam_min": 0.7,
+   "lam_rate": 0.85
+  },
+  {
+   "deviance": 12.8172,
+   "lam_min": 0.7,
+   "lam_rate": 0.9
+  },
+  {
+   "deviance": 12.77942,
+   "lam_min": 0.7,
+   "lam_rate": 0.95
+  },
+  {
+   "deviance": 12.77885,
+   "lam_min": 0.7,
+   "lam_rate": 0.98
+  },
+  {
+   "deviance": 12.84727,
+   "lam_min": 0.8,
+   "lam_rate": 0.85
+  },
+  {
+   "deviance": 12.78123,
+   "lam_min": 0.8,
+   "lam_rate": 0.9
+  },
+  {
+   "deviance": 12.74716,
+   "lam_min": 0.8,
+   "lam_rate": 0.95
+  },
+  {
+   "deviance": 12.74904,
+   "lam_min": 0.8,
+   "lam_rate": 0.98
+  },
+  {
+   "deviance": 12.8567,
+   "lam_min": 0.85,
+   "lam_rate": 0.85
+  },
+  {
+   "deviance": 12.7918,
+   "lam_min": 0.85,
+   "lam_rate": 0.9
+  },
+  {
+   "deviance": 12.75949,
+   "lam_min": 0.85,
+   "lam_rate": 0.95
+  },
+  {
+   "deviance": 12.76265,
+   "lam_min": 0.85,
+   "lam_rate": 0.98
+  },
+  {
+   "deviance": 12.90702,
+   "lam_min": 0.9,
+   "lam_rate": 0.85
+  },
+  {
+   "deviance": 12.84297,
+   "lam_min": 0.9,
+   "lam_rate": 0.9
+  },
+  {
+   "deviance": 12.81229,
+   "lam_min": 0.9,
+   "lam_rate": 0.95
+  },
+  {
+   "deviance": 12.81674,
+   "lam_min": 0.9,
+   "lam_rate": 0.98
+  },
+  {
+   "deviance": 12.99643,
+   "lam_min": 0.95,
+   "lam_rate": 0.85
+  },
+  {
+   "deviance": 12.93262,
+   "lam_min": 0.95,
+   "lam_rate": 0.9
+  },
+  {
+   "deviance": 12.90307,
+   "lam_min": 0.95,
+   "lam_rate": 0.95
+  },
+  {
+   "deviance": 12.90861,
+   "lam_min": 0.95,
+   "lam_rate": 0.98
+  }
+ ],
+ "k_min": 8.445,
+ "lam_min": 0.8,
+ "lam_rate": 0.95,
+ "lam_team": 0.9,
+ "min_prior": 15.0,
+ "pace": 67.99,
+ "pm": 40.0,
+ "prior": {
+  "ast": 0.06725,
+  "blk": 0.01651,
+  "fg3": 0.03849,
+  "pts": 0.36422,
+  "reb": 0.15788,
+  "stl": 0.03396,
+  "tov": 0.05666
+ },
+ "r": {
+  "ast": 6,
+  "blk": 3,
+  "fg3": 4,
+  "pa": 3,
+  "pr": 4,
+  "pra": 4,
+  "pts": 3,
+  "ra": 8,
+  "reb": 8,
+  "sb": 6,
+  "stl": 6,
+  "tov": 16
+ },
+ "seed": 20261213,
+ "sims": 4000
+}

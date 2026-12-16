@@ -50,6 +50,7 @@ def result(row, g, pstats):
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     m, pick = row["market"], row["pick"]
     if m == "ML":
+        if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread"):
@@ -82,7 +83,17 @@ def result(row, g, pstats):
         return _ou(pick, v, float(row["line"]))
     return None, "MARKET_UNSUPPORTED"
 
-def grade(ledger_path, finals, players_payload, receipts, now=None):
+SEASON_TYPES = ("regular", "postseason")
+
+
+def finals_query(season, week, season_type):
+    """CFBD /games query for one grading run. Bowls are seasonType=postseason (CFBD week 1)."""
+    if season_type not in SEASON_TYPES:
+        raise ValueError("SEASON_TYPE_INVALID")
+    return {"year": str(int(season)), "week": str(int(week)), "seasonType": season_type}
+
+
+def grade(ledger_path, finals, players_payload, receipts, now=None, second_source=None):
     entries = ledger.verify(ledger_path)
     done = {(e.get("card_sha256"), e.get("row_index")) for e in entries
             if e.get("type") == "GAME_GRADED" and e.get("source") == "cfb_run_it"}
@@ -102,6 +113,17 @@ def grade(ledger_path, finals, players_payload, receipts, now=None):
                 continue
             res, why = result(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
+            if second_source is not None:   # docs/MODEL_STANDARD.md item 5: held, never graded on one source
+                verdict = "SECOND_SOURCE_NO_START_TIME"
+                if gs[0].get("startDate") and isinstance(gs[0].get("homePoints"), (int, float)):
+                    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+                    import second_source as SS
+                    from datetime import datetime
+                    tip = datetime.fromisoformat(str(gs[0]["startDate"]).replace("Z", "+00:00"))
+                    verdict, _ = SS.confirm(int(gs[0]["homePoints"]), int(gs[0]["awayPoints"]), tip, second_source)
+                if verdict != "SECOND_SOURCE_AGREES":
+                    census["held:" + verdict] += 1; continue
+                census["second_source_confirmed"] += 1
             units = None
             if res == "W": units = dec(r["odds"]) - 1
             elif res == "L": units = -1.0
@@ -141,17 +163,28 @@ def evaluate(ledger_path):
             "note": "Brier/log loss compare the frozen probabilities with the same-time market probability on the "
                     "plays the card selected; lower is better. Selection bias: only +EV-flagged rows are graded."}
 
+def _espn(paths):
+    if not paths:
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+    import second_source as SS
+    return SS.espn_events([Path(p).read_bytes() for p in paths])
+
+
 def main(argv=None):
     a = argparse.ArgumentParser()
     a.add_argument("--ledger", required=True); a.add_argument("--finals"); a.add_argument("--players")
     a.add_argument("--receipts"); a.add_argument("--report", required=True)
+    a.add_argument("--espn-scoreboard", action="append", default=[],
+                   help="original ESPN CFB scoreboard bytes: finals grade only when ESPN confirms")
     x = a.parse_args(argv)
     try:
         census = {}
         if x.finals:
             census = grade(x.ledger, json.loads(Path(x.finals).read_bytes()),
                            json.loads(Path(x.players).read_bytes()) if x.players else [],
-                           json.loads(Path(x.receipts).read_text()) if x.receipts else [])
+                           json.loads(Path(x.receipts).read_text()) if x.receipts else [],
+                           second_source=_espn(x.espn_scoreboard))
         rep = {"census": census, **evaluate(x.ledger)}
     except (ledger.LedgerRefused, ValueError, KeyError) as e:
         print(f"BLOCKED {type(e).__name__}: {e}", file=sys.stderr); return 2

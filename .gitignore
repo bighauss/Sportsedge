@@ -10,3 +10,6 @@ mlruns/
 .promptfoo/
 integrations/observability/out/
 integrations/observability/*.bin
+
+# cross-check puller outputs (third-party data; never committed)
+research/lane_intakes/

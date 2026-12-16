@@ -19,6 +19,15 @@ def prop_rows(over_odds):
     return [row for row in context["prop_coverage"] if "model_p_at_line" in row]
 
 
+def setUpModule():
+    # Prop-mechanics tests opt in; the owner rule (Dec 12 2026) refuses CFB props by default.
+    R.PRICE_CFB_PROPS = True
+
+
+def tearDownModule():
+    R.PRICE_CFB_PROPS = False
+
+
 class MarketBlindProps(unittest.TestCase):
     def test_mean_and_p_model_independent_of_price(self):
         a, b = prop_rows(-250), prop_rows(+250)

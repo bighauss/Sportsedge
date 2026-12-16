@@ -1,0 +1,65 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 731,
+  "base_commit": "9fea2c660d89ffdbfe19584fd748c94f998efbb5",
+  "protected_paths": [
+    "sportsedge/markets/slate_orchestrator.py",
+    "sportsedge/markets/test_screenshot_line_handoff.py",
+    "sportsedge/markets/test_slate_orchestrator.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "Wire private NFL QB feed resolver to slate research pricing; preserve event-local missing/uncertain holds and straight-market inventory.",
+  "assumptions": [
+    "No frozen model or original evidence touched. PAPER/0u only.",
+    "Baseline first four new regressions: one actual pricing failure and three strict schema errors. After repair: 31 exact-source subset tests pass.",
+    "Replacement projection remains held until adjustment provenance is bound; receipt shapes do not authenticate sources. Full repository CI pending.",
+    "First exact-head all-markets CI exposed old synthetic screenshot fixture without new QB feed. Fixture now supplies two synthetic freeze_week rows; explicit no-feed screenshot regression preserves both orientation holds. New CI pending."
+  ],
+  "agent_identity": "ChatGPT",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "repo-test-suite-failures-on-merge-with-main",
+    "before": null,
+    "unit": "tests",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:2908747c8f876d4aae5e263b16a02066727538f9dcc8bae3349ab9753b77493a",
+    "cases": 31,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest sportsedge.markets.test_slate_orchestrator sportsedge.markets.test_screenshot_line_handoff sportsedge.markets.test_player_history_run_it -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "9fea2c660d89ffdbfe19584fd748c94f998efbb5",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
