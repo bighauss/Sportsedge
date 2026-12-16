@@ -663,7 +663,7 @@ def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins
         return held
     if path is None:
         body["persisted"] = False
-        return body
+        return _public(body)
     history = _versions(path)
     if history:
         latest_path, prior = history[-1]
@@ -704,7 +704,7 @@ def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins
             return held
         if stored is None:
             body["persisted"] = False
-            return body
+            return _public(body)
         _append_history(path, {"version": body["version"], "reason": correction_reason,
                                "agent_id": agent_id, "supersedes_sha256": body["supersedes_sha256"],
                                "grade_sha256": _sha(target.read_bytes())})
@@ -723,7 +723,7 @@ def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins
         return held
     if stored is None:
         body["persisted"] = False
-        return body
+        return _public(body)
     stored.pop("grade_mac", None)
     return _public(stored)
 

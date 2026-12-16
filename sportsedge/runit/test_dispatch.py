@@ -266,14 +266,27 @@ class Dispatch(unittest.TestCase):
                 "quote": {"price_a": -110, "price_b": -110, "line": -3.5},
             }],
         }]}
-        paper, offers = D._cbb_paper(card)
+        extra = {
+            "ladders": [
+                {"game_id": "401234567", "kind": "alt_spread", "line": -7.5, "price": (-110, -110)},
+                {"game_id": "401234567", "kind": "alt_spread", "line": -1.5, "price": (-110, -110)},
+            ],
+            "c1h_shadow": {"rows": [{
+                "game_id": "401234567", "market": "SPREAD", "line": -1.5,
+                "status": "C1H_ON_CARD_UNVALIDATED", "sides": ("home", "away"),
+                "price_home": -110, "price_away": -110,
+            }]},
+        }
+        paper, offers = D._cbb_paper(card, extra)
         blob = json.dumps(paper)
-        self.assertEqual(paper[0]["game_id"], "401234567")
-        self.assertEqual(paper[0]["tipoff_utc"], "2026-12-16T23:00:00Z")
+        self.assertEqual([row["market"] for row in paper], ["spread", "alt_spread", "alt_spread", "1h_spread"])
+        self.assertEqual([row["line"] for row in paper if row["market"] == "alt_spread"], [-7.5, -1.5])
+        self.assertTrue(all(row["status"] != "on_card" for row in paper))
         self.assertNotIn("-110", blob)
         self.assertNotIn("quote", blob)
         self.assertNotIn("price_a", blob)
         raw = D._offer_bytes(offers)
+        self.assertEqual(len(offers), 4)
         self.assertIn("-110", raw.decode())
         self.assertNotIn(raw.decode(), blob)
 
