@@ -21,7 +21,7 @@
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
   "change_summary": "One Run it dispatcher. Paper only. Holds when pins, freshness evidence, or the audit chain do not verify. No official card and no stake.",
   "assumptions": [
-    "The protected diff includes the CFB test socket leak, the refusal to settle a final with no second source, and the earlier orientation, anchor, stamp, tie, and odds holds. The frozen research pricer is not edited. The NHL test leak is out of scope.",
+    "The protected diff includes the C1H no-timezone stamp hold, the CFB test socket leak, the refusal to settle a final with no second source, and the earlier orientation, anchor, stamp, tie, and odds holds. The frozen research pricer is not edited. The NHL test leak is out of scope.",
     "A missing captured_utc is not a freshness pass. The service owns the clock and the one-hour window. SPORTSEDGE_REPLAY is a service environment setting, not an agent argument.",
     "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution. The registry and the anchor are outside the checkout, from the password database. dispatch does not create them. A caller registry argument, SPORTSEDGE_ANCHOR_DIR, HOME, or a service.json file does not select a new pair.",
     "A sport code pin hashes that sport's imported closure, including sportsedge/runit/dispatch.py. A changed imported file changes the pin.",

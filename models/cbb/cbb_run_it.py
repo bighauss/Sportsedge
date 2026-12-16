@@ -605,12 +605,14 @@ def _c1h_stamp_reason(row, game, freeze_utc):
         cap = parse_z(str(row.get("captured_utc") or ""))
         frozen = parse_z(freeze_utc)
         tip = parse_z(game["tipoff_utc"]) if game else None
+        if cap.tzinfo is None or frozen.tzinfo is None or (tip is not None and tip.tzinfo is None):
+            return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+        if tip is not None and cap >= tip:
+            return "CAPTURED_AFTER_TIP: quote not pregame"
+        if cap > frozen:
+            return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
     except (TypeError, ValueError, KeyError, AttributeError):
         return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
-    if tip is not None and cap >= tip:
-        return "CAPTURED_AFTER_TIP: quote not pregame"
-    if cap > frozen:
-        return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
     return None
 
 
