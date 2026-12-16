@@ -36,6 +36,27 @@ class Orientation(unittest.TestCase):
         swapped_quotes, _ = R.board_quotes([swapped], SLATE, COMMON["captured_utc"])
         self.assertNotEqual(swapped_quotes[0]["price_a"], quotes[0]["price_a"])
 
+    def test_spread_and_moneyline_must_name_the_same_favorite(self):
+        spread = dict(COMMON, market="SPREAD", line="-3.5", price_a="-110", price_b="-110")
+        home_fav = dict(COMMON, market="ML", line="", price_a="-150", price_b="+130")
+        quotes, holds = R.board_quotes([spread, home_fav], SLATE, COMMON["captured_utc"])
+        self.assertEqual(holds, [])
+        by_market = {q["market"]: q for q in quotes}
+        self.assertEqual(set(by_market), {"moneyline", "spread"})
+        self.assertEqual(by_market["spread"]["price_a"], "-110")
+        self.assertEqual(by_market["moneyline"]["price_a"], "-150")
+
+        away_fav = dict(home_fav, price_a="+130", price_b="-150")
+        quotes, holds = R.board_quotes([spread, away_fav], SLATE, COMMON["captured_utc"])
+        self.assertEqual(quotes, [])
+        self.assertEqual(sorted(row[1] for row in holds), ["ML", "SPREAD"])
+        self.assertTrue(all("ORIENTATION_HOME_AWAY" in row[2] for row in holds))
+
+        dog_spread = dict(spread, line="3.5")
+        quotes, holds = R.board_quotes([dog_spread, away_fav], SLATE, COMMON["captured_utc"])
+        self.assertEqual(holds, [])
+        self.assertEqual(sorted(q["market"] for q in quotes), ["moneyline", "spread"])
+
     def test_asymmetric_total_stays_withheld(self):
         board = dict(COMMON, market="TOTAL", line="137.5", price_a="-112", price_b="-108")
         quotes, holds = R.board_quotes([board], SLATE, COMMON["captured_utc"])
