@@ -287,6 +287,18 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn("price_a", blob)
         raw = D._offer_bytes(offers)
         self.assertEqual(len(offers), 4)
+        held_card, held_offers = D._cbb_paper({"rows": []}, {
+            "quotes_unmatched": [("Away @ Home", "SPREAD",
+                                  "UNSUPPORTED_PERIOD: full-game model cannot price period quote")],
+            "second_half_projections": [{"game_id": "401234567", "status": "PROJECTED_H2_MEAN_RESEARCH",
+                                         "home_points": 34.2, "away_points": 31.1}],
+        })
+        blob = json.dumps(held_card)
+        self.assertEqual([row["status"] for row in held_card], ["HELD", "HELD"])
+        self.assertEqual(held_card[1]["market"], "2h")
+        self.assertNotIn("34.2", blob)
+        self.assertNotIn("-110", blob)
+        self.assertEqual(held_offers, [])
         self.assertIn("-110", raw.decode())
         self.assertNotIn(raw.decode(), blob)
 

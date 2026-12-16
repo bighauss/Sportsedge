@@ -315,6 +315,16 @@ def _offer_pairs(doc):
     rows = doc.get("paper_rows")
     if not isinstance(rows, list):
         return "CARD_NOT_IN_RECEIPT", []
+    held, priced = [], []
+    for row in rows:
+        if not isinstance(row, dict):
+            return "OFFER_MISMATCH", []
+        if isinstance(row.get("held_reason"), str) and row["held_reason"]:
+            held.append(row)
+        else:
+            priced.append(row)
+    if not priced:
+        return "PRIVATE_PRICE_HELD", [(row, None) for row in held]
     layout = _service_layout()
     key = doc.get("request_key")
     if not isinstance(layout, tuple) or not isinstance(key, str):
@@ -358,7 +368,7 @@ def _offer_pairs(doc):
             return "OFFER_MISMATCH", []
         found[ident] = odds
     pairs = []
-    for row in rows:
+    for row in priced:
         if not isinstance(row, dict):
             return "OFFER_MISMATCH", []
         if row.get("game_id") and not row.get("selection"):
@@ -368,6 +378,7 @@ def _offer_pairs(doc):
         if ident not in found:
             return "OFFER_MISMATCH", []
         pairs.append((row, found[ident]))
+    pairs.extend((row, None) for row in held)
     return "PRIVATE_PRICE_HELD", pairs
 
 
@@ -555,6 +566,13 @@ def grade(sport, agent_id=None, agent_token=None, correction_reason=None, **pins
     from sportsedge.grading.settlement import SettlementInputError, settle
     graded_rows = []
     for row, odds in pairs:
+        if odds is None and isinstance(row.get("held_reason"), str):
+            graded_rows.append({"event_id": row.get("game_id") or row.get("game"),
+                                "market": row.get("market"), "side": None,
+                                "status": row.get("status"), "counted": False,
+                                "result": "UNGRADED", "reason": row["held_reason"],
+                                "profit_units": 0, "official_counted": 0})
+            continue
         event_id = row.get("game") or row.get("game_id")
         left = primary.get(event_id) if isinstance(event_id, str) else None
         right = second.get(event_id) if isinstance(event_id, str) else None
