@@ -21,6 +21,19 @@ T_APPEND = datetime(2026, 11, 21, 15, 10, tzinfo=timezone.utc)
 T_LATER = datetime(2026, 11, 22, 4, 0, tzinfo=timezone.utc)
 
 
+class TiedFinal(unittest.TestCase):
+    def test_equal_scores_are_not_an_away_win_or_a_push(self):
+        market = {"market": "moneyline", "status": "PRICED_PAPER", "pass_reason": None,
+                  "quote": {"line": None, "price_a": -110, "price_b": -110},
+                  "paper_ev_per_1u_at_price": {"home": 0.02, "away": -0.02},
+                  "sides": ("home", "away")}
+        got = L.grade_market(market, {"home_score": 70, "away_score": 70})
+        self.assertEqual(got["paper_result"], "TIED_FINAL_IMPOSSIBLE")
+        self.assertIsNone(got["outcome"])
+        self.assertIsNone(got["hypothetical_flat_1u_return"])
+        self.assertEqual(got["stake_u"], 0)
+
+
 class LedgerBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

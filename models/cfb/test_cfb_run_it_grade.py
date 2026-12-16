@@ -92,6 +92,18 @@ class Grade(unittest.TestCase):
                 retry = G.grade(path, FINALS, PLAYERS, [], now=NOW)
                 self.assertEqual(retry.get("held:INVALID_ODDS"), 1)
 
+    def test_tied_final_is_ungraded_not_a_push(self):
+        tied = dict(FINALS[0], homePoints=24, awayPoints=24)
+        self.assertEqual(G.result(ROWS[2], tied, {}), (None, "TIED_FINAL_IMPOSSIBLE"))
+        with tempfile.TemporaryDirectory() as d:
+            path = seed(d, [ROWS[2]])
+            counts = G.grade(path, [tied], PLAYERS, [], now=NOW)
+            self.assertEqual(counts.get("ungraded:TIED_FINAL_IMPOSSIBLE"), 1)
+            grades = [e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"]
+            self.assertEqual([(e["result"], e["ungraded_reason"]) for e in grades],
+                             [(None, "TIED_FINAL_IMPOSSIBLE")])
+            self.assertIsNone(grades[0]["paper_units_1u"])
+
     def test_losses_kept_and_tamper_refused(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
