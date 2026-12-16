@@ -57,7 +57,8 @@ def execute(text, **pins):
     if command == "grade":
         return _hold("GRADER_NOT_WIRED")
     if command == "audit":
-        return _hold("AUDIT_NOT_WIRED")
+        from sportsedge.runit.dispatch import audit_registry
+        return audit_registry()
     if command == "card":
         return _hold("NO_CERTIFIED_CARD")
     if command == "status":
