@@ -6,9 +6,12 @@ incomplete public input and store the refusal that entry already raises.
 This is not the Run it dispatcher and not a second one. A refusal is not a
 measured price, grade, or settlement. official_counted and approved_stake_u
 stay 0. card is None. No quote is written.
+
+declared_markets are names read from source text. They are not prices.
 """
 from __future__ import annotations
 
+import ast
 import datetime as dt
 import hashlib
 import importlib
@@ -49,6 +52,25 @@ DISPATCH_ENTRIES = {
 
 # How many times each called entry was actually invoked. Import does not increment.
 CALLS = {"CFB": 0, "MLB": 0, "PGA": 0}
+
+# Source text only. Not imported. keys/values/elements say which strings to keep.
+# NFL is the three named constants. MLB and PGA each have one dict or set of
+# market ids. CBB has several catalogs (tuples and dicts that do not agree).
+# CFB's MARKETS is a tuple, and IN_SCOPE is a different set of display names.
+_MARKET_PARTS = {
+    "NFL": (
+        ("research/nfl_usage_props/usage_props.py", "MARKETS", "keys"),
+        ("research/nfl_usage_props/usage_props.py", "NO_MODEL", "keys"),
+        ("models/nfl/runit_nfl.py", "FAMILY", "values"),
+    ),
+    "MLB": (
+        ("models/mlb/sportsedge_mlb_model.py", "MARKET_NAMES", "keys"),
+    ),
+    "PGA": (
+        ("models/pga/market_preflight.py", "MARKETS", "elements"),
+    ),
+}
+MISSING_MARKET_CONSTANT = "MISSING_MARKET_CONSTANT"
 
 _SINGLE = {
     "CBB": ("models/cbb/sportsedge_cbb_model.py",),
@@ -132,6 +154,72 @@ def observed_code(exc):
     return type(exc).__name__
 
 
+def _assignment_value(rel, name):
+    """Module-level assignment, parsed. The file is not imported or executed."""
+    tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+    found = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets, value = [node.target], node.value
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id == name and value is not None:
+                found = value
+    if found is None:
+        raise ValueError("MARKET_CONSTANT_NOT_IN_SOURCE")
+    return found
+
+
+def _string_nodes(nodes):
+    names = []
+    for node in nodes:
+        if isinstance(node, ast.Constant) and type(node.value) is str and node.value:
+            names.append(node.value)
+            continue
+        raise ValueError("MARKET_NAME_NOT_A_STRING")
+    return names
+
+
+def _part_names(rel, const, part):
+    value = _assignment_value(rel, const)
+    if part == "keys":
+        if not isinstance(value, ast.Dict) or any(key is None for key in value.keys):
+            raise ValueError("MARKET_CONSTANT_NOT_A_DICT")
+        return _string_nodes(value.keys)
+    if part == "values":
+        if not isinstance(value, ast.Dict):
+            raise ValueError("MARKET_CONSTANT_NOT_A_DICT")
+        return _string_nodes(value.values)
+    if part == "elements":
+        if not isinstance(value, ast.Set):
+            raise ValueError("MARKET_CONSTANT_NOT_A_SET")
+        return _string_nodes(value.elts)
+    raise ValueError("UNKNOWN_MARKET_PART")
+
+
+def _declaration(sport):
+    """(sorted market ids, ((file, constant), ...) or None, reason or None)."""
+    if sport not in SPORTS:
+        raise ValueError("UNKNOWN_SPORT")
+    parts = _MARKET_PARTS.get(sport)
+    if not parts:
+        return (), None, MISSING_MARKET_CONSTANT
+    names = []
+    for rel, const, part in parts:
+        names.extend(_part_names(rel, const, part))
+    constant = tuple((rel, const) for rel, const, _part in parts)
+    return tuple(sorted(set(names))), constant, None
+
+
+def source_markets(sport) -> tuple[str, ...]:
+    """Market ids named in source. Empty when no single constant. Not a price."""
+    names, _constant, _reason = _declaration(sport)
+    return names
+
+
 def _call_entry(sport):
     """Invoke one existing entry. Returns its refusal code. Does not keep a quote."""
     module_name, attr = CALLED_ENTRIES[sport]
@@ -154,6 +242,7 @@ def _call_entry(sport):
 
 def _record(sport, entry_point, hashes, reason, import_error, *,
             role, called_entry, observed_code_value, attempted):
+    markets, constant, market_reason = _declaration(sport)
     return {
         "sport": sport,
         "status": "HOLD",
@@ -167,6 +256,9 @@ def _record(sport, entry_point, hashes, reason, import_error, *,
         "attempted": attempted,
         "dispatch_entry": DISPATCH_ENTRIES[sport],
         "frozen_sha256": hashes,
+        "declared_markets": markets,
+        "market_constant": constant,
+        "market_reason": market_reason,
         "pricing": "NOT_MEASURED",
         "card": None,
         "grading": "NOT_MEASURED",

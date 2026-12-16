@@ -1,6 +1,7 @@
 """Five sports stay HOLD. NFL and CBB are inventory. CFB, MLB, and PGA are called."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib
 import json
@@ -81,6 +82,42 @@ def _nfl_on_disk():
     return tuple(found)
 
 
+def _assigned_strings(rel, name, part):
+    """Independent source parse. Not the connector's helper, and not an import."""
+    tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+    found = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets, value = [node.target], node.value
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id == name and value is not None:
+                found = value
+    if found is None:
+        raise AssertionError("missing " + rel + ":" + name)
+    if part == "keys":
+        nodes = found.keys
+    elif part == "values":
+        nodes = found.values
+    elif part == "elements":
+        nodes = found.elts
+    else:
+        raise AssertionError(part)
+    names = []
+    for node in nodes:
+        if node is None or not isinstance(node, ast.Constant) or type(node.value) is not str:
+            raise AssertionError("non-string in " + rel + ":" + name)
+        names.append(node.value)
+    return names
+
+
+def _sorted_unique(names):
+    return tuple(sorted(set(names)))
+
+
 class SportEngineConnections(unittest.TestCase):
     def test_import_does_not_call_entries(self):
         code = (
@@ -132,8 +169,12 @@ class SportEngineConnections(unittest.TestCase):
             self.assertEqual(row["pricing"], "NOT_MEASURED")
             self.assertEqual(row["grading"], "NOT_MEASURED")
             self.assertEqual(row["settlement"], "NOT_MEASURED")
+            self.assertEqual(row["declared_markets"], connections.source_markets(sport))
+            self.assertIsInstance(row["declared_markets"], tuple)
             self.assertNotIn("simulations", row)
             self.assertNotIn("players", row)
+            self.assertNotIn("price", row)
+            self.assertNotIn("odds", row)
             module_name, attr = connections.ENTRIES[sport]
             self.assertEqual(row["entry_point"], module_name + ":" + attr)
             rel, signature = ENTRY_SOURCE[sport]
@@ -324,6 +365,84 @@ class SportEngineConnections(unittest.TestCase):
             connections.connect("SOCCER")
         with self.assertRaisesRegex(ValueError, "UNKNOWN_SPORT"):
             connections.frozen_files("SOCCER")
+        with self.assertRaisesRegex(ValueError, "UNKNOWN_SPORT"):
+            connections.source_markets("SOCCER")
+
+    def test_declared_markets_match_source_text(self):
+        nfl_keys = _assigned_strings(
+            "research/nfl_usage_props/usage_props.py", "MARKETS", "keys")
+        nfl_no_model = _assigned_strings(
+            "research/nfl_usage_props/usage_props.py", "NO_MODEL", "keys")
+        nfl_family = _assigned_strings("models/nfl/runit_nfl.py", "FAMILY", "values")
+        expected_nfl = _sorted_unique(nfl_keys + nfl_no_model + nfl_family)
+        self.assertGreaterEqual(len(nfl_keys), 1)
+        self.assertGreaterEqual(len(nfl_no_model), 1)
+        self.assertGreaterEqual(len(nfl_family), 1)
+        for name in nfl_keys + nfl_no_model + nfl_family:
+            self.assertIn(name, expected_nfl)
+        before = dict(connections.CALLS)
+        self.assertEqual(connections.source_markets("NFL"), expected_nfl)
+        self.assertEqual(connections.source_markets("CBB"), ())
+        self.assertEqual(connections.source_markets("CFB"), ())
+        self.assertEqual(connections.CALLS, before)
+        rows = {row["sport"]: row for row in connections.connect_all()}
+        nfl = rows["NFL"]
+        cbb = rows["CBB"]
+        self.assertEqual(nfl["declared_markets"], expected_nfl)
+        self.assertEqual(nfl["market_constant"], (
+            ("research/nfl_usage_props/usage_props.py", "MARKETS"),
+            ("research/nfl_usage_props/usage_props.py", "NO_MODEL"),
+            ("models/nfl/runit_nfl.py", "FAMILY"),
+        ))
+        self.assertIsNone(nfl["market_reason"])
+        self.assertEqual(nfl["role"], "MODULE_INVENTORY")
+        self.assertIs(nfl["attempted"], False)
+        self.assertIsNone(nfl["observed_code"])
+        self.assertIsNone(nfl["card"])
+        self.assertEqual(nfl["pricing"], "NOT_MEASURED")
+        self.assertEqual(cbb["declared_markets"], ())
+        self.assertIsNone(cbb["market_constant"])
+        self.assertEqual(cbb["market_reason"], "MISSING_MARKET_CONSTANT")
+        self.assertEqual(cbb["role"], "MODULE_INVENTORY")
+        self.assertIs(cbb["attempted"], False)
+        self.assertIsNone(cbb["observed_code"])
+        self.assertEqual(cbb["reason"], "MODULE_PRESENT")
+        self.assertIsNone(cbb["card"])
+        self.assertEqual(connections.CALLS["CFB"], before["CFB"] + 1)
+        self.assertEqual(connections.CALLS["MLB"], before["MLB"] + 1)
+        self.assertEqual(connections.CALLS["PGA"], before["PGA"] + 1)
+        self.assertEqual(set(connections.CALLS), {"CFB", "MLB", "PGA"})
+        cfb = rows["CFB"]
+        self.assertEqual(cfb["declared_markets"], ())
+        self.assertIsNone(cfb["market_constant"])
+        self.assertEqual(cfb["market_reason"], "MISSING_MARKET_CONSTANT")
+        self.assertEqual(cfb["role"], "CALLED_HOLD")
+        self.assertIs(cfb["attempted"], True)
+        self.assertEqual(cfb["pricing"], "NOT_MEASURED")
+        pointed = (
+            ("MLB", "models/mlb/sportsedge_mlb_model.py", "MARKET_NAMES", "keys"),
+            ("PGA", "models/pga/market_preflight.py", "MARKETS", "elements"),
+        )
+        for sport, rel, const, part in pointed:
+            parsed = _assigned_strings(rel, const, part)
+            expected = _sorted_unique(parsed)
+            self.assertEqual(connections.source_markets(sport), expected)
+            row = rows[sport]
+            self.assertEqual(row["declared_markets"], expected)
+            self.assertEqual(len(row["declared_markets"]), len(set(parsed)))
+            for name in parsed:
+                self.assertIn(name, row["declared_markets"])
+            self.assertEqual(row["market_constant"], ((rel, const),))
+            self.assertIsNone(row["market_reason"])
+            self.assertEqual(row["pricing"], "NOT_MEASURED")
+            self.assertEqual(row["grading"], "NOT_MEASURED")
+            self.assertEqual(row["settlement"], "NOT_MEASURED")
+            self.assertIsNone(row["card"])
+            self.assertEqual(row["official_counted"], 0)
+        source = (ROOT / "sportsedge" / "engines" / "connections.py").read_text(encoding="utf-8")
+        self.assertNotIn("sportsedge.runit", source)
+        self.assertNotIn("import usage_props", source)
+        self.assertNotIn("from models", source)
 
 
 if __name__ == "__main__":
