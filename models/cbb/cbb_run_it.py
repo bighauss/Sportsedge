@@ -457,6 +457,62 @@ def resolve_cbbd_neutral(slate_rows, games, registry_rows):
     return out, audit
 
 
+def _american_favorite(pa, pb):
+    """'a' when price_a is the shorter price, 'b' when price_b is, else None."""
+    try:
+        a, b = int(str(pa).strip()), int(str(pb).strip())
+    except (TypeError, ValueError):
+        return None
+    def implied(n):
+        return (-n) / ((-n) + 100.0) if n < 0 else 100.0 / (n + 100.0)
+    ia, ib = implied(a), implied(b)
+    if abs(ia - ib) < 1e-9:
+        return None
+    return "a" if ia > ib else "b"
+
+
+def _spread_side_favorite(line):
+    """'a' when the home side lays points, 'b' when the away side does, else None."""
+    try:
+        points = float(line)
+    except (TypeError, ValueError):
+        return None
+    if points == 0:
+        return None
+    return "a" if points < 0 else "b"
+
+
+def _orientation_conflict(matched):
+    """Spread sign and moneyline favorite must name the same side.
+
+    price_a stays home. A disagreement withholds both quotes. A pick'em or a
+    one-market board is not a disagreement.
+    """
+    by_game = {}
+    for item in matched:
+        board, game, _order = item
+        if board.get("market") in ("SPREAD", "ML"):
+            by_game.setdefault(game["game_id"], []).append(item)
+    drop = set()
+    held = []
+    for items in by_game.values():
+        spread = next((board for board, _game, _order in items if board.get("market") == "SPREAD"), None)
+        moneyline = next((board for board, _game, _order in items if board.get("market") == "ML"), None)
+        if spread is None or moneyline is None:
+            continue
+        spread_side = _spread_side_favorite(spread.get("line"))
+        moneyline_side = _american_favorite(moneyline.get("price_a"), moneyline.get("price_b"))
+        if not spread_side or not moneyline_side or spread_side == moneyline_side:
+            continue
+        for board, _game, _order in items:
+            if board.get("market") not in ("SPREAD", "ML"):
+                continue
+            drop.add(id(board))
+            held.append((f"{board['away']} @ {board['home']}", board["market"],
+                         "ORIENTATION_HOME_AWAY: spread sign and moneyline favorite disagree"))
+    return drop, held
+
+
 def main_quote_sanity(pa, pb):
     """Same price-pair admission rules ladder rungs already get (PR._rung).
 
@@ -501,6 +557,10 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
         if not g:
             unmatched.append((f"{b['away']} @ {b['home']}", b["market"], why)); continue
         matched.append((b, g, order))
+    drop, held = _orientation_conflict(matched)
+    if drop:
+        unmatched.extend(held)
+        matched = [item for item in matched if id(item[0]) not in drop]
     # Bind across ALL recognized full-game market families, even when an
     # individual row is not priceable. A ladder must not contradict a main.
     ev_games, game_evs = {}, {}
