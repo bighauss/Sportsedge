@@ -170,6 +170,37 @@ class RunnerIntegration(unittest.TestCase):
         self.assertEqual(sorted(r["market"] for r in x["c1h_shadow"]["rows"]), ["ML", "SPREAD", "TOTAL"])
         self.assertEqual(x["c1h_shadow"]["skipped"], [])
 
+    def test_post_freeze_anchor_and_late_quote_are_held_in_either_order(self):
+        good = "2026-11-21T14:30:00Z"
+        pair = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc=good),
+                row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                row("SPREAD", "-3", period="1H", tip_utc=S.TIP, captured_utc=good)]
+        late_anchor = row("TOTAL", "160", tip_utc=S.TIP, captured_utc="2026-11-21T15:30:00Z")
+        late_quote = row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc="2026-11-21T23:30:00Z")
+        only_late = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc="2026-11-21T15:30:00Z"),
+                     row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                     row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc=good)]
+        seen = []
+        for order in (pair + [late_anchor, late_quote], list(reversed(pair + [late_anchor, late_quote]))):
+            with tempfile.TemporaryDirectory() as d:
+                _, _, extra = T.run(d, board_rows=order, totals_order_verified=True)
+            shadow = extra["c1h_shadow"]
+            seen.append((
+                sorted(r["market"] for r in shadow["rows"]),
+                sorted((s["market"], s["line"], s["reason"].split(":", 1)[0]) for s in shadow["skipped"]),
+            ))
+        self.assertEqual(seen[0], seen[1])
+        self.assertEqual(seen[0][0], ["SPREAD"])
+        self.assertEqual(seen[0][1], [("TOTAL", "160", "CAPTURED_AFTER_FREEZE"),
+                                      ("TOTAL", "64.5", "CAPTURED_AFTER_TIP")])
+        with tempfile.TemporaryDirectory() as d:
+            _, _, extra = T.run(d, board_rows=only_late, totals_order_verified=True)
+        shadow = extra["c1h_shadow"]
+        self.assertEqual(shadow["rows"], [])
+        self.assertIn(("SPREAD", "CAPTURED_AFTER_FREEZE"),
+                      [(s["market"], s["reason"].split(":", 1)[0]) for s in shadow["skipped"]])
+        self.assertTrue(any(s["reason"] == "NO_FG_ANCHOR" for s in shadow["skipped"]))
+
 
 if __name__ == "__main__":
     unittest.main()
