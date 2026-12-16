@@ -32,6 +32,9 @@ The anchor is written before the receipt. A crash in
 between is a hold, not a second execution.
 The receipt MAC covers the request key, so a
 file moved onto another request is rejected.
+A relative import is part of that sport's code pin. An unresolved
+relative import is CODE_PIN_UNRESOLVED. A pinned file that differs
+from HEAD is DIRTY_PINNED_TREE and is not executed.
 """
 from __future__ import annotations
 
@@ -93,25 +96,72 @@ def _pin(raw) -> bool:
     return isinstance(raw, str) and len(raw) == 64 and all(c in "0123456789abcdef" for c in raw)
 
 
+def _inside(path: Path) -> bool:
+    return path == ROOT or ROOT in path.parents
+
+
+def _resolve_relative(path: Path, node, pending, seen, unresolved) -> None:
+    """Follow one relative import from the file that contains it."""
+    base = path.parent
+    for _ in range(node.level - 1):
+        parent = base.parent
+        if parent == base:
+            unresolved.append(path.relative_to(ROOT).as_posix() + ":RELATIVE_ESCAPES_ROOT")
+            return
+        base = parent
+    if not _inside(base):
+        unresolved.append(path.relative_to(ROOT).as_posix() + ":RELATIVE_ESCAPES_ROOT")
+        return
+    modules = [node.module] if node.module else [alias.name for alias in node.names]
+    for module in modules:
+        if not isinstance(module, str) or not module or module.startswith("."):
+            unresolved.append(path.relative_to(ROOT).as_posix() + ":RELATIVE_UNRESOLVED")
+            continue
+        rel = Path(*module.split("."))
+        found = False
+        for cand in (base / rel.with_suffix(".py"), base / rel / "__init__.py"):
+            if cand.is_file() and _inside(cand):
+                found = True
+                if cand not in seen:
+                    pending.append(cand)
+                break
+        if not found:
+            unresolved.append(f"{path.relative_to(ROOT).as_posix()}:{node.level}:{module}")
+
+
+class PinUnresolved(Exception):
+    def __init__(self, missing):
+        self.missing = tuple(missing)
+        super().__init__(",".join(self.missing))
+
+
 def _closure_files(sport: str):
     """Files that define one sport's entry. dispatch.py is hashed, not walked.
 
     Walking dispatch.py would put every sport into every pin.
+    Relative imports are resolved from the importing file. A relative
+    import that does not land on a file inside this checkout raises
+    PinUnresolved instead of hashing a partial closure.
     """
     pending = []
     seen = set()
+    unresolved = []
     for rel in ENTRY_FILES[sport]:
         path = ROOT / rel
         if rel == "sportsedge/runit/dispatch.py":
             if path.is_file():
                 seen.add(path)
+            else:
+                unresolved.append(rel)
             continue
         pending.append(path)
     while pending:
         path = pending.pop()
         if path in seen or not path.is_file():
+            if not path.is_file() and path not in seen:
+                unresolved.append(str(path))
             continue
-        if ROOT not in path.parents and path != ROOT:
+        if not _inside(path):
             continue
         seen.add(path)
         if path.suffix != ".py":
@@ -119,12 +169,15 @@ def _closure_files(sport: str):
         try:
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
         except SyntaxError:
+            unresolved.append(path.relative_to(ROOT).as_posix() + ":SYNTAX")
             continue
         names = []
         literals = []
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 names.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level and node.level > 0:
+                _resolve_relative(path, node, pending, seen, unresolved)
             elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
                 names.append(node.module)
             elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".json"):
@@ -135,19 +188,35 @@ def _closure_files(sport: str):
             pkg = Path(*name.split(".")) / "__init__.py"
             for base in bases:
                 for cand in (base / rel, base / pkg):
-                    if cand.is_file() and cand not in seen:
+                    if cand.is_file() and cand not in seen and _inside(cand):
                         pending.append(cand)
         for literal in literals:
             for base in (path.parent, path.parent / "game_model_r2"):
                 cand = base / Path(literal).name
-                if cand.is_file() and cand not in seen:
+                if cand.is_file() and cand not in seen and _inside(cand):
                     pending.append(cand)
+    if unresolved:
+        raise PinUnresolved(sorted(set(unresolved)))
     return tuple(sorted(path.relative_to(ROOT).as_posix() for path in seen))
 
 
 def _code_pin(sport: str) -> str:
     chunks = [(ROOT / rel).read_bytes() for rel in _closure_files(sport)]
     return _sha256(b"\0".join(chunks))
+
+
+def _dirty_pinned(rels) -> bool:
+    """True when a pinned file is not the committed blob, or git cannot say."""
+    if not rels:
+        return True
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "status", "--porcelain", "--", *rels],
+            check=True, capture_output=True, text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return True
+    return bool(out.stdout.strip())
 
 
 def _head_commit() -> str:
@@ -468,6 +537,14 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         return _hold("INPUTS_MISMATCH", **base)
     if _key_bytes() is None:
         return _hold("RECEIPT_KEY_UNAVAILABLE", **base)
+    try:
+        pinned_files = _closure_files(sport)
+    except PinUnresolved:
+        base["model_verified"] = False
+        return _hold("CODE_PIN_UNRESOLVED", **base)
+    if _dirty_pinned(pinned_files):
+        base["model_verified"] = False
+        return _hold("DIRTY_PINNED_TREE", **base)
     actual_code = _code_pin(sport)
     if not _pin(code_sha256) or code_sha256 != actual_code:
         base["model_verified"] = False
