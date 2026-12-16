@@ -4,18 +4,25 @@ Private odds bytes are checked against the caller's snapshot hash and then
 dropped. A missing byte string, a hash mismatch, a bad pin, or a missing
 receipt key is not written to the registry, so a later valid call can run.
 
-A stored receipt is HMAC-SHA256 under SPORTSEDGE_RECEIPT_KEY (never committed).
-The result hash excludes agent id and the execution clock. The registry key
-includes the runner-code hash, so a code change does not reuse an old receipt.
-A tampered file is quarantined and the run is executed again.
+Keys are not committed. Deliver them only on the private path:
+SPORTSEDGE_RECEIPT_KEY is the HMAC key. SPORTSEDGE_AGENT_TOKENS is a JSON
+map of agent id to a token. A name by itself is not accepted. key_id is
+the first 16 hex characters of the key hash. A different key does not
+replay or discard an older receipt.
+
+A caller-supplied clock is not part of the request. A stale verdict is
+not stored. The receipt MAC covers the request key, so a file moved onto
+another request is rejected.
 """
 from __future__ import annotations
 
+import ast
 import fcntl
 import hashlib
 import hmac
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -35,16 +42,21 @@ CBB_FIELDS = ("season", "now_utc", "games", "boxes", "observed_utc", "ratings_bo
               "board_captured_utc")
 ROOT = Path(__file__).resolve().parents[2]
 METADATA = {
-    "agent_id", "executed_at", "code_sha256", "receipt_mac", "receipt_sha256",
+    "agent_id", "executed_at", "code_sha256", "commit_sha", "receipt_mac", "receipt_sha256",
     "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
+    "request_key", "key_id",
 }
-RUNNER_FILES = {
-    "NFL": ("sportsedge/runit/dispatch.py", "models/nfl/runit_nfl.py", "models/nfl/runit_ledger.py"),
-    "CBB": ("sportsedge/runit/dispatch.py", "models/cbb/cbb_run_it.py", "models/cbb/sportsedge_cbb_model.py"),
-    "CFB": ("sportsedge/runit/dispatch.py", "models/cfb/cfb_run_it.py", "models/cfb/sportsedge_cfb_model.py"),
-    "MLB": ("sportsedge/runit/dispatch.py", "models/mlb/sportsedge_mlb_model.py"),
-    "PGA": ("sportsedge/runit/dispatch.py", "models/pga/snapshot_gate.py", "models/pga/tournament_sim.py"),
+ENTRY_FILES = {
+    "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py"),
+    "CBB": ("models/cbb/cbb_run_it.py", "sportsedge/runit/dispatch.py"),
+    "CFB": ("models/cfb/cfb_run_it.py", "sportsedge/runit/dispatch.py"),
+    "MLB": ("models/mlb/sportsedge_mlb_model.py", "sportsedge/runit/dispatch.py"),
+    "PGA": ("models/pga/snapshot_gate.py", "models/pga/tournament_sim.py", "sportsedge/runit/dispatch.py"),
 }
+IMPORT_ROOTS = (
+    "models/nfl", "models/nfl/game_model_r2", "models/common", "models/cbb", "models/cfb",
+    "models/mlb", "models/pga", "research/risk", "sportsedge", "sportsedge/runit", "tools",
+)
 
 
 def _sha256(raw: bytes) -> str:
@@ -60,9 +72,82 @@ def _pin(raw) -> bool:
     return isinstance(raw, str) and len(raw) == 64 and all(c in "0123456789abcdef" for c in raw)
 
 
+def _closure_files(sport: str):
+    pending = [ROOT / rel for rel in ENTRY_FILES[sport]]
+    seen = set()
+    while pending:
+        path = pending.pop()
+        if path in seen or not path.is_file():
+            continue
+        if ROOT not in path.parents and path != ROOT:
+            continue
+        seen.add(path)
+        if path.suffix != ".py":
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        names = []
+        literals = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                names.append(node.module)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".json"):
+                literals.append(node.value)
+        bases = [path.parent, *(ROOT / rel for rel in IMPORT_ROOTS), ROOT]
+        for name in names:
+            rel = Path(*name.split(".")).with_suffix(".py")
+            pkg = Path(*name.split(".")) / "__init__.py"
+            for base in bases:
+                for cand in (base / rel, base / pkg):
+                    if cand.is_file() and cand not in seen:
+                        pending.append(cand)
+        for literal in literals:
+            for base in (path.parent, path.parent / "game_model_r2"):
+                cand = base / Path(literal).name
+                if cand.is_file() and cand not in seen:
+                    pending.append(cand)
+    return tuple(sorted(path.relative_to(ROOT).as_posix() for path in seen))
+
+
 def _code_pin(sport: str) -> str:
-    chunks = [(ROOT / rel).read_bytes() for rel in RUNNER_FILES[sport]]
+    chunks = [(ROOT / rel).read_bytes() for rel in _closure_files(sport)]
     return _sha256(b"\0".join(chunks))
+
+
+def _head_commit() -> str:
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                             check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    sha = out.stdout.strip()
+    if len(sha) == 40 and all(c in "0123456789abcdef" for c in sha):
+        return sha
+    return ""
+
+
+def _key_id() -> str:
+    return _sha256(_key_bytes())[:16]
+
+
+def _agent_failure(agent_id, token):
+    raw = os.environ.get("SPORTSEDGE_AGENT_TOKENS", "")
+    if not raw:
+        return "AGENT_AUTH_UNAVAILABLE"
+    try:
+        table = json.loads(raw)
+    except json.JSONDecodeError:
+        return "AGENT_AUTH_UNAVAILABLE"
+    expected = table.get(agent_id) if isinstance(table, dict) else None
+    if not isinstance(expected, str) or len(expected) < 16 or not isinstance(token, str) or len(token) != len(expected):
+        return "UNAUTHORIZED_AGENT"
+    if not hmac.compare_digest(token, expected):
+        return "UNAUTHORIZED_AGENT"
+    return ""
 
 
 def _key_bytes():
@@ -117,6 +202,7 @@ def _request_key(base: dict) -> str:
         "inputs_sha256": base["inputs_sha256"],
         "seed": base["seed"],
         "code_sha256": base["code_sha256"],
+        "commit_sha": base["commit_sha"],
     }))
 
 
@@ -289,6 +375,7 @@ def _execute(sport, doc, odds_bytes, inputs_bytes):
 
 def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
              odds_bytes=None, inputs_bytes=None, registry_dir, agent_id=None,
+             agent_token=None, code_sha256=None, commit_sha=None,
              now_utc=None, max_age_seconds=None):
     """Return the canonical receipt. A second call with the same pins reads
     the registry and does not execute again."""
@@ -305,6 +392,9 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     }
     if agent_id not in AUTHORIZED:
         return _hold("UNAUTHORIZED_AGENT", **base)
+    why = _agent_failure(agent_id, agent_token)
+    if why:
+        return _hold(why, **base)
     if not isinstance(registry_dir, (str, Path)) or not str(registry_dir):
         return _hold("MISSING_REGISTRY", **base)
     registry = Path(registry_dir)
@@ -327,26 +417,47 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     ok, actual = _verified_model(sport, model_sha256)
     base["model_sha256_actual"] = actual
     if not ok:
+        base["model_verified"] = False
         return _hold("MODEL_PIN_MISMATCH", **base)
-    base["model_verified"] = True
     if inputs_bytes is None or _sha256(bytes(inputs_bytes)) != inputs_sha256:
         return _hold("INPUTS_MISMATCH", **base)
     if _key_bytes() is None:
         return _hold("RECEIPT_KEY_UNAVAILABLE", **base)
-    base["code_sha256"] = _code_pin(sport)
+    actual_code = _code_pin(sport)
+    if not _pin(code_sha256) or code_sha256 != actual_code:
+        base["model_verified"] = False
+        base["code_sha256_actual"] = actual_code
+        return _hold("CODE_PIN_MISMATCH", **base)
+    actual_commit = _head_commit()
+    if not (isinstance(commit_sha, str) and len(commit_sha) == 40 and commit_sha == actual_commit):
+        base["model_verified"] = False
+        base["commit_sha_actual"] = actual_commit
+        return _hold("COMMIT_PIN_MISMATCH", **base)
+    base["model_verified"] = True
+    base["code_sha256"] = actual_code
+    base["commit_sha"] = actual_commit
+    base["key_id"] = _key_id()
+    base["request_key"] = _request_key(base)
     try:
         doc = _parse(bytes(inputs_bytes))
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
-        base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
+        doc = None
     lock = _lock(registry)
     try:
+        chain = _audit_ok(registry)
+        if chain == "key":
+            return _hold("KEY_ID_MISMATCH", **base)
+        if not chain:
+            return _hold("AUDIT_CHAIN_BROKEN", **base)
+        if doc is not None and _stale(doc, now_utc, max_age_seconds):
+            return _hold("STALE_CAPTURE", **base)
+        _note_missing_receipt(registry, base)
         prior = _prior(registry, base)
         if prior is not None:
             return prior
         base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if _stale(doc, now_utc, max_age_seconds):
-            return _store(registry, base, _hold("STALE_CAPTURE", persist=True, **base))
+        if doc is None:
+            return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
         try:
             produced = _execute(sport, doc, bytes(odds_bytes), bytes(inputs_bytes))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
@@ -377,36 +488,51 @@ def _lock(registry: Path):
     return handle
 
 
+def _quarantine(registry: Path, path: Path, base: dict, kind: str):
+    dest_dir = registry / "quarantine"
+    dest_dir.mkdir(mode=0o700, exist_ok=True)
+    dest = dest_dir / (path.name + "." + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    os.replace(path, dest)
+    os.chmod(dest, 0o600)
+    _audit(registry, {"kind": kind, "sport": base.get("sport"), "agent_id": base.get("agent_id"),
+                      "request_key": base.get("request_key")})
+
+
 def _prior(registry: Path, base: dict):
-    path = registry / _request_key(base)
+    path = registry / base["request_key"]
     if not path.exists():
         return None
-    loaded = _load_authenticated(path)
+    loaded = _load_authenticated(path, base)
+    if loaded == "KEY":
+        return _hold("KEY_ID_MISMATCH", **base)
     if loaded is None:
         _quarantine(registry, path, base, "REGISTRY_TAMPER")
-        return None
-    if loaded.get("code_sha256") != base.get("code_sha256"):
-        _quarantine(registry, path, base, "CODE_DRIFT")
         return None
     loaded["duplicate"] = True
     loaded["official_counted"] = 0
     loaded["approved_stake_u"] = 0
+    _audit(registry, {"kind": "DUPLICATE", "sport": base.get("sport"), "agent_id": base.get("agent_id"),
+                      "request_key": base.get("request_key")})
     return loaded
 
 
 def _store(registry: Path, base: dict, receipt: dict) -> dict:
-    path = registry / _request_key(base)
+    path = registry / base["request_key"]
     raw = _canonical(receipt)
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
-        loaded = _load_authenticated(path)
+        loaded = _load_authenticated(path, base)
+        if loaded == "KEY":
+            return _hold("KEY_ID_MISMATCH", **base)
         if loaded is None:
             _quarantine(registry, path, base, "REGISTRY_TAMPER")
             return _store(registry, base, receipt)
         loaded["duplicate"] = True
         loaded["official_counted"] = 0
         loaded["approved_stake_u"] = 0
+        _audit(registry, {"kind": "DUPLICATE", "sport": base.get("sport"), "agent_id": base.get("agent_id"),
+                          "request_key": base.get("request_key")})
         return loaded
     try:
         os.write(fd, raw)
@@ -418,6 +544,8 @@ def _store(registry: Path, base: dict, receipt: dict) -> dict:
         "agent_id": base.get("agent_id"),
         "result_sha256": receipt.get("result_sha256"),
         "code_sha256": base.get("code_sha256"),
+        "commit_sha": base.get("commit_sha"),
+        "request_key": base.get("request_key"),
         "executed_at": receipt.get("executed_at"),
     })
     stored = dict(receipt)
@@ -425,33 +553,97 @@ def _store(registry: Path, base: dict, receipt: dict) -> dict:
     return stored
 
 
-def _load_authenticated(path: Path):
+def _bound(got: dict, base: dict) -> bool:
+    for field in ("sport", "model_sha256", "odds_snapshot_sha256", "inputs_sha256", "seed",
+                  "code_sha256", "commit_sha", "request_key"):
+        if got.get(field) != base.get(field):
+            return False
+    return got.get("request_key") == base.get("request_key")
+
+
+def _load_authenticated(path: Path, base: dict):
     try:
         got = json.loads(path.read_bytes().decode())
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
+    if not isinstance(got, dict) or got.get("key_id") != _key_id():
+        return "KEY"
     mac = got.get("receipt_mac")
     if _key_bytes() is None or not isinstance(mac, str):
         return None
     expected = _mac(got)
     if len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
         return None
+    if path.name != base.get("request_key") or not _bound(got, base):
+        return None
     return got
 
 
-def _quarantine(registry: Path, path: Path, base: dict, kind: str):
-    dest_dir = registry / "quarantine"
-    dest_dir.mkdir(mode=0o700, exist_ok=True)
-    dest = dest_dir / (path.name + "." + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
-    os.replace(path, dest)
-    os.chmod(dest, 0o600)
-    _audit(registry, {"kind": kind, "sport": base.get("sport"), "agent_id": base.get("agent_id")})
+def _note_missing_receipt(registry: Path, base: dict):
+    path = registry / base["request_key"]
+    if path.exists() or not _audit_has(registry, "STORED", base["request_key"]):
+        return
+    _audit(registry, {"kind": "RECEIPT_MISSING", "sport": base.get("sport"),
+                      "agent_id": base.get("agent_id"), "request_key": base.get("request_key")})
+
+
+def _audit_has(registry: Path, kind: str, request_key: str) -> bool:
+    path = registry / "audit.jsonl"
+    if not path.exists():
+        return False
+    for line in path.read_bytes().splitlines():
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            return False
+        if event.get("kind") == kind and event.get("request_key") == request_key:
+            return True
+    return False
+
+
+def _audit_ok(registry: Path) -> bool:
+    path = registry / "audit.jsonl"
+    if not path.exists():
+        return True
+    previous = b""
+    for line in path.read_bytes().splitlines():
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            return False
+        kid = event.get("key_id")
+        if isinstance(kid, str) and kid and kid != _key_id():
+            return "key"
+        if kid != _key_id():
+            return False
+        if event.get("prev") != _sha256(previous):
+            return False
+        mac = event.get("mac")
+        payload = {key: value for key, value in event.items() if key != "mac"}
+        expected = hmac.new(_key_bytes(), _canonical(payload), hashlib.sha256).hexdigest()
+        if not isinstance(mac, str) or len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+            return False
+        previous = line
+    return True
 
 
 def _audit(registry: Path, event: dict):
+    path = registry / "audit.jsonl"
+    previous = b""
+    if path.exists():
+        lines = [line for line in path.read_bytes().splitlines() if line]
+        if lines:
+            previous = lines[-1]
     event = dict(event)
     event["at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    fd = os.open(registry / "audit.jsonl", os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    event["prev"] = _sha256(previous)
+    event["key_id"] = _key_id()
+    event["mac"] = hmac.new(_key_bytes(), _canonical(event), hashlib.sha256).hexdigest()
+    fd = os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
     try:
         os.write(fd, _canonical(event) + b"\n")
     finally:

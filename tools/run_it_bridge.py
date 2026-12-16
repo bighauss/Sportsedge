@@ -285,6 +285,20 @@ def _cbb_row_reason(r, now, request_cap):
     return None
 
 
+def _runner_row(r):
+    """Bridge input is away/over. The runner's contract is home/over.
+
+    SPREAD and ALT_SPREAD lines are the away line on the way in and the home
+    line on the way out, so the sign flips with the prices. Totals do not.
+    """
+    out = dict(r)
+    if r["market"] in {"SPREAD", "ALT_SPREAD", "ML"}:
+        out["price_a"], out["price_b"] = r["price_b"], r["price_a"]
+    if r["market"] in {"SPREAD", "ALT_SPREAD"} and r.get("line"):
+        out["line"] = canon_line(str(-Decimal(r["line"])))
+    return out
+
+
 def normalize_cbb(board_csv, captured_utc, now):
     """Validate and reconcile CBB rows. Returns (csv_text, exclusions, counts).
 
@@ -355,7 +369,8 @@ def normalize_cbb(board_csv, captured_utc, now):
     w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\n")
     w.writerow(CBB_HEADER)
     for _, r in good:
-        w.writerow([r[h] for h in CBB_HEADER])
+        emitted = _runner_row(r)
+        w.writerow([emitted[h] for h in CBB_HEADER])
     excluded.sort(key=lambda e: (e["row"], e["reason"]))
     return out.getvalue(), excluded, {"rows_in": rows_in, "rows_kept": len(good),
                                       "rows_excluded": len(excluded)}

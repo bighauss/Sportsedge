@@ -8,7 +8,8 @@ from sportsedge.runit.dispatch import dispatch
 
 SPORTS = {"nfl": "NFL", "cbb": "CBB", "cfb": "CFB", "mlb": "MLB", "pga": "PGA"}
 PIN_FIELDS = ("model_sha256", "odds_snapshot_sha256", "inputs_sha256", "seed",
-              "odds_bytes", "inputs_bytes", "registry_dir", "agent_id")
+              "odds_bytes", "inputs_bytes", "registry_dir", "agent_id", "agent_token",
+              "code_sha256", "commit_sha")
 
 
 def parse(text):

@@ -13,6 +13,13 @@ from pathlib import Path
 from sportsedge.runit.dispatch import ROOT, WIRED, dispatch
 
 SECRET = b"DK-PRIVATE-LINE-DO-NOT-STORE-+110"
+TOKENS = {
+    "grok-build": "grok-build-test-token",
+    "muse": "muse-test-token-value",
+    "chatgpt": "chatgpt-test-token-xx",
+    "grok-bot": "grok-bot-test-token-x",
+    "rocky": "rocky-test-token-xxxx",
+}
 
 
 def _sha(raw: bytes) -> str:
@@ -24,6 +31,7 @@ def _model(sport):
 
 
 def _pins(sport, odds, inputs, seed=0):
+    import sportsedge.runit.dispatch as D
     return dict(
         sport=sport,
         model_sha256=_model(sport) if sport in WIRED else "a" * 64,
@@ -33,6 +41,9 @@ def _pins(sport, odds, inputs, seed=0):
         odds_bytes=odds,
         inputs_bytes=inputs,
         agent_id="grok-build",
+        agent_token=TOKENS["grok-build"],
+        code_sha256=D._code_pin(sport) if sport in WIRED else "a" * 64,
+        commit_sha=D._head_commit(),
     )
 
 
@@ -41,16 +52,19 @@ class Dispatch(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.reg = self.tmp.name
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
 
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+        os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
         self.tmp.cleanup()
 
     def test_missing_odds_holds_and_does_not_project(self):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256=_sha(SECRET),
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=None,
-                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build")
+                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build",
+                       agent_token=TOKENS["grok-build"])
         self.assertEqual(got["status"], "HOLD")
         self.assertIn("MISSING_ODDS_BYTES", got["hold_reasons"])
         self.assertIsNone(got["projections"])
@@ -62,7 +76,8 @@ class Dispatch(unittest.TestCase):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256="b" * 64,
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=SECRET,
-                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build")
+                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build",
+                       agent_token=TOKENS["grok-build"])
         self.assertIn("ODDS_SNAPSHOT_MISMATCH", got["hold_reasons"])
         blob = json.dumps(got).encode()
         self.assertNotIn(b"DK-PRIVATE-LINE", blob)
@@ -289,6 +304,7 @@ class Dispatch(unittest.TestCase):
         kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         kwargs["agent_id"] = "muse"
+        kwargs["agent_token"] = TOKENS["muse"]
         second = dispatch(**kwargs)
         self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertTrue(second["duplicate"])
@@ -409,6 +425,7 @@ class Dispatch(unittest.TestCase):
             kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             D._code_pin = lambda sport: "b" * 64
+            kwargs["code_sha256"] = "b" * 64
             second = dispatch(**kwargs)
         finally:
             D._nfl_projections = real_proj
@@ -429,6 +446,7 @@ class Dispatch(unittest.TestCase):
             second = _pins("NFL", SECRET, inputs)
             second["registry_dir"] = two.name
             second["agent_id"] = "muse"
+            second["agent_token"] = TOKENS["muse"]
             a = dispatch(**first)
             b = dispatch(**second)
         finally:
@@ -448,6 +466,153 @@ class Dispatch(unittest.TestCase):
         self.assertIn("RECEIPT_KEY_UNAVAILABLE", got["hold_reasons"])
         self.assertFalse(got["persisted"])
         self.assertEqual([item.name for item in Path(self.reg).iterdir()], [])
+
+    def test_stale_clock_is_not_replayed(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({
+            "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+            "captured_utc": "2026-12-01T00:00:00Z",
+        }).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
+            kwargs["max_age_seconds"] = 3600
+            stale = dispatch(**kwargs)
+            kwargs.pop("now_utc")
+            kwargs.pop("max_age_seconds")
+            later = dispatch(**kwargs)
+            fresh_clock = dict(kwargs)
+            fresh_clock["now_utc"] = datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)
+            fresh_clock["max_age_seconds"] = 3600
+            inside = dispatch(**fresh_clock)
+        finally:
+            D._nfl_projections = real
+        self.assertIn("STALE_CAPTURE", stale["hold_reasons"])
+        self.assertFalse(stale["persisted"])
+        self.assertNotIn("STALE_CAPTURE", later["hold_reasons"])
+        self.assertEqual(later["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertTrue(inside["duplicate"])
+        self.assertEqual(calls["n"], 1)
+
+    def test_a_fresh_receipt_is_not_returned_to_a_later_stale_clock(self):
+        inputs = json.dumps({
+            "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+            "captured_utc": "2026-12-15T18:00:00Z",
+        }).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        fresh = dispatch(**kwargs)
+        stale = dispatch(**kwargs, now_utc=datetime(2026, 12, 20, tzinfo=timezone.utc), max_age_seconds=3600)
+        self.assertEqual(fresh["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertIn("STALE_CAPTURE", stale["hold_reasons"])
+        self.assertIsNone(stale["projections"])
+        self.assertFalse(stale.get("duplicate", False))
+
+    def test_moved_receipt_is_not_another_requests_result(self):
+        first_inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        second_inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 10, "home_pts": 27, "source": "PINNED"}}}).encode()
+        one = _pins("NFL", SECRET, first_inputs)
+        one["registry_dir"] = self.reg
+        two = _pins("NFL", SECRET, second_inputs)
+        two["registry_dir"] = self.reg
+        original = dispatch(**one)
+        other = dispatch(**two)
+        receipt = next(item for item in Path(self.reg).iterdir()
+                       if item.is_file() and item.name not in {".lock", "audit.jsonl"} and item.name == original["request_key"])
+        target = Path(self.reg) / other["request_key"]
+        target.write_bytes(receipt.read_bytes())
+        again = dispatch(**two)
+        self.assertEqual(again["projections"], {"ARI@SEA": [10.0, 27.0]})
+        self.assertNotEqual(again["inputs_sha256"], original["inputs_sha256"])
+        self.assertNotEqual(again["projections"], original["projections"])
+        self.assertTrue((Path(self.reg) / "quarantine").is_dir())
+
+    def test_name_alone_is_not_authentication(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        kwargs["agent_id"] = "rocky"
+        kwargs["agent_token"] = TOKENS["grok-build"]
+        got = dispatch(**kwargs)
+        self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+
+    def test_wrong_code_pin_does_not_count_as_verified(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            kwargs["code_sha256"] = "ab" * 32
+            got = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        self.assertIn("CODE_PIN_MISMATCH", got["hold_reasons"])
+        self.assertFalse(got["model_verified"])
+        self.assertFalse(got["persisted"])
+        self.assertEqual(calls["n"], 0)
+
+    def test_helper_modules_are_in_the_code_pin(self):
+        import sportsedge.runit.dispatch as D
+        files = D._closure_files("NFL")
+        for name in ("models/common/owner_price_scope.py", "research/risk/v22_configs.py",
+                     "models/nfl/game_model_r2/nfl_game_model.py", "models/nfl/game_model_r2/dist.json"):
+            self.assertIn(name, files)
+
+    def test_a_different_key_does_not_replay_or_discard(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        first = dispatch(**kwargs)
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "another-receipt-key"
+        try:
+            blocked = dispatch(**kwargs)
+        finally:
+            os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        self.assertIn("KEY_ID_MISMATCH", blocked["hold_reasons"])
+        self.assertFalse(blocked["persisted"])
+        self.assertTrue((Path(self.reg) / first["request_key"]).is_file())
+        again = dispatch(**kwargs)
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["result_sha256"], first["result_sha256"])
+
+    def test_deleted_receipt_is_logged_and_rerun(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        first = dispatch(**kwargs)
+        (Path(self.reg) / first["request_key"]).unlink()
+        second = dispatch(**kwargs)
+        self.assertFalse(second["duplicate"])
+        self.assertEqual(second["result_sha256"], first["result_sha256"])
+        self.assertIn("RECEIPT_MISSING", (Path(self.reg) / "audit.jsonl").read_text())
+
+    def test_truncated_audit_chain_blocks_execution(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        dispatch(**kwargs)
+        (Path(self.reg) / "audit.jsonl").write_text('{"kind":"STORED"}\n')
+        got = dispatch(**kwargs)
+        self.assertIn("AUDIT_CHAIN_BROKEN", got["hold_reasons"])
+        self.assertIsNone(got["card"])
 
 
 if __name__ == "__main__":

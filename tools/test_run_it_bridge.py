@@ -193,7 +193,7 @@ class CbbReconcile(unittest.TestCase):
         shas = {B.capture_sha(norm(*p)[0]) for p in itertools.permutations(rows)}
         self.assertEqual(len(shas), 1)
         text, _, _ = norm(row("ML", "", "170", "-205"))
-        self.assertIn('"+170","-205"', text)
+        self.assertIn('"-205","+170"', text)
 
     def test_differing_metadata_deterministic(self):
         a = row("TOTAL", "137.5")
@@ -221,7 +221,8 @@ class CbbReconcile(unittest.TestCase):
         text, excl, c = norm(row("SPREAD", "4.5", cap="2026-11-28T17:00:00Z"),
                              row("SPREAD", "5.5", a="-105", b="-115", cap="2026-11-28T17:40:00Z"))
         self.assertEqual(c["rows_kept"], 1)
-        self.assertIn('"5.5"', text)
+        self.assertIn('"-5.5"', text)
+        self.assertIn('"-115","-105"', text)
         self.assertEqual(reasons(excl), ["SUPERSEDED_BY_NEWER_CAPTURE"])
 
     def test_two_main_lines_same_time_conflict(self):
@@ -243,8 +244,49 @@ class CbbReconcile(unittest.TestCase):
     def test_newer_wins(self):
         text, excl, _ = norm(row(a="-110", cap="2026-11-28T17:00:00Z"),
                              row(a="-120", b="+100", cap="2026-11-28T17:40:00Z"))
-        self.assertIn('"-120","+100"', text)
+        self.assertIn('"+100","-120"', text)
         self.assertEqual(reasons(excl), ["SUPERSEDED_BY_NEWER_CAPTURE"])
+
+    def test_asymmetric_spread_and_ml_match_the_runner_route(self):
+        import csv
+        import io
+        cbb = Path(__file__).resolve().parents[1] / "models" / "cbb"
+        sys.path.insert(0, str(cbb))
+        import cbb_run_it as R
+        text, _, _ = norm(
+            row("SPREAD", "3.5", "-150", "+130"),
+            row("ML", "", "-150", "+130"),
+            row("TOTAL", "137.5", "-112", "-108"),
+        )
+        parsed = list(csv.DictReader(io.StringIO(text)))
+        by_market = {item["market"]: item for item in parsed}
+        self.assertEqual(by_market["SPREAD"]["line"], "-3.5")
+        self.assertEqual((by_market["SPREAD"]["price_a"], by_market["SPREAD"]["price_b"]), ("+130", "-150"))
+        self.assertEqual((by_market["ML"]["price_a"], by_market["ML"]["price_b"]), ("+130", "-150"))
+        self.assertEqual((by_market["TOTAL"]["line"], by_market["TOTAL"]["price_a"], by_market["TOTAL"]["price_b"]),
+                         ("137.5", "-112", "-108"))
+        slate = [{"game_id": "synthetic", "_home": "Belmont", "_away": "St. Bonaventure",
+                  "tipoff_utc": "2026-11-28T23:00:00Z"}]
+        common = dict(sport="CBB", home="Belmont", away="Saint Bonaventure",
+                      dk_event_id="35083406", tip_utc="2026-11-28T23:00:00Z",
+                      captured_utc="2026-11-28T17:30:00Z", period="FG")
+        bridged = []
+        for item in parsed:
+            if item["market"] == "TOTAL":
+                continue
+            bridged.append(dict(common, market=item["market"], line=item["line"],
+                                price_a=item["price_a"], price_b=item["price_b"]))
+        direct = [
+            dict(common, market="SPREAD", line="-3.5", price_a="+130", price_b="-150"),
+            dict(common, market="ML", line="", price_a="+130", price_b="-150"),
+        ]
+        left, left_holds = R.board_quotes(bridged, slate, common["captured_utc"])
+        right, right_holds = R.board_quotes(direct, slate, common["captured_utc"])
+        self.assertEqual(left_holds, [])
+        self.assertEqual(right_holds, [])
+        identity = lambda rows: sorted(
+            (row["market"], str(row["line"]), row["price_a"], row["price_b"]) for row in rows)
+        self.assertEqual(identity(left), identity(right))
 
     def test_newer_quote_recovers_older_conflict(self):
         # ChatGPT finding 3: an older same-time conflict must not block a strictly newer quote.
@@ -253,7 +295,7 @@ class CbbReconcile(unittest.TestCase):
         for perm in itertools.permutations(rows):
             text, _, c = norm(*perm)
             self.assertEqual(c["rows_kept"], 1)
-            self.assertIn('"-120","+100"', text)
+            self.assertIn('"+100","-120"', text)
 
     def test_newest_conflict_drops_group(self):
         _, excl, c = norm(row(), row(a="-120", b="+100"), row("TOTAL", "137.5"))

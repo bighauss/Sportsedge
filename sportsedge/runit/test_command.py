@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from sportsedge.runit.command import execute, parse
-from sportsedge.runit.dispatch import ROOT, WIRED
+from sportsedge.runit.dispatch import ROOT, WIRED, _code_pin, _head_commit
 
 
 def _sha(raw: bytes) -> str:
@@ -56,6 +56,7 @@ class Command(unittest.TestCase):
 
     def test_run_it_nfl_uses_the_dispatcher(self):
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps({"grok-build": "grok-build-test-token"})
         try:
             inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
             odds = b"DK-PRIVATE-LINE-DO-NOT-STORE-+110"
@@ -70,6 +71,9 @@ class Command(unittest.TestCase):
                     inputs_bytes=inputs,
                     registry_dir=directory,
                     agent_id="grok-build",
+                    agent_token="grok-build-test-token",
+                    code_sha256=_code_pin("NFL"),
+                    commit_sha=_head_commit(),
                 )
             self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
             self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
@@ -78,6 +82,7 @@ class Command(unittest.TestCase):
             self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
         finally:
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
 
 
 if __name__ == "__main__":
