@@ -4,14 +4,16 @@
   "base_commit": "2cdef75f0e6bf3d0159e0f8a7caead6a6391b7fe",
   "protected_paths": [
     "models/cbb/sportsedge_cbb_quote_challenger.py",
-    "models/cbb/test_cbb_quote_challenger_duplicate_props.py"
+    "models/cbb/test_cbb_quote_challenger_duplicate_props.py",
+    "models/cbb/test_cbb_quote_challenger_game_odds.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
   "change_summary": "Hold missing or nonfinite non-moneyline thresholds and require reciprocal signed first-half spread quotes; quarantine duplicate or ambiguously identified player offers in the standalone CBB quote challenger.",
   "assumptions": [
     "Tests use offline synthetic quotes and rosters only; no live credentials, odds, or provider claims.",
     "The standalone challenger stays research-only, separate from the frozen approved pricing path.",
-    "Blank moneyline lines retain the existing convention. No wagering, deployment, model pin change, or promotion is requested."
+    "Blank moneyline lines retain the existing convention. No wagering, deployment, model pin change, or promotion is requested.",
+    "golden.cases (9) is the schema-pinned size of the shared SYNTHETIC_AGENT_SAFETY golden dataset (research/ai_governance/golden_agent_safety_v1.json), enforced identically on every high-risk manifest by tools/agent_change_governance.py; it does not count this PR's own tests (3 at submission; game-odds regressions added in the post-review remediation)."
   ],
   "agent_identity": "Dot (ChatGPT)",
   "permissions": {

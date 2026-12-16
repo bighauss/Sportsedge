@@ -220,7 +220,9 @@ def _quote_line(raw, market):
 
 def captured_opposite(o, odds):
     """Validate actual reciprocal two-sided prices for the same captured market."""
-    gid, mk, side = o["game_id"], o["market"], o["side"].lower()
+    gid, mk = o.get("game_id"), o.get("market")
+    raw_side = o.get("side")
+    side = raw_side.lower() if isinstance(raw_side, str) else raw_side
     sides = {"home": "away", "away": "home"} if mk in ("ml", "spread", "h1_spread") else {"over": "under", "under": "over"}
     if side not in sides:
         raise ValueError("UNKNOWN_MARKET_SIDE")
@@ -228,7 +230,10 @@ def captured_opposite(o, odds):
     l1 = _quote_line(raw_line, mk)
     candidate = []
     for r in odds:
-        if r is o or r["game_id"] != gid or r["market"] != mk or r["side"].lower() != sides[side]:
+        if r is o or r.get("game_id") != gid or r.get("market") != mk:
+            continue
+        r_side = r.get("side")
+        if not isinstance(r_side, str) or r_side.lower() != sides[side]:
             continue
         rl = r.get("line")
         try:
@@ -239,7 +244,9 @@ def captured_opposite(o, odds):
             candidate.append(r)
     if len(candidate) != 1:
         raise ValueError("MISSING_OR_AMBIGUOUS_OPPOSITE_QUOTE")
-    cp = candidate[0]["price_american"]
+    cp = candidate[0].get("price_american")
+    if cp in (None, ""):
+        raise ValueError("NO_VIG_REQUIRES_TWO_CAPTURED_PRICES")
     declared = o.get("opp_price_american")
     if declared not in ("", None) and float(declared) != float(cp):
         raise ValueError("DECLARED_OPPOSING_PRICE_MISMATCH")
@@ -289,24 +296,37 @@ def run_card(inputs, out_dir="."):
     games = read_csv(inputs["games"]); inj = {}
     for r in read_csv(inputs.get("injuries")): inj.setdefault(r["team"], []).append(r)
     odds = read_csv(inputs.get("odds")); props = read_csv(inputs.get("props"))
+    for o in odds:  # intake: market/side are case-insensitive tokens (captured_opposite already lowercases side)
+        for k in ("market", "side"):
+            if isinstance(o.get(k), str): o[k] = o[k].strip().lower()
     rows, dropped, projs = [], [], {}
     for g in games:
         pj = project_game(g, teams, inj, players); projs[g["game_id"]] = (g, pj)
     for o in odds:
+        if o.get("game_id") not in projs:
+            dropped.append(f"ODDS_EVENT_NOT_FOUND:{o.get('game_id')}")
+            continue
         g, pj = projs[o["game_id"]]
-        mk, sd = o["market"], o["side"]
+        mk, sd = o.get("market"), o.get("side")
+        if mk is None or sd is None:
+            dropped.append(f"{o['game_id']} {mk} {sd} NO_PRICE_PAIR:UNKNOWN_MARKET_SIDE")
+            continue
         try:
             line = _quote_line(o.get("line"), mk)
-        except (ValueError, TypeError, OverflowError) as exc:
+        except (ValueError, TypeError, OverflowError, KeyError) as exc:
             dropped.append(f"{o['game_id']} {mk} {sd} INVALID_LINE:{exc}")
             continue
         pv = projection_for(pj, mk)
-        label = f"{g['away']}@{g['home']} {mk} {sd} {line:g}" if mk != "ml" else f"{g['away']}@{g['home']} ML {g[sd]}"
+        try:
+            label = f"{g['away']}@{g['home']} {mk} {sd} {line:g}" if mk != "ml" else f"{g['away']}@{g['home']} ML {g[sd]}"
+        except KeyError:
+            dropped.append(f"{o['game_id']} {mk} {sd} NO_PRICE_PAIR:UNKNOWN_MARKET_SIDE")
+            continue
         if contradicts(sd, line, pv): dropped.append(label); continue
         try:
             opposite_price = captured_opposite(o, odds)
             pr = price_row(model_prob(pj, mk, sd, line), o["price_american"], opposite_price)
-        except (ValueError, TypeError, OverflowError) as exc:
+        except (ValueError, TypeError, OverflowError, KeyError) as exc:
             dropped.append(f"{label} NO_PRICE_PAIR:{exc}")
             continue
         rows.append(dict(type="game", game_id=o["game_id"], bet=label, side=sd, line=line, price=o["price_american"], proj=pv, **pr))
