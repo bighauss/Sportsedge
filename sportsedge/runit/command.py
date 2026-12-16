@@ -1,7 +1,7 @@
 """Agent-facing commands. They call the one dispatcher or they hold.
 
 PAPER / 0u. Repair does not edit the repo. No command fabricates an official card.
-This module does not set SPORTSEDGE_ANCHOR_DIR, SPORTSEDGE_REPLAY, or the receipt key.
+This module does not set a registry, an anchor, SPORTSEDGE_REPLAY, or the receipt key.
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from sportsedge.runit.dispatch import dispatch
 
 SPORTS = {"nfl": "NFL", "cbb": "CBB", "cfb": "CFB", "mlb": "MLB", "pga": "PGA"}
 PIN_FIELDS = ("model_sha256", "odds_snapshot_sha256", "inputs_sha256", "seed",
-              "odds_bytes", "inputs_bytes", "registry_dir", "agent_id", "agent_token",
+              "odds_bytes", "inputs_bytes", "agent_id", "agent_token",
               "code_sha256", "commit_sha")
 
 

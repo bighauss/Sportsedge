@@ -18,13 +18,17 @@ as the receipt key, and command.py never sets it. A missing or invalid
 captured_utc is not treated as fresh.
 A STORED audit line whose receipt file is gone is held, not executed again.
 The audit head is outside the log, so cutting the end of the log off does
-not make the chain look whole. Stored request keys are recorded in
-SPORTSEDGE_ANCHOR_DIR, an operator directory command.py never sets. The
-dispatcher refuses to use the registry, anything inside it, or its parent.
-Deleting the registry directory does not delete that anchor, and the request
+not make the chain look whole. The registry and the anchor come from
+sportsedge/runit/service.json, which the service reads. dispatch does not
+take a registry argument, and it does not read SPORTSEDGE_ANCHOR_DIR. A
+caller who passes either is CALLER_PATH_REJECTED and does not execute.
+The first successful read is kept for the process. Rewriting the file
+after that does not point a later call at a new pair of folders.
+Deleting the registry directory does not delete the anchor, and the request
 is not run again. The anchor is written before the receipt. A crash in
-between is a hold, not a second execution. The process owner can still
-delete the operator directory; this code cannot stop that.
+between is a hold, not a second execution. The account that can write
+service.json can still point the service somewhere else. This function
+cannot stop that.
 The receipt MAC covers the request key, so a
 file moved onto another request is rejected.
 """
@@ -399,10 +403,11 @@ def _replay_owned_by_service() -> bool:
 
 
 def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
-             odds_bytes=None, inputs_bytes=None, registry_dir, agent_id=None,
+             odds_bytes=None, inputs_bytes=None, registry_dir=None, agent_id=None,
              agent_token=None, code_sha256=None, commit_sha=None):
     """Return the canonical receipt. A second call with the same pins reads
-    the registry and does not execute again."""
+    the registry and does not execute again. registry_dir is not a service
+    path. Passing one is a hold."""
     sport = sport.upper() if isinstance(sport, str) else ""
     base = {
         "sport": sport,
@@ -419,11 +424,16 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     why = _agent_failure(agent_id, agent_token)
     if why:
         return _hold(why, **base)
-    if not isinstance(registry_dir, (str, Path)) or not str(registry_dir):
-        return _hold("MISSING_REGISTRY", **base)
-    registry = Path(registry_dir)
-    registry.mkdir(parents=True, exist_ok=True)
-    os.chmod(registry, 0o700)
+    if registry_dir is not None or (os.environ.get("SPORTSEDGE_ANCHOR_DIR") or "").strip():
+        return _hold("CALLER_PATH_REJECTED", **base)
+    layout = _service_layout()
+    if layout is None:
+        return _hold("SERVICE_UNCONFIGURED", **base)
+    if layout == "unavailable":
+        return _hold("ANCHOR_UNAVAILABLE", **base)
+    if layout == "rejected":
+        return _hold("ANCHOR_NOT_INDEPENDENT", **base)
+    registry, anchor_dir = layout
     if sport not in WIRED:
         return _hold("UNKNOWN_SPORT", **base)
     if not all(_pin(x) for x in (model_sha256, odds_snapshot_sha256, inputs_sha256)):
@@ -469,21 +479,15 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
     lock = _lock(registry)
     anchor_handle = None
     try:
-        kind, anchor_dir = _classify_anchor(registry)
-        if kind == "ok":
-            try:
-                anchor_handle = _lock_anchor(anchor_dir)
-            except OSError:
-                kind = "unavailable"
+        try:
+            anchor_handle = _lock_anchor(anchor_dir)
+        except OSError:
+            return _hold("ANCHOR_UNAVAILABLE", **base)
         chain = _audit_ok(registry)
         if chain == "key":
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
-        if kind == "unavailable":
-            return _hold("ANCHOR_UNAVAILABLE", **base)
-        if kind == "rejected":
-            return _hold("ANCHOR_NOT_INDEPENDENT", **base)
         anchor = _anchor_agrees(anchor_dir, registry)
         if anchor == "key":
             return _hold("KEY_ID_MISMATCH", **base)
@@ -765,25 +769,68 @@ def _audit(registry: Path, event: dict):
     _write_audit_head(registry, _audit_lines(registry))
 
 
-def _classify_anchor(registry: Path):
-    """Operator directory, or 'unavailable' / 'rejected'. Never a registry child."""
-    raw = os.environ.get("SPORTSEDGE_ANCHOR_DIR")
-    if not isinstance(raw, str) or not raw.strip():
-        return "unavailable", None
-    path = Path(raw)
+def _service_config_path() -> Path:
+    """Fixed service file. Tests may replace this. Callers cannot pass it."""
+    return Path(__file__).resolve().with_name("service.json")
+
+
+_LAYOUT = None
+
+
+def _reset_service_layout():
+    global _LAYOUT
+    _LAYOUT = None
+
+
+def _service_layout():
+    """Registry and anchor from the service file. The first good pair sticks."""
+    global _LAYOUT
+    if _LAYOUT is not None:
+        return _LAYOUT
+    loaded = _read_service_config()
+    if isinstance(loaded, tuple):
+        _LAYOUT = loaded
+    return loaded
+
+
+def _read_service_config():
+    path = _service_config_path()
     try:
-        if not path.is_dir():
-            return "unavailable", None
-        resolved = path.resolve()
-        reg = registry.resolve()
-        mode = path.stat().st_mode
+        doc = json.loads(path.read_bytes().decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    reg_raw = doc.get("registry_dir")
+    anc_raw = doc.get("anchor_dir")
+    if not isinstance(reg_raw, str) or not reg_raw or reg_raw.strip() != reg_raw:
+        return None
+    if not isinstance(anc_raw, str) or not anc_raw or anc_raw.strip() != anc_raw:
+        return None
+    registry = Path(reg_raw)
+    anchor = Path(anc_raw)
+    try:
+        if not anchor.is_dir():
+            return "unavailable"
+        resolved_anchor = anchor.resolve()
+        resolved_reg = registry.resolve()
+        mode = anchor.stat().st_mode
     except OSError:
-        return "unavailable", None
+        return "unavailable"
     if mode & 0o077:
-        return "rejected", None
-    if resolved == reg or resolved in reg.parents or reg in resolved.parents:
-        return "rejected", None
-    return "ok", resolved
+        return "rejected"
+    if (
+        resolved_anchor == resolved_reg
+        or resolved_anchor in resolved_reg.parents
+        or resolved_reg in resolved_anchor.parents
+    ):
+        return "rejected"
+    try:
+        registry.mkdir(parents=True, exist_ok=True)
+        os.chmod(registry, 0o700)
+    except OSError:
+        return "unavailable"
+    return resolved_reg, resolved_anchor
 
 
 def _lock_anchor(directory: Path):
