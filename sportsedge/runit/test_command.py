@@ -48,7 +48,7 @@ class Command(unittest.TestCase):
         home = IsolatedHome()
         try:
             got = execute("Audit it")
-            self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+            self.assertIn("AUDIT_ROLE_UNAVAILABLE", got["hold_reasons"])
             self.assertEqual(got["official_counted"], 0)
             self.assertIsNone(got["card"])
             self.assertFalse(got["certified"])
@@ -58,12 +58,15 @@ class Command(unittest.TestCase):
             home.close()
 
     def test_audit_of_an_empty_store_is_not_a_grade(self):
-        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS
+        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS, AUDITORS
         home = IsolatedHome()
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(AUDITORS)
         try:
-            got = execute("Audit it", agent_id="grok-build", agent_token=TOKENS["grok-build"])
+            run_cred = execute("Audit it", agent_id="grok-build", agent_token=TOKENS["grok-build"])
+            self.assertIn("AUDIT_ROLE_REQUIRED", run_cred["hold_reasons"])
+            got = execute("Audit it", auditor_id="dot", auditor_token=AUDITORS["dot"])
             self.assertEqual(got["status"], "REPORT")
             self.assertEqual(got["evidence"], "CLEAN")
             self.assertEqual(got["stored_receipts"], 0)
@@ -76,6 +79,7 @@ class Command(unittest.TestCase):
             home.close()
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+            os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
 
     def test_status_is_not_a_certification(self):
         got = execute("Show me system status")

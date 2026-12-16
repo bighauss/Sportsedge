@@ -7,7 +7,10 @@ receipt key is not written to the registry, so a later valid call can run.
 Keys are not committed. Deliver them only on the private path:
 SPORTSEDGE_RECEIPT_KEY is the HMAC key. SPORTSEDGE_AGENT_TOKENS is a JSON
 map of agent id to a token. A name by itself is not accepted. Two agents
-with the same token are refused. key_id is
+with the same token are refused. SPORTSEDGE_AUDIT_TOKENS is a separate JSON
+map of auditor id to a token. Only an auditor token can run audit it, and an
+auditor token cannot execute. A token that appears twice anywhere across the
+two maps refuses every call. key_id is
 the first 16 hex characters of the key hash. A different key does not
 replay or discard an older receipt.
 
@@ -311,22 +314,67 @@ def _key_id() -> str:
     return _sha256(_key_bytes())[:16]
 
 
-def _agent_failure(agent_id, token):
-    raw = os.environ.get("SPORTSEDGE_AGENT_TOKENS", "")
+def _token_table(name):
+    """The parsed map, None when the variable is unset, False when it is malformed."""
+    raw = os.environ.get(name, "")
     if not raw:
-        return "AGENT_AUTH_UNAVAILABLE"
+        return None
     try:
         table = json.loads(raw)
     except json.JSONDecodeError:
-        return "AGENT_AUTH_UNAVAILABLE"
-    expected = table.get(agent_id) if isinstance(table, dict) else None
-    tokens = [value for value in table.values() if isinstance(value, str)] if isinstance(table, dict) else []
-    if len(tokens) != len(set(tokens)):
-        return "AGENT_TOKEN_NOT_UNIQUE"
+        return False
+    return table if isinstance(table, dict) else False
+
+
+def _tokens_unique() -> bool:
+    """Build's strict rule, extended across the run map and the audit map."""
+    tokens = []
+    for name in ("SPORTSEDGE_AGENT_TOKENS", "SPORTSEDGE_AUDIT_TOKENS"):
+        table = _token_table(name)
+        if isinstance(table, dict):
+            tokens += [value for value in table.values() if isinstance(value, str)]
+    return len(tokens) == len(set(tokens))
+
+
+def _token_matches(expected, token) -> bool:
     if not isinstance(expected, str) or len(expected) < 16 or not isinstance(token, str) or len(token) != len(expected):
+        return False
+    return hmac.compare_digest(token, expected)
+
+
+def _agent_failure(agent_id, token):
+    table = _token_table("SPORTSEDGE_AGENT_TOKENS")
+    if table is None or table is False:
+        return "AGENT_AUTH_UNAVAILABLE"
+    if _token_table("SPORTSEDGE_AUDIT_TOKENS") is False:
+        return "AUDIT_AUTH_MALFORMED"
+    if not _tokens_unique():
+        return "AGENT_TOKEN_NOT_UNIQUE"
+    if not _token_matches(table.get(agent_id), token):
         return "UNAUTHORIZED_AGENT"
-    if not hmac.compare_digest(token, expected):
-        return "UNAUTHORIZED_AGENT"
+    return ""
+
+
+AUDITOR_ID_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
+
+
+def _auditor_failure(auditor_id, token):
+    """Empty when this caller holds the dedicated audit credential.
+
+    The audit map is separate from the run map, so a run token is never an
+    audit token and an audit token never executes.
+    """
+    table = _token_table("SPORTSEDGE_AUDIT_TOKENS")
+    if table is None:
+        return "AUDIT_ROLE_UNAVAILABLE"
+    if table is False or _token_table("SPORTSEDGE_AGENT_TOKENS") is False:
+        return "AUDIT_AUTH_MALFORMED"
+    if not _tokens_unique():
+        return "AGENT_TOKEN_NOT_UNIQUE"
+    if not isinstance(auditor_id, str) or not auditor_id or set(auditor_id) - AUDITOR_ID_CHARS:
+        return "UNAUTHORIZED_AUDITOR"
+    if not _token_matches(table.get(auditor_id), token):
+        return "UNAUTHORIZED_AUDITOR"
     return ""
 
 
@@ -739,16 +787,18 @@ def _shared_lock(directory: Path):
     return os.fdopen(fd, "a+")
 
 
-def audit_registry(agent_id=None, agent_token=None):
+def audit_registry(auditor_id=None, auditor_token=None, *, agent_id=None, agent_token=None):
     """Read the service audit. Do not execute, write, or return a receipt body.
 
-    A clean report requires an authorized caller, a receipt key, a valid audit
-    chain, an anchor that lists every stored request, and a signature on every
-    stored receipt. Anything short of that is a hold, not a verdict.
+    A clean report requires a caller holding the dedicated audit credential
+    (SPORTSEDGE_AUDIT_TOKENS), a receipt key, a valid audit chain, an anchor
+    that lists every stored request and no request this registry lost, and a
+    signature on every stored receipt. A run credential alone is
+    AUDIT_ROLE_REQUIRED. Anything short of that is a hold, not a verdict.
     """
-    if agent_id not in AUTHORIZED:
-        return _audit_hold("UNAUTHORIZED_AGENT")
-    why = _agent_failure(agent_id, agent_token)
+    if auditor_id is None and auditor_token is None and (agent_id is not None or agent_token is not None):
+        return _audit_hold("AUDIT_ROLE_REQUIRED")
+    why = _auditor_failure(auditor_id, auditor_token)
     if why:
         return _audit_hold(why)
     if _key_bytes() is None:
@@ -776,6 +826,10 @@ def audit_registry(agent_id=None, agent_token=None):
             return _audit_hold("KEY_ID_MISMATCH")
         if not agreed:
             return _audit_hold("AUDIT_ANCHOR_BROKEN")
+        anchored = _load_anchor(anchor)
+        local = _stored_request_keys(registry) or []
+        if isinstance(anchored, list) and any(key not in local for key in anchored):
+            return _audit_hold("AUDIT_ANCHOR_ORPHAN")
         stored = {}
         for line in _audit_lines(registry):
             try:

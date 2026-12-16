@@ -58,7 +58,8 @@ def execute(text, **pins):
         return _hold("GRADER_NOT_WIRED")
     if command == "audit":
         from sportsedge.runit.dispatch import audit_registry
-        return audit_registry(agent_id=pins.get("agent_id"), agent_token=pins.get("agent_token"))
+        return audit_registry(pins.get("auditor_id"), pins.get("auditor_token"),
+                              agent_id=pins.get("agent_id"), agent_token=pins.get("agent_token"))
     if command == "card":
         return _hold("NO_CERTIFIED_CARD")
     if command == "status":

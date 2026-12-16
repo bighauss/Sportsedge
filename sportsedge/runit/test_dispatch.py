@@ -25,6 +25,9 @@ TOKENS = {
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
 }
+AUDITORS = {
+    "dot": "dot-audit-only-token-x",
+}
 
 
 def _sha(raw: bytes) -> str:
@@ -147,6 +150,7 @@ class Dispatch(unittest.TestCase):
         self.anchor = str(self.home.root / "anchor")
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(AUDITORS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         self._service_now = D._service_now
@@ -154,6 +158,7 @@ class Dispatch(unittest.TestCase):
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
         os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+        os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
@@ -494,12 +499,12 @@ class Dispatch(unittest.TestCase):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         first = dispatch(**_pins("NFL", SECRET, inputs))
         self.assertFalse(first.get("duplicate", False))
-        clean = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        clean = D.audit_registry("dot", AUDITORS["dot"])
         self.assertEqual(clean["evidence"], "CLEAN")
         self.assertEqual(clean["verified_receipts"], 1)
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(clean).encode())
-        refused = D.audit_registry(agent_id="stranger", agent_token=TOKENS["grok-build"])
-        self.assertIn("UNAUTHORIZED_AGENT", refused["hold_reasons"])
+        refused = D.audit_registry("stranger", AUDITORS["dot"])
+        self.assertIn("UNAUTHORIZED_AUDITOR", refused["hold_reasons"])
         self.assertNotIn("verified_receipts", refused)
         path = Path(self.reg) / first["request_key"]
         text = path.read_text()
@@ -511,12 +516,67 @@ class Dispatch(unittest.TestCase):
         )
         self.assertNotEqual(flipped, text)
         path.write_text(flipped)
-        broken = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        broken = D.audit_registry("dot", AUDITORS["dot"])
         self.assertIn("AUDIT_EVIDENCE_CORRUPT", broken["hold_reasons"])
         self.assertNotIn("evidence", broken)
         self.assertIsNone(broken["card"])
         self.assertEqual(broken["official_counted"], 0)
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(broken).encode())
+
+    def test_audit_requires_the_dedicated_audit_role(self):
+        import sportsedge.runit.dispatch as D
+        from sportsedge.runit.command import execute
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        dispatch(**_pins("NFL", SECRET, inputs))
+        run_cred = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        self.assertIn("AUDIT_ROLE_REQUIRED", run_cred["hold_reasons"])
+        self.assertNotIn("evidence", run_cred)
+        via_cmd = execute("audit it", agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        self.assertIn("AUDIT_ROLE_REQUIRED", via_cmd["hold_reasons"])
+        self.assertIn("UNAUTHORIZED_AUDITOR", D.audit_registry("grok-build", TOKENS["grok-build"])["hold_reasons"])
+        self.assertIn("UNAUTHORIZED_AUDITOR", D.audit_registry()["hold_reasons"])
+        self.assertIn("UNAUTHORIZED_AUDITOR", D.audit_registry("dot", "x" * len(AUDITORS["dot"]))["hold_reasons"])
+        self.assertIn("UNAUTHORIZED_AUDITOR", D.audit_registry("Dot/../x", AUDITORS["dot"])["hold_reasons"])
+        ok = execute("audit it", auditor_id="dot", auditor_token=AUDITORS["dot"])
+        self.assertEqual(ok["evidence"], "CLEAN")
+        os.environ.pop("SPORTSEDGE_AUDIT_TOKENS")
+        self.assertIn("AUDIT_ROLE_UNAVAILABLE", D.audit_registry("dot", AUDITORS["dot"])["hold_reasons"])
+
+    def test_audit_token_cannot_execute(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        pins = _pins("NFL", SECRET, inputs)
+        pins["agent_token"] = AUDITORS["dot"]
+        got = dispatch(**pins)
+        self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+        pins["agent_id"] = "dot"
+        got = dispatch(**pins)
+        self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertEqual([p for p in Path(self.reg).iterdir() if p.name != ".lock"], [])
+
+    def test_a_token_shared_across_run_and_audit_maps_refuses_everyone(self):
+        import sportsedge.runit.dispatch as D
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps({"dot": TOKENS["muse"]})
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        got = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertIn("AGENT_TOKEN_NOT_UNIQUE", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertIn("AGENT_TOKEN_NOT_UNIQUE", D.audit_registry("dot", TOKENS["muse"])["hold_reasons"])
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = "{not json"
+        self.assertIn("AUDIT_AUTH_MALFORMED", dispatch(**_pins("NFL", SECRET, inputs))["hold_reasons"])
+        self.assertIn("AUDIT_AUTH_MALFORMED", D.audit_registry("dot", AUDITORS["dot"])["hold_reasons"])
+
+    def test_audit_holds_when_the_registry_is_wiped_but_the_anchor_remembers(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertEqual(D.audit_registry("dot", AUDITORS["dot"])["evidence"], "CLEAN")
+        for path in Path(self.reg).iterdir():
+            if path.name != ".lock":
+                path.unlink()
+        wiped = D.audit_registry("dot", AUDITORS["dot"])
+        self.assertIn("AUDIT_ANCHOR_ORPHAN", wiped["hold_reasons"])
+        self.assertNotIn("evidence", wiped)
 
     def test_concurrent_callers_execute_once(self):
         import threading
