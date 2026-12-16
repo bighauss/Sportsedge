@@ -54,6 +54,7 @@ class Command(unittest.TestCase):
         got = execute("Run it NFL")
         self.assertIn("MISSING_PINS", got["hold_reasons"])
         self.assertIn("odds_bytes", got["missing"])
+        self.assertNotIn("registry_dir", got["missing"])
         self.assertNotIn("now_utc", got["missing"])
         self.assertNotIn("max_age_seconds", got["missing"])
         self.assertFalse(got["persisted"])
@@ -63,52 +64,67 @@ class Command(unittest.TestCase):
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps({"grok-build": "grok-build-test-token"})
         os.environ.pop("SPORTSEDGE_REPLAY", None)
-        real = D._service_now
+        real_now = D._service_now
+        real_config = D._service_config_path
         D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
+        root = tempfile.TemporaryDirectory()
         try:
+            registry = Path(root.name) / "registry"
+            anchor = Path(root.name) / "anchors"
+            caller = Path(root.name) / "caller-registry"
+            registry.mkdir(mode=0o700)
+            anchor.mkdir(mode=0o700)
+            caller.mkdir(mode=0o700)
+            config = Path(root.name) / "service.json"
+            config.write_text(json.dumps({
+                "registry_dir": str(registry),
+                "anchor_dir": str(anchor),
+            }))
+            D._service_config_path = lambda: config
+            D._reset_service_layout()
+            os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
             inputs = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
                 "captured_utc": "2026-12-15T18:00:00Z",
             }).encode()
             odds = b"DK-PRIVATE-LINE-DO-NOT-STORE-+110"
-            anchor = tempfile.TemporaryDirectory()
-            os.chmod(anchor.name, 0o700)
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = anchor.name
-            try:
-                with tempfile.TemporaryDirectory() as directory:
-                    got = execute(
-                        "Run it NFL",
-                        model_sha256=_sha((ROOT / WIRED["NFL"]).read_bytes()),
-                        odds_snapshot_sha256=_sha(odds),
-                        inputs_sha256=_sha(inputs),
-                        seed=0,
-                        odds_bytes=odds,
-                        inputs_bytes=inputs,
-                        registry_dir=directory,
-                        agent_id="grok-build",
-                        agent_token="grok-build-test-token",
-                        code_sha256=_code_pin("NFL"),
-                        commit_sha=_head_commit(),
-                        now_utc=datetime(2026, 12, 1, tzinfo=timezone.utc),
-                        max_age_seconds=10 ** 9,
-                        replay_authorized=True,
-                    )
-                self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
-                self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
-                self.assertIsNone(got["card"])
-                self.assertEqual(got["official_counted"], 0)
-                self.assertNotIn("replay_authorized", got)
-                self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
-                source = Path(execute.__code__.co_filename).read_text()
-                self.assertNotIn("os.environ", source)
-            finally:
-                os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
-                anchor.cleanup()
+            got = execute(
+                "Run it NFL",
+                model_sha256=_sha((ROOT / WIRED["NFL"]).read_bytes()),
+                odds_snapshot_sha256=_sha(odds),
+                inputs_sha256=_sha(inputs),
+                seed=0,
+                odds_bytes=odds,
+                inputs_bytes=inputs,
+                registry_dir=str(caller),
+                agent_id="grok-build",
+                agent_token="grok-build-test-token",
+                code_sha256=_code_pin("NFL"),
+                commit_sha=_head_commit(),
+                now_utc=datetime(2026, 12, 1, tzinfo=timezone.utc),
+                max_age_seconds=10 ** 9,
+                replay_authorized=True,
+            )
+            self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
+            self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
+            self.assertIsNone(got["card"])
+            self.assertEqual(got["official_counted"], 0)
+            self.assertNotIn("replay_authorized", got)
+            self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
+            self.assertTrue(any(registry.iterdir()))
+            self.assertEqual(list(caller.iterdir()), [])
+            source = Path(execute.__code__.co_filename).read_text()
+            self.assertNotIn("os.environ", source)
+            self.assertNotIn("registry_dir", source)
         finally:
-            D._service_now = real
+            D._service_now = real_now
+            D._service_config_path = real_config
+            D._reset_service_layout()
+            root.cleanup()
             os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
             os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
             os.environ.pop("SPORTSEDGE_REPLAY", None)
+            os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
 
 
 if __name__ == "__main__":

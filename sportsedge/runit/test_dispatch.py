@@ -56,12 +56,20 @@ class Dispatch(unittest.TestCase):
         self.anchor = str(root / "anchors")
         Path(self.reg).mkdir(mode=0o700)
         Path(self.anchor).mkdir(mode=0o700)
+        self.config = str(root / "service.json")
+        Path(self.config).write_text(json.dumps({
+            "registry_dir": self.reg,
+            "anchor_dir": self.anchor,
+        }))
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
         os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
         os.environ["SPORTSEDGE_REPLAY"] = "1"
-        os.environ["SPORTSEDGE_ANCHOR_DIR"] = self.anchor
+        os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
         self._service_now = D._service_now
+        self._config_path = D._service_config_path
+        D._service_config_path = lambda: Path(self.config)
+        D._reset_service_layout()
 
     def tearDown(self):
         os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
@@ -70,13 +78,15 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
         import sportsedge.runit.dispatch as D
         D._service_now = self._service_now
+        D._service_config_path = self._config_path
+        D._reset_service_layout()
         self.tmp.cleanup()
 
     def test_missing_odds_holds_and_does_not_project(self):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256=_sha(SECRET),
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=None,
-                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build",
+                       inputs_bytes=inputs, agent_id="grok-build",
                        agent_token=TOKENS["grok-build"])
         self.assertEqual(got["status"], "HOLD")
         self.assertIn("MISSING_ODDS_BYTES", got["hold_reasons"])
@@ -89,7 +99,7 @@ class Dispatch(unittest.TestCase):
         inputs = b"{}"
         got = dispatch("NFL", model_sha256=_model("NFL"), odds_snapshot_sha256="b" * 64,
                        inputs_sha256=_sha(inputs), seed=0, odds_bytes=SECRET,
-                       inputs_bytes=inputs, registry_dir=self.reg, agent_id="grok-build",
+                       inputs_bytes=inputs, agent_id="grok-build",
                        agent_token=TOKENS["grok-build"])
         self.assertIn("ODDS_SNAPSHOT_MISMATCH", got["hold_reasons"])
         blob = json.dumps(got).encode()
@@ -109,7 +119,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             second = dispatch(**kwargs)
         finally:
@@ -133,7 +142,6 @@ class Dispatch(unittest.TestCase):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
         kwargs["model_sha256"] = "c" * 64
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertIn("MODEL_PIN_MISMATCH", got["hold_reasons"])
         self.assertIsNone(got["projections"])
@@ -142,7 +150,6 @@ class Dispatch(unittest.TestCase):
     def test_unused_seed_holds(self):
         inputs = b"{}"
         kwargs = _pins("NFL", SECRET, inputs, seed=1)
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertIn("SEED_UNUSED", got["hold_reasons"])
         self.assertIsNone(got["card"])
@@ -150,7 +157,6 @@ class Dispatch(unittest.TestCase):
     def test_cbb_same_hold_for_two_callers(self):
         inputs = b'{"capture":"absent"}'
         kwargs = _pins("CBB", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         second = dispatch(**kwargs)
         self.assertIn("CBB_PRIVATE_CAPTURE_REQUIRED", first["hold_reasons"])
@@ -173,7 +179,6 @@ class Dispatch(unittest.TestCase):
         }
         for sport, raw in inputs.items():
             kwargs = _pins(sport, SECRET, raw)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             second = dispatch(**kwargs)
             self.assertIn(expected[sport], first["hold_reasons"])
@@ -186,7 +191,6 @@ class Dispatch(unittest.TestCase):
     def test_tampered_registry_does_not_return_a_card(self):
         inputs = b"{}"
         kwargs = _pins("CBB", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         path = next(item for item in Path(self.reg).iterdir()
                     if item.is_file() and item.name not in {".lock", "audit.jsonl", "audit.head"})
@@ -204,7 +208,6 @@ class Dispatch(unittest.TestCase):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
         kwargs["agent_id"] = "stranger"
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertIn("UNAUTHORIZED_AGENT", got["hold_reasons"])
         self.assertIsNone(got["card"])
@@ -229,7 +232,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             got = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
@@ -253,21 +255,18 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             missing = dispatch(**kwargs)
             bad = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
                 "captured_utc": "not-a-time",
             }).encode()
             bad_pins = _pins("NFL", SECRET, bad)
-            bad_pins["registry_dir"] = self.reg
             invalid = dispatch(**bad_pins)
             future = json.dumps({
                 "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
                 "captured_utc": "2026-12-16T00:00:00Z",
             }).encode()
             future_pins = _pins("NFL", SECRET, future)
-            future_pins["registry_dir"] = self.reg
             ahead = dispatch(**future_pins)
         finally:
             D._nfl_projections = real
@@ -283,7 +282,6 @@ class Dispatch(unittest.TestCase):
         import sportsedge.runit.dispatch as D
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         with self.assertRaises(TypeError):
             dispatch(**kwargs, now_utc=datetime(2026, 12, 15, tzinfo=timezone.utc), max_age_seconds=3600)
         with self.assertRaises(TypeError):
@@ -319,7 +317,6 @@ class Dispatch(unittest.TestCase):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
                              "board": board}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         second = dispatch(**kwargs)
         self.assertEqual(first["runner"], "runit_nfl.run")
@@ -342,7 +339,6 @@ class Dispatch(unittest.TestCase):
             "now_utc": "2026-12-15T18:00:00Z",
         }).encode()
         kwargs = _pins("CFB", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertEqual(got["runner"], "cfb_run_it.run")
         self.assertIn("CFB_RUNNER_REFUSED", got["hold_reasons"])
@@ -353,7 +349,6 @@ class Dispatch(unittest.TestCase):
     def test_mlb_native_runner_on_an_empty_slate_holds(self):
         inputs = json.dumps({"games": []}).encode()
         kwargs = _pins("MLB", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertEqual(got["runner"], "sportsedge_mlb_model.run_card")
         self.assertIn("MLB_UNPRICED", got["hold_reasons"])
@@ -373,7 +368,6 @@ class Dispatch(unittest.TestCase):
         }
         inputs = json.dumps({"snapshot": snapshot}).encode()
         kwargs = _pins("PGA", source, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         second = dispatch(**kwargs)
         self.assertEqual(first["runner"], "snapshot_gate.validate_snapshot")
@@ -386,7 +380,6 @@ class Dispatch(unittest.TestCase):
     def test_second_agent_reuses_the_first_receipt(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         kwargs["agent_id"] = "muse"
         kwargs["agent_token"] = TOKENS["muse"]
@@ -415,7 +408,6 @@ class Dispatch(unittest.TestCase):
 
         def go():
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             results.append(dispatch(**kwargs))
 
         first = threading.Thread(target=go)
@@ -438,7 +430,6 @@ class Dispatch(unittest.TestCase):
     def test_missing_bytes_do_not_poison_the_later_valid_run(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         kwargs["odds_bytes"] = None
         missed = dispatch(**kwargs)
         self.assertIn("MISSING_ODDS_BYTES", missed["hold_reasons"])
@@ -477,11 +468,9 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         try:
             stale = _pins("NFL", SECRET, old)
-            stale["registry_dir"] = self.reg
             D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
             held = dispatch(**stale)
             corrected = _pins("NFL", SECRET, fresh)
-            corrected["registry_dir"] = self.reg
             D._service_now = lambda: datetime(2026, 12, 15, 18, 30, tzinfo=timezone.utc)
             ran = dispatch(**corrected)
         finally:
@@ -506,7 +495,6 @@ class Dispatch(unittest.TestCase):
         D._code_pin = lambda sport: "a" * 64
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             D._code_pin = lambda sport: "b" * 64
             kwargs["code_sha256"] = "b" * 64
@@ -521,36 +509,6 @@ class Dispatch(unittest.TestCase):
         self.assertNotEqual(first["receipt_mac"], second["receipt_mac"])
 
     def test_agent_identity_does_not_change_the_result_hash(self):
-        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-        one = tempfile.TemporaryDirectory()
-        two = tempfile.TemporaryDirectory()
-        anchors = tempfile.TemporaryDirectory()
-        first_anchor = Path(anchors.name) / "grok"
-        second_anchor = Path(anchors.name) / "muse"
-        first_anchor.mkdir(mode=0o700)
-        second_anchor.mkdir(mode=0o700)
-        try:
-            first = _pins("NFL", SECRET, inputs)
-            first["registry_dir"] = one.name
-            second = _pins("NFL", SECRET, inputs)
-            second["registry_dir"] = two.name
-            second["agent_id"] = "muse"
-            second["agent_token"] = TOKENS["muse"]
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = str(first_anchor)
-            a = dispatch(**first)
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = str(second_anchor)
-            b = dispatch(**second)
-        finally:
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = self.anchor
-            one.cleanup()
-            two.cleanup()
-            anchors.cleanup()
-        self.assertEqual(a["result_sha256"], b["result_sha256"])
-        self.assertNotEqual(a["receipt_mac"], b["receipt_mac"])
-        self.assertEqual(a["agent_id"], "grok-build")
-        self.assertEqual(b["agent_id"], "muse")
-
-    def test_same_anchor_blocks_a_second_registry(self):
         import sportsedge.runit.dispatch as D
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         calls = {"n": 0}
@@ -560,29 +518,95 @@ class Dispatch(unittest.TestCase):
             calls["n"] += 1
             return real(raw)
 
-        other = tempfile.TemporaryDirectory()
+        D._nfl_projections = wrapped
+        try:
+            first = _pins("NFL", SECRET, inputs)
+            second = _pins("NFL", SECRET, inputs)
+            second["agent_id"] = "muse"
+            second["agent_token"] = TOKENS["muse"]
+            a = dispatch(**first)
+            b = dispatch(**second)
+        finally:
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 1)
+        self.assertTrue(b["duplicate"])
+        self.assertEqual(a["result_sha256"], b["result_sha256"])
+        self.assertEqual(a["agent_id"], "grok-build")
+        self.assertEqual(b["agent_id"], "grok-build")
+
+    def test_fresh_registry_and_anchor_do_not_execute(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        fresh = tempfile.TemporaryDirectory()
+        fresh_reg = Path(fresh.name) / "registry"
+        fresh_anchor = Path(fresh.name) / "anchors"
+        fresh_reg.mkdir(mode=0o700)
+        fresh_anchor.mkdir(mode=0o700)
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             dispatch(**kwargs)
-            kwargs["registry_dir"] = other.name
-            kwargs["agent_id"] = "muse"
-            kwargs["agent_token"] = TOKENS["muse"]
-            again = dispatch(**kwargs)
+            os.environ["SPORTSEDGE_ANCHOR_DIR"] = str(fresh_anchor)
+            again = dispatch(**kwargs, registry_dir=str(fresh_reg))
+            fresh_reg_names = list(fresh_reg.iterdir())
+            fresh_anchor_written = (fresh_anchor / "requests.anchor").exists()
         finally:
+            os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
             D._nfl_projections = real
-            other.cleanup()
+            fresh.cleanup()
         self.assertEqual(calls["n"], 1)
-        self.assertIn("AUDIT_ANCHOR_BROKEN", again["hold_reasons"])
+        self.assertIn("CALLER_PATH_REJECTED", again["hold_reasons"])
         self.assertIsNone(again["projections"])
         self.assertFalse(again["persisted"])
+        self.assertEqual(fresh_reg_names, [])
+        self.assertFalse(fresh_anchor_written)
+
+    def test_rewritten_service_file_does_not_retarget(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        fresh = tempfile.TemporaryDirectory()
+        fresh_reg = Path(fresh.name) / "registry"
+        fresh_anchor = Path(fresh.name) / "anchors"
+        fresh_reg.mkdir(mode=0o700)
+        fresh_anchor.mkdir(mode=0o700)
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            first = dispatch(**kwargs)
+            Path(self.config).write_text(json.dumps({
+                "registry_dir": str(fresh_reg),
+                "anchor_dir": str(fresh_anchor),
+            }))
+            again = dispatch(**kwargs)
+            fresh_reg_names = list(fresh_reg.iterdir())
+            fresh_anchor_written = (fresh_anchor / "requests.anchor").exists()
+        finally:
+            D._nfl_projections = real
+            fresh.cleanup()
+        self.assertEqual(calls["n"], 1)
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(first["result_sha256"], again["result_sha256"])
+        self.assertEqual(fresh_reg_names, [])
+        self.assertFalse(fresh_anchor_written)
 
     def test_missing_receipt_key_does_not_store(self):
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "too-short"
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         got = dispatch(**kwargs)
         self.assertIn("RECEIPT_KEY_UNAVAILABLE", got["hold_reasons"])
         self.assertFalse(got["persisted"])
@@ -605,7 +629,6 @@ class Dispatch(unittest.TestCase):
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             D._service_now = lambda: datetime(2026, 12, 15, tzinfo=timezone.utc)
             stale = dispatch(**kwargs)
             D._service_now = lambda: datetime(2026, 12, 1, 0, 10, tzinfo=timezone.utc)
@@ -626,7 +649,6 @@ class Dispatch(unittest.TestCase):
             "captured_utc": "2026-12-15T18:00:00Z",
         }).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         import sportsedge.runit.dispatch as D
         os.environ.pop("SPORTSEDGE_REPLAY", None)
         D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
@@ -642,9 +664,7 @@ class Dispatch(unittest.TestCase):
         first_inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         second_inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 10, "home_pts": 27, "source": "PINNED"}}}).encode()
         one = _pins("NFL", SECRET, first_inputs)
-        one["registry_dir"] = self.reg
         two = _pins("NFL", SECRET, second_inputs)
-        two["registry_dir"] = self.reg
         original = dispatch(**one)
         other = dispatch(**two)
         receipt = next(item for item in Path(self.reg).iterdir()
@@ -660,7 +680,6 @@ class Dispatch(unittest.TestCase):
     def test_name_alone_is_not_authentication(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         kwargs["agent_id"] = "rocky"
         kwargs["agent_token"] = TOKENS["grok-build"]
         got = dispatch(**kwargs)
@@ -680,7 +699,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             kwargs["code_sha256"] = "ab" * 32
             got = dispatch(**kwargs)
         finally:
@@ -700,7 +718,6 @@ class Dispatch(unittest.TestCase):
     def test_a_different_key_does_not_replay_or_discard(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
         os.environ["SPORTSEDGE_RECEIPT_KEY"] = "another-receipt-key"
         try:
@@ -727,7 +744,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             (Path(self.reg) / first["request_key"]).unlink()
             second = dispatch(**kwargs)
@@ -756,7 +772,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             dispatch(**kwargs)
             (Path(self.reg) / first["request_key"]).unlink()
@@ -785,7 +800,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             first = dispatch(**kwargs)
             dispatch(**kwargs)
             (Path(self.reg) / first["request_key"]).unlink()
@@ -815,7 +829,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             dispatch(**kwargs)
             anchor = Path(self.anchor) / "requests.anchor"
             anchor.unlink()
@@ -840,7 +853,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             dispatch(**kwargs)
             shutil.rmtree(self.reg)
             Path(self.reg).mkdir(mode=0o700)
@@ -855,7 +867,12 @@ class Dispatch(unittest.TestCase):
 
     def test_missing_anchor_dir_does_not_execute(self):
         import sportsedge.runit.dispatch as D
-        os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
+        missing = str(Path(self.tmp.name) / "no-such-anchor")
+        Path(self.config).write_text(json.dumps({
+            "registry_dir": self.reg,
+            "anchor_dir": missing,
+        }))
+        D._reset_service_layout()
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         calls = {"n": 0}
         real = D._nfl_projections
@@ -867,11 +884,9 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             got = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = self.anchor
         self.assertEqual(calls["n"], 0)
         self.assertIn("ANCHOR_UNAVAILABLE", got["hold_reasons"])
         self.assertFalse(got["persisted"])
@@ -881,7 +896,11 @@ class Dispatch(unittest.TestCase):
         import sportsedge.runit.dispatch as D
         inside = Path(self.reg) / "nested-anchor"
         inside.mkdir(mode=0o700)
-        os.environ["SPORTSEDGE_ANCHOR_DIR"] = str(inside)
+        Path(self.config).write_text(json.dumps({
+            "registry_dir": self.reg,
+            "anchor_dir": str(inside),
+        }))
+        D._reset_service_layout()
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         calls = {"n": 0}
         real = D._nfl_projections
@@ -893,11 +912,9 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             got = dispatch(**kwargs)
         finally:
             D._nfl_projections = real
-            os.environ["SPORTSEDGE_ANCHOR_DIR"] = self.anchor
         self.assertEqual(calls["n"], 0)
         self.assertIn("ANCHOR_NOT_INDEPENDENT", got["hold_reasons"])
         self.assertFalse(got["persisted"])
@@ -905,6 +922,7 @@ class Dispatch(unittest.TestCase):
     def test_world_writable_anchor_dir_is_rejected(self):
         import sportsedge.runit.dispatch as D
         os.chmod(self.anchor, 0o777)
+        D._reset_service_layout()
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         calls = {"n": 0}
         real = D._nfl_projections
@@ -916,7 +934,6 @@ class Dispatch(unittest.TestCase):
         D._nfl_projections = wrapped
         try:
             kwargs = _pins("NFL", SECRET, inputs)
-            kwargs["registry_dir"] = self.reg
             got = dispatch(**kwargs)
         finally:
             os.chmod(self.anchor, 0o700)
@@ -928,7 +945,6 @@ class Dispatch(unittest.TestCase):
     def test_truncated_audit_chain_blocks_execution(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
         kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
         dispatch(**kwargs)
         (Path(self.reg) / "audit.jsonl").write_text('{"kind":"STORED"}\n')
         got = dispatch(**kwargs)
