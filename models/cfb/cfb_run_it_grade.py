@@ -124,6 +124,9 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 continue
             res, why = result(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
+            if res in ("W", "L", "P") and second_source is None:
+                census["held:SECOND_SOURCE_NOT_SUPPLIED"] += 1
+                continue
             if second_source is not None:   # docs/MODEL_STANDARD.md item 5: held, never graded on one source
                 verdict = "SECOND_SOURCE_NO_START_TIME"
                 if gs[0].get("startDate") and isinstance(gs[0].get("homePoints"), (int, float)):
