@@ -488,6 +488,36 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(got["official_counted"], 0)
         self.assertEqual(list(Path(self.reg).iterdir()), [])
 
+    def test_audit_rejects_a_broken_receipt_signature(self):
+        import re
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        first = dispatch(**_pins("NFL", SECRET, inputs))
+        self.assertFalse(first.get("duplicate", False))
+        clean = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        self.assertEqual(clean["evidence"], "CLEAN")
+        self.assertEqual(clean["verified_receipts"], 1)
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(clean).encode())
+        refused = D.audit_registry(agent_id="stranger", agent_token=TOKENS["grok-build"])
+        self.assertIn("UNAUTHORIZED_AGENT", refused["hold_reasons"])
+        self.assertNotIn("verified_receipts", refused)
+        path = Path(self.reg) / first["request_key"]
+        text = path.read_text()
+        flipped = re.sub(
+            r'"receipt_mac":"([0-9a-f]+)"',
+            lambda match: '"receipt_mac":"' + match.group(1)[:-1] + ("0" if match.group(1)[-1] != "0" else "1") + '"',
+            text,
+            count=1,
+        )
+        self.assertNotEqual(flipped, text)
+        path.write_text(flipped)
+        broken = D.audit_registry(agent_id="grok-build", agent_token=TOKENS["grok-build"])
+        self.assertIn("AUDIT_EVIDENCE_CORRUPT", broken["hold_reasons"])
+        self.assertNotIn("evidence", broken)
+        self.assertIsNone(broken["card"])
+        self.assertEqual(broken["official_counted"], 0)
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(broken).encode())
+
     def test_concurrent_callers_execute_once(self):
         import threading
         import sportsedge.runit.dispatch as D
