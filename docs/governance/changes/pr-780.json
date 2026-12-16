@@ -10,7 +10,7 @@
   "assumptions": [
     "The protected diff is the CBB price-orientation test. Frozen model files are not edited.",
     "A missing captured_utc is not a freshness pass. The service owns the clock and the one-hour window. SPORTSEDGE_REPLAY is a service environment setting, not an agent argument.",
-    "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution. The anchor beside the registry survives a wipe of the receipt, the log, and the head.",
+    "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution. SPORTSEDGE_ANCHOR_DIR is outside the registry tree. Deleting the registry directory does not authorize another execution.",
     "This manifest is a declaration. It is not a review, a calibration, or permission to bet."
   ],
   "agent_identity": "Grok Build SportsEdge run-it dispatcher",
