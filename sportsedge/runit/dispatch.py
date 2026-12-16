@@ -1,18 +1,19 @@
 """One Run it command for every agent. PAPER / 0u.
 
 Private odds bytes are checked against the caller's snapshot hash and then
-dropped. They are never written into the receipt. The native runner is called
-only when its required inputs are present. A priced result stays HOLD with
-PAPER_NOT_CERTIFIED: a synthetic or unverified run is not an official card.
+dropped. A missing byte string, a hash mismatch, a bad pin, or a missing
+receipt key is not written to the registry, so a later valid call can run.
 
-NFL calls models.nfl.runit_nfl. CFB, MLB, and PGA call their existing
-runners and gates. CBB calls cbb_run_it.build only when the capture fields
-that function requires are all present.
+A stored receipt is HMAC-SHA256 under SPORTSEDGE_RECEIPT_KEY (never committed).
+The result hash excludes agent id and the execution clock. The registry key
+includes the runner-code hash, so a code change does not reuse an old receipt.
+A tampered file is quarantined and the run is executed again.
 """
 from __future__ import annotations
 
 import fcntl
 import hashlib
+import hmac
 import json
 import os
 import sys
@@ -33,6 +34,17 @@ CBB_FIELDS = ("season", "now_utc", "games", "boxes", "observed_utc", "ratings_bo
               "ratings_receipt", "espn", "espn_sha", "espn_captured", "board_rows",
               "board_captured_utc")
 ROOT = Path(__file__).resolve().parents[2]
+METADATA = {
+    "agent_id", "executed_at", "code_sha256", "receipt_mac", "receipt_sha256",
+    "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
+}
+RUNNER_FILES = {
+    "NFL": ("sportsedge/runit/dispatch.py", "models/nfl/runit_nfl.py", "models/nfl/runit_ledger.py"),
+    "CBB": ("sportsedge/runit/dispatch.py", "models/cbb/cbb_run_it.py", "models/cbb/sportsedge_cbb_model.py"),
+    "CFB": ("sportsedge/runit/dispatch.py", "models/cfb/cfb_run_it.py", "models/cfb/sportsedge_cfb_model.py"),
+    "MLB": ("sportsedge/runit/dispatch.py", "models/mlb/sportsedge_mlb_model.py"),
+    "PGA": ("sportsedge/runit/dispatch.py", "models/pga/snapshot_gate.py", "models/pga/tournament_sim.py"),
+}
 
 
 def _sha256(raw: bytes) -> str:
@@ -48,17 +60,44 @@ def _pin(raw) -> bool:
     return isinstance(raw, str) and len(raw) == 64 and all(c in "0123456789abcdef" for c in raw)
 
 
-def _receipt(body: dict) -> dict:
+def _code_pin(sport: str) -> str:
+    chunks = [(ROOT / rel).read_bytes() for rel in RUNNER_FILES[sport]]
+    return _sha256(b"\0".join(chunks))
+
+
+def _key_bytes():
+    raw = os.environ.get("SPORTSEDGE_RECEIPT_KEY", "")
+    if len(raw) < 16:
+        return None
+    return raw.encode()
+
+
+def _result_sha(body: dict) -> str:
+    payload = {key: value for key, value in body.items() if key not in METADATA}
+    payload["official_counted"] = 0
+    payload["approved_stake_u"] = 0
+    return _sha256(_canonical(payload))
+
+
+def _mac(body: dict) -> str:
+    payload = {key: value for key, value in body.items() if key not in ("receipt_mac", "duplicate", "recovered_from")}
+    return hmac.new(_key_bytes(), _canonical(payload), hashlib.sha256).hexdigest()
+
+
+def _finish(body: dict, *, persist: bool) -> dict:
     body = dict(body)
     body["schema"] = SCHEMA
     body["official_counted"] = 0
     body["approved_stake_u"] = 0
     body["private_bytes_retained"] = False
-    body["receipt_sha256"] = _sha256(_canonical({k: v for k, v in body.items() if k != "receipt_sha256"}))
+    body["persisted"] = persist
+    body["result_sha256"] = _result_sha(body)
+    if persist:
+        body["receipt_mac"] = _mac(body)
     return body
 
 
-def _hold(reason, **fields):
+def _hold(reason, *, persist=False, **fields):
     reasons = list(fields.pop("hold_reasons", []))
     if reason not in reasons:
         reasons.append(reason)
@@ -67,16 +106,17 @@ def _hold(reason, **fields):
     fields.setdefault("ranking", [])
     fields.setdefault("card", None)
     fields.update(status="HOLD", hold_reasons=reasons)
-    return _receipt(fields)
+    return _finish(fields, persist=persist)
 
 
-def _request_key(sport, model_sha256, odds_snapshot_sha256, inputs_sha256, seed) -> str:
+def _request_key(base: dict) -> str:
     return _sha256(_canonical({
-        "sport": sport,
-        "model_sha256": model_sha256,
-        "odds_snapshot_sha256": odds_snapshot_sha256,
-        "inputs_sha256": inputs_sha256,
-        "seed": seed,
+        "sport": base["sport"],
+        "model_sha256": base["model_sha256"],
+        "odds_snapshot_sha256": base["odds_snapshot_sha256"],
+        "inputs_sha256": base["inputs_sha256"],
+        "seed": base["seed"],
+        "code_sha256": base["code_sha256"],
     }))
 
 
@@ -278,40 +318,47 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         return _hold("MISSING_SEED", **base)
     if seed != 0:
         return _hold("SEED_UNUSED", **base)
+    # Failures below are not written. A later call with the real bytes must
+    # still be able to execute under the same claimed pins.
     if odds_bytes is None:
-        return _store(registry, base, _hold("MISSING_ODDS_BYTES", **base))
+        return _hold("MISSING_ODDS_BYTES", **base)
     if not isinstance(odds_bytes, (bytes, bytearray)) or _sha256(bytes(odds_bytes)) != odds_snapshot_sha256:
-        return _store(registry, base, _hold("ODDS_SNAPSHOT_MISMATCH", **base))
+        return _hold("ODDS_SNAPSHOT_MISMATCH", **base)
     ok, actual = _verified_model(sport, model_sha256)
     base["model_sha256_actual"] = actual
     if not ok:
-        return _store(registry, base, _hold("MODEL_PIN_MISMATCH", **base))
+        return _hold("MODEL_PIN_MISMATCH", **base)
     base["model_verified"] = True
     if inputs_bytes is None or _sha256(bytes(inputs_bytes)) != inputs_sha256:
-        return _store(registry, base, _hold("INPUTS_MISMATCH", **base))
+        return _hold("INPUTS_MISMATCH", **base)
+    if _key_bytes() is None:
+        return _hold("RECEIPT_KEY_UNAVAILABLE", **base)
+    base["code_sha256"] = _code_pin(sport)
     try:
         doc = _parse(bytes(inputs_bytes))
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
-        return _store(registry, base, _hold("INPUTS_SHAPE", **base))
+        base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
     lock = _lock(registry)
     try:
         prior = _prior(registry, base)
         if prior is not None:
             return prior
+        base["executed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         if _stale(doc, now_utc, max_age_seconds):
-            return _store(registry, base, _hold("STALE_CAPTURE", **base))
+            return _store(registry, base, _hold("STALE_CAPTURE", persist=True, **base))
         try:
             produced = _execute(sport, doc, bytes(odds_bytes), bytes(inputs_bytes))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
-            return _store(registry, base, _hold("INPUTS_SHAPE", **base))
+            return _store(registry, base, _hold("INPUTS_SHAPE", persist=True, **base))
         body = dict(base)
         body.update(produced)
-        if "PAPER_NOT_CERTIFIED" == produced.get("hold"):
+        if produced.get("hold") == "PAPER_NOT_CERTIFIED":
             reasons = ["PAPER_NOT_CERTIFIED"]
         else:
             reasons = [produced.get("hold") or "HOLD"]
         body.pop("hold", None)
-        return _store(registry, base, _hold(reasons[0], hold_reasons=reasons, **body))
+        return _store(registry, base, _hold(reasons[0], persist=True, hold_reasons=reasons, **body))
     finally:
         fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
         lock.close()
@@ -331,44 +378,81 @@ def _lock(registry: Path):
 
 
 def _prior(registry: Path, base: dict):
-    path = registry / _request_key(base["sport"], base["model_sha256"], base["odds_snapshot_sha256"],
-                                   base["inputs_sha256"], base["seed"])
+    path = registry / _request_key(base)
     if not path.exists():
         return None
-    return _read_existing(path, _hold("REGISTRY_TAMPER", **base))
+    loaded = _load_authenticated(path)
+    if loaded is None:
+        _quarantine(registry, path, base, "REGISTRY_TAMPER")
+        return None
+    if loaded.get("code_sha256") != base.get("code_sha256"):
+        _quarantine(registry, path, base, "CODE_DRIFT")
+        return None
+    loaded["duplicate"] = True
+    loaded["official_counted"] = 0
+    loaded["approved_stake_u"] = 0
+    return loaded
 
 
 def _store(registry: Path, base: dict, receipt: dict) -> dict:
-    path = registry / _request_key(base["sport"], base["model_sha256"], base["odds_snapshot_sha256"],
-                                   base["inputs_sha256"], base["seed"])
+    path = registry / _request_key(base)
     raw = _canonical(receipt)
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
-        return _read_existing(path, receipt)
+        loaded = _load_authenticated(path)
+        if loaded is None:
+            _quarantine(registry, path, base, "REGISTRY_TAMPER")
+            return _store(registry, base, receipt)
+        loaded["duplicate"] = True
+        loaded["official_counted"] = 0
+        loaded["approved_stake_u"] = 0
+        return loaded
     try:
         os.write(fd, raw)
     finally:
         os.close(fd)
+    _audit(registry, {
+        "kind": "STORED",
+        "sport": base.get("sport"),
+        "agent_id": base.get("agent_id"),
+        "result_sha256": receipt.get("result_sha256"),
+        "code_sha256": base.get("code_sha256"),
+        "executed_at": receipt.get("executed_at"),
+    })
     stored = dict(receipt)
     stored["duplicate"] = False
     return stored
 
 
-def _read_existing(path: Path, fallback: dict) -> dict:
+def _load_authenticated(path: Path):
     try:
         got = json.loads(path.read_bytes().decode())
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        tampered = _hold("REGISTRY_TAMPER")
-        tampered["duplicate"] = False
-        return tampered
-    claimed = got.get("receipt_sha256")
-    check = _sha256(_canonical({k: v for k, v in got.items() if k != "receipt_sha256"}))
-    if claimed != check:
-        tampered = _hold("REGISTRY_TAMPER", sport=fallback.get("sport"), agent_id=fallback.get("agent_id"))
-        tampered["duplicate"] = False
-        return tampered
-    got["duplicate"] = True
-    got["official_counted"] = 0
-    got["approved_stake_u"] = 0
+        return None
+    mac = got.get("receipt_mac")
+    if _key_bytes() is None or not isinstance(mac, str):
+        return None
+    expected = _mac(got)
+    if len(mac) != len(expected) or not hmac.compare_digest(mac, expected):
+        return None
     return got
+
+
+def _quarantine(registry: Path, path: Path, base: dict, kind: str):
+    dest_dir = registry / "quarantine"
+    dest_dir.mkdir(mode=0o700, exist_ok=True)
+    dest = dest_dir / (path.name + "." + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    os.replace(path, dest)
+    os.chmod(dest, 0o600)
+    _audit(registry, {"kind": kind, "sport": base.get("sport"), "agent_id": base.get("agent_id")})
+
+
+def _audit(registry: Path, event: dict):
+    event = dict(event)
+    event["at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fd = os.open(registry / "audit.jsonl", os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, _canonical(event) + b"\n")
+    finally:
+        os.close(fd)

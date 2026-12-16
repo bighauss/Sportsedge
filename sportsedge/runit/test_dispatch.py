@@ -40,8 +40,10 @@ class Dispatch(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.reg = self.tmp.name
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
 
     def tearDown(self):
+        os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
         self.tmp.cleanup()
 
     def test_missing_odds_holds_and_does_not_project(self):
@@ -87,14 +89,15 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(calls["n"], 1)
         self.assertTrue(second["duplicate"])
         self.assertFalse(first["duplicate"])
-        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
         self.assertEqual(second["projections"], first["projections"])
         self.assertIsNone(first["card"])
         self.assertIn("PRICING_NOT_WIRED", first["hold_reasons"])
         self.assertEqual(first["official_counted"], 0)
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
-        stored = [path for path in Path(self.reg).iterdir() if path.name != ".lock"]
+        stored = [path for path in Path(self.reg).iterdir()
+                  if path.is_file() and path.name not in {".lock", "audit.jsonl"}]
         self.assertEqual(len(stored), 1)
         self.assertEqual(os.stat(stored[0]).st_mode & 0o777, 0o600)
 
@@ -125,7 +128,7 @@ class Dispatch(unittest.TestCase):
         self.assertIn("CBB_PRIVATE_CAPTURE_REQUIRED", first["hold_reasons"])
         self.assertTrue(first["model_verified"])
         self.assertIsNone(first["card"])
-        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertTrue(second["duplicate"])
         self.assertEqual(first["official_counted"], 0)
 
@@ -148,7 +151,7 @@ class Dispatch(unittest.TestCase):
             self.assertIn(expected[sport], first["hold_reasons"])
             self.assertIsNone(first["card"])
             self.assertEqual(first["official_counted"], 0)
-            self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+            self.assertEqual(first["result_sha256"], second["result_sha256"])
             self.assertTrue(second["duplicate"])
             self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
 
@@ -157,12 +160,17 @@ class Dispatch(unittest.TestCase):
         kwargs = _pins("CBB", SECRET, inputs)
         kwargs["registry_dir"] = self.reg
         first = dispatch(**kwargs)
-        path = next(item for item in Path(self.reg).iterdir() if item.name != ".lock")
+        path = next(item for item in Path(self.reg).iterdir()
+                    if item.is_file() and item.name not in {".lock", "audit.jsonl"})
         path.write_bytes(path.read_bytes().replace(b"HOLD", b"CARD"))
         second = dispatch(**kwargs)
-        self.assertIn("REGISTRY_TAMPER", second["hold_reasons"])
+        self.assertEqual(second["status"], "HOLD")
+        self.assertIn("CBB_PRIVATE_CAPTURE_REQUIRED", second["hold_reasons"])
         self.assertIsNone(second["card"])
-        self.assertNotEqual(second["receipt_sha256"], first["receipt_sha256"])
+        self.assertNotIn("CARD", second["status"])
+        self.assertEqual(second["result_sha256"], first["result_sha256"])
+        self.assertTrue(any((Path(self.reg) / "quarantine").iterdir()))
+        self.assertIn("REGISTRY_TAMPER", (Path(self.reg) / "audit.jsonl").read_text())
 
     def test_unauthorized_agent_does_not_execute(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
@@ -220,7 +228,7 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(first["official_counted"], 0)
         self.assertGreater(len(first["probabilities"]), 0)
         self.assertEqual(first["projections"], {"ARI@SEA": [20.0, 17.0]})
-        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertTrue(second["duplicate"])
         blob = json.dumps(first)
         self.assertNotIn("-110", blob)
@@ -272,7 +280,7 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(first["gate_status"], "BLOCKED")
         self.assertIn("PROVIDER_NOT_VERIFIED", first["gate_reasons"])
         self.assertIsNone(first["card"])
-        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(first).encode())
 
     def test_second_agent_reuses_the_first_receipt(self):
@@ -282,7 +290,7 @@ class Dispatch(unittest.TestCase):
         first = dispatch(**kwargs)
         kwargs["agent_id"] = "muse"
         second = dispatch(**kwargs)
-        self.assertEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
         self.assertTrue(second["duplicate"])
         self.assertEqual(second["agent_id"], "grok-build")
 
@@ -323,8 +331,123 @@ class Dispatch(unittest.TestCase):
             D._nfl_projections = real
         self.assertEqual(calls["n"], 1)
         self.assertEqual(len(results), 2)
-        self.assertEqual(results[0]["receipt_sha256"], results[1]["receipt_sha256"])
+        self.assertEqual(results[0]["result_sha256"], results[1]["result_sha256"])
         self.assertEqual(sorted(item["duplicate"] for item in results), [False, True])
+
+    def test_missing_bytes_do_not_poison_the_later_valid_run(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        kwargs["odds_bytes"] = None
+        missed = dispatch(**kwargs)
+        self.assertIn("MISSING_ODDS_BYTES", missed["hold_reasons"])
+        self.assertFalse(missed["persisted"])
+        kwargs["odds_bytes"] = b"not-the-snapshot"
+        mismatched = dispatch(**kwargs)
+        self.assertIn("ODDS_SNAPSHOT_MISMATCH", mismatched["hold_reasons"])
+        self.assertFalse(mismatched["persisted"])
+        kwargs["odds_bytes"] = SECRET
+        ran = dispatch(**kwargs)
+        self.assertEqual(ran["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertTrue(ran["persisted"])
+        self.assertNotIn(b"DK-PRIVATE-LINE", json.dumps(ran).encode())
+        again = dispatch(**kwargs)
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["result_sha256"], ran["result_sha256"])
+
+    def test_stale_hold_does_not_block_a_corrected_capture(self):
+        import sportsedge.runit.dispatch as D
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        old = json.dumps({
+            "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+            "captured_utc": "2026-12-01T00:00:00Z",
+        }).encode()
+        fresh = json.dumps({
+            "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+            "captured_utc": "2026-12-15T18:00:00Z",
+        }).encode()
+        D._nfl_projections = wrapped
+        try:
+            stale = _pins("NFL", SECRET, old)
+            stale["registry_dir"] = self.reg
+            stale["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
+            stale["max_age_seconds"] = 3600
+            held = dispatch(**stale)
+            corrected = _pins("NFL", SECRET, fresh)
+            corrected["registry_dir"] = self.reg
+            corrected["now_utc"] = datetime(2026, 12, 15, 18, 30, tzinfo=timezone.utc)
+            corrected["max_age_seconds"] = 3600
+            ran = dispatch(**corrected)
+        finally:
+            D._nfl_projections = real
+        self.assertIn("STALE_CAPTURE", held["hold_reasons"])
+        self.assertIsNone(held["projections"])
+        self.assertEqual(ran["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertEqual(calls["n"], 1)
+
+    def test_code_change_does_not_reuse_the_old_receipt(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real_proj = D._nfl_projections
+        real_pin = D._code_pin
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real_proj(raw)
+
+        D._nfl_projections = wrapped
+        D._code_pin = lambda sport: "a" * 64
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            first = dispatch(**kwargs)
+            D._code_pin = lambda sport: "b" * 64
+            second = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real_proj
+            D._code_pin = real_pin
+        self.assertEqual(calls["n"], 2)
+        self.assertFalse(second["duplicate"])
+        self.assertEqual(first["result_sha256"], second["result_sha256"])
+        self.assertNotEqual(first["code_sha256"], second["code_sha256"])
+        self.assertNotEqual(first["receipt_mac"], second["receipt_mac"])
+
+    def test_agent_identity_does_not_change_the_result_hash(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        one = tempfile.TemporaryDirectory()
+        two = tempfile.TemporaryDirectory()
+        try:
+            first = _pins("NFL", SECRET, inputs)
+            first["registry_dir"] = one.name
+            second = _pins("NFL", SECRET, inputs)
+            second["registry_dir"] = two.name
+            second["agent_id"] = "muse"
+            a = dispatch(**first)
+            b = dispatch(**second)
+        finally:
+            one.cleanup()
+            two.cleanup()
+        self.assertEqual(a["result_sha256"], b["result_sha256"])
+        self.assertNotEqual(a["receipt_mac"], b["receipt_mac"])
+        self.assertEqual(a["agent_id"], "grok-build")
+        self.assertEqual(b["agent_id"], "muse")
+
+    def test_missing_receipt_key_does_not_store(self):
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "too-short"
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        got = dispatch(**kwargs)
+        self.assertIn("RECEIPT_KEY_UNAVAILABLE", got["hold_reasons"])
+        self.assertFalse(got["persisted"])
+        self.assertEqual([item.name for item in Path(self.reg).iterdir()], [])
 
 
 if __name__ == "__main__":
