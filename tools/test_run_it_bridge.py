@@ -1152,3 +1152,49 @@ class MainCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CbbHalfPeriodLabel(unittest.TestCase):
+    """Audit SE-AUD-CBB-01: the CBB runner reads "1H"; the bridge used to emit "H1"."""
+
+    def _periods(self, text):
+        import csv as _csv, io as _io
+        return [r["period"] for r in _csv.DictReader(_io.StringIO(text))]
+
+    def test_legacy_h1_is_emitted_as_1h(self):
+        text, excl, c = norm(row(), row("SPREAD", "2.5", period="H1"), row("TOTAL", "66.5", period="H1"))
+        self.assertEqual(excl, [])
+        self.assertEqual(sorted(self._periods(text)), ["1H", "1H", "FG"])
+
+    def test_canonical_1h_and_2h_are_accepted(self):
+        text, excl, _ = norm(row(), row("TOTAL", "66.5", period="1H"), row("TOTAL", "70.5", period="2H"))
+        self.assertEqual(excl, [])
+        self.assertEqual(sorted(self._periods(text)), ["1H", "2H", "FG"])
+        _, excl, _ = norm(row(), row("TOTAL", "70.5", period="H2"))
+        self.assertEqual(excl, [])
+
+    def test_agreeing_aliases_dedupe(self):
+        _, excl, c = norm(row(), row("TOTAL", "66.5", period="H1"), row("TOTAL", "66.5", period="1H"))
+        self.assertEqual((c["rows_kept"], reasons(excl)), (2, ["DUPLICATE"]))
+
+    def test_conflicting_aliases_at_same_time_hold(self):
+        _, excl, c = norm(row(), row("SPREAD", "2.5", period="H1"), row("SPREAD", "3.5", period="1H"))
+        self.assertEqual(c["rows_kept"], 1)
+        self.assertEqual(sorted(reasons(excl)), ["CONFLICT_SAME_TIMESTAMP", "CONFLICT_SAME_TIMESTAMP"])
+
+    def test_full_game_and_unknown_periods_unchanged(self):
+        text, excl, _ = norm(row(), row("TOTAL", "137.5"))
+        self.assertEqual((sorted(self._periods(text)), excl), (["FG", "FG"], []))
+        _, excl, _ = norm(row(), row("TOTAL", "66.5", period="h1"))
+        self.assertEqual(reasons(excl), ["ROW_PERIOD_UNSUPPORTED"])
+
+    def test_half_line_bounds_are_period_aware(self):
+        # Real DK 1H totals (62.5-82.5 on Dec 15) were refused by the full-game TOTAL floor of 80.
+        for per in ("1H", "H1", "2H"):
+            self.assertEqual(CbbRows.one(self, row("TOTAL", "62.5", period=per)), [], per)
+            self.assertEqual(CbbRows.one(self, row("TT_HOME", "21.5", period=per)), [], per)
+        # Full-game bounds are unchanged, and halves still have bounds.
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "62.5")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "137.5", period="1H")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "35.5", period="1H")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "66.25", period="1H")), ["ROW_LINE_INVALID"])

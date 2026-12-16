@@ -42,7 +42,11 @@ CBB_MILESTONES = {"PLAYER_POINTS_AT_LEAST", "PLAYER_REBOUNDS_AT_LEAST", "PLAYER_
                   "PLAYER_PA_AT_LEAST"}
 # One live main line per event/period: a new main line REPLACES the old one (ladders keep every line).
 CBB_MAIN_LINE = {"SPREAD", "TOTAL", "ML"}
-CBB_PERIODS = {"FG", "H1", "H2"}
+# The CBB runner and its half models read "1H"/"2H" (models/cbb/cbb_run_it.py, cbb_c2h.py).
+# Legacy boards wrote "H1"/"H2"; they are normalized right after parsing so an alias and its
+# canonical label share one reconciliation group (agreeing copies dedupe, conflicts hold).
+CBB_PERIODS = {"FG", "1H", "2H"}
+CBB_PERIOD_ALIASES = {"H1": "1H", "H2": "2H"}
 AMERICAN = re.compile(r"[+-]?\d{3,5}")
 
 
@@ -112,15 +116,20 @@ def canon_price(v):
 CBB_LINE_BOUNDS = {"SPREAD": (-60, 60), "ALT_SPREAD": (-60, 60), "TOTAL": (80, 250), "ALT_TOTAL": (80, 250),
                    "TT_HOME": (20, 150), "TT_AWAY": (20, 150), "BOTH_TEAM_TOTAL": (20, 150)}
 MILESTONE_BOUNDS = (0.5, 100)
+# Half markets score about half as many points. Full-game bounds rejected every real 1H total
+# (DK Dec 15 close: 1H totals 62.5-82.5). Full-game bounds above are unchanged.
+CBB_HALF_LINE_BOUNDS = {"SPREAD": (-30, 30), "ALT_SPREAD": (-30, 30), "TOTAL": (40, 125), "ALT_TOTAL": (40, 125),
+                        "TT_HOME": (10, 75), "TT_AWAY": (10, 75), "BOTH_TEAM_TOTAL": (10, 75)}
 
 
-def _line_reason(market, line):
+def _line_reason(market, line, period="FG"):
     if market == "ML":
         return "ROW_LINE_INVALID" if line else None
     if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
         return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
     x = Decimal(line.strip())
-    lo, hi = CBB_LINE_BOUNDS.get(market, MILESTONE_BOUNDS)
+    bounds = CBB_HALF_LINE_BOUNDS if period in ("1H", "2H") else CBB_LINE_BOUNDS
+    lo, hi = bounds.get(market, MILESTONE_BOUNDS)
     if not lo <= x <= hi:
         return "ROW_LINE_OUT_OF_RANGE"
     if (x * 2) % 1 != 0:
@@ -259,7 +268,7 @@ def _cbb_row_reason(r, now, request_cap):
         return "ROW_PLAYER_IDENTITY"
     if not one_sided and r["player"]:
         return "ROW_MARKET_IDENTITY"
-    why = _line_reason(m, r["line"])
+    why = _line_reason(m, r["line"], r["period"])
     if why:
         return why
     if not american_ok(r["price_a"]):
@@ -324,6 +333,7 @@ def normalize_cbb(board_csv, captured_utc, now):
             excluded.append({"row": n, "reason": "ROW_COLUMN_COUNT"})
             continue
         r = dict(zip(CBB_HEADER, (c.strip() for c in raw)))
+        r["period"] = CBB_PERIOD_ALIASES.get(r["period"], r["period"])
         why = _cbb_row_reason(r, now, request_cap)
         if why:
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
