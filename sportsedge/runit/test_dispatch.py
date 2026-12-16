@@ -422,6 +422,41 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn("DK-PRIVATE-LINE", blob)
         self.assertNotIn("\"odds\"", blob)
 
+    def test_a_stored_receipt_is_not_a_graded_card(self):
+        from sportsedge.runit.grade import grade
+        board = {"games": [{
+            "book": "DK", "away": "ARI", "home": "SEA",
+            "spread": -3, "sp_a": -110, "sp_h": -110, "total": 44.5, "o": -110, "u": -110,
+            "ml_a": 130, "ml_h": -150, "h1_spread": -1.5, "h1_a": -110, "h1_h": -110,
+            "h1_total": 22.5, "h1_o": -110, "h1_u": -110, "h1_ml_a": 120, "h1_ml_h": -140,
+        }], "props": []}
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                             "board": board}).encode()
+        first = dispatch(**_pins("NFL", SECRET, inputs))
+        raw = (Path(self.reg) / first["request_key"]).read_bytes()
+        espn = json.dumps({"sport": "NFL", "source": "espn"}).encode()
+        other = json.dumps({"sport": "NFL", "source": "nflverse"}).encode()
+
+        def pins(card):
+            return {
+                "agent_id": "grok-build", "agent_token": TOKENS["grok-build"],
+                "card_sha256": hashlib.sha256(card).hexdigest(), "card_bytes": card,
+                "primary_sha256": hashlib.sha256(espn).hexdigest(), "primary_bytes": espn,
+                "second_sha256": hashlib.sha256(other).hexdigest(), "second_bytes": other,
+            }
+
+        stored = grade("NFL", **pins(raw))
+        self.assertIn("CARD_NOT_IN_RECEIPT", stored["hold_reasons"])
+        self.assertEqual(stored["graded"], 0)
+        self.assertEqual(stored["official_counted"], 0)
+        self.assertFalse(stored["persisted"])
+        self.assertIsNone(stored["card"])
+        forged = b'{"selections":[{"sport":"NFL","market":"moneyline","price":-110}]}'
+        self.assertIn("RECEIPT_NOT_SIGNED", grade("NFL", **pins(forged))["hold_reasons"])
+        flipped = bytearray(raw)
+        flipped[-2] ^= 1
+        self.assertIn("RECEIPT_NOT_SIGNED", grade("NFL", **pins(bytes(flipped)))["hold_reasons"])
+
     def test_cfb_native_runner_is_called_without_network(self):
         inputs = json.dumps({
             "intake": {},
