@@ -62,7 +62,10 @@ def execute(text, **pins):
         return _hold("REPAIR_NOT_AUTHORIZED")
     if command == "grade":
         from sportsedge.runit.grade import PINS, grade
-        return grade(parsed.get("sport"), **{name: pins[name] for name in PINS if name in pins})
+        forwarded = {name: pins[name] for name in PINS if name in pins}
+        forwarded["agent_id"] = pins.get("agent_id")
+        forwarded["agent_token"] = pins.get("agent_token")
+        return grade(parsed.get("sport"), **forwarded)
     if command == "audit":
         from sportsedge.runit.dispatch import audit_registry
         return audit_registry(agent_id=pins.get("agent_id"), agent_token=pins.get("agent_token"))
