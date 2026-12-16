@@ -142,11 +142,12 @@ class CbbRows(unittest.TestCase):
     def test_legacy_h1_is_the_first_half(self):
         text, excl, c = norm(row("SPREAD", "-3.5", period="H1"), row("SPREAD", "-3.5", period="1H"))
         self.assertEqual((c["rows_kept"], reasons(excl)), (1, ["DUPLICATE"]))
-        self.assertIn(",1H,", text)
-        self.assertNotIn(",H1,", text)
-        _, excl, c = norm(row("SPREAD", "-3.5", period="H1"),
+        self.assertIn('"1H"', text)
+        self.assertNotIn('"H1"', text)
+        _, excl, c = norm(row(), row("SPREAD", "-3.5", period="H1"),
                           row("SPREAD", "-3.5", a="-115", b="-105", period="1H"))
-        self.assertEqual((c["rows_kept"], reasons(excl)), (0, ["CONFLICT_SAME_TIMESTAMP", "CONFLICT_SAME_TIMESTAMP"]))
+        self.assertEqual(c["rows_kept"], 1)
+        self.assertEqual(reasons(excl), ["CONFLICT_SAME_TIMESTAMP", "CONFLICT_SAME_TIMESTAMP"])
 
     def test_unsupported_market_and_period(self):
         self.assertEqual(self.one(row("SPREAD_LOL")), ["ROW_MARKET_UNSUPPORTED"])
