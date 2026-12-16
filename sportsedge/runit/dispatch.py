@@ -774,7 +774,13 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         offers = produced.pop("offer_rows", None)
         body = dict(base)
         body.update(produced)
-        body["private_bytes_retained"] = _write_offers(registry.parent, base["request_key"], offers)
+        raw_offers = _offer_bytes(offers)
+        key = _key_bytes()
+        if raw_offers is not None and key is not None and _write_offers(registry.parent, base["request_key"], raw_offers):
+            body["private_bytes_retained"] = True
+            body["offers_mac"] = hmac.new(key, raw_offers, hashlib.sha256).hexdigest()
+        else:
+            body["private_bytes_retained"] = False
         if produced.get("hold") == "PAPER_NOT_CERTIFIED":
             reasons = ["PAPER_NOT_CERTIFIED"]
         else:
@@ -1026,33 +1032,38 @@ def _prior(registry: Path, base: dict):
     return _as_duplicate(loaded, base, registry)
 
 
-def _write_offers(root: Path, request_key: str, offers) -> bool:
-    """Keep priced rows off the receipt. The file is not returned to the caller."""
+def _offer_bytes(offers):
+    """Canonical priced rows, or None. This is not written into the receipt."""
     if not isinstance(offers, list) or not offers:
-        return False
-    if not isinstance(request_key, str) or "/" in request_key or request_key.startswith("."):
-        return False
+        return None
     clean = []
     for row in offers:
         if not isinstance(row, dict):
-            return False
+            return None
         odds = row.get("odds")
         if isinstance(odds, bool) or not isinstance(odds, int):
-            return False
+            return None
         item = {"odds": odds}
         for key in ("game", "market", "selection"):
             value = row.get(key)
             if not isinstance(value, str) or not value:
-                return False
+                return None
             item[key] = value
         clean.append(item)
+    return _canonical(clean)
+
+
+def _write_offers(root: Path, request_key: str, raw: bytes) -> bool:
+    """Keep priced rows off the receipt. The file is not returned to the caller."""
+    if not isinstance(raw, bytes) or not isinstance(request_key, str) or "/" in request_key or request_key.startswith("."):
+        return False
     directory = root / "offers"
     try:
         directory.mkdir(mode=0o700, exist_ok=True)
         os.chmod(directory, 0o700)
         fd = os.open(directory / request_key, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         try:
-            os.write(fd, _canonical(clean))
+            os.write(fd, raw)
         finally:
             os.close(fd)
     except OSError:
