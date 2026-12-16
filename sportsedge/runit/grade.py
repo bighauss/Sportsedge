@@ -60,6 +60,45 @@ def _stored_receipt(doc, raw: bytes) -> bool:
     return _receipt_signature_ok(path, key, doc.get("agent_id"))
 
 
+def _offer_state(doc) -> str:
+    """Whether the private file covers the paper rows. The price is not returned."""
+    from sportsedge.runit.dispatch import _service_layout
+    rows = doc.get("paper_rows")
+    if not isinstance(rows, list) or not rows:
+        return "CARD_NOT_IN_RECEIPT"
+    key = doc.get("request_key")
+    layout = _service_layout()
+    if not isinstance(layout, tuple) or not isinstance(key, str):
+        return "PAPER_ROWS_UNPRICED"
+    try:
+        raw = (layout[0].parent / "offers" / key).read_bytes()
+        offers = json.loads(raw.decode())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return "PAPER_ROWS_UNPRICED"
+    if not isinstance(offers, list):
+        return "OFFER_MISMATCH"
+    found = {}
+    for row in offers:
+        if not isinstance(row, dict):
+            return "OFFER_MISMATCH"
+        ident = (row.get("game"), row.get("market"), row.get("selection"))
+        odds = row.get("odds")
+        if not all(isinstance(part, str) and part for part in ident):
+            return "OFFER_MISMATCH"
+        if isinstance(odds, bool) or not isinstance(odds, int) or abs(odds) < 100:
+            return "OFFER_MISMATCH"
+        if ident in found and found[ident] != odds:
+            return "OFFER_MISMATCH"
+        found[ident] = odds
+    for row in rows:
+        if not isinstance(row, dict):
+            return "OFFER_MISMATCH"
+        ident = (row.get("game"), row.get("market"), row.get("selection"))
+        if ident not in found:
+            return "OFFER_MISMATCH"
+    return "PRIVATE_PRICE_HELD"
+
+
 def _hold(reason):
     return {
         "status": "HOLD",
@@ -127,7 +166,7 @@ def grade(sport, agent_id=None, agent_token=None, **pins):
         held["sources_independent"] = False
         return held
     rows = card_doc.get("paper_rows")
-    reason = "PAPER_ROWS_UNPRICED" if isinstance(rows, list) and rows else "CARD_NOT_IN_RECEIPT"
+    reason = _offer_state(card_doc) if isinstance(rows, list) and rows else "CARD_NOT_IN_RECEIPT"
     held = _hold(reason)
     held["sports"] = sports
     held["hashes_verified"] = False
