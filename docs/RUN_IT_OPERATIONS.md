@@ -5,9 +5,11 @@ PAPER / 0u. This note is for an operator reading GitHub issue
 not a merge, and not a stake. It names no private path, key, token, or host.
 
 The read-only status view for this lane is `web/console/status.html` inside
-the existing research console. It shows `certified` false, `live_execution`
-false, `official_counted` 0, `approved_stake_u` 0, the command list, and
-that no final card is available. It does not show picks, lines, or stake
+the existing research console. It loads the committed record
+`web/console/status.json`: `certified` false, `live_execution` false,
+`official_counted` 0, `approved_stake_u` 0, the command list, and no final
+card. If that file cannot be read, the page keeps those same zeros and does
+not invent a price or a stake. It does not show picks, lines, or stake
 recommendations. NBA and NHL are not command targets on that view.
 
 ## What a lane record is
@@ -59,8 +61,8 @@ onto either of them.
   Its head, tests, and blockers are whatever its own record says. This
   status page does not dispatch #780 and does not repeat its receipt work.
 
-The mobile dashboard and operations-doc lane is only `web/console/status.html`
-and this file, on its own branch.
+The mobile dashboard and operations-doc lane is `web/console/status.html`,
+`web/console/status.json`, and this file, on its own branch.
 
 ## Command names
 
@@ -87,6 +89,7 @@ From the repository root:
 python3.11 -m unittest tests.test_console_status_page
 ```
 
-The check reads `web/console/status.html`. It requires the words `certified`
-and `false`, and it rejects a sample American price written as `-110`.
+The check reads `web/console/status.html` and `web/console/status.json`.
+It requires `certified` false, `official_counted` 0, and `approved_stake_u` 0,
+and it rejects a sample American price written as `-110`.
 It does not call a network and it does not grade a slate.

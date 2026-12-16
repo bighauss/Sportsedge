@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#080d17">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <meta name="description" content="SportsEdge read-only system status. PAPER / 0u. No final card, no picks, no lines, no stake recommendations.">
   <title>SportsEdge — System status</title>
   <link rel="stylesheet" href="./styles.css">
@@ -28,7 +28,7 @@
       </nav>
       <div class="side-footer">
         <div class="side-note"><span class="side-dot"></span><strong>FAIL-CLOSED MODE</strong><span>Status only. Nothing here is executable.</span></div>
-        <p>No login, no network, no odds request, no stake control.</p>
+        <p>No login, no external call, no odds request, no stake control. Numbers come from the same-origin status record.</p>
       </div>
     </aside>
     <div class="mainwrap">
@@ -46,24 +46,25 @@
           <strong id="finalCardTitle">No final card is available.</strong>
           <p>Show me the final card has nothing to display. There is no pick list, no line, and no stake recommendation on this view.</p>
         </section>
-        <div class="kpis" aria-label="Release flags">
-          <div class="kpi"><div class="kpi-label">certified</div><div class="status-word">false</div><p>Not a certified release</p></div>
-          <div class="kpi"><div class="kpi-label">live_execution</div><div class="status-word">false</div><p>No live execution</p></div>
-          <div class="kpi"><div class="kpi-label">official_counted</div><div class="status-word">0</div><p>Nothing official is counted</p></div>
-          <div class="kpi"><div class="kpi-label">approved_stake_u</div><div class="status-word">0</div><p>Approved stake stays zero</p></div>
+        <div class="kpis" aria-label="Release flags" data-status-record="./status.json">
+          <div class="kpi"><div class="kpi-label">certified</div><div class="status-word" data-status-field="certified">false</div><p>Not a certified release</p></div>
+          <div class="kpi"><div class="kpi-label">live_execution</div><div class="status-word" data-status-field="live_execution">false</div><p>No live execution</p></div>
+          <div class="kpi"><div class="kpi-label">official_counted</div><div class="status-word" data-status-field="official_counted">0</div><p>Nothing official is counted</p></div>
+          <div class="kpi"><div class="kpi-label">approved_stake_u</div><div class="status-word" data-status-field="approved_stake_u">0</div><p>Approved stake stays zero</p></div>
         </div>
         <section class="panel" aria-labelledby="flagsTitle">
           <div class="panel-top"><div><div class="panel-kicker">MACHINE READABLE</div><h3 id="flagsTitle">Current flags</h3></div><span class="lock-label">⌁ LOCKED</span></div>
-          <pre class="status-raw">certified: false
+          <pre class="status-raw" id="status-raw">certified: false
 live_execution: false
 official_counted: 0
 approved_stake_u: 0
+merge_pause: true
 final_card: unavailable</pre>
-          <div class="panel-foot">These values are hardcoded on this static page. A file in the browser cannot clear them.</div>
+          <div class="panel-foot" id="status-source">If status.json cannot be read, these zeros stay. The page does not invent a price or a stake.</div>
         </section>
         <section class="panel command-panel" aria-labelledby="commandsTitle">
           <div class="panel-top"><div><div class="panel-kicker">OPERATOR NAMES ONLY</div><h3 id="commandsTitle">Command list</h3></div><span class="table-marker">NOT EXECUTED</span></div>
-          <ul class="command-list">
+          <ul class="command-list" id="command-list">
             <li>Run it</li>
             <li>Run it ALL</li>
             <li>Run it NFL/CBB/CFB/MLB/PGA</li>
@@ -91,5 +92,6 @@ final_card: unavailable</pre>
     <a class="mobile-nav-item" href="./index.html#view-toolkit">⌘<span>Toolkit</span></a>
     <a class="mobile-nav-item active" href="./status.html" aria-current="page">◉<span>Status</span></a>
   </nav>
+  <script src="./status.js"></script>
 </body>
 </html>

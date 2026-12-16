@@ -2,7 +2,7 @@
 
 **Purpose:** Owner-approved, read-only, front-end view of *public/sanitized* SportsEdge market-inventory statuses and source gaps. No bookmaker login, external data request, credential handling, probability calculation, betting execution, +EV claim, source authentication or independent release gate promotion is implemented.
 
-- **System status** (`status.html`): read-only flags. `certified` is false, `live_execution` is false, `official_counted` is 0, `approved_stake_u` is 0. The operator command list is names only. No final card is available. No picks, lines, or stake recommendations. NBA and NHL are not commands on that page.
+- **System status** (`status.html`): read-only flags loaded from `status.json`. `certified` is false, `live_execution` is false, `official_counted` is 0, `approved_stake_u` is 0. The operator command list is names only. No final card is available. No picks, lines, or stake recommendations. NBA and NHL are not commands on that page. If the record cannot be read, the page keeps those zeros.
 
 ## Open it
 

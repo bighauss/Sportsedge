@@ -1,0 +1,24 @@
+{
+  "certified": false,
+  "live_execution": false,
+  "official_counted": 0,
+  "approved_stake_u": 0,
+  "merge_pause": true,
+  "final_card": null,
+  "commands": [
+    "Run it",
+    "Run it ALL",
+    "Run it NFL/CBB/CFB/MLB/PGA",
+    "Run it NFL",
+    "Run it CBB",
+    "Run it CFB",
+    "Run it MLB",
+    "Run it PGA",
+    "Grade it",
+    "Audit it",
+    "Repair it",
+    "Show me the final card",
+    "Show me system status"
+  ],
+  "source": "web/console/status.json"
+}
