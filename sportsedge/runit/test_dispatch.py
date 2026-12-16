@@ -454,13 +454,17 @@ class Dispatch(unittest.TestCase):
             }
 
         stored = grade("NFL", **pins(raw))
-        self.assertIn("PAPER_ROWS_UNPRICED", stored["hold_reasons"])
-        self.assertNotIn("price_sha256", raw.decode())
+        self.assertIn("PRIVATE_PRICE_HELD", stored["hold_reasons"])
+        self.assertNotIn("-110", json.dumps(stored))
         self.assertNotIn("-110", raw.decode())
         self.assertEqual(stored["graded"], 0)
         self.assertEqual(stored["official_counted"], 0)
         self.assertFalse(stored["persisted"])
         self.assertIsNone(stored["card"])
+        (self.home.root / "offers" / first["request_key"]).unlink()
+        missing = grade("NFL", **pins(raw))
+        self.assertIn("PAPER_ROWS_UNPRICED", missing["hold_reasons"])
+        self.assertEqual(missing["graded"], 0)
         forged = b'{"selections":[{"sport":"NFL","market":"moneyline","price":-110}]}'
         self.assertIn("RECEIPT_NOT_SIGNED", grade("NFL", **pins(forged))["hold_reasons"])
         flipped = bytearray(raw)
