@@ -104,6 +104,18 @@ class Refusals(unittest.TestCase):
     def test_no_fg_anchor(self):
         self.assertEqual(self.reasons(board()[2:]), ["NO_FG_ANCHOR"] * 6)
 
+    def test_conflicting_fg_totals_skip_the_game_in_either_order(self):
+        for first, second in (("150", "142"), ("142", "150")):
+            rows = [row("SPREAD", "-10"), row("TOTAL", first), row("TOTAL", second),
+                    row("SPREAD", "-5.5", period="1H"), row("TOTAL", "70.5", period="1H"),
+                    row("ML", "", "-200", "+165", period="1H")]
+            priced, skipped = C.price(rows, totals_order=ok)
+            self.assertEqual(priced, [])
+            self.assertEqual([s["reason"] for s in skipped], ["FG_ANCHOR_CONFLICT"] * 3)
+        priced, skipped = C.price(board() + [row("TOTAL", "150")], totals_order=ok)
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(priced), 6)
+
     def test_unverified_totals_order_refuses_over_under_markets_only(self):
         rows, skipped = C.price(board(), totals_order=lambda _: None)
         self.assertEqual(sorted(r["market"] for r in rows), ["ML", "SPREAD", "SPREAD"])
