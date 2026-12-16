@@ -23,7 +23,8 @@ TOKENS = {
 }
 # Observed from two processes on the ARI@SEA 20/17 base.
 # The child uses this interpreter, not a hard-coded python3.11.
-# SPORTSEDGE_REPLAY and SPORTSEDGE_ANCHOR_DIR are set by this harness, not by a dispatch argument.
+# The service file names the registry and the anchor. The child does not
+# receive either path, and it does not read SPORTSEDGE_ANCHOR_DIR.
 # This digest is the dispatcher receipt, not the #779 CBB hashes.
 PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
 # #779 pins these synthetic CBB hashes. They must not be reused here.
@@ -37,7 +38,7 @@ def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _child(registry_dir: str) -> None:
+def _child() -> None:
     import sportsedge.runit.dispatch as D
 
     got = D.dispatch(
@@ -48,7 +49,6 @@ def _child(registry_dir: str) -> None:
         seed=0,
         odds_bytes=SECRET,
         inputs_bytes=INPUTS,
-        registry_dir=registry_dir,
         agent_id="grok-build",
         agent_token=TOKENS["grok-build"],
         code_sha256=D._code_pin("NFL"),
@@ -58,15 +58,15 @@ def _child(registry_dir: str) -> None:
     sys.stdout.write("\n")
 
 
-def _process(registry_dir: str, anchor_dir: str) -> subprocess.CompletedProcess:
+def _process() -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
     env["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
     env["SPORTSEDGE_REPLAY"] = "1"
-    env["SPORTSEDGE_ANCHOR_DIR"] = anchor_dir
+    env.pop("SPORTSEDGE_ANCHOR_DIR", None)
     env["PYTHONPATH"] = str(ROOT)
     return subprocess.run(
-        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child", registry_dir],
+        [sys.executable, "-m", "sportsedge.runit.test_replay", "--child"],
         cwd=str(ROOT),
         env=env,
         capture_output=True,
@@ -80,13 +80,21 @@ class Replay(unittest.TestCase):
     def test_two_processes_share_one_pinned_nfl_receipt(self):
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CARD_SHA256)
         self.assertNotEqual(PINNED_DISPATCHER_RESULT_SHA256, CBB_CANONICAL_SHA256)
+        config = ROOT / "sportsedge" / "runit" / "service.json"
         with tempfile.TemporaryDirectory() as root:
             registry = Path(root) / "registry"
             anchor = Path(root) / "anchors"
             registry.mkdir(mode=0o700)
             anchor.mkdir(mode=0o700)
-            first_proc = _process(str(registry), str(anchor))
-            second_proc = _process(str(registry), str(anchor))
+            config.write_text(json.dumps({
+                "registry_dir": str(registry),
+                "anchor_dir": str(anchor),
+            }))
+            try:
+                first_proc = _process()
+                second_proc = _process()
+            finally:
+                config.unlink(missing_ok=True)
         self.assertEqual(first_proc.returncode, 0, first_proc.stderr)
         self.assertEqual(second_proc.returncode, 0, second_proc.stderr)
         first = json.loads(first_proc.stdout)
@@ -109,6 +117,6 @@ class Replay(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--child":
-        _child(sys.argv[2])
+        _child()
     else:
         unittest.main()
