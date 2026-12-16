@@ -77,13 +77,16 @@ def dry_run(manifest, *, now=None, private_receipt=None, include_intake_rows=Fal
                 report = espn.inspect(raw, event_id=market.event_id, sport=market.sport,
                                       home_espn_id=pick['home_id'], away_espn_id=pick['away_id'],
                                       captured_utc=captured.isoformat(), kickoff_utc=kickoff.isoformat())
-                if table is not None:
-                    verdict = (second.confirm(report['candidate'], table) if second_captured > kickoff
-                               else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
-                    checks[verdict] += 1
-                    if verdict != 'SECOND_SOURCE_AGREES':
-                        intake.append(verdict)
-                        continue
+                if table is None:
+                    checks['SECOND_SOURCE_NOT_SUPPLIED'] += 1
+                    intake.append('SECOND_SOURCE_NOT_SUPPLIED')
+                    continue
+                verdict = (second.confirm(report['candidate'], table) if second_captured > kickoff
+                           else 'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF')
+                checks[verdict] += 1
+                if verdict != 'SECOND_SOURCE_AGREES':
+                    intake.append(verdict)
+                    continue
                 final = dict(report['candidate'], source_original_sha256=digest)
                 row['final'] = dict(write(final), captured_at_utc=captured.isoformat())
                 intake.append('FINAL_STAGED')

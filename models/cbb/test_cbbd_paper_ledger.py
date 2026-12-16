@@ -70,7 +70,15 @@ class LedgerBase(unittest.TestCase):
 
     def attach(self, results, **kw):
         f, rp, mp = self.finals(results, **kw)
-        return L.append(self.ledger, L.final_entries(f, rp, mp), clock=lambda: T_LATER)
+        import cbb_second_source as SS
+        tip = kw.get("tip", TIP)
+        events = [{"id": str(800 + i), "date": tip, "competitions": [
+            {"status": {"type": {"completed": True}},
+             "competitors": [{"homeAway": "home", "score": str(hp)},
+                             {"homeAway": "away", "score": str(ap)}]}]}
+                  for i, (_g, _h, _a, hp, ap) in enumerate(results)]
+        second = SS.espn_events([json.dumps({"events": events}).encode()])
+        return L.append(self.ledger, L.final_entries(f, rp, mp, second_source=second), clock=lambda: T_LATER)
 
 
 class AppendOnlyTest(LedgerBase):
@@ -317,6 +325,14 @@ class SecondSourceGradingTest(LedgerBase):
         self.assertEqual(res["census"]["held:SECOND_SOURCE_UNCONFIRMED"], 1)
         attached = [e["payload"]["game_id"] for e in L.read(self.ledger) if e["kind"] == "FINAL_ATTACHED"]
         self.assertEqual(attached, ["9001"])
+
+    def test_omitted_second_source_does_not_attach(self):
+        self.freeze(self.make_card())
+        f, rp, mp = self.finals([("9001", 1, 2, 80, 77)])
+        res = L.append(self.ledger, L.final_entries(f, rp, mp), clock=lambda: T_LATER)
+        self.assertEqual(res["appended"], 0)
+        self.assertEqual(res["census"]["held:SECOND_SOURCE_NOT_SUPPLIED"], 1)
+        self.assertFalse([e for e in L.read(self.ledger) if e["kind"] == "FINAL_ATTACHED"])
 
     def test_reversed_held(self):
         self.freeze(self.make_card())
