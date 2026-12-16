@@ -21,6 +21,16 @@ STAT = {"rush_yds": ("rushing", "YDS"), "pass_yds": ("passing", "YDS"),
 
 def dec(am): am = float(am); return 1 + (am / 100 if am > 0 else 100 / -am)
 
+def _american_profit(am):
+    """Profit on a 1u win, or None when the price is not American odds."""
+    if isinstance(am, bool) or not isinstance(am, (int, float)) or not math.isfinite(am):
+        return None
+    if am >= 100:
+        return am / 100
+    if am <= -100:
+        return 100 / -am
+    return None
+
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
     out = {}
@@ -124,8 +134,11 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 if verdict != "SECOND_SOURCE_AGREES":
                     census["held:" + verdict] += 1; continue
                 census["second_source_confirmed"] += 1
+            if res in ("W", "L", "P") and _american_profit(r.get("odds")) is None:
+                census["held:INVALID_ODDS"] += 1
+                continue
             units = None
-            if res == "W": units = dec(r["odds"]) - 1
+            if res == "W": units = _american_profit(r["odds"])
             elif res == "L": units = -1.0
             elif res == "P": units = 0.0
             ledger.append(ledger_path, {
