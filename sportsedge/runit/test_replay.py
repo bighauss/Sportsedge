@@ -21,8 +21,10 @@ TOKENS = {
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
 }
-# Observed from two processes on the ARI@SEA 20/17 base, then re-run.
+# Observed from two processes on the ARI@SEA 20/17 base.
 # The child uses this interpreter, not a hard-coded python3.11.
+# replay_authorized is required: omitting the clock is not a freshness pass.
+# This digest is the dispatcher receipt, not the #779 CBB hashes.
 PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
 # #779 pins these synthetic CBB hashes. They must not be reused here.
 CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
@@ -51,6 +53,7 @@ def _child(registry_dir: str) -> None:
         agent_token=TOKENS["grok-build"],
         code_sha256=D._code_pin("NFL"),
         commit_sha=D._head_commit(),
+        replay_authorized=True,
     )
     sys.stdout.write(json.dumps(got, sort_keys=True, separators=(",", ":"), allow_nan=False))
     sys.stdout.write("\n")
