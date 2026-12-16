@@ -10,9 +10,11 @@ map of agent id to a token. A name by itself is not accepted. key_id is
 the first 16 hex characters of the key hash. A different key does not
 replay or discard an older receipt.
 
-A caller-supplied clock is not part of the request. A stale verdict is
-not stored. The receipt MAC covers the request key, so a file moved onto
-another request is rejected.
+A caller-supplied clock is not part of the request. No freshness window is
+the pinned replay policy. A window with a missing or invalid capture time
+is not treated as fresh, and a stale verdict is not stored. A STORED audit
+line whose receipt file is gone is held, not executed again. The receipt
+MAC covers the request key, so a file moved onto another request is rejected.
 """
 from __future__ import annotations
 
@@ -449,9 +451,12 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
             return _hold("KEY_ID_MISMATCH", **base)
         if not chain:
             return _hold("AUDIT_CHAIN_BROKEN", **base)
-        if doc is not None and _stale(doc, now_utc, max_age_seconds):
-            return _hold("STALE_CAPTURE", **base)
-        _note_missing_receipt(registry, base)
+        if doc is not None:
+            why = _freshness_failure(doc, now_utc, max_age_seconds)
+            if why:
+                return _hold(why, **base)
+        if _missing_stored_receipt(registry, base):
+            return _hold("RECEIPT_MISSING", **base)
         prior = _prior(registry, base)
         if prior is not None:
             return prior
@@ -475,11 +480,33 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         lock.close()
 
 
-def _stale(doc, now_utc, max_age_seconds) -> bool:
-    if max_age_seconds is None or now_utc is None or "captured_utc" not in doc:
-        return False
-    captured = _when(doc["captured_utc"])
-    return (now_utc - captured).total_seconds() > max_age_seconds
+def _freshness_failure(doc, now_utc, max_age_seconds):
+    """Return a hold reason, or None when the call may proceed.
+
+    No window is the pinned replay policy: absence of both clock and max age
+    does not invent staleness. A requested window with missing or invalid
+    evidence fails closed. It is not a fresh capture.
+    """
+    requested = now_utc is not None or max_age_seconds is not None
+    if not requested:
+        return None
+    if now_utc is None or max_age_seconds is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if not isinstance(now_utc, datetime) or now_utc.tzinfo is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds < 0:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if not isinstance(doc, dict) or "captured_utc" not in doc:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    try:
+        captured = _when(doc["captured_utc"])
+    except (ValueError, TypeError, OSError):
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if captured.tzinfo is None:
+        return "FRESHNESS_EVIDENCE_MISSING"
+    if (now_utc - captured).total_seconds() > max_age_seconds:
+        return "STALE_CAPTURE"
+    return None
 
 
 def _lock(registry: Path):
@@ -579,12 +606,19 @@ def _load_authenticated(path: Path, base: dict):
     return got
 
 
-def _note_missing_receipt(registry: Path, base: dict):
+def _missing_stored_receipt(registry: Path, base: dict) -> bool:
+    """True when the audit says this request was stored and the file is gone.
+
+    That is not a license to execute again. The hold stays until the original
+    receipt is present and verifies, or a separately authorized recovery is
+    recorded outside this path.
+    """
     path = registry / base["request_key"]
     if path.exists() or not _audit_has(registry, "STORED", base["request_key"]):
-        return
+        return False
     _audit(registry, {"kind": "RECEIPT_MISSING", "sport": base.get("sport"),
                       "agent_id": base.get("agent_id"), "request_key": base.get("request_key")})
+    return True
 
 
 def _audit_has(registry: Path, kind: str, request_key: str) -> bool:

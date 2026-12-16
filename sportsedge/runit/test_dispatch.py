@@ -223,6 +223,54 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(calls["n"], 0)
         self.assertIn("STALE_CAPTURE", got["hold_reasons"])
         self.assertIsNone(got["projections"])
+        self.assertFalse(got["persisted"])
+
+    def test_missing_capture_time_is_not_treated_as_fresh(self):
+        import sportsedge.runit.dispatch as D
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            kwargs["now_utc"] = datetime(2026, 12, 15, tzinfo=timezone.utc)
+            kwargs["max_age_seconds"] = 3600
+            missing = dispatch(**kwargs)
+            bad = json.dumps({
+                "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                "captured_utc": "not-a-time",
+            }).encode()
+            bad_pins = _pins("NFL", SECRET, bad)
+            bad_pins["registry_dir"] = self.reg
+            bad_pins["now_utc"] = kwargs["now_utc"]
+            bad_pins["max_age_seconds"] = 3600
+            invalid = dispatch(**bad_pins)
+            partial = dict(kwargs)
+            partial.pop("max_age_seconds")
+            half = dispatch(**partial)
+        finally:
+            D._nfl_projections = real
+        for got in (missing, invalid, half):
+            self.assertIn("FRESHNESS_EVIDENCE_MISSING", got["hold_reasons"])
+            self.assertNotIn("STALE_CAPTURE", got["hold_reasons"])
+            self.assertFalse(got["persisted"])
+            self.assertIsNone(got["projections"])
+        self.assertEqual(calls["n"], 0)
+        self.assertFalse(any(item.name not in {".lock", "audit.jsonl"} for item in Path(self.reg).iterdir()))
+
+    def test_no_freshness_window_remains_the_replay_policy(self):
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        kwargs["registry_dir"] = self.reg
+        got = dispatch(**kwargs)
+        self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
+        self.assertNotIn("FRESHNESS_EVIDENCE_MISSING", got["hold_reasons"])
 
     def test_nfl_board_is_priced_by_the_native_runner_and_redacted(self):
         board = {"games": [{
@@ -593,15 +641,33 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(again["duplicate"])
         self.assertEqual(again["result_sha256"], first["result_sha256"])
 
-    def test_deleted_receipt_is_logged_and_rerun(self):
+    def test_deleted_receipt_is_logged_and_held(self):
+        import sportsedge.runit.dispatch as D
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
-        kwargs = _pins("NFL", SECRET, inputs)
-        kwargs["registry_dir"] = self.reg
-        first = dispatch(**kwargs)
-        (Path(self.reg) / first["request_key"]).unlink()
-        second = dispatch(**kwargs)
-        self.assertFalse(second["duplicate"])
-        self.assertEqual(second["result_sha256"], first["result_sha256"])
+        calls = {"n": 0}
+        real = D._nfl_projections
+
+        def wrapped(raw):
+            calls["n"] += 1
+            return real(raw)
+
+        D._nfl_projections = wrapped
+        try:
+            kwargs = _pins("NFL", SECRET, inputs)
+            kwargs["registry_dir"] = self.reg
+            first = dispatch(**kwargs)
+            (Path(self.reg) / first["request_key"]).unlink()
+            second = dispatch(**kwargs)
+            third = dispatch(**kwargs)
+        finally:
+            D._nfl_projections = real
+        self.assertEqual(calls["n"], 1)
+        self.assertIn("RECEIPT_MISSING", second["hold_reasons"])
+        self.assertIn("RECEIPT_MISSING", third["hold_reasons"])
+        self.assertFalse(second["persisted"])
+        self.assertFalse(second.get("duplicate", False))
+        self.assertIsNone(second["projections"])
+        self.assertFalse((Path(self.reg) / first["request_key"]).exists())
         self.assertIn("RECEIPT_MISSING", (Path(self.reg) / "audit.jsonl").read_text())
 
     def test_truncated_audit_chain_blocks_execution(self):
