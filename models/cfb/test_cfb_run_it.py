@@ -117,10 +117,17 @@ class T(unittest.TestCase):
             self.assertNotIn("model_p_at_line", row)
 
     def test_prop_priced_from_usage_one_sided(self):
-        with mock.patch.object(R, "PRICE_CFB_PROPS", True):   # mechanics only; owner rule refuses props
-            card, *_ = self.go(now="2026-11-21T15:00:00+00:00")
+        from copy import deepcopy
+        now = "2026-11-21T15:00:00+00:00"
+        bare_intake = deepcopy(INTAKE)
+        bare_intake["props"] = []
+        with mock.patch.object(R, "PRICE_CFB_PROPS", True):
+            card, *_ = self.go(now=now)
+            bare, *_ = self.go(intake=bare_intake, now=now)
         props = [r for r in card if r["market"].startswith("Prop")]
-        self.assertTrue(all("Under" not in r["pick"] for r in props))
+        self.assertEqual(props, [])
+        self.assertEqual(card, bare)
+
 
     def test_cli_no_key_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:

@@ -1749,20 +1749,13 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             mkt_mean = prop_line + sd_line * M.N.inv_cdf(min(max(p_imp, 1e-4), 1 - 1e-4))
             # P0 independent projections (#57): the forecast mean is the model's own projection.
             # The DK-implied mean is kept only as a comparison diagnostic, never as an input.
-            mean = mm
-            po = M.pgt(mean, prop_line, max(1.0, sd_f * mean))
+            po = M.pgt(mm, prop_line, max(1.0, sd_f * mm))
             record.update(reason="ONE_SIDED_PROP_NO_NOVIG_PAIR", model_mean=mm, model_p_at_line=po,
                           market_implied_p_with_vig=p_imp, market_implied_mean_diagnostic=mkt_mean,
                           projection_reason=why)
-            # PRICE_CFB_PROPS is main's mechanics opt-in. Default False keeps the PR
-            # card-integrity rule: one-sided props stay on the coverage record and are
-            # not ranked. NO_PROPS_REASON is not emitted; that early continue overlaps
-            # the coverage reasons and would drop the identity withhold.
-            if PRICE_CFB_PROPS:
-                M.bet(rows, pj, f"Prop {p['market']}", f"{player} Over {p['line']}", p["line"], p["overOdds"],
-                      po, p_imp, "over", f"{g['id']}|PTS|UP|{player}", mean)
-                rows[-1]["player_id"] = pid
-                rows[-1]["why"] = f"{team}: {why}; model {mm:.1f} (market-blind mean) / mkt-implied {mkt_mean:.1f} diagnostic only (one-sided, vig in mkt p)"
+            # One-sided quotes have no opposite price, so they never become card
+            # rows. PRICE_CFB_PROPS remains the default-off owner switch and does
+            # not override that. Diagnostics stay on the coverage record only.
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
     card, capped = lane_caps(card)
     withheld += bias_refused + capped
