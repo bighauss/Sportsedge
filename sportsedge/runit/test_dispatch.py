@@ -759,8 +759,14 @@ class Dispatch(unittest.TestCase):
         import sportsedge.runit.dispatch as D
         files = D._closure_files("NFL")
         for name in ("models/common/owner_price_scope.py", "research/risk/v22_configs.py",
-                     "models/nfl/game_model_r2/nfl_game_model.py", "models/nfl/game_model_r2/dist.json"):
+                     "models/nfl/game_model_r2/nfl_game_model.py", "models/nfl/game_model_r2/dist.json",
+                     "models/nfl/runit_ledger.py"):
             self.assertIn(name, files)
+        self.assertIn("sportsedge/runit/dispatch.py", files)
+        self.assertNotIn("models/cbb/cbb_run_it.py", files)
+        cbb = D._closure_files("CBB")
+        self.assertIn("models/cbb/cbb_run_it.py", cbb)
+        self.assertNotIn("models/nfl/runit_nfl.py", cbb)
 
     def test_a_different_key_does_not_replay_or_discard(self):
         inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()

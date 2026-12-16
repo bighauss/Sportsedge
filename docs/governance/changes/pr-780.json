@@ -11,6 +11,7 @@
     "The protected diff is the CBB price-orientation test. Frozen model files are not edited.",
     "A missing captured_utc is not a freshness pass. The service owns the clock and the one-hour window. SPORTSEDGE_REPLAY is a service environment setting, not an agent argument.",
     "Cutting the end of the audit log, or deleting a stored receipt, does not authorize another execution. The registry and the anchor are outside the checkout, from the password database. dispatch does not create them. A caller registry argument, SPORTSEDGE_ANCHOR_DIR, HOME, or a service.json file does not select a new pair.",
+    "A sport code pin hashes that sport's entry and sportsedge/runit/dispatch.py. It does not walk dispatch.py, so another sport's files are not part of the pin.",
     "This manifest is a declaration. It is not a review, a calibration, or permission to bet."
   ],
   "agent_identity": "Grok Build SportsEdge run-it dispatcher",

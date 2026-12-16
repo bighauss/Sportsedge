@@ -94,8 +94,19 @@ def _pin(raw) -> bool:
 
 
 def _closure_files(sport: str):
-    pending = [ROOT / rel for rel in ENTRY_FILES[sport]]
+    """Files that define one sport's entry. dispatch.py is hashed, not walked.
+
+    Walking dispatch.py would put every sport into every pin.
+    """
+    pending = []
     seen = set()
+    for rel in ENTRY_FILES[sport]:
+        path = ROOT / rel
+        if rel == "sportsedge/runit/dispatch.py":
+            if path.is_file():
+                seen.add(path)
+            continue
+        pending.append(path)
     while pending:
         path = pending.pop()
         if path in seen or not path.is_file():
