@@ -359,6 +359,10 @@ def _audit_failure(agent_id, token):
     why = _audit_configuration_failure(execution)
     if why:
         return why
+    if isinstance(token, str) and isinstance(execution, dict):
+        for item in execution.values():
+            if isinstance(item, str) and len(item) == len(token) and hmac.compare_digest(token, item):
+                return "AUDIT_TOKEN_REUSED"
     table = _token_table("SPORTSEDGE_AUDIT_TOKENS")
     if table is None:
         return "AUDIT_AUTH_UNAVAILABLE"
