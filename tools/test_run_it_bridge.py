@@ -437,6 +437,40 @@ class Nfl(unittest.TestCase):
             with self.subTest(games=games, props=props), self.assertRaisesRegex(B.BridgeError, code):
                 B.normalize_nfl(games, props, "2026-11-28T17:30:00Z", NOW)
 
+    def test_nfl_duplicate_game_quote_kept_once(self):
+        g = (NFL_G + "\nMIN,DET,spread,FG,home,4.5,-110,-110\nMIN,DET,spread,FG,home,+4.50,-110,-110"
+             + "\nMIN,DET,spread,FG,away,-4.5,-110,-110")
+        text, excl, counts = B.normalize_nfl(g, "", "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(counts["games_kept"], 1)
+        self.assertEqual(excl, [{"row": 3, "board": "games_csv", "reason": "DUPLICATE"},
+                                {"row": 4, "board": "games_csv", "reason": "DUPLICATE"}])
+        self.assertEqual(json.loads(text)["games_csv"].count("MIN,DET"), 1)
+
+    def test_nfl_conflicting_game_quotes_all_held(self):
+        for second in ("MIN,DET,spread,FG,home,4.5,-125,+105",   # same orientation, other price
+                       "MIN,DET,spread,FG,away,-4.5,+105,-125"):  # mirrored row, other price
+            g = NFL_G + "\nMIN,DET,spread,FG,home,4.5,-110,-110\n" + second + "\nMIN,DET,total,FG,home,44.5,-110,-110"
+            with self.subTest(second=second):
+                _, excl, counts = B.normalize_nfl(g, "", "2026-11-28T17:30:00Z", NOW)
+                self.assertEqual(counts["games_kept"], 1)
+                self.assertEqual(reasons(excl), ["GAME_QUOTE_CONFLICT", "GAME_QUOTE_CONFLICT"])
+
+    def test_nfl_full_game_and_first_half_pairs_stay_distinct(self):
+        g = (NFL_G + "\nMIN,DET,spread,FG,home,4.5,-110,-110\nMIN,DET,spread,1H,home,4.5,-115,-105"
+             + "\nMIN,DET,moneyline,FG,home,,-150,+130\nMIN,DET,moneyline,1H,home,,-140,+120")
+        _, excl, counts = B.normalize_nfl(g, "", "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual((counts["games_kept"], excl), (4, []))
+
+    def test_nfl_duplicate_and_conflicting_props(self):
+        p = (NFL_P + "\nChris Godwin,TB,rec yds,50.5,-110,-110\nChris Godwin Jr.,TB,rec yds,50.50,-110,-110"
+             + "\nMike Evans,TB,rec yds,60.5,-110,-110\nMike Evans,TB,rec yds,60.5,-120,-100"
+             + "\nMike Evans,TB,rec yds,70.5,+150,-190")
+        _, excl, counts = B.normalize_nfl(NFL_G, p, "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(counts["props_kept"], 2)
+        self.assertEqual(excl, [{"row": 3, "board": "props_csv", "reason": "DUPLICATE"},
+                                {"row": 4, "board": "props_csv", "reason": "PROP_QUOTE_CONFLICT"},
+                                {"row": 5, "board": "props_csv", "reason": "PROP_QUOTE_CONFLICT"}])
+
     def test_nfl_csv_malformed_inactive_quote_preserves_teammate_hold(self):
         props = (NFL_P + "\nA,DET,rec yds,5.5,-110"
                  + "\nB,DET,rec yds,5.5,-110,-110")

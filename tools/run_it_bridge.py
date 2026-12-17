@@ -527,6 +527,30 @@ def player_key(name):
     return " ".join(s.split())
 
 
+NFL_PRICE_COLS = {"games_csv": ("price_a", "price_b"), "props_csv": ("price_over", "price_under")}
+
+
+def _nfl_quote_key(board, d):
+    """Exact market identity of a validated row. A spread/moneyline quoted from the away side is
+    the same two-way market as the home-side row with the line negated and prices swapped."""
+    k = {c: v for c, v in d.items() if c not in NFL_PRICE_COLS[board]}
+    k["line"] = canon_line(k.get("line", ""))
+    if board == "props_csv":
+        k["player"], k["market"] = player_key(k["player"]), k["market"].lower()
+    elif k["market"] in ("spread", "moneyline") and k["side"] == "away" and not k.get("selection"):
+        k["side"], k["line"] = "home", canon_line(str(-Decimal(k["line"]))) if k["line"] else ""
+    return tuple(sorted(k.items()))
+
+
+def _nfl_quote_prices(board, d):
+    a, b = (d.get(c, "") for c in NFL_PRICE_COLS[board])
+    a, b = canon_price(a), canon_price(b) if b else ""
+    if (board == "games_csv" and d["market"] in ("spread", "moneyline") and d["side"] == "away"
+            and not d.get("selection")):
+        a, b = b, a
+    return a, b
+
+
 def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
 
@@ -565,6 +589,7 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         w.writerow(hdr)
+        groups = {}
         for i, r in enumerate(rows, 2):
             if not any(c.strip() for c in r):
                 continue
@@ -597,9 +622,22 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
             if reason:
                 excl.append({"row": i, "board": key, "reason": reason})
                 continue
-            w.writerow(r)
-            kept[key] += 1
+            groups.setdefault(_nfl_quote_key(key, d), []).append((i, r, _nfl_quote_prices(key, d)))
+        # One quote per exact market (period kept distinct): identical copies keep the first,
+        # differing prices hold every copy rather than guess which one DK showed last.
+        conflict = "GAME_QUOTE_CONFLICT" if key == "games_csv" else "PROP_QUOTE_CONFLICT"
+        for members in groups.values():
+            if len({p for _, _, p in members}) > 1:
+                excl.extend({"row": i, "board": key, "reason": conflict} for i, _, _ in members)
+                continue
+            excl.extend({"row": i, "board": key, "reason": "DUPLICATE"} for i, _, _ in members[1:])
+        keep = {members[0][0] for members in groups.values() if len({p for _, _, p in members}) == 1}
+        for i, r in enumerate(rows, 2):
+            if i in keep:
+                w.writerow(r)
+                kept[key] += 1
         out[key] = buf.getvalue()
+    excl.sort(key=lambda e: (e["board"] != "games_csv", e["row"]))
     counts = {"games_kept": kept["games_csv"],
               "props_kept": kept["props_csv"],
               "excluded": len(excl)}
