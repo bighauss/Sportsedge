@@ -696,7 +696,7 @@ class Dispatch(unittest.TestCase):
 
     def test_cfb_native_runner_is_called_without_network(self):
         inputs = json.dumps({
-            "intake": {},
+            "intake": {"injuries": []},   # availability present, so the runner itself is reached
             "cap": {"games": []},
             "now_utc": "2026-12-15T18:00:00Z",
         }).encode()
