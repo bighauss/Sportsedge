@@ -150,15 +150,22 @@ def _p_over(mean, line):
     return R.M.pgt(mean, line, R.M.SD_TOTAL)
 
 
-def shadow_row(rec, prediction_utc, live):
+def shadow_row(rec, prediction_utc, live, runner_ok=True):
     g, pj, ch, line = rec["game"], rec["proj"], rec["challenger"], rec["line"]
-    kickoff = C._utc(g["startDate"])
     reasons = []
     if not live:
         reasons.append("NOT_LIVE_RUN")
-    if kickoff <= REGISTRATION_UTC:
+    if not runner_ok:
+        # A blocked runner wrote no card, so its projections were never frozen with a capture.
+        reasons.append("RUNNER_DID_NOT_COMPLETE")
+    try:
+        kickoff = C._utc(g["startDate"])
+    except (KeyError, TypeError, ValueError, C.C431ARefused):
+        kickoff = None
+        reasons.append("KICKOFF_TIME_INVALID")
+    if kickoff is not None and kickoff <= REGISTRATION_UTC:
         reasons.append("KICKOFF_BEFORE_REGISTRATION")
-    if kickoff <= prediction_utc:
+    if kickoff is not None and kickoff <= prediction_utc:
         reasons.append("KICKOFF_NOT_AFTER_PREDICTION")
     if not (g.get("homeClassification") == "fbs" and g.get("awayClassification") == "fbs"):
         reasons.append("NOT_FBS_VS_FBS")
@@ -168,7 +175,8 @@ def shadow_row(rec, prediction_utc, live):
     if rec["refused"]:
         reasons.append(rec["refused"])
     row = {"game_id": g.get("id"), "season": g.get("season"), "season_type": g.get("seasonType"),
-           "game": f"{pj['away']} @ {pj['home']}", "kickoff_utc": kickoff.isoformat(),
+           "game": f"{pj['away']} @ {pj['home']}",
+           "kickoff_utc": kickoff.isoformat() if kickoff else g.get("startDate"),
            "neutral_site": g.get("neutralSite"),
            "home_classification": g.get("homeClassification"),
            "away_classification": g.get("awayClassification"),
@@ -193,7 +201,7 @@ def build_log(obs, history_sha, runner_argv, runner_rc, out_dir, live):
         p = Path(out_dir) / name
         if p.exists():
             files[name] = _sha(p.read_bytes())
-    rows = [shadow_row(rec, pred, live) for _, rec in sorted(obs.games.items(), key=lambda kv: str(kv[0]))]
+    rows = [shadow_row(rec, pred, live, runner_rc == 0) for _, rec in sorted(obs.games.items(), key=lambda kv: str(kv[0]))]
     body = {"schema": SCHEMA, "candidate": C.CANDIDATE_ID, "prereg_commit": C.PREREG_COMMIT,
             "prereg_file": PREREG_FILE, "registration_utc": REGISTRATION_UTC.isoformat(),
             "paper": "PAPER / 0u: research shadow only, never a card or a price",

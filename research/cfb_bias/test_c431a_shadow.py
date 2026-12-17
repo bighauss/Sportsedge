@@ -187,6 +187,24 @@ class Eligibility(unittest.TestCase):
         fcs = S.shadow_row(self.rec("2026-12-19T20:00:00Z", home_cls="fcs"), pred, live=True)
         self.assertIn("NOT_FBS_VS_FBS", fcs["not_counted_reasons"])
 
+    def test_a_blocked_runner_never_counts(self):
+        pred = dt.datetime(2026, 12, 18, 15, tzinfo=dt.timezone.utc)
+        row = S.shadow_row(self.rec("2026-12-19T20:00:00Z"), pred, live=True, runner_ok=False)
+        self.assertEqual(row["status"], "NOT_COUNTED")
+        self.assertEqual(row["not_counted_reasons"], ["RUNNER_DID_NOT_COMPLETE"])
+        obs = S.Observer([])
+        obs.prediction_utc = pred
+        obs.games = {9: self.rec("2026-12-19T20:00:00Z")}
+        with tempfile.TemporaryDirectory() as d:
+            log = S.build_log(obs, "h", ["x"], 2, d, live=True)
+        self.assertEqual(log["rows"][0]["not_counted_reasons"], ["RUNNER_DID_NOT_COMPLETE"])
+
+    def test_kickoff_without_offset_is_logged_not_raised(self):
+        pred = dt.datetime(2026, 12, 18, 15, tzinfo=dt.timezone.utc)
+        row = S.shadow_row(self.rec("2026-12-19T20:00:00"), pred, live=True)
+        self.assertEqual(row["not_counted_reasons"], ["KICKOFF_TIME_INVALID"])
+        self.assertEqual(row["kickoff_utc"], "2026-12-19T20:00:00")
+
 
 if __name__ == "__main__":
     unittest.main()
