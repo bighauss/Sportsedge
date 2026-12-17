@@ -15,7 +15,7 @@ still PAPER / 0u (`MODEL_UNVALIDATED_PAPER_0U`). Statuses are from reading the r
 | Machine learning | Missing | No fitted ML model. `cfb_push_challenger.py` is a rules challenger. |
 | Simulations | Missing | No drive or game simulation; pricing is closed-form normal. CFB-specific drive simulation is open work. |
 | Player projections | Partial | `project_prop` usage projections for rush/rec/pass yds and receptions; props are one-sided on DK, so never priced (no no-vig pair). |
-| Market pricing | Partial | Priced: ML, spread, total, both team totals, 1H total, 1H spread. Not priced: props (one-sided), alt lines, quarters. Team totals use independent normals (implied total-to-team correlation ≈ −0.07); not re-fit. |
+| Market pricing | Partial | Priced: ML, spread, total, both team totals, 1H total, 1H spread. Not priced: 1H ML, props (one-sided), alt lines, quarters (see audit below). Team totals use independent normals (implied total-to-team correlation ≈ −0.07); not re-fit. |
 | Calibration | Missing | No fitted calibration. C431-A (#793) is the preregistered totals bias repair; its forward test (n=300) has not started. |
 | Historical backtesting | Partial | Totals bias backtest (+5.51 pts, n=484); bowl market-rule test (0/10 cells survive). No side/ML backtest of the model itself. |
 | Screenshot intake | Partial | `tools/parse_dk_cfb_boards.py`, `models/cfb/cfb_dk_csv_intake.py`, bridge `normalize_cfb`. Canonical screenshot-to-card path runs through the Control Center (#780, CBB lane). |
@@ -36,6 +36,30 @@ still PAPER / 0u (`MODEL_UNVALIDATED_PAPER_0U`). Statuses are from reading the r
 | Totals bias | Bowl Over leans withheld as `BIAS_SUSPECT_431` until C431-A passes. |
 | Same inputs, same card | Two runs on identical bowl inputs produce identical card, receipts and run JSON (except the per-run `run_id`). |
 | Live fixture check | Blocked in agent sandboxes: no CFBD key here. |
+
+## Market pricing gap audit (DK CFB)
+
+Evidence: the only retained DK CFB capture, `models/cfb/lines/2026-11-21_dk.json` (58 games, 339 prop
+rows), the intake parsers (`tools/parse_dk_cfb_boards.py`, `models/cfb/cfb_dk_csv_intake.py`) and
+`price_game` in the frozen model. No live board was read for this audit.
+
+| DK market | Captured | Priced | Gap |
+|---|---|---|---|
+| Moneyline | 58/58 | Yes | none |
+| Spread | 58/58 | Yes | none |
+| Total | 58/58 | Yes (bowl Overs held, #431) | bias repair pending (C431-A) |
+| 1H spread | 58/58 | Yes | none |
+| 1H total | 58/58 | Yes | uses 0.5 × full-game total, SD 11; not calibrated |
+| Team totals | home 27/58, away 25/58 | Yes | capture only where DK posts them |
+| 1H moneyline | No | No | not captured; DK's 1H tie rule must be read before pricing |
+| Alternate spreads / totals | No (intake skips alts) | No | each rung could be priced from the same normal, but that is a production pricing change |
+| Alternate team totals | No | No | same as above |
+| Quarters, 2H | No | No | not captured; 2H posts at halftime |
+| Player props (pass/rush/rec yds) | 339 one-sided milestone rows | No | no under price, so no no-vig pair; two-sided O/U capture needed before any pricing |
+
+Any new priced market changes the production pricing path (`models/` is protected), so it needs
+owner authorization and a manifest. Alt ladders priced from one distribution must not be treated as
+independent plays when ranked (they share the same outcome).
 
 ## Shared-interface notes for the common contract
 
