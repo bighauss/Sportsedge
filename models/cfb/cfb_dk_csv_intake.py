@@ -4,8 +4,11 @@ CSV columns: player, team, game ("Away @ Home"), market, line, over_price, under
 Conventions (Muse): Spread / 1H Spread line = home spread, over_price = home, under_price = away;
 Moneyline over = home, under = away; Total / 1H Total over/under; Team Total: team column, over/under.
 
-Only the owner pricing scope is converted (full-game and 1H spread/total, moneyline, team totals);
-alts and props are skipped. Orientation comes from CFBD: a DK game listed the other way round is
+Only the owner pricing scope is converted (full-game and 1H spread/total, moneyline, team totals,
+and, since the owner's Dec 17 2026 approval, alternate spreads and totals); props and every other
+alternate market are skipped. Alt Spread / Alt Total rows follow their main market's convention
+(Alt Spread line = home spread, over_price = home, under_price = away) and are kept per line as
+altSpreads / altTotals ladders; a rung missing either price is one-sided and is left out. Orientation comes from CFBD: a DK game listed the other way round is
 flipped with its prices swapped. Fail closed:
   * a game with no CFBD record is reported NO_CFBD_GAME and left out;
   * two different quotes for one market/team -> CONFLICTING_DUPLICATE (exit 2);
@@ -34,6 +37,7 @@ from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
 IN_SCOPE = {"Spread", "Moneyline", "Total", "Team Total", "1H Spread", "1H Total"}
+ALT_SCOPE = {"Alt Spread", "Alt Total"}
 # DK display names that differ from CFBD school names (exact, extend only with evidence)
 DK_TO_CFBD = {"Miami FL": "Miami", "Miami OH": "Miami (OH)", "Appalachian State": "App State"}
 
@@ -54,6 +58,17 @@ def odds(s):
     if not re.fullmatch(r"[+-]?\d+", s):
         raise IntakeError("BAD_PRICE:" + s)
     return int(s)
+
+
+def _alt_line(s):
+    s = (s or "").strip().replace("\u2212", "-")
+    try:
+        x = float(s)
+    except ValueError:
+        raise IntakeError("BAD_ALT_LINE:" + s) from None
+    if x != x or x in (float("inf"), float("-inf")) or x * 2 != int(x * 2):
+        raise IntakeError("BAD_ALT_LINE:" + s)
+    return x
 
 
 def capture_utc(date, hhmm_ct):
@@ -81,12 +96,17 @@ def convert(rows, games, capture_date):
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
         q = {}
         for r in rs:
-            if r["market"] not in IN_SCOPE:
+            if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
             if capture_utc(capture_date, r["capture_time_ct"]) >= ko:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
-            k, v = (r["market"], norm(team)), (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
+            v = (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
+            # a ladder has many lines per market: key each rung by its line
+            if r["market"] in ALT_SCOPE:
+                k = (r["market"], _alt_line(r["line"])); v = (k[1],) + v[1:]
+            else:
+                k = (r["market"], norm(team))
             if k in q and q[k] != v:
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
             q[k] = v
@@ -118,6 +138,17 @@ def convert(rows, games, capture_date):
             v = q.get(("Team Total", norm(team)))
             if v and v[0] and v[1] is not None and v[2] is not None:
                 L.update({f"{side}TT": float(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
+        for market, key, sign_line in (("Alt Spread", "altSpreads", True), ("Alt Total", "altTotals", False)):
+            ladder = []
+            for (mk, ln), v in q.items():
+                if mk != market or v[1] is None or v[2] is None:
+                    continue
+                a, b = v[1], v[2]
+                if flip and sign_line:
+                    ln, a, b = -ln, b, a
+                ladder.append([ln, a, b])
+            if ladder:
+                L[key] = sorted(ladder)
         lines.append(L)
         report.append((label, "FLIPPED_TO_CFBD" if flip else "OK"))
     return lines, report
