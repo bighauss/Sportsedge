@@ -706,11 +706,63 @@ def _store_screenshot(doc):
     return {"screenshot_sha256": sha, "screenshot_bytes": len(raw), "screenshot_stored": True}
 
 
+
+def _cbb_board_from_lane(lane):
+    """Canonicalize a transcribed DraftKings lane capture with the staged board converter.
+
+    `board_lane` = {"lane_csv": str, "scan": str, "date": "YYYY-MM-DD",
+    "keying": {"spread": "home"|"away", "moneyline": "home"|"away"}}. Every agent that
+    sends the same transcription gets the same board: the converter runs in-process on the
+    exact bytes, with the keying declaration bound to them by SHA-256, and its row `status`
+    (PRICED / HELD_ORIENTATION_UNVERIFIED) rides into the runner. A refusal holds by name.
+    Returns (board_rows, receipt) or (None, hold)."""
+    if not isinstance(lane, dict) or not all(isinstance(lane.get(k), str) for k in ("lane_csv", "scan", "date")) \
+            or not isinstance(lane.get("keying"), dict):
+        return None, {"hold": "CBB_BOARD_LANE_INVALID"}
+    _on_path(ROOT / "models" / "cbb")
+    import contextlib
+    import io
+    import board_convert_cbb as converter
+    raw = lane["lane_csv"].encode()
+    with tempfile.TemporaryDirectory() as work:
+        w = Path(work)
+        (w / "lane.csv").write_bytes(raw)
+        (w / "scan.txt").write_text(lane["scan"])
+        (w / "lane.csv.keying.json").write_text(json.dumps(
+            {"spread": lane["keying"].get("spread"), "moneyline": lane["keying"].get("moneyline"),
+             "capture_sha256": _sha256(raw)}))
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            try:
+                code = converter.main(["--in", str(w / "lane.csv"), "--scan", str(w / "scan.txt"),
+                                       "--date", lane["date"], "--out", str(w / "board.csv")])
+            except (SystemExit, ValueError, KeyError, OSError):
+                code = -1
+        if code != 0:
+            return None, {"hold": "CBB_BOARD_CONVERTER_REFUSED", "converter_exit": code}
+        try:
+            priced, held = converter.check_board(str(w / "board.csv"))
+        except converter.BoardContractError:
+            return None, {"hold": "CBB_BOARD_CONVERTER_REFUSED", "converter_exit": 6}
+        board_bytes = (w / "board.csv").read_bytes()
+    rows = priced + held
+    return rows, {"converter_version": converter.CONVERTER_VERSION, "lane_sha256": _sha256(raw),
+                  "board_sha256": _sha256(board_bytes), "rows": len(rows), "held_rows": len(held)}
+
+
 def _execute_cbb(doc):
     shot = _store_screenshot(doc)
     if isinstance(shot, dict) and shot.get("hold"):
         return {"runner": "cbb_run_it.build", "hold": shot["hold"], "card": None,
                 "screenshot_sha256": shot.get("screenshot_sha256")}
+    board_receipt = None
+    if "board_lane" in doc:
+        if "board_rows" in doc:
+            return {"runner": "cbb_run_it.build", "hold": "CBB_BOARD_AMBIGUOUS", "card": None}
+        rows, board_receipt = _cbb_board_from_lane(doc["board_lane"])
+        if rows is None:
+            return {"runner": "cbb_run_it.build", "card": None, **board_receipt}
+        doc = dict(doc, board_rows=rows)
     missing = [name for name in CBB_FIELDS if name not in doc]
     if missing:
         out = {"runner": "cbb_run_it.build", "hold": "SCREENSHOT_NOT_TRANSCRIBED" if shot else "CBB_PRIVATE_CAPTURE_REQUIRED",
@@ -740,6 +792,8 @@ def _execute_cbb(doc):
     }
     if shot:
         out.update(shot)
+    if board_receipt:
+        out["board_conversion"] = board_receipt
     return out
 
 
