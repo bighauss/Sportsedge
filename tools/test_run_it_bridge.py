@@ -400,6 +400,41 @@ class Nfl(unittest.TestCase):
         with self.assertRaisesRegex(B.BridgeError, "NFL_GAMES_HEADER"):
             B.normalize_nfl("home,away\nA,B", "", "2026-11-28T17:30:00Z", NOW)
 
+    def test_nfl_csv_rejects_duplicate_or_blank_extension_headers(self):
+        for games, props, code in (
+            (NFL_G + ", price_a ", "", "NFL_GAMES_HEADER"),
+            (NFL_G + ",", "", "NFL_GAMES_HEADER"),
+            (NFL_G, NFL_P + ", team ", "NFL_PROPS_HEADER"),
+        ):
+            with self.subTest(code=code), self.assertRaisesRegex(B.BridgeError, code):
+                B.normalize_nfl(games, props, "2026-11-28T17:30:00Z", NOW)
+
+    def test_nfl_csv_keeps_valid_neighbor_and_named_extensions(self):
+        games = (NFL_G + ",selection,original_market"
+                 + "\nDET,TEN,spread,FG,home,-9.5,-114,-106,,Spread,extra"
+                 + "\nDET,TEN,total,FG,home,53.5,-110,-110,,Total")
+        normalized, excl, counts = B.normalize_nfl(games, "", "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(counts["games_kept"], 1)
+        self.assertEqual(excl, [{"row": 2, "board": "games_csv", "reason": "NFL_ROW_WIDTH"}])
+        self.assertIn(",Total", json.loads(normalized)["games_csv"])
+
+    def test_nfl_csv_counts_quoted_multiline_extension_as_one_record(self):
+        games = (NFL_G + ',selection,original_market'
+                 + '\nDET,TEN,total,FG,home,53.5,-110,-110,,"Total\nPoints"')
+        normalized, excl, counts = B.normalize_nfl(games, "", "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(counts, {"games_kept": 1, "props_kept": 0, "excluded": 0})
+        self.assertEqual(excl, [])
+        self.assertIn('"Total\nPoints"', json.loads(normalized)["games_csv"])
+
+    def test_nfl_csv_malformed_inactive_quote_preserves_teammate_hold(self):
+        props = (NFL_P + "\nA,DET,rec yds,5.5,-110"
+                 + "\nB,DET,rec yds,5.5,-110,-110")
+        _, excl, counts = B.normalize_nfl(NFL_G, props, "2026-11-28T17:30:00Z", NOW,
+                                          inactive=["A|DET"])
+        self.assertEqual(counts["props_kept"], 0)
+        self.assertEqual(excl, [{"row": 2, "board": "props_csv", "reason": "NFL_ROW_WIDTH"},
+                                {"row": 3, "board": "props_csv", "reason": "PROP_TEAMMATE_OF_INACTIVE_HELD"}])
+
     def test_stale_capture_refused(self):
         with self.assertRaises(B.BridgeError):
             B.normalize_nfl(NFL_G + "\nDET,TEN,spread,FG,home,-9.5,-114,-106", "",

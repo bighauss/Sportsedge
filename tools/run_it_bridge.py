@@ -535,29 +535,36 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     Returns (json text {games_csv, props_csv}, exclusions, counts)."""
     _check_capture(captured_utc, now)
     out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
-    # Teams whose inactive player had a DK prop: his workload is not redistributed by U1, so
-    # teammates' receiving/passing props are held rather than priced on stale usage.
-    held_teams = set()
-    for r in list(csv.DictReader(io.StringIO(props_csv or "")))[:]:
-        if (player_key(r.get("player", "")), (r.get("team") or "").strip()) in out_keys:
-            held_teams.add(r["team"].strip())
-    excl, out = [], {}
+    excl, out, sources = [], {}, {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
         rows = list(csv.reader(io.StringIO(text or "")))
-        if not rows:
-            if key == "games_csv":
-                raise BridgeError("NFL_GAMES_HEADER")
+        if not rows and key == "props_csv":
             out[key] = ""
             continue
-        hdr = [h.strip() for h in rows[0]]
-        if hdr[:len(header)] != header:
+        hdr = [h.strip() for h in rows[0]] if rows else []
+        if hdr[:len(header)] != header or not all(hdr) or len(hdr) != len(set(hdr)):
             raise BridgeError("NFL_GAMES_HEADER" if key == "games_csv" else "NFL_PROPS_HEADER")
-        kept = [",".join(hdr)]
+        sources[key] = (hdr, rows[1:])
+    # Preserve the conservative workload hold when both identity fields are
+    # present, even when that player's own quote row is subsequently rejected.
+    held_teams = set()
+    if "props_csv" in sources:
+        hdr, rows = sources["props_csv"]
+        player_col, team_col = hdr.index("player"), hdr.index("team")
+        for row in rows:
+            if len(row) > max(player_col, team_col) and (
+                    player_key(row[player_col]), row[team_col].strip()) in out_keys:
+                held_teams.add(row[team_col].strip())
+    kept = {"games_csv": 0, "props_csv": 0}
+    for key, (hdr, rows) in sources.items():
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         w.writerow(hdr)
-        for i, r in enumerate(rows[1:], 2):
+        for i, r in enumerate(rows, 2):
             if not any(c.strip() for c in r):
+                continue
+            if len(r) != len(hdr):
+                excl.append({"row": i, "board": key, "reason": "NFL_ROW_WIDTH"})
                 continue
             d = dict(zip(hdr, (c.strip() for c in r)))
             if key == "games_csv":
@@ -586,9 +593,10 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
                 excl.append({"row": i, "board": key, "reason": reason})
                 continue
             w.writerow(r)
+            kept[key] += 1
         out[key] = buf.getvalue()
-    counts = {"games_kept": max(out["games_csv"].count("\n") - 1, 0),
-              "props_kept": max(out["props_csv"].count("\n") - 1, 0) if out["props_csv"] else 0,
+    counts = {"games_kept": kept["games_csv"],
+              "props_kept": kept["props_csv"],
               "excluded": len(excl)}
     return json.dumps(out, sort_keys=True), excl, counts
 
