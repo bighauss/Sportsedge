@@ -53,6 +53,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from sportsedge.runit import acceptance
 
 SCHEMA = "sportsedge-runit-receipt-v1"
 FRESHNESS_MAX_AGE_SECONDS = 3600
@@ -73,13 +74,16 @@ METADATA = {
     "agent_id", "executed_at", "code_sha256", "commit_sha", "receipt_mac", "receipt_sha256",
     "result_sha256", "duplicate", "recovered_from", "persisted", "private_bytes_retained",
     "request_key", "key_id", "reader_agent_id",
+    "acceptance",   # holds receipt_id and code pins; the MAC still covers it
 }
 ENTRY_FILES = {
-    "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py"),
-    "CBB": ("models/cbb/cbb_run_it.py", "sportsedge/runit/dispatch.py"),
-    "CFB": ("models/cfb/cfb_run_it.py", "sportsedge/runit/dispatch.py"),
-    "MLB": ("models/mlb/sportsedge_mlb_model.py", "sportsedge/runit/dispatch.py"),
-    "PGA": ("models/pga/snapshot_gate.py", "models/pga/tournament_sim.py", "sportsedge/runit/dispatch.py"),
+    "NFL": ("models/nfl/runit_nfl.py", "sportsedge/runit/dispatch.py", "sportsedge/runit/acceptance.py"),
+    "CBB": ("models/cbb/cbb_run_it.py", "models/cbb/board_convert_cbb.py", "sportsedge/runit/dispatch.py",
+            "sportsedge/runit/acceptance.py"),
+    "CFB": ("models/cfb/cfb_run_it.py", "sportsedge/runit/dispatch.py", "sportsedge/runit/acceptance.py"),
+    "MLB": ("models/mlb/sportsedge_mlb_model.py", "sportsedge/runit/dispatch.py", "sportsedge/runit/acceptance.py"),
+    "PGA": ("models/pga/snapshot_gate.py", "models/pga/tournament_sim.py", "sportsedge/runit/dispatch.py",
+            "sportsedge/runit/acceptance.py"),
 }
 IMPORT_ROOTS = (
     "models/nfl", "models/nfl/game_model_r2", "models/common", "models/cbb", "models/cfb",
@@ -804,6 +808,7 @@ def _execute_cbb(doc):
         "offer_rows": offers,
         "card_sha256": card.get("card_sha256"),
         "official_counted_seen": card.get("official_counted"),
+        "acceptance_card": acceptance.card_sections("CBB", card, _extra),
     }
     if shot:
         out.update(shot)
@@ -1097,6 +1102,10 @@ def dispatch(sport, *, model_sha256, odds_snapshot_sha256, inputs_sha256, seed,
         else:
             reasons = [produced.get("hold") or "HOLD"]
         body.pop("hold", None)
+        # Cross-agent acceptance block: section hashes only, for every sport (NOT_PRODUCED
+        # where an engine has no card extractor yet). See sportsedge/runit/acceptance.py.
+        body["acceptance"] = acceptance.fingerprint(sport, body)
+        body.pop("acceptance_card", None)
         return _commit(_hold(reasons[0], persist=True, hold_reasons=reasons, **body))
     finally:
         if anchor_handle is not None:

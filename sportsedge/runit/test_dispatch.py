@@ -322,6 +322,19 @@ class Dispatch(unittest.TestCase):
         self.assertNotIn("ENGINE_NOT_CANONICAL", got["hold_reasons"])
         self.assertEqual(got["canonical_engine"], D.CANONICAL_ENGINE["PGA"])
 
+    def test_every_receipt_carries_the_acceptance_block_and_a_repeat_returns_it(self):
+        from sportsedge.runit import acceptance as A
+        inputs = json.dumps({"base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}}}).encode()
+        kwargs = _pins("NFL", SECRET, inputs)
+        first = dispatch(**kwargs)
+        kwargs["agent_id"], kwargs["agent_token"] = "muse", TOKENS["muse"]
+        second = dispatch(**kwargs)
+        self.assertEqual(set(first["acceptance"]["sections"]), set(A.SECTIONS))
+        self.assertEqual(first["acceptance"]["sections"]["receipt_id"], first["request_key"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(first["acceptance"], second["acceptance"])
+        self.assertNotIn("acceptance_card", first)
+
     def test_cbb_card_rows_keep_the_event_id_and_not_the_price(self):
         import sportsedge.runit.dispatch as D
         card = {"rows": [{
