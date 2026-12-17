@@ -73,7 +73,9 @@ def week_rows(season, week, key, all_games):
             finally:
                 M.LG_PPG = orig
         except Exception: continue
-        out.append({"week": week, "game": f"{A} @ {H}", "proj_total": pj["total"], "proj_margin": pj["margin"],
+        out.append({"week": week, "season": season, "kickoff_utc": g["startDate"],
+                    "home_classification": g.get("homeClassification"),
+                    "away_classification": g.get("awayClassification"), "game": f"{A} @ {H}", "proj_total": pj["total"], "proj_margin": pj["margin"],
                     "pts_h": pj["pts_home"], "pts_a": pj["pts_away"], "cand_total": cj["total"], "cand_margin": cj["margin"], "pit_ppg": pit_ppg, "mkt_total": float(L["overUnder"]),
                     "mkt_spread": float(L["spread"]), "act_h": g["homePoints"], "act_a": g["awayPoints"]})
     return out
