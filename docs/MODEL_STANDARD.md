@@ -70,7 +70,7 @@ Shared components are built once and reused; only providers, features, distribut
 | Owner rules | ML band -179..+199, Illinois exclusion, max +250, in code | `apply_owner_price_scope` |
 | Grading/settlement | built, two sources (CBBD + ESPN) | `sportsedge/runit/test_grade_cbb.py`, `sportsedge/grading/` |
 | Screenshot intake to card | holds until transcribed; canonical lane path built | `test_dispatch_cbb_board_lane.py` |
-| Two-transcription agreement before pricing | missing (proposed) | board sha makes it a direct comparison |
+| Two-transcription agreement before pricing | built, opt-in (`inputs.board_lane_check`); mismatch holds `CBB_TRANSCRIPTIONS_DISAGREE` | `test_dispatch_cbb_board_lane.py` |
 | Market coverage | 10 SUPPORTED, 18 RESEARCH_ONLY, 32 NO_MODEL, 10 NOT_CAPTURED, 6 PARLAY_ONLY | `market_registry.csv` |
 
 ## Rulings (2026-12-12, by the agent the owner delegated decisions to)
