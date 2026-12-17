@@ -2005,13 +2005,21 @@ def main(argv=None):
         json.dump(doc, open(f, "w"), indent=1, default=str)
         open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))
         print(f"rechecked: {len(doc['card']['rows'])} rows remain"); return 0
-    intake_raw = open(x.intake, "rb").read()
+    with open(x.intake, "rb") as intake_source:
+        intake_raw = intake_source.read()
     intake = json.loads(intake_raw)
     capture_observed = None  # live captures set this from the advanced receipts below
     try:
         if x.include_postseason and not x.injuries:
             # Bowl opt-outs move lines and no free injury feed exists (cfb_injury_intake): fail closed.
             raise Fail("BOWL_OPT_OUT_FILE_REQUIRED: --include-postseason needs --injuries with opt-outs as OUT")
+        injf = None
+        if x.injuries:
+            try:
+                doc_i, rec_i, original_injuries = INJ.load_manual_capture(x.injuries, prospective=not x.fixture)
+            except INJ.InjuryFileError as e:
+                raise Fail(str(e)) from None
+            injf = (doc_i, x.injuries)
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
             raw = {"fixture": open(x.fixture, "rb").read()}
@@ -2037,18 +2045,9 @@ def main(argv=None):
                 return live_weather(lat, lon, kickoff_utc, game_id, raw, receipts)
         if not x.fixture:
             now = dt.datetime.now(dt.timezone.utc)  # actual provider observation is after the pre-fetch clock
-        injf = None
-        if x.injuries:
-            try:
-                doc_i, rec_i = INJ.load_manual(x.injuries)
-            except INJ.InjuryFileError as e:
-                raise Fail(str(e)) from None
-            injf = (doc_i, x.injuries)
-            # The original file must be in the same protected source/receipt census.
-            original_injuries = open(x.injuries, "rb").read()
+        if injf is not None:
             raw["manual_injuries"] = original_injuries
-            receipts.append({**rec_i, "bytes": len(original_injuries),
-                             "sha256": sha256(original_injuries)})
+            receipts.append(rec_i)
         card, projs, withheld, ctx = run(intake, cap, now, wf,
                                          x.allow_no_injury_feed, injury_file=injf,
                                          quarantine_unsupported=not x.no_quarantine_unsupported,
@@ -2067,9 +2066,12 @@ def main(argv=None):
                  input_vintage_unverified=ctx["input_vintage_unverified"],
                  observed_max_utc=ctx.get("observed_max_utc"),
                  weather_vintage=ctx.get("weather_vintage"))
-    json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
-    json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)
-    open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))
+    with open(os.path.join(x.out, "cfb_run_it.json"), "w") as output:
+        json.dump(doc, output, indent=1, default=str)
+    with open(os.path.join(x.out, "receipts.json"), "w") as output:
+        json.dump(receipts, output, indent=1)
+    with open(os.path.join(x.out, "cfb_card.md"), "w") as output:
+        output.write(render(doc))
     print(f"{len(projs)} games projected, {len(card)} +EV rows, {len(withheld)} withheld")
     return 0
 
