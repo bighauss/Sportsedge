@@ -751,14 +751,40 @@ def _execute_cfb(doc):
     if not isinstance(doc.get("intake"), dict) or not isinstance(doc.get("cap"), dict) or "now_utc" not in doc:
         return {"runner": "cfb_run_it.run", "hold": "CFB_INTAKE_REQUIRED", "card": None}
     _on_path(ROOT / "models" / "cfb")
+    import cfb_injury_intake as availability
     import cfb_run_it as runner
+    # Availability (the owner's reviewed injury/opt-out file) rides inside the hash-pinned
+    # inputs document and is checked by the runner's own loader. Without it, or inline intake
+    # injuries, the run holds by name instead of failing inside the runner.
+    injury_file, receipt = None, None
+    if "availability" in doc:
+        raw = json.dumps(doc["availability"], sort_keys=True, separators=(",", ":")).encode()
+        if not isinstance(doc["availability"], dict):
+            return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_INVALID",
+                    "availability_error": "INJURY_FILE_SCHEMA: not a JSON object", "card": None}
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "availability.json"
+            path.write_bytes(raw)
+            try:
+                loaded, _ = availability.load_manual(str(path))
+            except availability.InjuryFileError as exc:
+                return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_INVALID",
+                        "availability_error": str(exc).split(":")[0], "card": None}
+        injury_file = (loaded, "dispatch:inputs.availability")
+        receipt = {"sha256": _sha256(raw), "reviewed_utc": loaded["reviewed_utc"],
+                   "teams_reviewed": len(loaded["teams_reviewed"])}
+    elif "injuries" not in doc["intake"]:
+        return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_REQUIRED", "card": None}
     try:
         runner.run(doc["intake"], doc["cap"], _when(doc["now_utc"]), weather_fetch=_no_network,
-                   allow_no_injury_feed=False)
+                   allow_no_injury_feed=False, injury_file=injury_file)
     except Exception as exc:
         return {"runner": "cfb_run_it.run", "hold": "CFB_RUNNER_REFUSED",
                 "runner_error": type(exc).__name__, "card": None}
-    return {"runner": "cfb_run_it.run", "hold": "PAPER_NOT_CERTIFIED", "card": None}
+    out = {"runner": "cfb_run_it.run", "hold": "PAPER_NOT_CERTIFIED", "card": None}
+    if receipt:
+        out["availability"] = receipt
+    return out
 
 
 def _execute_mlb(doc):
