@@ -19,7 +19,7 @@ BOX = {"p1": {"participated": True, "team": "KC", "passing_yards": 250,
               "passing_tds": 2, "attempts": 30, "completions": 20,
               "rushing_yards": 10, "carries": 3, "receiving_yards": 0,
               "receptions": 0, "rushing_tds": 0, "receiving_tds": 0,
-              "special_teams_tds": 0}}
+              "special_teams_tds": 0, "fumble_recovery_tds": 0, "def_tds": 0}}
 
 
 def game(**kw):
