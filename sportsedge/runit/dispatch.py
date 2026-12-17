@@ -888,7 +888,29 @@ def _execute_pga(doc, odds_bytes: bytes):
 SCREENSHOT_KEYS = frozenset({"screenshot_sha256", "screenshot_b64"})
 
 
+# One official execution path per sport (owner rule, Dec 17 2026). Challengers stay
+# research-only; changing an entry here is a production promotion and needs the owner.
+CANONICAL_ENGINE = {
+    "NFL": "runit_nfl",
+    "CBB": "cbb_run_it",
+    "CFB": "cfb_run_it",
+    "MLB": "sportsedge_mlb_model",
+    "PGA": "snapshot_gate",
+}
+
+
 def _execute(sport, doc, odds_bytes, inputs_bytes):
+    canonical = CANONICAL_ENGINE[sport]
+    named = doc.get("engine") if isinstance(doc, dict) else None
+    if named is not None and named != canonical:
+        # Never reroute to another engine: hold and say which engine is official.
+        return {"hold": "ENGINE_NOT_CANONICAL", "card": None, "canonical_engine": canonical}
+    if isinstance(doc, dict) and "engine" in doc:
+        doc = {k: v for k, v in doc.items() if k != "engine"}
+    return {**_execute_engine(sport, doc, odds_bytes, inputs_bytes), "canonical_engine": canonical}
+
+
+def _execute_engine(sport, doc, odds_bytes, inputs_bytes):
     if sport == "CBB":
         return _execute_cbb(doc)        # CBB stores its screenshot itself (and canonicalizes a lane)
     # Shared screenshot intake: every sport keeps the verified image private under the same

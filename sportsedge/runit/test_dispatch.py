@@ -304,6 +304,24 @@ class Dispatch(unittest.TestCase):
                 bad = json.dumps({"screenshot_sha256": "b" * 64, "screenshot_b64": base64.b64encode(raw).decode()}).encode()
                 self.assertIn("SCREENSHOT_REJECTED", dispatch(**_pins(sport, SECRET, bad))["hold_reasons"])
 
+    def test_each_sport_has_one_canonical_engine_and_no_silent_fallback(self):
+        # Owner rule (Dec 17): one official execution path per sport. A request that names
+        # any other engine holds; it is never rerouted to a different engine.
+        import sportsedge.runit.dispatch as D
+        self.assertEqual(set(D.CANONICAL_ENGINE), {"NFL", "CBB", "CFB", "MLB", "PGA"})
+        for sport in ("NFL", "CBB", "CFB", "MLB", "PGA"):
+            with self.subTest(sport=sport):
+                body = json.dumps({"engine": "challenger_x"}).encode()
+                got = dispatch(**_pins(sport, SECRET, body))
+                self.assertEqual(got["hold_reasons"], ["ENGINE_NOT_CANONICAL"])
+                self.assertIsNone(got.get("card"))
+                self.assertEqual(got["canonical_engine"], D.CANONICAL_ENGINE[sport])
+                self.assertNotIn("runner", got)
+        named = json.dumps({"engine": D.CANONICAL_ENGINE["PGA"]}).encode()
+        got = dispatch(**_pins("PGA", SECRET, named))
+        self.assertNotIn("ENGINE_NOT_CANONICAL", got["hold_reasons"])
+        self.assertEqual(got["canonical_engine"], D.CANONICAL_ENGINE["PGA"])
+
     def test_cbb_card_rows_keep_the_event_id_and_not_the_price(self):
         import sportsedge.runit.dispatch as D
         card = {"rows": [{
