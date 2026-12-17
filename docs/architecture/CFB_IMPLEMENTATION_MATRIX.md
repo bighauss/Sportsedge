@@ -62,6 +62,16 @@ owner authorization and a manifest. Alt ladders priced from one distribution mus
 independent plays when ranked (they share the same outcome). On #799 every rung shares its main
 market's correlation signal, so the existing one-play-per-cluster lane cap keeps at most one.
 
+## Next markets: evaluation (Dec 17 2026)
+
+| Market | DK posts it (Dec 12 captures, coverage inventory) | Can it be priced now? | Recommendation |
+|---|---|---|---|
+| Alternate team totals | 40 rows | Yes: the #799 ladder pricer on each team's projected points with SD_TT 11.0 (an audit measured 10.99 for main team totals); rungs share the game's points cluster, so the lane cap still keeps one play | Small increment on #799 (intake `Alt Team Total` rows keyed by team and line); needs the owner's OK because it is a new priced market |
+| 1H moneyline | 15 rows | No | The price depends on the chance of a halftime tie and on DK's tie rule. The frozen normal (SD_1H 11) puts about 3–4% on an exact 1H tie, a figure never checked against real half scores. Leave unpriced until a 1H tie rate is fit on CFBD line scores and DK's rule is read |
+| 1H team totals | 0 rows | No | DK posted none |
+| Quarter spreads / totals | not captured | No | `sportsedge/markets/period_share_fit.py` already knows CFB quarters, but no CFB quarter shares have been fit; capture and a fit come first |
+| 2H markets | posted at halftime | No | Live-only, outside the pregame card |
+
 ## Shared-interface notes for the common contract
 
 - Reusable as-is for other sports: the alternate-line ladder pricer (`models/common/alt_line_pricing.py`, #799; same math as CBB's native score model), per-run receipts (sha256 of original bytes), the frozen-model sha pin, `run_id` as the only non-deterministic output field, PAPER ledger hash chain.
