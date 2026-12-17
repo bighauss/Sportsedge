@@ -1,0 +1,69 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 799,
+  "base_commit": "2b11b1d15e592c487553335be970c8b85870cf7a",
+  "protected_paths": [
+    "models/cfb/cfb_alt_lines.py",
+    "models/cfb/cfb_dk_csv_intake.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/cfb_run_it_grade.py",
+    "models/cfb/cfb_run_it_picks.py",
+    "models/cfb/test_cfb_alt_lines.py",
+    "models/common/alt_line_pricing.py",
+    "models/common/test_alt_line_pricing.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "Price CFB alternate spreads and totals from the frozen model's own distribution through a shared, sport-agnostic ladder pricer, with intake, grading and picks support; owner-approved for development on #687 (Dec 17 2026).",
+  "assumptions": [
+    "Alt Spread / Alt Total capture rows follow their main market's Muse convention (home line, home price, away price; over, under).",
+    "Normal tails are not calibrated on real alt-line results: no alt-line history exists yet.",
+    "The frozen CFB model file and MODEL_SHA256_PIN are unchanged."
+  ],
+  "agent_identity": "Claude (CFB thread)",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "CFB DK alt spread and alt total rungs priced",
+    "before": 0,
+    "unit": "markets",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cfb && python -m unittest discover -s models/common",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "2b11b1d15e592c487553335be970c8b85870cf7a",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cfb"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
