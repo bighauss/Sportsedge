@@ -1972,7 +1972,20 @@ def freeze_ledger(doc, ledger_path, now_utc=None):
         "model_file_sha256": doc["model_projections"].get("model_file_sha256"),
         "game_ids": game_ids, "rows": json.loads(json.dumps(rows, default=str))}, now=now)
 
+def _service_start_utc():
+    """Actual wall-clock start of this run; --now never moves it."""
+    return dt.datetime.now(dt.timezone.utc)
+
+def _prospective_postseason_review(doc, service_start):
+    """A live bowl run needs a completed review that covers at least one team."""
+    if not doc["teams_reviewed"]:
+        raise Fail("INJURY_FILE_TEAMS_REVIEWED_EMPTY: a bowl availability review must name the teams it covered")
+    reviewed = dt.datetime.fromisoformat(doc["reviewed_utc"].replace("Z", "+00:00"))
+    if reviewed > service_start:
+        raise Fail("INJURY_FILE_REVIEWED_AFTER_RUN_START: availability review is timestamped after this run began")
+
 def main(argv=None):
+    service_start = _service_start_utc()
     a = argparse.ArgumentParser()
     a.add_argument("intake", nargs="?"); a.add_argument("--season", type=int)
     a.add_argument("--out", default="cfb_run_it_out"); a.add_argument("--private-dir", default=None)
@@ -2019,6 +2032,8 @@ def main(argv=None):
                 doc_i, rec_i, original_injuries = INJ.load_manual_capture(x.injuries, prospective=not x.fixture)
             except INJ.InjuryFileError as e:
                 raise Fail(str(e)) from None
+            if x.include_postseason and not x.fixture:
+                _prospective_postseason_review(doc_i, service_start)
             injf = (doc_i, x.injuries)
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
