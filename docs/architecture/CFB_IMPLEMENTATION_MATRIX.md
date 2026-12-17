@@ -15,7 +15,7 @@ still PAPER / 0u (`MODEL_UNVALIDATED_PAPER_0U`). Statuses are from reading the r
 | Machine learning | Missing | No fitted ML model. `cfb_push_challenger.py` is a rules challenger. |
 | Simulations | Missing | No drive or game simulation; pricing is closed-form normal. CFB-specific drive simulation is open work. |
 | Player projections | Partial | `project_prop` usage projections for rush/rec/pass yds and receptions; props are one-sided on DK, so never priced (no no-vig pair). |
-| Market pricing | Partial | Priced: ML, spread, total, both team totals, 1H total, 1H spread. Not priced: 1H ML, props (one-sided), alt lines, quarters (see audit below). Team totals use independent normals (implied total-to-team correlation ≈ −0.07); not re-fit. |
+| Market pricing | Partial | Priced: ML, spread, total, both team totals, 1H total, 1H spread. Alt spreads and alt totals are priced on draft #799, owner-approved for development Dec 17 2026 and not merged. Not priced: 1H ML, props (one-sided), alt team totals, quarters (see audit below). Team totals use independent normals (implied total-to-team correlation ≈ −0.07); not re-fit. |
 | Calibration | Missing | No fitted calibration. C431-A (#793) is the preregistered totals bias repair; its forward test (n=300) has not started. |
 | Historical backtesting | Partial | Totals bias backtest (+5.51 pts, n=484); bowl market-rule test (0/10 cells survive). No side/ML backtest of the model itself. |
 | Screenshot intake | Partial | `tools/parse_dk_cfb_boards.py`, `models/cfb/cfb_dk_csv_intake.py`, bridge `normalize_cfb`. Canonical screenshot-to-card path runs through the Control Center (#780, CBB lane). |
@@ -52,16 +52,17 @@ rows), the intake parsers (`tools/parse_dk_cfb_boards.py`, `models/cfb/cfb_dk_cs
 | 1H total | 58/58 | Yes | uses 0.5 × full-game total, SD 11; not calibrated |
 | Team totals | home 27/58, away 25/58 | Yes | capture only where DK posts them |
 | 1H moneyline | No | No | not captured; DK's 1H tie rule must be read before pricing |
-| Alternate spreads / totals | No (intake skips alts) | No | each rung could be priced from the same normal, but that is a production pricing change |
-| Alternate team totals | No | No | same as above |
+| Alternate spreads / totals | Draft #799: intake keeps each rung, oriented to CFBD | Draft #799 (not merged) | owner-approved Dec 17 2026; priced from the frozen normal through the shared ladder pricer (`models/common/alt_line_pricing.py`), with whole-point pushes, ladder-order and main-line checks and the +250 cap per rung; the tails are not calibrated on real alt results (no history yet) |
+| Alternate team totals | No | No | next to evaluate; the shared pricer applies, but team totals use independent normals that are not re-fit |
 | Quarters, 2H | No | No | not captured; 2H posts at halftime |
 | Player props (pass/rush/rec yds) | 339 one-sided milestone rows | No | no under price, so no no-vig pair; two-sided O/U capture needed before any pricing |
 
 Any new priced market changes the production pricing path (`models/` is protected), so it needs
 owner authorization and a manifest. Alt ladders priced from one distribution must not be treated as
-independent plays when ranked (they share the same outcome).
+independent plays when ranked (they share the same outcome). On #799 every rung shares its main
+market's correlation signal, so the existing one-play-per-cluster lane cap keeps at most one.
 
 ## Shared-interface notes for the common contract
 
-- Reusable as-is for other sports: per-run receipts (sha256 of original bytes), the frozen-model sha pin, `run_id` as the only non-deterministic output field, PAPER ledger hash chain.
+- Reusable as-is for other sports: the alternate-line ladder pricer (`models/common/alt_line_pricing.py`, #799; same math as CBB's native score model), per-run receipts (sha256 of original bytes), the frozen-model sha pin, `run_id` as the only non-deterministic output field, PAPER ledger hash chain.
 - CFB-specific and should not be forced on others: opponent-adjusted CFBD advanced stats, week-faded talent prior, bowl opt-out file, postseason week remap.
