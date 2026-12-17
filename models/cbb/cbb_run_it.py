@@ -702,6 +702,26 @@ def admit_converter_status(board_rows):
     return kept, held
 
 
+
+def require_converter_status(board_path, header):
+    """A board that sits next to a board-converter log (<board>.log.json) claims converter
+    output, and the converter's v2.1 contract makes such a board unpriceable as a whole when
+    its status column is missing (stripped, or a pre-2.1 converter). Fail closed. A board with
+    no converter log beside it (already-approved normalized input, legacy fixtures) is unchanged;
+    its rows still go through admit_converter_status."""
+    log = Path(str(board_path) + ".log.json")
+    if not log.exists():
+        return None
+    try:
+        claim = json.loads(log.read_text())
+        version = claim.get("board_schema_version") if isinstance(claim, dict) else None
+    except (OSError, ValueError) as exc:
+        raise Hold(f"CONVERTER_LOG_UNREADABLE: {type(exc).__name__}") from None
+    if "status" not in (header or []):
+        raise Hold(f"CONVERTER_STATUS_COLUMN_MISSING: converter log claims board schema "
+                   f"{version or 'pre-2.1'} but the board has no status column; whole board refused")
+    return version
+
 def board_coverage(board_rows):
     """Count every input row, including unimplemented periods and player markets.
     This is an intake census, not a market count or a claim of capture completeness.
@@ -1380,7 +1400,9 @@ def main(argv=None):
                             "source_bytes": srec["bytes"], "returned_rows": len(season_rows),
                             "season": x.season, "local_observed_utc": srec["observed_utc"]})
         board_raw = Path(x.board).read_bytes()
-        board = list(csv.DictReader(io.StringIO(board_raw.decode("utf-8-sig"))))
+        reader = csv.DictReader(io.StringIO(board_raw.decode("utf-8-sig")))
+        require_converter_status(x.board, reader.fieldnames)
+        board = list(reader)
         card, names, extra = build(work=Path(x.out) / "work", season=x.season, now_utc=now, games=games,
                                    boxes=boxes, observed_utc=gcap["observed_utc"], ratings_body=ratings,
                                    ratings_receipt=rec[0], espn=espn, espn_sha=erec["sha256"],
