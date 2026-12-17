@@ -754,20 +754,28 @@ def _execute_cfb(doc):
     import cfb_injury_intake as availability
     import cfb_run_it as runner
     # Availability (the owner's reviewed injury/opt-out file) rides inside the hash-pinned
-    # inputs document and is checked by the runner's own loader. Without it, or inline intake
-    # injuries, the run holds by name instead of failing inside the runner.
+    # inputs document and is checked by the CFB lane's own prospective loader and bowl review
+    # check (#790): offset-bearing review time, named teams, review not after this run began.
+    # Until those exist on this checkout the run holds by name; there is no weaker fallback.
+    # Without a file, or inline intake injuries, the run holds instead of failing in the runner.
     injury_file, receipt = None, None
     if "availability" in doc:
-        raw = json.dumps(doc["availability"], sort_keys=True, separators=(",", ":")).encode()
+        loader = getattr(availability, "load_manual_capture", None)
+        review = getattr(runner, "_prospective_postseason_review", None)
+        if loader is None or review is None:
+            return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_LOADER_UNAVAILABLE", "card": None}
         if not isinstance(doc["availability"], dict):
             return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_INVALID",
-                    "availability_error": "INJURY_FILE_SCHEMA: not a JSON object", "card": None}
+                    "availability_error": "INJURY_FILE_NOT_OBJECT", "card": None}
+        raw = json.dumps(doc["availability"], sort_keys=True, separators=(",", ":")).encode()
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "availability.json"
             path.write_bytes(raw)
             try:
-                loaded, _ = availability.load_manual(str(path))
-            except availability.InjuryFileError as exc:
+                loaded, _, _ = loader(str(path), prospective=True)
+                run_start = min(_when(doc["now_utc"]), _service_now())
+                review(loaded, run_start)
+            except (availability.InjuryFileError, runner.Fail) as exc:
                 return {"runner": "cfb_run_it.run", "hold": "CFB_AVAILABILITY_INVALID",
                         "availability_error": str(exc).split(":")[0], "card": None}
         injury_file = (loaded, "dispatch:inputs.availability")
