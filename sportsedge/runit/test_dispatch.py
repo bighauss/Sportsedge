@@ -282,6 +282,28 @@ class Dispatch(unittest.TestCase):
         self.assertIn("SCREENSHOT_REJECTED", refused["hold_reasons"])
         self.assertFalse((self.home.root / "screenshots" / ("a" * 64)).exists())
 
+    def test_every_sport_stores_a_screenshot_and_holds_until_transcribed(self):
+        # Shared intake: the same private store and the same hold for NFL, CFB, MLB and PGA as CBB.
+        import base64
+        import struct
+        import zlib
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+        raw = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        raw += chunk(b"IDAT", zlib.compress(b"\x00\x00\xff\x00")) + chunk(b"IEND", b"")
+        sha = hashlib.sha256(raw).hexdigest()
+        body = json.dumps({"screenshot_sha256": sha, "screenshot_b64": base64.b64encode(raw).decode()}).encode()
+        for sport in ("NFL", "CFB", "MLB", "PGA"):
+            with self.subTest(sport=sport):
+                got = dispatch(**_pins(sport, SECRET, body))
+                self.assertIn("SCREENSHOT_NOT_TRANSCRIBED", got["hold_reasons"])
+                self.assertIsNone(got["card"])
+                self.assertEqual(got["screenshot_sha256"], sha)
+                self.assertNotIn(base64.b64encode(raw).decode(), json.dumps(got))
+                self.assertEqual((self.home.root / "screenshots" / sha).read_bytes(), raw)
+                bad = json.dumps({"screenshot_sha256": "b" * 64, "screenshot_b64": base64.b64encode(raw).decode()}).encode()
+                self.assertIn("SCREENSHOT_REJECTED", dispatch(**_pins(sport, SECRET, bad))["hold_reasons"])
+
     def test_cbb_card_rows_keep_the_event_id_and_not_the_price(self):
         import sportsedge.runit.dispatch as D
         card = {"rows": [{

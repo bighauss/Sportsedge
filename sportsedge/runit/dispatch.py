@@ -885,16 +885,29 @@ def _execute_pga(doc, odds_bytes: bytes):
     }
 
 
+SCREENSHOT_KEYS = frozenset({"screenshot_sha256", "screenshot_b64"})
+
+
 def _execute(sport, doc, odds_bytes, inputs_bytes):
-    if sport == "NFL":
-        return _execute_nfl(doc, inputs_bytes)
     if sport == "CBB":
-        return _execute_cbb(doc)
-    if sport == "CFB":
-        return _execute_cfb(doc)
-    if sport == "MLB":
-        return _execute_mlb(doc)
-    return _execute_pga(doc, odds_bytes)
+        return _execute_cbb(doc)        # CBB stores its screenshot itself (and canonicalizes a lane)
+    # Shared screenshot intake: every sport keeps the verified image private under the same
+    # rules, and a screenshot with no transcription holds by the same name as CBB.
+    shot = _store_screenshot(doc)
+    if isinstance(shot, dict) and shot.get("hold"):
+        return {"runner": "screenshot_intake", "hold": shot["hold"], "card": None,
+                "screenshot_sha256": shot.get("screenshot_sha256")}
+    if shot and isinstance(doc, dict) and set(doc) <= SCREENSHOT_KEYS:
+        return {"runner": "screenshot_intake", "hold": "SCREENSHOT_NOT_TRANSCRIBED", "card": None, **shot}
+    if sport == "NFL":
+        out = _execute_nfl(doc, inputs_bytes)
+    elif sport == "CFB":
+        out = _execute_cfb(doc)
+    elif sport == "MLB":
+        out = _execute_mlb(doc)
+    else:
+        out = _execute_pga(doc, odds_bytes)
+    return {**out, **shot} if shot else out
 
 
 def _service_now():
