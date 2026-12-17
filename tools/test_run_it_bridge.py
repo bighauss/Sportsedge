@@ -426,6 +426,17 @@ class Nfl(unittest.TestCase):
         self.assertEqual(excl, [])
         self.assertIn('"Total\nPoints"', json.loads(normalized)["games_csv"])
 
+    def test_nfl_csv_rejects_malformed_quoting_with_format_reason(self):
+        ext = ",selection,original_market"
+        for games, props, code in (
+            (NFL_G + ext + '\nDET,TEN,total,FG,home,53.5,-110,-110,,"Total\nPoints', "", "NFL_GAMES_FORMAT"),
+            (NFL_G + ext + '\nDET,TEN,total,FG,home,53.5,-110,-110,,"Total"x', "", "NFL_GAMES_FORMAT"),
+            (NFL_G, NFL_P + '\nJared Goff,DET,pass yds,289.5,-110,"-110', "NFL_PROPS_FORMAT"),
+            (NFL_G, NFL_P + '\nJared Goff,DET,"pass"yds,289.5,-110,-110', "NFL_PROPS_FORMAT"),
+        ):
+            with self.subTest(games=games, props=props), self.assertRaisesRegex(B.BridgeError, code):
+                B.normalize_nfl(games, props, "2026-11-28T17:30:00Z", NOW)
+
     def test_nfl_csv_malformed_inactive_quote_preserves_teammate_hold(self):
         props = (NFL_P + "\nA,DET,rec yds,5.5,-110"
                  + "\nB,DET,rec yds,5.5,-110,-110")

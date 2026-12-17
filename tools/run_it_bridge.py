@@ -537,7 +537,12 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
     out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
     excl, out, sources = [], {}, {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
-        rows = list(csv.reader(io.StringIO(text or "")))
+        # Strict decoding: an unclosed or misplaced quote can silently merge or
+        # reshape records, so the whole board fails closed with a stable reason.
+        try:
+            rows = list(csv.reader(io.StringIO(text or ""), strict=True))
+        except csv.Error:
+            raise BridgeError("NFL_GAMES_FORMAT" if key == "games_csv" else "NFL_PROPS_FORMAT") from None
         if not rows and key == "props_csv":
             out[key] = ""
             continue
