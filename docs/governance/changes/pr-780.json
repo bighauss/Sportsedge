@@ -3,10 +3,12 @@
   "pr_number": 780,
   "base_commit": "2b11b1d15e592c487553335be970c8b85870cf7a",
   "protected_paths": [
+    "models/cbb/board_convert_cbb.py",
     "models/cbb/cbb_c1h_shadow.py",
     "models/cbb/cbb_c2h.py",
     "models/cbb/cbb_run_it.py",
     "models/cbb/cbbd_paper_ledger.py",
+    "models/cbb/test_board_convert_cbb.py",
     "models/cbb/test_cbb_c1h_shadow.py",
     "models/cbb/test_cbb_c2h.py",
     "models/cbb/test_cbb_converter_status.py",
