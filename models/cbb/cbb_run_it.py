@@ -683,6 +683,25 @@ def diagnostic_ledger_entries(card):
     return build
 
 
+CONVERTER_PRICED = "PRICED"   # board converter v2.1 consumer contract (board_convert_cbb.py)
+
+
+def admit_converter_status(board_rows):
+    """Converter v2.1 boards carry `status` on every row: only PRICED rows may be priced.
+    Held, blank or unknown statuses are refused before screenshot binding, full-game,
+    ladder and first-half pricing, with a named reason. Rows without a status column
+    (legacy boards) pass unchanged."""
+    kept, held = [], []
+    for b in board_rows:
+        st = str(b.get("status") or "").strip() if "status" in b else CONVERTER_PRICED
+        if st == CONVERTER_PRICED:
+            kept.append(b)
+        else:
+            held.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"),
+                         f"CONVERTER_HELD: {st or 'BLANK_STATUS'}"))
+    return kept, held
+
+
 def board_coverage(board_rows):
     """Count every input row, including unimplemented periods and player markets.
     This is an intake census, not a market count or a claim of capture completeness.
@@ -692,7 +711,9 @@ def board_coverage(board_rows):
         sport = row.get("sport")
         market = row.get("market")
         period = row.get("period", "FG")
-        if sport != "CBB":
+        if "status" in row and str(row.get("status") or "").strip() != CONVERTER_PRICED:
+            state = "CONVERTER_HELD"
+        elif sport != "CBB":
             state = "OTHER_SPORT"
         elif period != "FG":
             state = "PERIOD_NOT_IMPLEMENTED"
@@ -735,6 +756,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     if neutral_resolved:
         reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
+    input_board = board_rows
+    board_rows, converter_held = admit_converter_status(input_board)
     bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
     aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
     aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
@@ -742,7 +765,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                                     else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
                                      totals_order_verified=totals_order_verified)
-    unmatched = scope_refused + list(unmatched)
+    unmatched = converter_held + scope_refused + list(unmatched)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
@@ -792,8 +815,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     names = {r["game_id"]: (r["_away"], r["_home"], r["tipoff_utc"]) for r in s}
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
-             "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
-             "board_coverage": board_coverage(board_rows),
+             "ladders_skipped": ladders_skipped, "board_rows": len(input_board),
+             "board_coverage": board_coverage(input_board),
              "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
              "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
              "screenshot_bindings": screenshot_bindings,
