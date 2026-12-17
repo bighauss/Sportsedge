@@ -756,13 +756,28 @@ def _execute_cbb(doc):
         return {"runner": "cbb_run_it.build", "hold": shot["hold"], "card": None,
                 "screenshot_sha256": shot.get("screenshot_sha256")}
     board_receipt = None
+    if "board_lane_check" in doc and "board_lane" not in doc:
+        return {"runner": "cbb_run_it.build", "hold": "CBB_BOARD_AMBIGUOUS", "card": None}
     if "board_lane" in doc:
         if "board_rows" in doc:
             return {"runner": "cbb_run_it.build", "hold": "CBB_BOARD_AMBIGUOUS", "card": None}
         rows, board_receipt = _cbb_board_from_lane(doc["board_lane"])
         if rows is None:
             return {"runner": "cbb_run_it.build", "card": None, **board_receipt}
+        if "board_lane_check" in doc:
+            # Optional independent second transcription: both must canonicalize to the same
+            # board bytes before anything prices. Only hashes are reported, never lines or odds.
+            check_rows, check = _cbb_board_from_lane(doc["board_lane_check"])
+            if check_rows is None:
+                return {"runner": "cbb_run_it.build", "card": None, **check}
+            board_receipt = dict(board_receipt, check_lane_sha256=check["lane_sha256"],
+                                 check_board_sha256=check["board_sha256"],
+                                 transcriptions_agree=check["board_sha256"] == board_receipt["board_sha256"])
+            if not board_receipt["transcriptions_agree"]:
+                return {"runner": "cbb_run_it.build", "hold": "CBB_TRANSCRIPTIONS_DISAGREE", "card": None,
+                        "board_conversion": board_receipt}
         doc = dict(doc, board_rows=rows)
+        doc.pop("board_lane_check", None)
     missing = [name for name in CBB_FIELDS if name not in doc]
     if missing:
         out = {"runner": "cbb_run_it.build", "hold": "SCREENSHOT_NOT_TRANSCRIBED" if shot else "CBB_PRIVATE_CAPTURE_REQUIRED",

@@ -74,5 +74,34 @@ class BoardLane(unittest.TestCase):
         self.assertEqual(got["hold"], "CBB_BOARD_LANE_INVALID")
 
 
+    # Two independent transcriptions of one screenshot must give the same board before pricing.
+    def test_second_transcription_that_agrees_prices_once(self):
+        reordered = LANE.splitlines()
+        second = "\n".join([reordered[0]] + list(reversed(reordered[1:]))) + "\n"
+        got = D._execute_cbb(dict(REST, board_lane=LANE_DOC,
+                                  board_lane_check=dict(LANE_DOC, lane_csv=second.replace("+200", "200"))))
+        self.assertEqual(got["hold"], "PAPER_NOT_CERTIFIED")
+        self.assertTrue(got["board_conversion"]["transcriptions_agree"])
+        self.assertNotEqual(got["board_conversion"]["lane_sha256"], got["board_conversion"]["check_lane_sha256"])
+        self.assertEqual(len(self.seen), 1)
+
+    def test_second_transcription_that_disagrees_holds_without_pricing(self):
+        other = dict(LANE_DOC, lane_csv=LANE.replace("140.5", "141.5"))
+        got = D._execute_cbb(dict(REST, board_lane=LANE_DOC, board_lane_check=other))
+        self.assertEqual(got["hold"], "CBB_TRANSCRIPTIONS_DISAGREE")
+        self.assertEqual(self.seen, [])
+        self.assertNotIn("141.5", repr(got))
+        self.assertNotEqual(got["board_conversion"]["board_sha256"], got["board_conversion"]["check_board_sha256"])
+
+    def test_second_transcription_that_refuses_holds(self):
+        got = D._execute_cbb(dict(REST, board_lane=LANE_DOC, board_lane_check=dict(LANE_DOC, scan="")))
+        self.assertEqual(got["hold"], "CBB_BOARD_CONVERTER_REFUSED")
+        self.assertEqual(self.seen, [])
+
+    def test_check_without_a_lane_is_ambiguous(self):
+        got = D._execute_cbb(dict(REST, board_rows=[], board_lane_check=LANE_DOC))
+        self.assertEqual(got["hold"], "CBB_BOARD_AMBIGUOUS")
+
+
 if __name__ == "__main__":
     unittest.main()
