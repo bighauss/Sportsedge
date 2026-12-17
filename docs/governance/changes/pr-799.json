@@ -30,7 +30,7 @@
   },
   "baseline": {
     "metric": "CFB DK alt spread and alt total rungs priced",
-    "before": 0,
+    "before": null,
     "unit": "markets",
     "source_state": "UNKNOWN"
   },
