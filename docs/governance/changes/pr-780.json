@@ -9,6 +9,7 @@
     "models/cbb/cbbd_paper_ledger.py",
     "models/cbb/test_cbb_c1h_shadow.py",
     "models/cbb/test_cbb_c2h.py",
+    "models/cbb/test_cbb_converter_status.py",
     "models/cbb/test_cbb_price_orientation.py",
     "models/cbb/test_cbbd_paper_ledger.py",
     "models/cfb/cfb_baselines.py",
