@@ -123,7 +123,8 @@ def fingerprint(sport, receipt):
     out = dict.fromkeys(SECTIONS)
     out.update({k: v for k, v in (receipt.get("acceptance_card") or {}).items() if k in out})
     conv = receipt.get("board_conversion") or {}
-    capture = {"board": conv.get("board_sha256"), "screenshot": receipt.get("screenshot_sha256")}
+    capture = {"board": conv.get("board_sha256"), "screenshot": receipt.get("screenshot_sha256"),
+               "odds_snapshot": receipt.get("odds_snapshot_sha256")}
     out["canonical_capture"] = _h(capture) if any(capture.values()) else None
     out["rankings"] = _h(receipt.get("ranking")) if "ranking" in receipt else out["rankings"]
     versions = {k: receipt.get(k) for k in ("canonical_engine", "model_sha256", "code_sha256", "commit_sha")}
@@ -148,17 +149,24 @@ def compare(a, b):
     return {"verdict": verdict, "same_sport": same_sport, "sections": report}
 
 
+def compare_all(docs):
+    """Every agent against the first: PASS only when each pairing passes, so more agents can join."""
+    pairs = [compare(docs[0], other) for other in docs[1:]]
+    verdict = "PASS" if pairs and all(p["verdict"] == "PASS" for p in pairs) else "FAIL"
+    return {"verdict": verdict, "agents": len(docs), "against_first": pairs}
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 2:
-        print("usage: python3 -m sportsedge.runit.acceptance A.json B.json", file=sys.stderr)
+    if len(argv) < 2:
+        print("usage: python3 -m sportsedge.runit.acceptance A.json B.json [C.json ...]", file=sys.stderr)
         return 2
     docs = []
     for path in argv:
         with open(path, encoding="utf-8") as fh:
             doc = json.load(fh)
         docs.append(doc.get("acceptance") if isinstance(doc, dict) and "acceptance" in doc else doc)
-    result = compare(*docs)
+    result = compare(*docs) if len(docs) == 2 else compare_all(docs)
     print(json.dumps(result, indent=2))
     return 0 if result["verdict"] == "PASS" else 1
 

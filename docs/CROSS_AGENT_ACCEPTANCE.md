@@ -38,5 +38,20 @@ The exit code is 0 only when every section is EQUAL.
 
 ## Open before the real test can run
 - **No shared service host exists.** `dispatch` runs only where an operator has created the private registry and anchor and set the receipt key and agent tokens. It never creates them. A second agent on another machine has its own store, so it cannot read the first agent's stored receipt. Two separate stores can still prove identical results section by section, but not shared retrieval.
-- **Authorized dispatch agents today:** `grok-build`, `muse`, `chatgpt`, `grok-bot`, `rocky`. Claude Duet's agent is authorized for audit only. Adding it is an authorization change for the owner.
+- **Authorized dispatch agents today:** `grok-build`, `muse`, `chatgpt`, `grok-bot`, `rocky`, `claude` (owner, Dec 17: Claude runs one side of this test). Dot is audit-only; adding it to `AUTHORIZED` needs the owner's word and its own execution token, separate from its audit token.
 - **Receipt ID across agents** matches only when both submit byte-identical inputs. Equivalent but differently formatted transcriptions give the same board and card hashes but a different `request_key`.
+
+## Running one side (any agent)
+1. Check out the #780 commit named in #687, clean (the dispatcher refuses a dirty pinned tree).
+2. Operator setup on that machine: `~/.local/share/sportsedge/runit/{registry,anchor}` created 0700,
+   `SPORTSEDGE_RECEIPT_KEY`, the agent's token in `SPORTSEDGE_AGENT_TOKENS` (operator) and
+   `SPORTSEDGE_AGENT_TOKEN` (the agent's own shell).
+3. Data: the same decrypted bundle from one owner run of `cbb-private-source.yml`, captured
+   within 3 hours before the board time and on the same Central date.
+4. Board time: read off the DraftKings screenshot clock. Both agents pass the same value.
+5. Run `python3 -m sportsedge.runit.submit_cbb --agent <id> --bundle <bundle> --season <yr>
+   --board-utc <time> --lane <lane.json> --screenshot <png> ... --out <private dir>`.
+   Screenshots are hashed into an order-independent odds snapshot and never leave the machine.
+6. Post only the printed summary (acceptance sections, hold reasons, commit) to #687.
+7. Anyone compares: `python3 -m sportsedge.runit.acceptance A.json B.json [C.json ...]`; with more
+   than two agents every run is compared with the first.

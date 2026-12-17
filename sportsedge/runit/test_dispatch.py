@@ -24,6 +24,7 @@ TOKENS = {
     "chatgpt": "chatgpt-test-token-xx",
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
+    "claude": "claude-run-test-token-1",
 }
 AUDIT_TOKENS = {
     "chatgpt": "chatgpt-audit-token-1",

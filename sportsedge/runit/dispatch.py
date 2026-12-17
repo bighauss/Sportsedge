@@ -64,7 +64,8 @@ WIRED = {
     "MLB": "models/mlb/sportsedge_mlb_model.py",
     "PGA": "models/pga/tournament_sim.py",
 }
-AUTHORIZED = frozenset({"grok-build", "muse", "chatgpt", "grok-bot", "rocky"})
+AUTHORIZED = frozenset({"grok-build", "muse", "chatgpt", "grok-bot", "rocky",
+                        "claude"})   # owner, Dec 17: Claude runs one side of the cross-agent test
 AUDIT_AGENTS = frozenset({"chatgpt", "dot", "claude", "grok-engineering", "grok-build"})
 CBB_FIELDS = ("season", "now_utc", "games", "boxes", "observed_utc", "ratings_body",
               "ratings_receipt", "espn", "espn_sha", "espn_captured", "board_rows",
@@ -793,6 +794,10 @@ def _execute_cbb(doc):
     import cbb_run_it as runner
     args = dict(doc)
     args["now_utc"] = _when(args["now_utc"])
+    if isinstance(args.get("ratings_body"), dict):
+        # JSON cannot carry bytes: the ratings capture rides as {"b64": ...} and its receipt
+        # hash is checked against the decoded bytes inside the runner.
+        args["ratings_body"] = base64.b64decode(args["ratings_body"].get("b64") or "", validate=True)
     with tempfile.TemporaryDirectory() as work:
         args["work"] = work
         card, _names, _extra = runner.build(**{key: args[key] for key in CBB_FIELDS}, work=work)
