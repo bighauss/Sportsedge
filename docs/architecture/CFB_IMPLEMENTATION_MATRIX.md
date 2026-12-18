@@ -32,6 +32,8 @@ still PAPER / 0u (`MODEL_UNVALIDATED_PAPER_0U`). Statuses are from reading the r
 |---|---|
 | Postseason fixtures | Opt-in `--include-postseason`; bowls passed as last regular week + 1. |
 | Neutral site | CFBD `neutralSite` required; neutral bowls get HFA 0 (end-to-end check in `research/cfb_bowls/test_bowl_readiness.py`). |
+| Kickoff time | CFBD `startTimeTBD` games are withheld (`KICKOFF_TIME_TBD`) by the runner and the DK intake on draft #800, so a placeholder start never drives the vintage, kicked-off or weather checks. DK captures carry no kickoff column, so there is no DK-vs-CFBD kickoff cross-check. |
+| Neutral-site travel | Known model limit, not changed: the frozen model skips the time-zone travel penalty at neutral sites, so neither bowl team's travel is modelled. A change would be a formula change and needs the owner's word. |
 | Availability / opt-outs | Manual file required for postseason; live-intake checks and the bowl review guard are on #790. |
 | Totals bias | Bowl Over leans withheld as `BIAS_SUSPECT_431` until C431-A passes. |
 | Same inputs, same card | Two runs on identical bowl inputs produce identical card, receipts and run JSON (except the per-run `run_id`). |
