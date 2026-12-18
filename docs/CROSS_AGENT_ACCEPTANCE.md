@@ -38,7 +38,7 @@ The exit code is 0 only when every section is EQUAL.
 
 ## Open before the real test can run
 - **No shared service host exists.** `dispatch` runs only where an operator has created the private registry and anchor and set the receipt key and agent tokens. It never creates them. A second agent on another machine has its own store, so it cannot read the first agent's stored receipt. Two separate stores can still prove identical results section by section, but not shared retrieval.
-- **Authorized dispatch agents today:** `grok-build`, `muse`, `chatgpt`, `grok-bot`, `rocky`, `claude` (owner, Dec 17: Claude runs one side of this test). Dot is audit-only; adding it to `AUTHORIZED` needs the owner's word and its own execution token, separate from its audit token.
+- **Authorized dispatch agents today:** `grok-build`, `muse`, `chatgpt`, `grok-bot`, `rocky`, `claude`, `dot` (owner, Dec 17: Claude and Dot run this test). Each run agent needs its own execution token, separate from its audit token; a reused audit token is refused.
 - **Receipt ID across agents** matches only when both submit byte-identical inputs. Equivalent but differently formatted transcriptions give the same board and card hashes but a different `request_key`.
 
 ## Running one side (any agent)

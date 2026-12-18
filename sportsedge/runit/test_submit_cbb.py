@@ -75,6 +75,23 @@ class TwoAgents(unittest.TestCase):
         self.assertEqual(result["verdict"], "PASS", result)
         self.assertEqual(one["request_key"], two["request_key"])
 
+    def test_claude_and_dot_match_on_the_same_board(self):
+        shots = _shots(self.tmp.name, ["a.png", "b.png"])
+        one = self.run_agent("claude", shots, _inputs())
+        two = self.run_agent("dot", shots[::-1], _inputs())
+        self.assertEqual(A.compare(one["acceptance"], two["acceptance"])["verdict"], "PASS")
+
+    def test_dot_cannot_run_with_its_audit_token(self):
+        home = IsolatedHome()
+        try:
+            shots = _shots(self.tmp.name, ["a.png"])
+            out = S.submit(agent="dot", token=AUDIT_TOKENS["dot"], odds_bytes=S.screenshot_manifest(shots),
+                           inputs_bytes=_inputs())
+        finally:
+            home.close()
+        self.assertIsNone(out.get("acceptance"))
+        self.assertEqual(out["hold_reasons"], ["UNAUTHORIZED_AGENT"])
+
     def test_changed_odds_fail_the_comparison(self):
         shots = _shots(self.tmp.name, ["a.png"])
         board = [dict(r) for r in T.BOARD]

@@ -65,7 +65,7 @@ WIRED = {
     "PGA": "models/pga/tournament_sim.py",
 }
 AUTHORIZED = frozenset({"grok-build", "muse", "chatgpt", "grok-bot", "rocky",
-                        "claude"})   # owner, Dec 17: Claude runs one side of the cross-agent test
+                        "claude", "dot"})   # owner, Dec 17: Claude and Dot run the cross-agent test
 AUDIT_AGENTS = frozenset({"chatgpt", "dot", "claude", "grok-engineering", "grok-build"})
 CBB_FIELDS = ("season", "now_utc", "games", "boxes", "observed_utc", "ratings_body",
               "ratings_receipt", "espn", "espn_sha", "espn_captured", "board_rows",
