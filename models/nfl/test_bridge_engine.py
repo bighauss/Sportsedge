@@ -1,0 +1,161 @@
+"""NFL bridge engine adapter: pinned inputs, replayable result, refusals, never another engine. PAPER/0u.
+
+Synthetic only: a two-row schedule capture and fake simulations stand in for the nflverse warehouse
+and the fitted drive simulator. The prices are made-up test odds, not DraftKings captures.
+"""
+import hashlib
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bridge_engine as E  # noqa: E402
+
+GAMES = ("home,away,market,period,side,line,price_a,price_b\n"
+         "PHI,SEA,spread,FG,home,-3.5,-110,-110\n"
+         "PHI,SEA,total,FG,home,44.5,-105,-115\n"
+         "PHI,SEA,moneyline,FG,home,,-160,135\n"
+         "BUF,CHI,spread,FG,home,-6.5,-110,-110\n")
+SCHED = ("game_id,season,week,gameday,gametime,home_team,away_team,location\n"
+         "2026_15_SEA_PHI,2026,15,2026-12-20,13:00,PHI,SEA,Home\n"
+         "2026_15_CHI_BUF,2026,15,2026-12-20,16:25,BUF,CHI,Home\n")
+FREEZE = "2026-12-19T12:00:00Z"
+
+
+def _wh(td, observed="2026-12-19T11:00:00Z"):
+    wh = Path(td) / "wh"
+    (wh / "schedules").mkdir(parents=True)
+    raw = SCHED.encode()
+    (wh / "schedules" / "s.csv").write_bytes(raw)
+    rec = {"table": "schedules", "file": "schedules/s.csv", "sha256": hashlib.sha256(raw).hexdigest(),
+           "observed_utc": observed}
+    (wh / "receipts.jsonl").write_text(json.dumps(rec) + "\n")
+    return wh
+
+
+def _fake_engine_sims(*_a, **_k):
+    D = E._load("d2_board", "research/nfl_drive_sim/d2_board.py").D
+
+    def f(home, away):
+        out = []
+        for i in range(200):   # home scores 24 or 17, away 20 or 21: fixed, so the test is exact
+            o = D.blank_outcome()
+            o["pts"] = [[7, 7, 3, 7 if i % 2 else 0, 0], [7, 7, 0, 6 if i % 2 else 7, 0]]
+            out.append(o)
+        return out
+    return f
+
+
+def _doc(**kw):
+    d = {"games_csv": GAMES, "season": 2026, "week": 15, "freeze_utc": FREEZE}
+    d.update(kw)
+    return d
+
+
+class Adapter(unittest.TestCase):
+    def run_once(self, wh, **kw):
+        with mock.patch.object(E._load("d2_board", "research/nfl_drive_sim/d2_board.py"),
+                               "engine_sims", _fake_engine_sims):
+            return E.execute(_doc(**kw), wh)
+
+    def test_identical_inputs_give_identical_result(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td)
+            a, b = self.run_once(wh), self.run_once(wh)
+        self.assertEqual(a["result_sha256"], b["result_sha256"])
+        self.assertEqual(a, b)
+        self.assertEqual(a["engine"], "nfl_bridge_engine.v1")
+        self.assertEqual(a["hold"], "PAPER_NOT_CERTIFIED")
+
+    def test_projections_and_probabilities(self):
+        with TemporaryDirectory() as td:
+            r = self.run_once(_wh(td))
+        self.assertEqual(r["projections"], {"CHI@BUF": [20.5, 20.5], "SEA@PHI": [20.5, 20.5]})
+        sp = [p for p in r["probabilities"] if p["market"] == "spread" and p["home"] == "PHI"][0]
+        # home 17 or 24 vs away 21 or 20: home -3.5 covers only on 24-20 (half the sims)
+        self.assertEqual((sp["p_a"], sp["p_b"], sp["p_push"]), (0.5, 0.5, 0.0))
+        self.assertIn("card_markdown", r)
+
+    def test_result_names_pinned_inputs(self):
+        with TemporaryDirectory() as td:
+            r = self.run_once(_wh(td))
+        i = r["inputs"]
+        self.assertEqual(i["freeze_utc"], FREEZE)
+        self.assertEqual([t for t, _ in i["warehouse_captures"]], ["schedules"])
+        self.assertEqual(set(i["code_sha256"]), set(E.CODE_FILES))
+        self.assertEqual(i["games_sha256"], hashlib.sha256(GAMES.encode()).hexdigest())
+
+    def test_changed_input_changes_result_hash(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td)
+            a = self.run_once(wh)
+            b = self.run_once(wh, hold_teams="PHI")
+        self.assertNotEqual(a["result_sha256"], b["result_sha256"])
+
+    def test_capture_after_freeze_is_invisible(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td, observed="2026-12-19T13:00:00Z")   # an hour after the freeze
+            with self.assertRaises(E.EngineRefused) as cm:
+                self.run_once(wh)
+        self.assertEqual(cm.exception.code, "NFL_SCHEDULE_MISSING")
+
+    def test_started_games_dropped_at_pinned_freeze(self):
+        with TemporaryDirectory() as td:
+            r = self.run_once(_wh(td), freeze_utc="2026-12-20T19:00:00Z")   # 2 PM ET: PHI started
+        self.assertEqual(list(r["projections"]), ["CHI@BUF"])
+        self.assertIn({"board": "games_csv", "reason": "GAME_STARTED"}, r["excluded"])
+
+    def test_all_started_refused(self):
+        with TemporaryDirectory() as td:
+            with self.assertRaises(E.EngineRefused) as cm:
+                self.run_once(_wh(td), freeze_utc="2026-12-20T23:00:00Z")
+        self.assertEqual(cm.exception.code, "NFL_ALL_GAMES_STARTED")
+
+
+class Refusals(unittest.TestCase):
+    def test_bad_requests(self):
+        cases = [("x", "NFL_INPUT_NOT_OBJECT"),
+                 (_doc(extra=1), "NFL_INPUT_UNKNOWN_FIELD"),
+                 (_doc(games_csv=" "), "NFL_GAMES_REQUIRED"),
+                 (_doc(week=True), "NFL_WEEK_REQUIRED"),
+                 (_doc(season="2026"), "NFL_SEASON_REQUIRED"),
+                 (_doc(freeze_utc=None), "NFL_FREEZE_REQUIRED"),
+                 (_doc(freeze_utc="2026-12-19 12:00"), "NFL_FREEZE_REQUIRED"),
+                 (_doc(props_csv=3), "NFL_PROPS_FORMAT"),
+                 (_doc(hold_teams=["NO"]), "NFL_HOLD_TEAMS_FORMAT")]
+        for doc, code in cases:
+            with self.assertRaises(E.EngineRefused) as cm:
+                E.execute(doc, "/nonexistent")
+            self.assertEqual(cm.exception.code, code, doc if isinstance(doc, str) else code)
+
+    def test_missing_warehouse(self):
+        with TemporaryDirectory() as td:
+            with self.assertRaises(E.EngineRefused) as cm:
+                E.execute(_doc(), td)
+        self.assertEqual(cm.exception.code, "NFL_WAREHOUSE_MISSING")
+
+    def test_never_uses_the_other_engine(self):
+        src = Path(E.__file__).read_text()
+        code = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotIn("import runit_nfl", code)
+        self.assertNotIn("runit_nfl as", code)
+        saved = sys.modules.pop("runit_nfl", None)   # other tests in the suite may have loaded it
+        try:
+            with TemporaryDirectory() as td:
+                with self.assertRaises(E.EngineRefused):
+                    E.execute(_doc(), td)
+                with mock.patch.object(E._load("d2_board", "research/nfl_drive_sim/d2_board.py"),
+                                       "engine_sims", _fake_engine_sims):
+                    E.execute(_doc(), _wh(td))
+            self.assertNotIn("runit_nfl", sys.modules)
+        finally:
+            if saved is not None:
+                sys.modules["runit_nfl"] = saved
+
+
+if __name__ == "__main__":
+    unittest.main()
