@@ -118,6 +118,8 @@ def _summary(model_id, pts_home, pts_away, sd_margin, sd_total, extra=None):
 def frozen_runit_forecast(game_row: dict, ctx: dict) -> dict:
     """Run the untouched RUN IT ``run_game``; returns full-game numbers only."""
     verify_frozen_model()
+    if type(game_row.get("neutralSite")) is not bool:
+        raise ModelRefused("CFB_NEUTRAL_SITE_NOT_BOOLEAN")
     proj = runit.run_game(game_row, ctx)
     return _summary(FROZEN_RUNIT["model_id"], proj["pts_home"], proj["pts_away"],
                     runit.SD_MARGIN, runit.SD_TOTAL,

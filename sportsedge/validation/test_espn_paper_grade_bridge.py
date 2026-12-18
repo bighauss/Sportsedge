@@ -152,12 +152,11 @@ class BridgeTests(unittest.TestCase):
                          {'DUPLICATE_MARKET_BLOCKED': 2, 'PICK_EVIDENCE_BLOCKED': 1,
                           'FINAL_OR_SETTLEMENT_BLOCKED': 1})
 
-    def test_exact_original_reaches_existing_dry_run_grader(self):
+    def test_exact_original_without_a_second_source_is_not_a_grade(self):
         report = self.run_rows(self.row)
-        self.assertEqual(report['espn_intake'], {'FINAL_STAGED': 1})
-        self.assertEqual(report['results'], {'PAPER_RESULT_GRADED': 1})
-        self.assertEqual(report['ledger'], {'DRY_RUN': 1})
-        self.assertNotIn('espn_intake_rows', report)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_NOT_SUPPLIED': 1})
+        self.assertEqual(report['second_source'], 'NOT_SUPPLIED')
+        self.assertNotIn('PAPER_RESULT_GRADED', report.get('results', {}))
 
     def test_unreviewed_mapping_is_blocked(self):
         report = self.run_rows(dict(self.row, espn_ids_reviewed=False))
@@ -215,7 +214,8 @@ class BridgeTests(unittest.TestCase):
                                dict(self.row, espn_ids_reviewed=False),
                                {'invalid': True}, self.row, include_intake_rows=True)
         self.assertEqual(report['espn_intake_rows'],
-                         ['NO_FINAL_SOURCE', 'FINAL_INPUT_BLOCKED', 'INVALID_ENTRY', 'FINAL_STAGED'])
+                         ['NO_FINAL_SOURCE', 'FINAL_INPUT_BLOCKED', 'INVALID_ENTRY',
+                          'SECOND_SOURCE_NOT_SUPPLIED'])
         self.assertEqual(sum(report['espn_intake'].values()), report['manifest_entries'])
         self.assertFalse(report['ledger'])  # duplicate picks remain blocked
 

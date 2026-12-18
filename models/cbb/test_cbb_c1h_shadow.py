@@ -104,6 +104,18 @@ class Refusals(unittest.TestCase):
     def test_no_fg_anchor(self):
         self.assertEqual(self.reasons(board()[2:]), ["NO_FG_ANCHOR"] * 6)
 
+    def test_conflicting_fg_totals_skip_the_game_in_either_order(self):
+        for first, second in (("150", "142"), ("142", "150")):
+            rows = [row("SPREAD", "-10"), row("TOTAL", first), row("TOTAL", second),
+                    row("SPREAD", "-5.5", period="1H"), row("TOTAL", "70.5", period="1H"),
+                    row("ML", "", "-200", "+165", period="1H")]
+            priced, skipped = C.price(rows, totals_order=ok)
+            self.assertEqual(priced, [])
+            self.assertEqual([s["reason"] for s in skipped], ["FG_ANCHOR_CONFLICT"] * 3)
+        priced, skipped = C.price(board() + [row("TOTAL", "150")], totals_order=ok)
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(priced), 6)
+
     def test_unverified_totals_order_refuses_over_under_markets_only(self):
         rows, skipped = C.price(board(), totals_order=lambda _: None)
         self.assertEqual(sorted(r["market"] for r in rows), ["ML", "SPREAD", "SPREAD"])
@@ -157,6 +169,58 @@ class RunnerIntegration(unittest.TestCase):
         self.assertEqual(x["screenshot_bindings"][0]["status"], "BOUND")
         self.assertEqual(sorted(r["market"] for r in x["c1h_shadow"]["rows"]), ["ML", "SPREAD", "TOTAL"])
         self.assertEqual(x["c1h_shadow"]["skipped"], [])
+
+    def test_post_freeze_anchor_and_late_quote_are_held_in_either_order(self):
+        good = "2026-11-21T14:30:00Z"
+        pair = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc=good),
+                row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                row("SPREAD", "-3", period="1H", tip_utc=S.TIP, captured_utc=good)]
+        late_anchor = row("TOTAL", "160", tip_utc=S.TIP, captured_utc="2026-11-21T15:30:00Z")
+        late_quote = row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc="2026-11-21T23:30:00Z")
+        only_late = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc="2026-11-21T15:30:00Z"),
+                     row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                     row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc=good)]
+        seen = []
+        for order in (pair + [late_anchor, late_quote], list(reversed(pair + [late_anchor, late_quote]))):
+            with tempfile.TemporaryDirectory() as d:
+                _, _, extra = T.run(d, board_rows=order, totals_order_verified=True)
+            shadow = extra["c1h_shadow"]
+            seen.append((
+                sorted(r["market"] for r in shadow["rows"]),
+                sorted((s["market"], s["line"], s["reason"].split(":", 1)[0]) for s in shadow["skipped"]),
+            ))
+        self.assertEqual(seen[0], seen[1])
+        self.assertEqual(seen[0][0], ["SPREAD"])
+        self.assertEqual(seen[0][1], [("TOTAL", "160", "CAPTURED_AFTER_FREEZE"),
+                                      ("TOTAL", "64.5", "CAPTURED_AFTER_TIP")])
+        with tempfile.TemporaryDirectory() as d:
+            _, _, extra = T.run(d, board_rows=only_late, totals_order_verified=True)
+        shadow = extra["c1h_shadow"]
+        self.assertEqual(shadow["rows"], [])
+        self.assertIn(("SPREAD", "CAPTURED_AFTER_FREEZE"),
+                      [(s["market"], s["reason"].split(":", 1)[0]) for s in shadow["skipped"]])
+        self.assertTrue(any(s["reason"] == "NO_FG_ANCHOR" for s in shadow["skipped"]))
+
+    def test_a_stamp_without_a_timezone_holds_that_row_and_the_card_still_builds(self):
+        self.assertTrue(R._c1h_stamp_reason(
+            {"captured_utc": "2026-12-16T16:00:00"},
+            {"tipoff_utc": "2026-12-16T23:00:00Z"},
+            "2026-12-16T17:00:00Z").startswith("CAPTURE_TIME_INVALID"))
+        self.assertTrue(R._c1h_stamp_reason(
+            {"captured_utc": "2026-12-16T16:00:00"}, None,
+            "2026-12-16T17:00:00Z").startswith("CAPTURE_TIME_INVALID"))
+        good = "2026-11-21T14:30:00Z"
+        board = [row("SPREAD", "-5.5", "-105", "-115", tip_utc=S.TIP, captured_utc=good),
+                 row("TOTAL", "147.5", tip_utc=S.TIP, captured_utc=good),
+                 row("SPREAD", "-3", period="1H", tip_utc=S.TIP, captured_utc=good),
+                 row("TOTAL", "64.5", period="1H", tip_utc=S.TIP, captured_utc="2026-11-21T14:30:00")]
+        with tempfile.TemporaryDirectory() as d:
+            card, _, extra = T.run(d, board_rows=board, totals_order_verified=True)
+        self.assertTrue(card["rows"])
+        shadow = extra["c1h_shadow"]
+        self.assertEqual(sorted(r["market"] for r in shadow["rows"]), ["SPREAD"])
+        self.assertTrue(any(s["market"] == "TOTAL" and s["reason"].startswith("CAPTURE_TIME_INVALID")
+                            for s in shadow["skipped"]))
 
 
 if __name__ == "__main__":

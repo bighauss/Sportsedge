@@ -327,9 +327,14 @@ def _assemble_game(g, *, meta, frozen, sel, adv, lm, talent, ret, qb_rows, inj, 
     teams_by_id = {hid: H, aid: A}
     rec = {"cfbd_game_id": gid, "event_id": event_id(season, gid), "season": season, "week": week,
            "kickoff_utc": stamp(kickoff), "home_team": H, "away_team": A,
-           "home_team_id": hid, "away_team_id": aid, "neutral_site": bool(g.get("neutralSite")),
+           "home_team_id": hid, "away_team_id": aid, "neutral_site": None,
            "status": None, "reasons": [], "notes": [], "lineage": {}, "contract": None}
     passes, holds = [], []
+    flag = g.get("neutralSite")
+    if type(flag) is not bool:
+        holds.append("NEUTRAL_SITE_NOT_BOOLEAN")
+    else:
+        rec["neutral_site"] = flag
     if g.get("startTimeTBD") is True:
         passes.append("KICKOFF_TIME_TBD")
     if kickoff <= frozen:
@@ -493,7 +498,7 @@ def _assemble_game(g, *, meta, frozen, sel, adv, lm, talent, ret, qb_rows, inj, 
     rec["notes"].append("PRECIP_TYPE_NOT_IN_FORECAST_FIELDS_NO_PRECIP_ADJUSTMENT")
     rec["_model"] = {
         "game_row": {"id": gid, "homeTeam": H, "awayTeam": A, "week": week,
-                     "neutralSite": bool(g.get("neutralSite")), "venue": g.get("venue")},
+                     "neutralSite": rec["neutral_site"], "venue": g.get("venue")},
         "ctx": {"adv": adv, "lm": lm, "talent": talent or {}, "ret": ret or {}, "ratings": centred,
                 "teams": {}, "venues": {}, "injuries": inj_model,
                 "weather": {gid: {"gameId": gid, "windSpeed": weather["forecast"]["wind_speed_10m"],
