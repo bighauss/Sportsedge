@@ -19,9 +19,9 @@ FINALS = [{"id": 1, "homeTeam": "Michigan", "awayTeam": "UCLA", "completed": Tru
           {"id": 2, "homeTeam": "Tennessee", "awayTeam": "LSU", "completed": False, "homePoints": None, "awayPoints": None}]
 PLAYERS = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 77, "stat": "41"}]}]}]}]}]
 
-def seed(d):
+def seed(d, rows=ROWS):
     p = os.path.join(d, "priv", "ledger.jsonl")
-    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": ROWS}, now=NOW - dt.timedelta(hours=30))
+    ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": rows}, now=NOW - dt.timedelta(hours=30))
     return p
 
 class Grade(unittest.TestCase):
@@ -64,6 +64,21 @@ class Grade(unittest.TestCase):
             self.assertEqual(rep["all_decided"]["n"], 6); self.assertEqual(rep["all_decided"]["wins"], 6)
             self.assertIn("p_market", rep["all_decided"]["brier"])
 
+    def test_forward_mid_favourite_ml_tag_survives_grading(self):
+        rows = [dict(r) for r in ROWS]
+        rows[2].update(market_home_ml_p=0.65, mid_favourite_ml_band=True)
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d, rows)
+            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            grades = [e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"]
+            ml = next(e for e in grades if e["market"] == "ML")
+            self.assertEqual((ml["market_home_ml_p"], ml["mid_favourite_ml_band"]), (0.65, True))
+            self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 1)
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 0)
+
     def test_losses_kept_and_tamper_refused(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
@@ -79,3 +94,41 @@ class Grade(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecondSourceAndSeasonType(unittest.TestCase):
+    """Model standard item 5: a CFBD final grades only when ESPN independently confirms it."""
+    def espn(self, hs, as_, start="2026-11-21T20:30Z"):
+        sys.path.insert(0, str(ROOT / "models" / "common")); import second_source as SS
+        return SS.espn_events([json.dumps({"events": [{"id": "77", "date": start, "competitions": [
+            {"status": {"type": {"completed": True}},
+             "competitors": [{"homeAway": "home", "score": str(hs)}, {"homeAway": "away", "score": str(as_)}]}]}]}).encode()])
+
+    def finals(self):
+        return [dict(FINALS[0], startDate="2026-11-21T20:30:00.000Z"), FINALS[1]]
+
+    def test_confirmed_grades(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = G.grade(seed(d), self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(c["graded"], 6); self.assertEqual(c["second_source_confirmed"], 6)
+
+    def test_disagreement_holds_every_row_of_the_game(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            c = G.grade(p, self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 21))
+            self.assertEqual(c["held:SECOND_SOURCE_UNCONFIRMED"], 6)
+            self.assertFalse([e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"])
+            again = G.grade(p, self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(again["graded"], 6)                     # held rows grade on a later run
+
+    def test_missing_start_time_holds(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = G.grade(seed(d), FINALS, PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
+            self.assertEqual(c["held:SECOND_SOURCE_NO_START_TIME"], 6)
+
+    def test_season_type_query(self):
+        self.assertEqual(G.finals_query(2026, 1, "postseason"),
+                         {"year": "2026", "week": "1", "seasonType": "postseason"})
+        self.assertEqual(G.finals_query(2026, 14, "regular")["seasonType"], "regular")
+        with self.assertRaisesRegex(ValueError, "SEASON_TYPE_INVALID"):
+            G.finals_query(2026, 1, "bowl")

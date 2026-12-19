@@ -1,0 +1,229 @@
+{
+ "first_score": {
+  "method_actual": {
+   "FG": 0.4227,
+   "SAFETY": 0.0043,
+   "TD": 0.573
+  },
+  "method_sim": {
+   "FG": 0.3965,
+   "SAFETY": 0.0047,
+   "TD": 0.5989,
+   "none": 0.0
+  },
+  "team_logloss_coinflip": 0.69315,
+  "team_logloss_sim": 0.68487
+ },
+ "freeze_utc": "2026-12-13T03:00:00Z",
+ "holdout": "2025 REG + 2026 REG game_date < 2026-12-13",
+ "holdout_games": 466,
+ "home_win": {
+  "diff_ci95_game_bootstrap": [
+   -0.05235,
+   -0.0204
+  ],
+  "logloss_baseline": 0.69109,
+  "logloss_sim": 0.6549
+ },
+ "margin": {
+  "central_interval_coverage": {
+   "0.5": 0.5923,
+   "0.8": 0.809,
+   "0.9": 0.9163
+  },
+  "diff_ci95_game_bootstrap": [
+   -0.07758,
+   0.00843
+  ],
+  "diff_sim_minus_baseline": -0.03238,
+  "logscore_baseline": 3.94481,
+  "logscore_sim": 3.91243,
+  "mean_actual": 1.575,
+  "mean_sim": 1.262
+ },
+ "model": "D2",
+ "note": "pbp-derived stats; no sportsbook prices; no edge claim",
+ "overtime": {
+  "rate_actual": 0.0579,
+  "rate_sim": 0.0351
+ },
+ "pbp_vs_schedule_final_mismatch_games": 0,
+ "periods": {
+  "1H": {
+   "central_interval_coverage": {
+    "0.5": 0.485,
+    "0.8": 0.7983,
+    "0.9": 0.8991
+   },
+   "mean_actual_total": 22.901,
+   "mean_sim_total": 23.044
+  },
+  "2H": {
+   "central_interval_coverage": {
+    "0.5": 0.4571,
+    "0.8": 0.8047,
+    "0.9": 0.8734
+   },
+   "mean_actual_total": 23.073,
+   "mean_sim_total": 24.243
+  },
+  "Q1": {
+   "central_interval_coverage": {
+    "0.5": 0.485,
+    "0.8": 0.8326,
+    "0.9": 0.8734
+   },
+   "mean_actual_total": 9.043,
+   "mean_sim_total": 9.526,
+   "share_actual": 0.1982,
+   "share_sim": 0.2023
+  },
+  "Q2": {
+   "central_interval_coverage": {
+    "0.5": 0.5236,
+    "0.8": 0.794,
+    "0.9": 0.9356
+   },
+   "mean_actual_total": 13.858,
+   "mean_sim_total": 13.518,
+   "share_actual": 0.3038,
+   "share_sim": 0.2871
+  },
+  "Q3": {
+   "central_interval_coverage": {
+    "0.5": 0.4957,
+    "0.8": 0.8133,
+    "0.9": 0.897
+   },
+   "mean_actual_total": 9.56,
+   "mean_sim_total": 10.049,
+   "share_actual": 0.2095,
+   "share_sim": 0.2134
+  },
+  "Q4": {
+   "central_interval_coverage": {
+    "0.5": 0.4678,
+    "0.8": 0.7575,
+    "0.9": 0.8712
+   },
+   "mean_actual_total": 13.161,
+   "mean_sim_total": 13.986,
+   "share_actual": 0.2885,
+   "share_sim": 0.2971
+  },
+  "highest_scoring_half": {
+   "act": {
+    "1H": 0.4549,
+    "2H": 0.5,
+    "tie": 0.0451
+   },
+   "sim": {
+    "1H": 0.4467,
+    "2H": 0.5195,
+    "tie": 0.0338
+   }
+  }
+ },
+ "seed": 20261213,
+ "sims_per_game": 2000,
+ "status": "PAPER / 0u",
+ "team_stats": {
+  "fg_long": {
+   "central_interval_coverage": {
+    "0.5": 0.4957,
+    "0.8": 0.7242,
+    "0.9": 0.9217
+   },
+   "mean_actual": 37.329,
+   "mean_sim": 36.493
+  },
+  "fg_made": {
+   "central_interval_coverage": {
+    "0.5": 0.5944,
+    "0.8": 0.765,
+    "0.9": 0.9442
+   },
+   "mean_actual": 1.746,
+   "mean_sim": 1.74
+  },
+  "first_downs": {
+   "central_interval_coverage": {
+    "0.5": 0.5848,
+    "0.8": 0.8723,
+    "0.9": 0.9539
+   },
+   "mean_actual": 19.174,
+   "mean_sim": 19.952
+  },
+  "pass_yds": {
+   "central_interval_coverage": {
+    "0.5": 0.5193,
+    "0.8": 0.8283,
+    "0.9": 0.9174
+   },
+   "mean_actual": 213.381,
+   "mean_sim": 223.826
+  },
+  "points": {
+   "central_interval_coverage": {
+    "0.5": 0.5064,
+    "0.8": 0.7897,
+    "0.9": 0.9067
+   },
+   "mean_actual": 22.987,
+   "mean_sim": 23.644
+  },
+  "punts": {
+   "central_interval_coverage": {
+    "0.5": 0.4936,
+    "0.8": 0.8101,
+    "0.9": 0.8895
+   },
+   "mean_actual": 3.66,
+   "mean_sim": 3.919
+  },
+  "rush_yds": {
+   "central_interval_coverage": {
+    "0.5": 0.4582,
+    "0.8": 0.7758,
+    "0.9": 0.882
+   },
+   "mean_actual": 116.18,
+   "mean_sim": 120.579
+  },
+  "total_yards": {
+   "central_interval_coverage": {
+    "0.5": 0.5644,
+    "0.8": 0.8412,
+    "0.9": 0.926
+   },
+   "mean_actual": 329.561,
+   "mean_sim": 344.405
+  },
+  "turnovers": {
+   "central_interval_coverage": {
+    "0.5": 0.4324,
+    "0.8": 0.9077,
+    "0.9": 0.9657
+   },
+   "mean_actual": 1.163,
+   "mean_sim": 1.233
+  }
+ },
+ "total": {
+  "central_interval_coverage": {
+   "0.5": 0.4635,
+   "0.8": 0.779,
+   "0.9": 0.882
+  },
+  "diff_ci95_game_bootstrap": [
+   -0.05732,
+   0.01234
+  ],
+  "diff_sim_minus_baseline": -0.02357,
+  "logscore_baseline": 4.06918,
+  "logscore_sim": 4.04561,
+  "mean_actual": 45.974,
+  "mean_sim": 47.287
+ }
+}

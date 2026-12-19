@@ -1,0 +1,100 @@
+name: DK capture, free Odds API plan (encrypted, PAPER)
+
+# Owner-approved 2026-12-03 (#57): free 500-credit plan, target 400/month, 100 contingency, hard quota stop.
+# Every paid call is gated by research/proj_capture/dk_capture.py: abort if remaining - cost < 100 or
+# used + cost > 400 (x-requests-* headers from a free /v4/sports call; used is account-wide, so the manual
+# nfl-daily-odds-pilot spend is counted too). Schedules only fire from the default branch, so nothing runs
+# until the owner merges this file.
+on:
+  schedule:
+    - cron: '*/15 15-23 * * 0,1,4,5,6'   # NFL props: kickoffs in [now+2m, now+17m); free calls unless a game is in window
+    - cron: '*/15 0-4 * * 0,1,2,5,6'
+    - cron: '0 16 * * *'                  # CBB spreads+totals, 10:00 CT (2 credits)
+    - cron: '0 23 * * *'                  # CBB spreads+totals, 17:00 CT (2 credits)
+  workflow_dispatch:
+    inputs:
+      line: {description: "nfl_props | cbb_lines", required: true, default: cbb_lines}
+      dry_run: {description: "true = free calls only, no credits", required: true, default: "true"}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dk-capture-free-plan
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    # Secrets never reach pull-request jobs or non-main branches.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check cryptography==46.0.4
+      - name: Pick line
+        id: pick
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHED: ${{ github.event.schedule }}
+          IN_LINE: ${{ inputs.line }}
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then line="$IN_LINE"; dry="$IN_DRY";
+          elif [[ "$SCHED" == 0\ 16* || "$SCHED" == 0\ 23* ]]; then line=cbb_lines; dry=false;
+          else line=nfl_props; dry=false; fi
+          case "$line" in nfl_props|cbb_lines) ;; *) echo "::error::bad line"; exit 2;; esac
+          case "$dry" in true|false) ;; *) echo "::error::bad dry_run"; exit 2;; esac
+          echo "line=$line" >> "$GITHUB_OUTPUT"; echo "dry=$dry" >> "$GITHUB_OUTPUT"
+      - name: Capture (quota-gated; aggregate-only log)
+        id: cap
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          LINE: ${{ steps.pick.outputs.line }}
+          DRY: ${{ steps.pick.outputs.dry }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/capture"
+          args=(--line "$LINE" --out "$out"); [[ "$DRY" == "true" ]] && args+=(--dry-run)
+          python -m research.proj_capture.dk_capture "${args[@]}"
+          paid=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['paid_calls'])" "$out/capture_log.json")
+          echo "paid=$paid" >> "$GITHUB_OUTPUT"
+      - name: Encrypt capture (raw third-party data never leaves the runner unencrypted)
+        if: steps.cap.outputs.paid != '0'
+        env:
+          SPORTSEDGE_ARCHIVE_FERNET_KEY: ${{ secrets.SPORTSEDGE_ARCHIVE_FERNET_KEY }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, os, pathlib, tarfile
+          from cryptography.fernet import Fernet
+          t = pathlib.Path(os.environ["RUNNER_TEMP"]); src = t / "capture"; dst = t / "enc"; dst.mkdir()
+          buf = io.BytesIO()
+          with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+              for p in sorted(src.iterdir()):
+                  tf.add(p, arcname=p.name)
+          raw = buf.getvalue()
+          (dst / "capture.tar.gz.fernet").write_bytes(Fernet(os.environ["SPORTSEDGE_ARCHIVE_FERNET_KEY"].encode("ascii")).encrypt(raw))
+          log = json.loads((src / "capture_log.json").read_text())
+          (dst / "manifest.json").write_text(json.dumps({"plaintext_sha256": hashlib.sha256(raw).hexdigest(),
+              "files": sorted(p.name for p in src.iterdir()), "log": {k: log[k] for k in ("line", "dry_run", "paid_calls",
+              "credits_planned", "credits_charged", "events", "rows", "rows_paired", "rows_not_pregame", "quota_start", "quota_end")}},
+              indent=1, sort_keys=True))
+          print((dst / "manifest.json").read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.cap.outputs.paid != '0'
+        with:
+          name: dk-capture-${{ steps.pick.outputs.line }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/enc
+          retention-days: 90
+          if-no-files-found: error

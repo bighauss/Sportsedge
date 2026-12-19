@@ -84,7 +84,8 @@ def resolve_qb(qbs):
     Returns (expected_id, starter_id, replacement_id, flag). starter/replacement are
     the pair to price as a scenario. OUT rank-1 -> rank-2 expected. DOUBTFUL rank-1
     -> rank-2 expected with flag STARTER_DOUBTFUL (both kept for the scenario).
-    CONFLICT, unrostered or duplicate ranks -> unresolved."""
+    QUESTIONABLE starter, CONFLICT, unrostered or duplicate ranks -> unresolved.
+    Only UNREPORTED (no designation) is clear for a replacement."""
     qbs = sorted(qbs, key=lambda p: p["rank"])
     if len(qbs) < 1:
         return None, None, None, "NO_QB_ON_DEPTH"
@@ -98,29 +99,81 @@ def resolve_qb(qbs):
     if not top["roster_match"]:
         return None, None, None, "QB1_NOT_ON_ROSTER"
     pair = (top["player_id"], nxt["player_id"]) if nxt and nxt["roster_match"] else (top["player_id"], None)
+    if top["status"] == "QUESTIONABLE":
+        return None, pair[0], pair[1], "QB1_QUESTIONABLE"
     if top["status"] in ("OUT", "DOUBTFUL"):
-        if not nxt or not nxt["roster_match"] or nxt["status"] == "OUT":
+        if not nxt or not nxt["roster_match"] or nxt["status"] != "UNREPORTED":
             return None, pair[0], pair[1], "QB1_" + top["status"] + "_NO_BACKUP"
         flag = "STARTER_OUT" if top["status"] == "OUT" else "STARTER_DOUBTFUL"
         return nxt["player_id"], pair[0], pair[1], flag
     return top["player_id"], pair[0], pair[1], "STARTER_EXPECTED"
 
 
-def to_runner_adjustments(feed, game, side):
-    """Convert one team feed into runit_nfl adjustment rows.
+def injured_qbs_off_depth(reports, depth_ids):
+    """QBs with an OUT/DOUBTFUL/QUESTIONABLE report who are absent from the depth rows.
 
-    Only applies the QB scenario when the expected QB is the backup. Non-QB effects
-    stay 0 until a walk-forward fit shows they help (noted, never invented)."""
+    A depth chart that has already dropped an injured starter makes the backup look
+    like a healthy rank-1 starter; the resolver cannot see that, so the caller holds."""
+    hurt = {"OUT", "DOUBTFUL", "QUESTIONABLE"}
+    return sorted({r["gsis_id"] for r in reports
+                   if r.get("gsis_id") and r.get("position") == "QB"
+                   and (r.get("report_status") or "").upper() in hurt
+                   and r["gsis_id"] not in depth_ids})
+
+
+def to_runner_adjustments(feed, game, side, *, baseline_qb_id=None):
+    """Convert a resolved QB scenario only when the base projection is starter-anchored.
+
+    The existing EPA estimate is descriptive research. Both QBs must satisfy the
+    existing 150-dropback QB research threshold; no unknown baseline or backup-
+    anchored forecast can receive a second adjustment. Receipt shape does not
+    authenticate original source bytes. No non-QB adjustment is invented.
+    """
     out, notes = [], []
     scen = feed.get("qb_scenario")
     flag = feed.get("qb_flag")
-    if flag in ("STARTER_OUT", "STARTER_DOUBTFUL") and scen:
-        pts = scen["replacement_minus_starter_points"]
-        if isfinite(pts):
-            out.append({"game": game, "side": side, "points": round(pts, 3),
-                        "source": "qb_injury_feed", "reason": f"{flag}: backup {feed.get('expected_qb')}"})
-    elif flag in ("STARTER_OUT", "STARTER_DOUBTFUL"):
-        notes.append(f"{game} {side}: {flag} but QB value unavailable; zero adjustment")
+    if flag in ("STARTER_OUT", "STARTER_DOUBTFUL"):
+        reason = None
+        if not isinstance(scen, dict):
+            reason = "QB value unavailable"
+        else:
+            try:
+                qbs = [p for p in feed["players"] if p["position"] == "QB"]
+                expected, starter, replacement, resolved_flag = resolve_qb(qbs)
+                if (not expected or resolved_flag != flag or expected != feed["expected_qb"]
+                        or expected != replacement or starter == replacement):
+                    reason = "QB_RESOLVER_MISMATCH"
+                elif baseline_qb_id != starter:
+                    reason = "QB_BASELINE_NOT_STARTER_ANCHORED"
+                elif (side not in ("home", "away") or len(game.split("@")) != 2
+                      or game.split("@")[0 if side == "away" else 1] != feed["team"]
+                      or scen["team"] != feed["team"] or scen["starter_id"] != starter
+                      or scen["replacement_id"] != replacement
+                      or utc(scen["asof_utc"]) != utc(feed["asof_utc"])):
+                    reason = "QB_SCENARIO_IDENTITY_MISMATCH"
+                elif any(type(scen[k]) is not int or scen[k] < 150
+                         for k in ("starter_plays", "replacement_plays")):
+                    reason = "QB_SAMPLE_INSUFFICIENT"
+                else:
+                    sources = feed["sources"]
+                    if (not {"stats", "completed", "schedule", "depth", "rosters"} <= sources.keys()
+                            or not {"official", "injuries"} & sources.keys()
+                            or any(not re.fullmatch("[0-9a-f]{64}", r["sha256"])
+                                   or utc(r["retrieved_at"]) > utc(feed["asof_utc"])
+                                   for r in sources.values())):
+                        reason = "QB_SOURCE_RECEIPT_INVALID"
+                    else:
+                        pts = scen["replacement_minus_starter_points"]
+                        if type(pts) not in (int, float) or not isfinite(pts) or abs(pts) > 21:
+                            reason = "QB_DELTA_INVALID"
+                        else:
+                            out.append({"game": game, "side": side, "points": round(pts, 3),
+                                        "source": "qb_injury_feed",
+                                        "reason": f"{flag}: backup {expected}"})
+            except (KeyError, TypeError, ValueError, AttributeError):
+                reason = "QB_SCENARIO_INVALID"
+        if reason:
+            notes.append(f"{game} {side}: {flag}: {reason}; no adjustment emitted")
     notes.append(f"{game} {side}: non-QB adjustment 0 (unvalidated)")
     return out, notes
 
@@ -247,7 +300,8 @@ def qb_value(stats, team, starter, replacement, finals, cutoff):
 
     return {"replacement_minus_starter_points": (rate(replacement) - rate(starter)) * mean(games.values()),
             "starter_plays": players[starter][0], "replacement_plays": players[replacement][0],
-            "prior_plays": strength, "team_plays_per_game": mean(games.values())}
+            "prior_plays": strength, "team_plays_per_game": mean(games.values()),
+            "starter_id": starter, "replacement_id": replacement, "team": team, "asof_utc": cutoff}
 
 
 def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase="reg", finals=None):
@@ -314,7 +368,7 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
         return result
     stamp = max(eligible, key=utc)
     roster = set(data["rosters"].filter(pl.col("team") == team)["gsis_id"].drop_nulls())
-    statuses = {}
+    statuses, reports = {}, None
     if "injuries" in data:
         reports = data["injuries"].filter((pl.col("team") == team) & (pl.col("week") == week)
                     & (pl.col("season") == season) & (pl.col("game_type") == phase.upper()))
@@ -343,6 +397,11 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
             "roster_match": bool(pid and pid in roster), "depth_source_utc": stamp})
     qbs = [p for p in result["players"] if p["position"] == "QB"]
     expected, starter, replacement, flag = resolve_qb(qbs)
+    off_depth = ([] if reports is None or "position" not in reports.columns else
+                 injured_qbs_off_depth(reports.iter_rows(named=True), {q["player_id"] for q in qbs}))
+    if off_depth and flag == "STARTER_EXPECTED":
+        notes.append(f"Injured QB not on depth chart: {', '.join(off_depth)}")
+        expected, flag = None, "INJURED_QB_OFF_DEPTH"
     result["expected_qb"], result["qb_flag"] = expected, flag
     if expected is None:
         notes.append(f"Expected QB unresolved ({flag})")

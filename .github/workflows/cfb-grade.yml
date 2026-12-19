@@ -9,8 +9,14 @@ on:
       season:
         default: "2026"
       week:
-        description: "CFB regular-season week to grade"
+        description: "CFB week to grade (bowls: season_type postseason, week 1)"
         required: true
+      season_type:
+        description: "regular or postseason (bowls)"
+        required: true
+        default: regular
+        type: choice
+        options: [regular, postseason]
 
 permissions:
   contents: read
@@ -64,6 +70,7 @@ jobs:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
           SEASON: ${{ inputs.season }}
           WEEK: ${{ inputs.week }}
+          SEASON_TYPE: ${{ inputs.season_type }}
         run: |
           set -euo pipefail
           umask 077
@@ -73,19 +80,38 @@ jobs:
           python - <<'PY'
           import datetime as dt, hashlib, json, os, pathlib, urllib.parse
           from models.cfb import cfb_run_it as R
+          from models.cfb import cfb_run_it_grade as G
           t = pathlib.Path(os.environ["RUNNER_TEMP"]) / "finals"; key = os.environ["CFBD_API_KEY"]
           rec = []
-          for name, path, q in (("cfbd_games", "/games", {"year": os.environ["SEASON"], "week": os.environ["WEEK"], "seasonType": "regular"}),
-                                ("cfbd_game_players", "/games/players", {"year": os.environ["SEASON"], "week": os.environ["WEEK"], "seasonType": "regular"})):
+          q = G.finals_query(os.environ["SEASON"], os.environ["WEEK"], os.environ["SEASON_TYPE"])
+          for name, path in (("cfbd_games", "/games"), ("cfbd_game_players", "/games/players")):
               b = R.http_bytes("https://api.collegefootballdata.com" + path + "?" + urllib.parse.urlencode(q), key)
               (t / f"{name}.json").write_bytes(b)
               rec.append({"source": name, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b),
                           "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
+          # docs/MODEL_STANDARD.md item 5: ESPN is the independent second source for every graded final.
+          # One scoreboard per ET date with a completed game; a failed fetch fails the job (fail closed).
+          import urllib.request
+          from zoneinfo import ZoneInfo
+          games = json.loads((t / "cfbd_games.json").read_bytes())
+          if any(g.get("completed") and not g.get("startDate") for g in games):
+              raise SystemExit("CFBD_COMPLETED_FINAL_WITHOUT_START_DATE")   # would grade on one source: fail closed
+          days = sorted({dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York")).date()
+                         for g in games if g.get("completed") and g.get("startDate")})
+          espn = []
+          for day in days:
+              url = f"https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates={day:%Y%m%d}&groups=80&limit=400"
+              b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "sportsedge-paper-research"}), timeout=60).read()
+              p = t / f"espn_cfb_{day:%Y%m%d}.json"; p.write_bytes(b); p.chmod(0o600); espn.append(str(p))
+              rec.append({"source": "espn_cfb_scoreboard", "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b),
+                          "observed_utc": dt.datetime.now(dt.timezone.utc).isoformat()})
           (t / "receipts.json").write_text(json.dumps(rec))
+          (t / "espn_args").write_text("".join(f"--espn-scoreboard\n{x}\n" for x in espn))
           PY
+          mapfile -t ESPN_ARGS < "$RUNNER_TEMP/finals/espn_args"
           python models/cfb/cfb_run_it_grade.py --ledger "$RUNNER_TEMP/ledger/ledger.jsonl" \
             --finals "$RUNNER_TEMP/finals/cfbd_games.json" --players "$RUNNER_TEMP/finals/cfbd_game_players.json" \
-            --receipts "$RUNNER_TEMP/finals/receipts.json" --report "$RUNNER_TEMP/finals/eval.json" > /dev/null
+            --receipts "$RUNNER_TEMP/finals/receipts.json" --report "$RUNNER_TEMP/finals/eval.json" "${ESPN_ARGS[@]}" > /dev/null
       - name: Sanitized grading summary
         run: |
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"

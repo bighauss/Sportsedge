@@ -21,7 +21,7 @@ RUN IT CBB
 ````
 
 - `request_id`: lowercase letters/digits/dashes, 3–64 chars, **new for every request**.
-- `sport`: `CBB` or `CFB`. `NFL` returns `BLOCK_NFL_RUNNER_NOT_ON_MAIN` until the NFL runner merges.
+- `sport`: `CBB`, `CFB` or `NFL`.
 - `capture_source`: `screenshot`, `pdf` or `muse`.
 - Side order is part of the contract: SPREAD/ALT_SPREAD/ML `price_a` = away, `price_b` = home;
   TOTAL/ALT_TOTAL/TT_HOME/TT_AWAY/BOTH_TEAM_TOTAL `price_a` = **Over**, `price_b` = Under;
@@ -41,6 +41,32 @@ RUN IT CBB
   PRA/PR/PA_AT_LEAST`). `SPREAD`/`TOTAL`/`ML` hold ONE main line per event: a newer capture of a moved
   line replaces the old line; `ALT_*`, `TT_*` and milestones are ladders and keep every line.
   One `dk_event_id` must always carry the same away/home/tip, or every row of that event is excluded.
+- NFL: instead of `board_csv`, send `"week": 14`, optional `"hold_teams": "NO,MIA"` (teams with an
+  unmodelled QB change; their sides are withheld), `"games_csv"` (required) and optional `"props_csv"`:
+  - `games_csv` header `home,away,market,period,side,line,price_a,price_b` (D2 board format: spread row
+    `side=home` with the home line, `price_a`=home; total `side=home`, `price_a`=Over; moneyline `price_a`=home;
+    `period` `FG` or `1H`; team codes like `DET`).
+  - `props_csv` header `player,team,market,line,price_over,price_under` (U1 format; markets like `pass yds`,
+    `rec yds`, `receptions`, `rush yds`, `rush+rec yds`, `pass tds`, `pass attempts`, `pass completions`,
+    `anytime td`; blank `price_under` = one-sided).
+  - **Easiest:** `python tools/nfl_muse_to_bridge.py --capture CAP.csv --inactives INACT.csv --captured-utc T
+    --week 14 --hold-teams NO,MIA --request-id nfl-YYYY-MM-DD-x --out-dir DIR` writes ready comments
+    `DIR/request_part_N.md` covering every captured market (spreads, totals, ML, team totals, alt lines, props)
+    and the inactive list; it prints counts and skip reasons only. Post each part as its own comment.
+    Started games are refused at run time against the nflverse schedule (GAME_STARTED, PROP_GAME_STARTED;
+    games not on the schedule: GAME_NOT_ON_SCHEDULE; nothing left: BLOCK_NFL_ALL_GAMES_STARTED).
+  - By hand from a Muse capture CSV: map `Passing Yards`→`pass yds`, `Receiving Yards`→`rec yds`, `Rushing Yards`→`rush yds`,
+    `Rush + Rec Yards`→`rush+rec yds`, `Passing TDs`→`pass tds`, `Pass Attempts`→`pass attempts`,
+    `Completions`→`pass completions`, `Anytime TD`→`anytime td`; `over_price/under_price`→`price_over/price_under`.
+    Pass the official inactive list as `"inactive_players": ["Chris Godwin Jr.|TB", ...]` (part 1); their
+    props are excluded as `PROP_PLAYER_INACTIVE`, matching names regardless of Jr./III/punctuation.
+    U1 does not redistribute an inactive player's workload, so when an inactive player had a prop in the
+    request, his teammates' receiving/passing props are held as `PROP_TEAMMATE_OF_INACTIVE_HELD`.
+  - Over 50 KB → parts (`"part"`/`"parts"`); each part may carry `games_csv` and/or `props_csv`; part 1 must
+    carry `games_csv`; a repeated header line in later parts is dropped.
+  - Runs the unmodified D2 drive sim (5,000 sims), U1 usage props and the experimental card renderer on the
+    nflverse warehouse (cached between runs, refreshed for the current season each run). Card = experimental,
+    unvalidated, PAPER 0u; EV > 20% or model-vs-DK gap > 0.15 is disagreement, not edge.
 - RUN IT ALL = one request per sport.
 
 ## Result (ChatGPT reads the same issue)

@@ -1,0 +1,85 @@
+{
+ "status": "CONSTRUCTION_ONLY_NOT_VALIDATION",
+ "train_seasons": [
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "shrink_k": 4,
+ "note": "DEV 2025 suspended per PREREG amendment A1 (AUDIT.md). Numbers below are in-TRAIN diagnostics.",
+ "receptions": {
+  "n": 75251,
+  "n_qualified": 13583,
+  "features": [
+   "avg_separation",
+   "avg_yac_above_expectation",
+   "avg_intended_air_yards",
+   "catch_percentage",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "avg_separation": 0.03131,
+   "avg_yac_above_expectation": 0.04495,
+   "avg_intended_air_yards": -0.00596,
+   "catch_percentage": -0.00357,
+   "QUALIFIED_FLAG": 0.20285
+  },
+  "mean_resid_before": 0.0078,
+  "mean_resid_after": -0.0084,
+  "rmse_before": 1.194,
+  "rmse_after": 1.192,
+  "f_mean": 1.0051,
+  "f_p10": 1.0,
+  "f_p90": 1.022
+ },
+ "receiving_yards": {
+  "n": 74342,
+  "n_qualified": 13583,
+  "features": [
+   "avg_separation",
+   "avg_yac_above_expectation",
+   "avg_intended_air_yards",
+   "catch_percentage",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "avg_separation": -0.03743,
+   "avg_yac_above_expectation": -0.0101,
+   "avg_intended_air_yards": -0.02422,
+   "catch_percentage": -0.00645,
+   "QUALIFIED_FLAG": 0.80628
+  },
+  "mean_resid_before": 0.0395,
+  "mean_resid_after": -0.1286,
+  "rmse_before": 16.497,
+  "rmse_after": 16.478,
+  "f_mean": 1.0053,
+  "f_p10": 1.0,
+  "f_p90": 1.025
+ },
+ "rushing_yards": {
+  "n": 64863,
+  "n_qualified": 5404,
+  "features": [
+   "rush_yards_over_expected_per_att",
+   "percent_attempts_gte_eight_defenders",
+   "QUALIFIED_FLAG"
+  ],
+  "beta": {
+   "rush_yards_over_expected_per_att": 0.0114,
+   "percent_attempts_gte_eight_defenders": -0.0003,
+   "QUALIFIED_FLAG": 0.05006
+  },
+  "mean_resid_before": 0.2752,
+  "mean_resid_after": 0.103,
+  "rmse_before": 11.389,
+  "rmse_after": 11.369,
+  "f_mean": 1.0038,
+  "f_p10": 1.0,
+  "f_p90": 1.0
+ }
+}

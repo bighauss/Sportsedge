@@ -15,13 +15,14 @@ No request text ever reaches a shell: subprocess gets argument lists only.
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -120,6 +121,9 @@ def prepare(parts, now):
         raw = json.dumps(full, sort_keys=True)
         if full["sport"] == "CBB":
             text, excl, counts = B.normalize_cbb(full["board_csv"], full["captured_utc"], now)
+        elif full["sport"] == "NFL":
+            text, excl, counts = B.normalize_nfl(full["games_csv"], full.get("props_csv", ""),
+                                                 full["captured_utc"], now, full.get("inactive_players", []))
         else:
             text, excl, counts = B.normalize_cfb(full["lines_json"], full["captured_utc"], now)
     except B.BridgeError as e:
@@ -130,7 +134,8 @@ def prepare(parts, now):
                   "capture_source": full["capture_source"], "captured_utc": full["captured_utc"],
                   "raw_request_sha256": B.capture_sha(raw), "normalized_input_sha256": B.capture_sha(text),
                   "season": B.season_for(full["sport"], full["captured_utc"]),
-                  "counts": counts, "input": text, "exclusions": excl}
+                  "counts": counts, "input": text, "exclusions": excl,
+                  "week": full.get("week"), "hold_teams": full.get("hold_teams", "")}
 
 
 # ---------------------------------------------------------------- execution
@@ -254,6 +259,53 @@ def cfbd_preflight(key, get=_http_get):
     return None, info
 
 
+NFL_CODE_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX"}
+
+
+def nfl_drop_started(games_csv, props_csv, schedule, now):
+    """Drop games that started (or are not on the schedule) and props of teams in them.
+
+    schedule rows are nflverse schedules (gameday + gametime in US Eastern)."""
+    from zoneinfo import ZoneInfo
+    import csv as _csv
+    import io as _io
+    et = ZoneInfo("America/New_York")
+    ko = {}
+    for r in schedule:
+        try:
+            t = datetime.strptime(f"{r['gameday']} {r['gametime']}", "%Y-%m-%d %H:%M").replace(tzinfo=et)
+        except (KeyError, ValueError):
+            continue
+        ko[(r["home_team"], r["away_team"])] = t
+    al = lambda c: NFL_CODE_ALIAS.get(c, c)  # noqa: E731
+    excl, started_teams, out = [], set(), _io.StringIO()
+    w = _csv.writer(out, lineterminator="\n")
+    rows = list(_csv.reader(_io.StringIO(games_csv)))
+    w.writerow(rows[0])
+    for r in rows[1:]:
+        if not r:
+            continue
+        key = (al(r[0]), al(r[1]))
+        t = [v for (h, a), v in ko.items() if (h, a) == key and v.date() >= (now - timedelta(days=6)).date()]
+        if not t:
+            excl.append({"board": "games_csv", "reason": "GAME_NOT_ON_SCHEDULE"}); started_teams |= set(key); continue
+        if now >= t[0]:
+            excl.append({"board": "games_csv", "reason": "GAME_STARTED"}); started_teams |= set(key); continue
+        w.writerow(r)
+    pout = _io.StringIO()
+    if props_csv:
+        pw = _csv.writer(pout, lineterminator="\n")
+        prow = list(_csv.reader(_io.StringIO(props_csv)))
+        pw.writerow(prow[0])
+        for r in prow[1:]:
+            if not r:
+                continue
+            if al(r[1]) in started_teams:
+                excl.append({"board": "props_csv", "reason": "PROP_GAME_STARTED"}); continue
+            pw.writerow(r)
+    return out.getvalue(), pout.getvalue(), excl
+
+
 def run_model(acc, workdir, repo):
     """Run the unmodified runner. Returns (card_markdown | None, block_codes)."""
     env = dict(os.environ)
@@ -274,6 +326,33 @@ def run_model(acc, workdir, repo):
                  # Request contract (docs/RUN_IT_BRIDGE.md): TOTAL-type rows carry price_a = Over.
                  "--totals-order-verified"]]
         card_path = workdir / "card" / "cbb_card.md"
+    elif acc["sport"] == "NFL":
+        boards = json.loads(acc["input"])
+        games, props = workdir / "games.csv", workdir / "props.csv"
+        wh = Path(env.get("NFL_WH_DIR") or priv / "nflwh")  # workflow caches this between runs
+        games.write_text(boards["games_csv"])
+        season = str(acc["season"])
+        d2, u1, card_path = workdir / "d2.json", workdir / "u1.csv", workdir / "nfl_card.md"
+        cmds = [] if (wh / "schedules").is_dir() else [
+            [sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", f"2019-{acc['season'] - 1}",
+             "--out", str(wh)]]
+        cmds += [[sys.executable, "research/nfl_warehouse/warehouse.py", "--seasons", season, "--out", str(wh)]]
+        # Freeze = after the warehouse refresh (point-in-time loaders ignore data captured after the
+        # freeze). Still pregame: the bridge refuses started games before launch.
+        freeze = "@FREEZE@"
+        cmds.append(["@NFL_KICKOFF@", str(wh), str(games), str(props)])
+        cmds += [
+                [sys.executable, "research/nfl_drive_sim/d2_board.py", "--wh", str(wh), "--board", str(games),
+                 "--freeze-utc", freeze, "--season", season, "--sims", "5000", "--out", str(d2)]]
+        render = [sys.executable, "research/nfl_experimental_card/render.py", "--d2", str(d2),
+                  "--top", "60", "--hold-teams", acc.get("hold_teams") or "", "--out", str(card_path)]
+        if boards.get("props_csv"):
+            props.write_text(boards["props_csv"])
+            cmds.append([sys.executable, "research/nfl_usage_props/cli.py", "--wh", str(wh), "--season", season,
+                         "--week", str(acc["week"]), "--freeze-utc", freeze, "--lines", str(props),
+                         "--out", str(u1)])
+            render[2:2] = ["--u1", str(u1)]
+        cmds.append(render)
     else:
         if not env.get("CFBD_API_KEY"):
             return None, ["BLOCK_SOURCE_KEY"]
@@ -290,6 +369,23 @@ def run_model(acc, workdir, repo):
         card_path = out / "cfb_card.md"
     err_all = ""
     for cmd in cmds:
+        if cmd[0] == "@NFL_KICKOFF@":  # after the warehouse refresh, before any model runs
+            sched = sorted((Path(cmd[1]) / "schedules").glob("*.csv"))
+            if not sched:
+                return None, ["BLOCK_NFL_SCHEDULE_MISSING"]
+            gp, pp = Path(cmd[2]), Path(cmd[3])
+            g2, p2, ex = nfl_drop_started(gp.read_text(), pp.read_text() if pp.exists() else "",
+                                          list(csv.DictReader(open(sched[-1]))), datetime.now(timezone.utc))
+            acc["exclusions"].extend(ex)
+            if g2.count("\n") <= 1:
+                return None, ["BLOCK_NFL_ALL_GAMES_STARTED"]
+            gp.write_text(g2)
+            if pp.exists():
+                pp.write_text(p2)
+            continue
+        if "@FREEZE@" in cmd:
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            cmd = [stamp if c == "@FREEZE@" else c for c in cmd]
         try:
             p = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=900)
         except subprocess.TimeoutExpired:

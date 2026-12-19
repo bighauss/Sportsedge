@@ -23,18 +23,20 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk"):
+for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk", HERE.parent / "common"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 import runit_ledger as L  # noqa: E402
 import v22_configs as P   # noqa: E402
+import owner_price_scope as OS  # noqa: E402
 
 RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
 R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
@@ -49,6 +51,10 @@ DEFAULT_CONFIG = {
     # model weight 0.0, so the validated card ranks at this weight; model-only
     # leans are listed separately as a labelled second opinion.
     "card_model_weight": 0.0,
+    # Owner 2026-12-12 "CBB is the standard": an EXPERIMENTAL card beside the validated one, at the CBB
+    # blend weight (cbb_pricing blend_weight_model 0.25, itself EXPERIMENTAL) with the CBB owner price
+    # scope and lane caps. PR #601 found weight 0 best on 2021-25 holdout, so this card is unvalidated.
+    "experimental_card_weight": 0.25,
     "pricing": "R2_KEYWEIGHTED",       # or "V3_NORMAL" (frozen ledger pricing)
 }
 FAMILY = {"Spread": "SPREAD", "Total": "TOTAL", "Moneyline": "ML",
@@ -121,12 +127,60 @@ def build_forecasts(base, adjustments=(), providers=()):
 
 # ---------------- 1b. R2 base projections (PR #601 model) ----------------
 
+def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
+    """Fill R2's validated pregame inputs that the board lacks from the upcoming game's own nflverse row:
+    rest days, roof, and the QB-change flag (listed starter differs from the team's modal starter over its
+    last `window` completed games, at least 3; same rule as nfl_game_model.qb_change_flags). Values on the
+    board win. Returns (new slate list, notes). Rows are pre-kickoff schedule facts (point-in-time)."""
+    import csv as _csv
+    from collections import Counter, deque, defaultdict
+    import nfl_game_model as G
+    rows = list(_csv.DictReader(open(history_csv)))
+    day = asof_utc[:10]
+    done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
+                   and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
+    hist = defaultdict(lambda: deque(maxlen=window))
+    for r in done:
+        for side in ("home", "away"):
+            hist[G.TEAM_ALIAS.get(r[side + "_team"], r[side + "_team"])].append(r.get(side + "_qb_id"))
+    upcoming = [r for r in rows if r.get("gameday", "") >= day and r.get("away_score", "") == ""]
+    out, notes = [], []
+    for x in slate:
+        g = dict(x)
+        a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
+        hits = sorted((r for r in upcoming if G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == a
+                       and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == h), key=lambda r: r["gameday"])
+        if not hits:
+            notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
+            out.append(g); continue
+        r, filled = hits[0], []
+        for k in ("away_rest", "home_rest"):
+            if g.get(k) is None and str(r.get(k, "")).isdigit():
+                g[k] = int(r[k]); filled.append(k)
+        if g.get("roof") is None and r.get("roof"):
+            g["roof"] = r["roof"]; filled.append("roof")
+        for side, team in (("away", a), ("home", h)):
+            key = side + "_qb_new"
+            if g.get(key) is None:
+                h8 = hist[team]
+                modal = Counter(h8).most_common(1)[0][0] if len(h8) >= 3 else None
+                qb = r.get(side + "_qb_id")
+                g[key] = int(modal is not None and bool(qb) and qb != modal)
+                filled.append(key)
+        if filled:
+            notes.append(f"{x['away']}@{x['home']}: {','.join(filled)} filled; qb_new from nflverse listed starter "
+                         f"({r.get('away_qb_id') or '?'} / {r.get('home_qb_id') or '?'})")
+        out.append(g)
+    return out, notes
+
+
 def r2_base_projections(history_csv, slate, asof_utc):
     """Fit R2 on completed games strictly before asof and project the slate.
     Slate games may carry home_qb_new/away_qb_new, home_rest/away_rest, wind,
     temp, roof, neutral; missing fields default to neutral values (noted)."""
     import datetime as dt
     import nfl_game_model as G
+    slate, fill_notes = slate_inputs_from_history(history_csv, slate, asof_utc)
     hist = G.qb_change_flags(G.load(history_csv))
     cut = dt.date.fromisoformat(asof_utc[:10]).toordinal()
     for g in hist:
@@ -136,7 +190,7 @@ def r2_base_projections(history_csv, slate, asof_utc):
         raise ValueError("no history before asof")
     last = max(g["season"] for g in train)
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
-    base, notes = {}, []
+    base, notes = {}, list(fill_notes)
     for x in slate:
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
         g = {"home_team": h, "away_team": a, "neutral": bool(x.get("neutral", False)),
@@ -208,6 +262,59 @@ def rank(rows, weight):
         bw = weight * r["model_p"] + (1 - weight) * r["market_p"] * (1 - pp)
         r["card_ev"] = bw * (d - 1) - (1 - bw - pp)
     return rows
+
+
+QUOTE_FIELDS = {"Spread": ("sp_a", "sp_h"), "Total": ("o", "u"), "Moneyline": ("ml_a", "ml_h"),
+                "1H Spread": ("h1_a", "h1_h"), "1H Total": ("h1_o", "h1_u"), "1H ML": ("h1_ml_a", "h1_ml_h")}
+EXPERIMENTAL_LABEL = "EXPERIMENTAL_CBB_PARITY_UNVALIDATED"
+MAX_PLAYS_PER_GAME = 3      # CBB owner lane cap (Dec 12, #687)
+
+
+def _cluster(r):
+    """CBB lane cluster: one position per game and side (team), points direction, or prop player."""
+    sel = r["selection"]
+    if r.get("kind") == "prop":
+        m = re.match(r"^(.*) \d+\+ ", sel)
+        return r["game"], "PROP|" + (m.group(1) if m else sel)
+    if sel.startswith(("Over", "1H Over")):
+        return r["game"], "PTS|UP"
+    if sel.startswith(("Under", "1H Under")):
+        return r["game"], "PTS|DOWN"
+    return r["game"], "SIDE|" + sel.split()[0]
+
+
+def experimental_card(rows, games_by_key, weight):
+    """CBB-parity EXPERIMENTAL card (PAPER/0u): blend EV at `weight`; owner price scope on the whole quote
+    (ML band -179..+199 on both sides, no price longer than +250); best-first, one per (game, cluster), at
+    most 3 per game. Returns (plays, [(row, reason)]). Does not touch card_ev or the validated card."""
+    cands = []
+    for r in rows:
+        if r.get("model_p") is None or r.get("policy_holds") or r.get("status") == "filtered_contradicts_projection":
+            continue
+        d, pp = L.dec(r["odds"]), r.get("p_push", 0.0)
+        bw = weight * r["model_p"] + (1 - weight) * r["market_p"] * (1 - pp)
+        ev = bw * (d - 1) - (1 - bw - pp)
+        if ev > 0:
+            cands.append((ev, r))
+    plays, held, seen, per_game = [], [], set(), {}
+    for ev, r in sorted(cands, key=lambda t: -t[0]):
+        g = games_by_key.get(r["game"], {})
+        quote = [g[f] for f in QUOTE_FIELDS.get(r["market"], ()) if g.get(f) is not None] or [r["odds"]]
+        why = OS.refusal(quote + [r["odds"]], moneyline=r["market"] in ("Moneyline", "1H ML"))
+        c = _cluster(r)
+        if why is None and c in seen:
+            why = "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play"
+        if why is None and per_game.get(r["game"], 0) >= MAX_PLAYS_PER_GAME:
+            why = f"STACK_CAP_GAME: game already has {MAX_PLAYS_PER_GAME} ranked plays"
+        x = dict(r, experimental_ev=ev, experimental_label=EXPERIMENTAL_LABEL, approved_stake_u=0)
+        x.pop("card_ev", None)
+        if why:
+            held.append((x, why))
+            continue
+        seen.add(c); per_game[r["game"]] = per_game.get(r["game"], 0) + 1
+        x["experimental_rank"] = len(plays) + 1
+        plays.append(x)
+    return plays, held
 
 
 # ---------------- 2. pricing (DK only) ----------------
@@ -326,7 +433,9 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                    key=lambda r: -r["raw_ev"])
     for n, r in enumerate(leans, 1):
         r["second_opinion_rank"], r["second_opinion_label"] = n, "MODEL_ONLY_UNVALIDATED"
-    return {"rows": rows, "card": card, "second_opinion": leans, "forecast_audit": faudit, "ledger_summary": summary,
+    exp_card, exp_held = experimental_card(rows, gk, cfg["experimental_card_weight"])
+    return {"rows": rows, "card": card, "second_opinion": leans,
+            "experimental_card": exp_card, "experimental_withheld": exp_held, "forecast_audit": faudit, "ledger_summary": summary,
             "config": cfg, "asof_utc": asof_utc,
             "clusters": P.cluster_labels([r for r in rows if r.get("card_eligible")])}
 
@@ -350,6 +459,7 @@ def write_outputs(out_dir, result, input_files):
         "inputs_sha256": {k: _sha(Path(v).read_bytes()) for k, v in input_files.items() if v},
         "forecast_audit": result["forecast_audit"], "ledger_summary": result["ledger_summary"],
         "card_count": len(result["card"]), "second_opinion_count": len(result["second_opinion"]),
+        "experimental_card_count": len(result["experimental_card"]),
         "ledger_rows": len(result["rows"]),
         "independence": {"forecast": "INDEPENDENT_OF_MARKET_INPUTS",
                          "nfl_ranking_policy": P.NFL_V22["label"]},
@@ -359,6 +469,11 @@ def write_outputs(out_dir, result, input_files):
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
     with open(out / "manifest.json", "x") as f:
         json.dump(manifest, f, indent=2, sort_keys=True, default=str)
+    with open(out / "experimental_card.json", "x") as f:   # carries DK prices: private output dir only
+        json.dump({"label": EXPERIMENTAL_LABEL, "status": "PAPER / 0u / NON_COUNTED",
+                   "weight": result["config"]["experimental_card_weight"], "plays": result["experimental_card"],
+                   "withheld": [dict(row=x, reason=w) for x, w in result["experimental_withheld"]]},
+                  f, indent=1, sort_keys=True, default=str)
     return manifest
 
 

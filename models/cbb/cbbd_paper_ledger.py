@@ -241,7 +241,7 @@ def grade_market(m, final):
     return g
 
 
-def final_entries(finals, provider_raw, provider_manifest):
+def final_entries(finals, provider_raw, provider_manifest, second_source=None):
     """Attach verified finals by EXACT game ID; never edits a card row."""
     original_sha = verify_provider_originals(finals, provider_raw, provider_manifest)
 
@@ -284,6 +284,13 @@ def final_entries(finals, provider_raw, provider_manifest):
             except (Blocked, Pass, KeyError, TypeError, ValueError) as exc:
                 census["blocked:" + str(exc)] += 1
                 continue
+            if second_source is not None:   # independent ESPN confirmation (cbb_second_source); held, not graded
+                import cbb_second_source as SS
+                verdict, _ = SS.confirm(f["home_score"], f["away_score"], p["tip"], second_source)
+                if verdict != "SECOND_SOURCE_AGREES":
+                    census["held:" + verdict] += 1
+                    continue
+                census["second_source_confirmed"] += 1
             out.append(("FINAL_ATTACHED", {
                 "game_id": gid, "market": None, "card_sha256": card["card_sha256"],
                 "final": f, "final_report_source_sha256": finals["source_sha256"],
@@ -525,6 +532,8 @@ def main(argv=None):
     a = sub.add_parser("append-card"); a.add_argument("ledger"); a.add_argument("card")
     f = sub.add_parser("attach-finals"); f.add_argument("ledger"); f.add_argument("finals")
     f.add_argument("--provider-raw", required=True); f.add_argument("--provider-manifest", required=True)
+    f.add_argument("--espn-scoreboard", action="append", default=[],
+                   help="original ESPN scoreboard bytes for the graded dates: finals attach only when ESPN confirms")
     c = sub.add_parser("append-close"); c.add_argument("ledger"); c.add_argument("quotes_json")
     e = sub.add_parser("evaluate"); e.add_argument("ledger"); e.add_argument("--report", required=True)
     e.add_argument("--residuals-out")
@@ -535,8 +544,12 @@ def main(argv=None):
             out = append(args.ledger, card_entries(card))
         elif args.cmd == "attach-finals":
             fin, _ = _load(args.finals)
+            second = None
+            if args.espn_scoreboard:
+                import cbb_second_source as SS
+                second = SS.espn_events([safe_path(x).read_bytes() for x in args.espn_scoreboard])
             out = append(args.ledger, final_entries(fin, safe_path(args.provider_raw),
-                                                    safe_path(args.provider_manifest)))
+                                                    safe_path(args.provider_manifest), second_source=second))
         elif args.cmd == "append-close":
             rows, _ = _load(args.quotes_json)
             if not isinstance(rows, list):

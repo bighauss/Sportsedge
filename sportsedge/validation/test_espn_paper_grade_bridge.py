@@ -69,6 +69,63 @@ class BridgeTests(unittest.TestCase):
         self.source('csv-plan.json', plan, '22:00')
         return bridge.dry_run(self.root / 'csv-plan.json', now=self.now, include_intake_rows=True)
 
+    def nflverse(self, home, away, event='123', clock='21:30'):
+        raw = ('game_id,season,gameday,away_team,away_score,home_team,home_score,espn\n'
+               f'g,2026,2026-11-22,AA,{away},HH,{home},{event}\n').encode()
+        p = self.root / 'games.csv'
+        p.write_bytes(raw)
+        p.chmod(0o600)
+        return dict(path='games.csv', sha256=hashlib.sha256(raw).hexdigest(),
+                    captured_at_utc='2026-11-22T' + clock + ':00Z')
+
+    def run_with_second_source(self, spec, *rows):
+        self.source('bridge.json', dict(schema=bridge.SCHEMA, entries=list(rows),
+                                        nflverse_games=spec), '22:00')
+        return bridge.dry_run(self.root / 'bridge.json', now=self.now)
+
+    def test_second_source_agreement_stages_and_is_reported(self):
+        report = self.run_with_second_source(self.nflverse(17, 13), self.row)
+        self.assertEqual(report['espn_intake'], {'FINAL_STAGED': 1})
+        self.assertEqual(report['second_source'], 'NFLVERSE_GAMES_CSV')
+        self.assertEqual(report['second_source_checks'], {'SECOND_SOURCE_AGREES': 1})
+
+    def test_second_source_disagreement_holds_in_denominator(self):
+        report = self.run_with_second_source(self.nflverse(17, 14), self.row)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_SCORE_MISMATCH': 1})
+        self.assertEqual(report['results'], {'FINAL_INPUT_BLOCKED': 1})
+        report = self.run_with_second_source(self.nflverse(13, 17), self.row)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_HOME_AWAY_REVERSED': 1})
+        report = self.run_with_second_source(self.nflverse(17, 13, event='999'), self.row)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_UNCONFIRMED': 1})
+
+    def test_second_source_captured_pregame_or_after_asof_cannot_confirm(self):
+        report = self.run_with_second_source(self.nflverse(17, 13, clock='17:30'), self.row)
+        self.assertEqual(report['espn_intake'], {'SECOND_SOURCE_CAPTURED_BEFORE_KICKOFF': 1})
+        self.now = datetime(2026, 11, 22, 21, 20, tzinfo=timezone.utc)
+        with self.assertRaises(bridge.ledger.Blocked):
+            self.run_with_second_source(self.nflverse(17, 13), self.row)
+
+    def test_tampered_second_source_blocks_and_absent_is_named(self):
+        spec = self.nflverse(17, 13)
+        spec['sha256'] = '0' * 64
+        with self.assertRaises(bridge.ledger.Blocked):
+            self.run_with_second_source(spec, self.row)
+        self.assertEqual(self.run_rows(self.row)['second_source'], 'NOT_SUPPLIED')
+
+    def test_cli_fails_closed_without_second_source(self):
+        self.source('bridge.json', dict(schema=bridge.SCHEMA, entries=[self.row]), '22:00')
+        self.assertEqual(bridge.main([str(self.root / 'bridge.json')]), 2)
+
+    def test_csv_path_second_source(self):
+        plan = self.csv_plan([('Total', 'Over 25.5', 'on_card')])
+        plan['nflverse_games'] = self.nflverse(17, 14)
+        report = self.grade_csv(plan)
+        self.assertEqual([r['status'] for r in report['csv_rows']], ['SECOND_SOURCE_SCORE_MISMATCH'])
+        plan['nflverse_games'] = self.nflverse(17, 13)
+        report = self.grade_csv(plan)
+        self.assertEqual([r['status'] for r in report['csv_rows']], ['W'])
+        self.assertEqual(report['second_source'], 'NFLVERSE_GAMES_CSV')
+
     def test_csv_census_and_period_settlement(self):
         plan = self.csv_plan([('Total', 'Over 25.5', 'on_card'),
                               ('1H Total', '1H Over 20', 'on_card'),

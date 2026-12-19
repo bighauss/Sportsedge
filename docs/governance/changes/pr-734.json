@@ -1,0 +1,63 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 734,
+  "base_commit": "6ceece9e5a13ba8e8dffab9d00f69446621c6728",
+  "protected_paths": [
+    "models/nfl/qb_injury_feed.py",
+    "models/nfl/test_qb_injury_feed.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "NFL QB feed: when an injured (OUT/DOUBTFUL/QUESTIONABLE) QB is absent from the dated depth chart, team_feed flags INJURED_QB_OFF_DEPTH instead of STARTER_EXPECTED so the slate orchestrator holds the game.",
+  "assumptions": [
+    "No frozen model, graded record, historical prediction or price changed. PAPER/0u.",
+    "Test first: polars integration test failed on base 6ceece9e ('rattler' is not None); after fix 15/15 feed tests pass; models 1401 and sportsedge 1309 passed, 0 failed locally.",
+    "CI full-suite has no polars, so the integration test skips there; pure helper test runs. Synthetic fixtures only. Exact-head CI pending."
+  ],
+  "agent_identity": "Claude Code",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "repo-test-suite-failures-on-merge-with-main",
+    "before": null,
+    "unit": "tests",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/nfl -p test_qb_injury_feed.py -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "6ceece9e5a13ba8e8dffab9d00f69446621c6728",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest tools.test_agent_change_governance -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

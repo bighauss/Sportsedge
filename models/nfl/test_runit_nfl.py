@@ -193,3 +193,87 @@ class CrossMarketDependencyHold(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class ExperimentalCbbParityCard(unittest.TestCase):
+    """Owner 2026-12-12: 'CBB is the standard'. An EXPERIMENTAL card at the CBB blend weight, with the CBB
+    owner price scope and lane caps in code, beside the validated weight-0 card (which is unchanged)."""
+    G = {"A@H": dict(ml_a=150, ml_h=-170, h1_ml_a=210, h1_ml_h=-260)}
+
+    def r(self, sel, market="Spread", odds=-110, model_p=0.60, market_p=0.50, game="A@H", kind="game", **kw):
+        return {**dict(game=game, kind=kind, market=market, selection=sel, odds=odds, model_p=model_p,
+                       market_p=market_p, p_push=0.0, status="negative_ev", policy_holds=[]), **kw}
+
+    def test_blend_weight_ev_and_validated_card_untouched(self):
+        rows = [self.r("H -3")]
+        plays, _ = R.experimental_card(rows, self.G, 0.25)
+        bw = 0.25 * 0.60 + 0.75 * 0.50
+        self.assertAlmostEqual(plays[0]["experimental_ev"], bw * (R.L.dec(-110) - 1) - (1 - bw))
+        self.assertEqual(plays[0]["experimental_label"], "EXPERIMENTAL_CBB_PARITY_UNVALIDATED")
+        self.assertEqual(plays[0]["approved_stake_u"], 0)
+        self.assertNotIn("card_ev", plays[0])
+
+    def test_moneyline_band_needs_both_sides_and_price_cap(self):
+        rows = [self.r("H ML", "Moneyline", -170, model_p=0.80, market_p=0.62), self.r("A 1H ML", "1H ML", 210),
+                self.r("Over 44.5", "Total", 260)]
+        plays, held = R.experimental_card(rows, self.G, 0.25)
+        self.assertEqual([p["selection"] for p in plays], ["H ML"])
+        why = {x["selection"]: w for x, w in held}
+        self.assertTrue(why["A 1H ML"].startswith("OWNER_ML_BAND"))
+        self.assertTrue(why["Over 44.5"].startswith("OWNER_MAX_PRICE"))
+
+    def test_lane_caps_one_per_side_cluster_and_three_per_game(self):
+        rows = [self.r("H -3", model_p=0.70), self.r("H 1H -1.5", "1H Spread", model_p=0.69),
+                self.r("Under 44.5", "Total", model_p=0.68), self.r("A +3", model_p=0.67),
+                self.r("J Allen 241+ Pass Yds", "Pass Yds", model_p=0.66, kind="prop")]
+        plays, held = R.experimental_card(rows, self.G, 0.25)
+        self.assertEqual([p["selection"] for p in plays], ["H -3", "Under 44.5", "A +3"])
+        why = {x["selection"]: w for x, w in held}
+        self.assertTrue(why["H 1H -1.5"].startswith("STACK_CAP_CLUSTER"))
+        self.assertTrue(why["J Allen 241+ Pass Yds"].startswith("STACK_CAP_GAME"))
+
+    def test_holds_contradictions_and_nonpositive_never_play(self):
+        rows = [self.r("H -3", policy_holds=["X"]), self.r("A +3", status="filtered_contradicts_projection"),
+                self.r("Over 44.5", "Total", model_p=0.40)]
+        plays, _ = R.experimental_card(rows, self.G, 0.25)
+        self.assertEqual(plays, [])
+
+    def test_run_reports_both_cards(self):
+        res = R.run(copy.deepcopy(BOARD), copy.deepcopy(BASE))
+        self.assertEqual(res["config"]["card_model_weight"], 0.0)
+        self.assertEqual(res["config"]["experimental_card_weight"], 0.25)
+        self.assertIn("experimental_card", res)
+        self.assertIn("experimental_withheld", res)
+
+
+class SlateInputsFromHistory(unittest.TestCase):
+    """R2's validated QB-change, rest and roof inputs come from the nflverse row of the upcoming game when the
+    board does not carry them, instead of silently defaulting (QB change 0, rest 7, outdoors)."""
+    COLS = "game_id,season,week,gameday,gametime,away_team,home_team,away_score,home_score,away_rest,home_rest,roof,away_qb_id,home_qb_id\n"
+
+    def hist(self, rows):
+        d = tempfile.mkdtemp()
+        p = Path(d) / "games.csv"
+        p.write_text(self.COLS + "".join(",".join(map(str, r)) + "\n" for r in rows))
+        return str(p)
+
+    def test_flags_rest_roof_and_notes(self):
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "PIT", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1"))
+        slate = [{"away": "PIT", "home": "JAX"}]
+        out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-13T15:00:00Z")
+        g = out[0]
+        self.assertEqual((g["away_qb_new"], g["home_qb_new"]), (1, 0))   # JAX has no 3-game history: no flag
+        self.assertEqual((g["away_rest"], g["home_rest"], g["roof"]), (8, 8, "dome"))
+        self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
+        self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
+
+    def test_board_values_win_and_unknown_game_is_noted(self):
+        rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
+        slate = [{"away": "PIT", "home": "JAX", "away_rest": 7, "roof": "outdoors", "away_qb_new": 0},
+                 {"away": "NE", "home": "BUF"}]
+        out, notes = R.slate_inputs_from_history(self.hist(rows), slate, "2026-12-13T15:00:00Z")
+        self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
+        self.assertEqual(out[0]["home_rest"], 8)
+        self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
