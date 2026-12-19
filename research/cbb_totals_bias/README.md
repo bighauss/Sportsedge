@@ -24,3 +24,13 @@
 - **Bias:** A +2.39 → T1 −0.69. T1 is now slightly low, consistent with the pace bias shrinking during the season.
 - **Against DK (secondary):** on the same 1,015 rows, T1's MAE is 12.96 vs DK's 13.39. **This is not a claim of beating DK.** The ratings are the in-sample Dec 19 snapshot, which flatters every model-vs-market comparison. A valid comparison needs a prospective forward run with freeze-time ratings.
 - **Next:** shadow-compute T1 next to A on each daily CBB card's totals (freeze-time ratings), then score against DK under a new forward preregistration. No card change.
+
+## D11 variance diagnosis, Dec 19 (`diag_variance.py` → `diag_variance_20261219.json`)
+- **Margin SD is calibrated:** 10.61 used vs 10.50 realized; coverage 0.498 at 50% and 0.795 at 80%.
+- **Total SD is too tight:** **14.54 used vs 16.70 realized**; coverage 0.443 at 50% and **0.754 at 80%**. The SD comes from in-sample retro residuals (`RETRO_PRIOR_FINALS_IN_SAMPLE_LIKELY_UNDERSTATED`), as the code itself warns. Together with the +2 pace bias, total probabilities are **overconfident toward the Over**.
+
+## V1 preregistration, committed before any V1 result
+- **V1 total SD** = population SD of the *walk-forward* total residuals (model total − actual) from all prior test weeks, each computed with its own cut-time context. For test week w, only weeks before w are used.
+- **Test weeks:** Nov 24 → Dec 15. A uses its own `ctx.sd.total`. Both use the same mean (the current model total), so this isolates the SD.
+- **Primary:** paired log score of the actual total under Normal(mean, SD), V1 − A. 95% CI from a bootstrap with 2,000 resamples clustered by date, seed 20261219. **Pass:** gain > 0 with CI lower bound > 0.
+- **Secondary:** 50%/80% coverage.
