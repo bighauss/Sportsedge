@@ -38,3 +38,15 @@
 - **D9:** CFB opponent adjustment and opt-out intake, both already listed in the remaining work.
 
 Everything above was run at $0, locally, on frozen inputs.
+
+## Status update, Dec 19 (later): owner go on A, B, C and the D1 repair
+
+| ID | New status | Evidence |
+|---|---|---|
+| D1 | **REPAIRED on the session branch** (14e7474c) | `capture_windowed`: any page at the 3,000-row cap is split and fetched again, rows are deduplicated by identity, and a conflicting duplicate or an unsplittable cap is a Hold. Per-window originals are kept, and the merged file keeps the replay receipt. 6 regression tests; CBB suite 490 passed. The live re-fetch gave 4,940 box rows through Dec 18 (was 3,000, through Nov 28). `no_possessions` fell from 978 to 11, and the current-model HCA moved from 5.24 to 4.94. **Coordination:** `cbb_run_it.py` overlaps PRs #617, #640 and #780. This change is additive and its own function. |
+| D2 | **Stage 1 screen PASS → EXPERIMENTAL** (4df3ae06) | HCA-J (b ≈ 1.25, h ≈ 3.1–3.2) beat the current model on margin MAE by +0.409 [0.246, 0.593] over 690 games, preregistered in 14e7474c. The ratings are in-sample, so Stage 2 (forward, vs A and DK, at least 60 games) is required before any card change. |
+| D3, D11 | Recheck once D1 is in the runner | Pace and SD inputs now include December games. |
+| D5 | **LABELLED** (B) | Prop rows carry `forecast_basis = MARKET_SCALED`; prop leans are labelled `MARKET_SCALED_UNVALIDATED`; the manifest states that props are not independent. Independent player projections stay open (N3 / PropLine research). |
+| D6 | **REPAIRED** (235c0ad9) | DK's two-sided no-vig price is used when the Under is on the board, and `vig_basis` is recorded. 3 tests. |
+| D7 | **REPAIRED** | A game with no 1H lines prices its full game, and its 6 1H offers are recorded as `NO_PRICE:1h_lines_not_on_board`. 3 tests. Rerunning Dec 19, CHI@BUF is now priced (card still 0). **New red flag:** the model total is 48.7 against DK's 55.5, so the Under is held as an outlier above 25% EV. |
+| D8 | **Diagnosis corrected; challenger REJECTED** (f2e6e4ba) | Milton has started PHI's last 5 games, so R2's 8-game `qb_new` is 0 by design. The gap comes from Hurts-era team ratings. QBR-17 (a persistent non-primary-QB flag) failed its preregistered screen: +0.025 [−0.037, +0.089] over 855 games. PHI stays a flagged disagreement. |
