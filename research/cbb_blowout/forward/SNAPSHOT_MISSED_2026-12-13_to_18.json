@@ -1,0 +1,7 @@
+{
+ "status": "FORWARD_SHADOW_PAPER_0U",
+ "prereg": "research/cbb_blowout/PREREG_bo1.md (58b5784b + A1 79d8aac7)",
+ "slates": ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"],
+ "verdict": "SNAPSHOT_MISSED",
+ "reason": "No pre-tip Torvik snapshot was taken for these Central dates (the job session was idle Dec 13-19). Never backfilled: these slates are not graded and not counted. The window continues with the 2026-12-19 slate (pre-tip receipt e1b1fdf7 on claude/torvik-pace-forward-20261205)."
+}

@@ -1,0 +1,22 @@
+{
+ "status": "FORWARD_SHADOW_PAPER_0U",
+ "dates": [
+  "20261214"
+ ],
+ "constants": {
+  "s_m": 0.5566,
+  "s_t": 0.4706,
+  "sd_m": 9.95,
+  "sd_t": 10.24,
+  "sd_tt": 7.167
+ },
+ "census": {
+  "NO_COMMENT_RECEIPT_BEFORE_CUTOFF": 1
+ },
+ "all": {
+  "n": 0,
+  "games": 0
+ },
+ "ll_diff_model_minus_market_95ci": null,
+ "by_market": {}
+}
