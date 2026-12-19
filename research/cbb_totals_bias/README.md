@@ -16,3 +16,11 @@
 - **Primary:** paired absolute total error vs actual, A (current) − T1. 95% CI from a bootstrap with 2,000 resamples clustered by date, seed 20261219. **Pass:** gain > 0 with CI lower bound > 0.
 - **Secondary (reporting only):** T1 − DK bias, and MAE vs DK.
 - **If it passes:** T1 is an EXPERIMENTAL challenger only. A prospective forward run is required before any card use. The frozen model file is untouched.
+
+## T1 result, Dec 19 (`t1_screen.py` → `t1_result_20261219.json`). **PASS (EXPERIMENTAL)**
+- **Sample:** 1,018 test games over 26 dates.
+- **Point-in-time corrections:** 3.08, 3.29, 2.93 and 2.85 pts for the weeks of Nov 24, Dec 1, Dec 8 and Dec 15.
+- **MAE:** A 13.248 → **T1 12.959**. Gain **+0.289**, CI [+0.122, +0.443].
+- **Bias:** A +2.39 → T1 −0.69. T1 is now slightly low, consistent with the pace bias shrinking during the season.
+- **Against DK (secondary):** on the same 1,015 rows, T1's MAE is 12.96 vs DK's 13.39. **This is not a claim of beating DK.** The ratings are the in-sample Dec 19 snapshot, which flatters every model-vs-market comparison. A valid comparison needs a prospective forward run with freeze-time ratings.
+- **Next:** shadow-compute T1 next to A on each daily CBB card's totals (freeze-time ratings), then score against DK under a new forward preregistration. No card change.
