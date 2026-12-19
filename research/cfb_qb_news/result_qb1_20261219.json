@@ -1,0 +1,35 @@
+{
+ "status": "PAPER / 0u",
+ "prereg": "PREREG_qb1.md",
+ "beta_train_2024": -3.007,
+ "n_train": 797,
+ "flag_rate_train": 0.226,
+ "flag_rate_test": 0.206,
+ "box_coverage_test": 1.0,
+ "primary": {
+  "n": 807,
+  "gain": 0.0534,
+  "ci": [
+   -0.0155,
+   0.1175
+  ]
+ },
+ "flagged_only": {
+  "n": 166,
+  "gain": 0.2596,
+  "ci": [
+   -0.0779,
+   0.6169
+  ]
+ },
+ "diag_HINDSIGHT_NOT_PIT": {
+  "beta": -4.565,
+  "n": 807,
+  "gain": 0.2329,
+  "ci": [
+   0.0866,
+   0.3924
+  ]
+ },
+ "verdict": "REJECTED"
+}
