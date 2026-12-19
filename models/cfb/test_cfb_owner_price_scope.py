@@ -44,11 +44,15 @@ class CfbOwnerScope(unittest.TestCase):
         self.assertEqual([r["odds"] for r in kept], [150, -170])
         self.assertEqual([why.split(": ")[:2] for _, why in refused], [["Michigan TT", "OWNER_MAX_PRICE"]])
 
-    def test_excluded_team_game_projected_but_not_priced(self):
+    def test_tennessee_no_longer_excluded(self):
+        # Owner ruling Dec 19 2026: "It's not on my do not price list" -> Tennessee is priced.
         card, projs, wh, _ = go()       # fixture: LSU @ Tennessee (intake spells it "Tenness ee")
-        self.assertIn(("LSU @ Tenness ee", R.OS.EXCLUSION_REASON), wh)
+        self.assertNotIn(("LSU @ Tenness ee", R.OS.EXCLUSION_REASON), wh)
         self.assertIn("Tennessee", [p["home"] for p in projs])
-        self.assertFalse([r for r in card if "Tennessee" in str(r.get("game", ""))])
+
+    def test_illinois_team_excluded_in_runner_path(self):
+        self.assertTrue(R.OS.excluded("Illinois") and R.OS.excluded("Northwestern"))
+        self.assertFalse(R.OS.excluded("Tennessee"))
 
     def test_defaults(self):
         self.assertFalse(R.PRICE_CFB_PROPS)

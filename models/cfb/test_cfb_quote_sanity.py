@@ -77,7 +77,9 @@ class CfbDuplicateIntakeGame(unittest.TestCase):
 
     def test_other_games_unaffected(self):
         _, _, wh, _ = self.run_with({"spread": 4.5})
-        self.assertIn(("LSU @ Tenness ee", R.OS.EXCLUSION_REASON), wh)
+        # LSU @ Tennessee is priced since the Dec 19 2026 owner ruling; only its own TT gaps remain.
+        self.assertIn(("LSU @ Tenness ee", "Tennessee team total: no line in intake"), wh)
+        self.assertFalse([w for w in wh if w[0] == "LSU @ Tenness ee" and "DUPLICATE" in w[1]])
 
 
 if __name__ == "__main__":

@@ -20,13 +20,14 @@ class OwnerScope(unittest.TestCase):
 
 
 class OwnerExclusions(unittest.TestCase):
-    def test_tennessee_and_illinois_college_teams_excluded(self):
-        for t in ("Tennessee", "Tennessee Volunteers", "Illinois", "Northwestern", "Northern Illinois",
+    def test_illinois_college_teams_excluded(self):
+        for t in ("Illinois", "Northwestern", "Northern Illinois",
                   "Illinois State", "Loyola Chicago", "  northern illinois "):
             self.assertTrue(S.excluded(t), t)
 
     def test_other_teams_not_excluded(self):
-        for t in ("East Tennessee State", "Tennessee State", "Middle Tennessee", "Indiana", "Northwestern State", None, ""):
+        # Tennessee removed by owner ruling Dec 19 2026 ("It's not on my do not price list").
+        for t in ("Tennessee", "Tennessee Volunteers", "East Tennessee State", "Tennessee State", "Middle Tennessee", "Indiana", "Northwestern State", None, ""):
             self.assertFalse(S.excluded(t), t)
 
 
