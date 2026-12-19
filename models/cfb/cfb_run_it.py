@@ -104,40 +104,6 @@ def bowl_over_bias(card, bowl_ids):
     return kept, refused
 
 
-# Owner go Dec 19 2026 (#687, "any red flags errors bias anything you see"): card rules, not model
-# changes. Side rows (Spread, ML, 1H Spread, 1H ML) of a game whose full-game model margin differs
-# from the DK spread by more than BIAS_GAP_MAX_PTS are withheld as BIAS_SUSPECT_GAP (bowl model has
-# no opponent adjustment / opt-out data; Dec 19 Boise State +17.5 was a 12.5-pt gap). Moneylines
-# longer than +200 are withheld from the delivered card (owner card cap; pricing is unchanged).
-BIAS_GAP_MAX_PTS = 7.0
-SIDE_MARKETS = ("Spread", "ML", "1H Spread", "1H ML")
-CARD_ML_MAX = 200
-CARD_ML_MAX_REASON = "OWNER_CARD_ML_CAP: moneylines longer than +200 are not on the delivered card"
-
-
-def spread_gaps(rows):
-    """{gameId: |model margin - DK spread margin|} from the full-game Spread rows (both sides agree)."""
-    gaps = {}
-    for r in rows:
-        if r.get("market") == "Spread" and r.get("line") is not None and r.get("proj") is not None:
-            gaps[r.get("gameId")] = round(abs(float(r["proj"]) + float(r["line"])), 2)
-    return gaps
-
-
-def card_red_flags(card, gaps):
-    kept, refused = [], []
-    for r in card:
-        g = gaps.get(r.get("gameId"))
-        if r.get("market") in SIDE_MARKETS and g is not None and g > BIAS_GAP_MAX_PTS:
-            refused.append((r["game"], f"{r['market']} {r['pick']}: BIAS_SUSPECT_GAP: model vs DK spread "
-                                       f"differ by {g:.1f} pts (> {BIAS_GAP_MAX_PTS:g}); not an edge"))
-        elif r.get("market") in ("ML", "1H ML") and isinstance(r.get("odds"), (int, float)) and r["odds"] > CARD_ML_MAX:
-            refused.append((r["game"], f"{r['market']} {r['pick']}: {CARD_ML_MAX_REASON}"))
-        else:
-            kept.append(r)
-    return kept, refused
-
-
 def lane_caps(card):
     """card is ranked best-first. Re-ranks the kept rows; refused rows carry a named reason."""
     kept, refused, seen, per_game = [], [], set(), {}
@@ -1791,9 +1757,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             # rows. PRICE_CFB_PROPS remains the default-off owner switch and does
             # not override that. Diagnostics stay on the coverage record only.
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
-    card, flagged = card_red_flags(card, spread_gaps(rows))
     card, capped = lane_caps(card)
-    withheld += bias_refused + flagged + capped
+    withheld += bias_refused + capped
     for row in card:
         row.pop("stars", None)
         row.pop("flames", None)

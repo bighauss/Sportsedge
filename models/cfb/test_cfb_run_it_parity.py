@@ -153,10 +153,7 @@ class Parity(unittest.TestCase):
                 self.assertAlmostEqual(r["ev_blend"], r["p_blend"] * M.dec(r["odds"]) - 1)
 
     def test_card_admission_differs_by_contract(self):
-        # Lane-cap check: the synthetic fixture's model margin (19.5) is 12.5 pts from the -7 line, so the
-        # Dec 19 BIAS_SUSPECT_GAP card rule is held off here; test_gap_rule_withholds_fixture_sides covers it.
-        with mock.patch.object(R, "BIAS_GAP_MAX_PTS", 99.0):
-            card, projs, wh, _ = self.runner(legacy=True)
+        card, projs, wh, _ = self.runner(legacy=True)
         # paper: both slate games recorded (402 NO_QUOTE); runner: only intake lines.
         self.assertEqual([g["cfbd_game_id"] for g in self.card["games"]], [401, 402])
         self.assertEqual(P.by_gid(self.card, 402)["market_status"], "NO_QUOTE")
@@ -167,11 +164,6 @@ class Parity(unittest.TestCase):
         # owner lane caps (Dec 12): ML and spread on Alpha State share one cluster; the ML is withheld
         self.assertEqual(sorted((r["market"], r["pick"]) for r in card), [("Spread", "Alpha State -7")])
         self.assertIn("ML Alpha State: STACK_CAP_CLUSTER", " ".join(w for _, w in wh))
-
-    def test_gap_rule_withholds_fixture_sides(self):
-        card, _, wh, _ = self.runner(legacy=True)
-        self.assertEqual([r for r in card if r["market"] in R.SIDE_MARKETS], [])
-        self.assertIn("Spread Alpha State -7: BIAS_SUSPECT_GAP", " ".join(w for _, w in wh))
 
     # ---------------- gates
     def test_kickoff_check_uses_game_date_not_run_date(self):  # defect D2
