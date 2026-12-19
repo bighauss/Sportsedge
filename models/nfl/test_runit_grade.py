@@ -118,6 +118,19 @@ class RunitGrade(unittest.TestCase):
                 got = {r["csv_row"]: r["status"] for r in self.grade(plan)["csv_rows"]}
                 self.assertEqual(got, {1: "PICK_EVIDENCE_BLOCKED", 2: "W", 3: "L"})
 
+    def test_d2_first_half_market_labels_settle_on_first_half(self):
+        base = dict(home="DET", away="TEN", period="1H", side="home", p_a=.6, p_b=.4,
+                    p_push=0., market_a=.5, ev_a=.1, ev_b=-.1, price_a="-110", price_b="-110")
+        rows = [dict(base, market="spread", original_market="1H Spread", line="-6.5"),
+                dict(base, market="total", original_market="1H Total", line="24.5"),
+                dict(base, market="moneyline", original_market="1H ML", line=""),
+                dict(base, market="moneyline", original_market="1H ML", period="FG", line="")]
+        (self.run / "d2.json").write_text(json.dumps({"freeze_utc": ASOF, "rows": rows}))
+        graded = self.grade(self.prepare(stream="d2"))["csv_rows"]
+        self.assertEqual([r["status"] for r in graded], ["W", "L", "L", "W", "W", "L", "NO_GRADER", "NO_GRADER"])
+        self.assertEqual([r["market"] for r in graded], ["1H Spread"]*2 + ["1H Total"]*2 + ["1H ML"]*2
+                         + ["UNKNOWN_ORIGINAL_MARKET"]*2)
+
     def test_second_source_disagreement_holds(self):
         games = self.games.replace(b"DEN,20,NYJ,21", b"DEN,20,NYJ,24")
         got = {r["csv_row"]: r["status"] for r in self.grade(self.prepare(games=games))["csv_rows"]}
