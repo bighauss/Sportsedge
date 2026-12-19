@@ -64,7 +64,7 @@ def _names(names):
         seen.add(folded)
 
 
-def _members(data):
+def _members(data, *, legacy_directories=False):
     """Read bounded regular-file members in place. Never call extract."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -74,17 +74,29 @@ def _members(data):
             if sum(i.file_size for i in infos) > MAX_EXPANDED:
                 raise ArchiveHold("EXPANDED_SIZE")
             result = {}
+            seen = set()
             for i in infos:
                 mode = stat.S_IFMT(i.external_attr >> 16)
-                if (i.filename != i.orig_filename or i.filename in result
-                        or i.is_dir() or mode not in (0, stat.S_IFREG)
+                if (i.filename != i.orig_filename or i.filename in seen
                         or i.flag_bits & 1 or i.compress_type not in
                         (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+                    raise ArchiveHold("UNSAFE_OR_DUPLICATE_MEMBER")
+                seen.add(i.filename)
+                if i.is_dir():
+                    # A legacy directory entry carries no file payload. Its
+                    # original metadata remains in the separately retained ZIP.
+                    if (not legacy_directories or mode not in (0, stat.S_IFDIR)
+                            or i.file_size != 0 or z.read(i) != b""):
+                        raise ArchiveHold("UNSAFE_DIRECTORY_MEMBER")
+                    continue
+                if mode not in (0, stat.S_IFREG):
                     raise ArchiveHold("UNSAFE_OR_DUPLICATE_MEMBER")
                 content = z.read(i)
                 if len(content) != i.file_size:
                     raise ArchiveHold("MEMBER_SIZE")
                 result[i.filename] = content
+            if not result:
+                raise ArchiveHold("NO_FILE_PAYLOADS")
             return result
     except (OSError, RuntimeError, ValueError, EOFError,
             zipfile.BadZipFile, NotImplementedError, zlib.error) as exc:
@@ -107,11 +119,12 @@ def repack_archive(original: bytes, expected_sha256: str,
                    aliases: dict[str, str]) -> bytes:
     """Create a NEW envelope, using explicit aliases for unsafe legacy names.
 
-    No member may be dropped, overwritten, or implicitly renamed. Return bytes
+    Every file payload is retained; empty directory entries are metadata only.
+    No file may be dropped, overwritten, or implicitly renamed. Return bytes
     to the authorized caller for private storage; retain the original separately.
     """
     _check_digest(original, expected_sha256)
-    members = _members(original)
+    members = _members(original, legacy_directories=True)
     if not isinstance(aliases, dict) or not aliases.keys() <= members.keys():
         raise ArchiveHold("UNKNOWN_ALIAS")
     targets = {source: aliases.get(source, source) for source in members}
@@ -129,16 +142,12 @@ def repack_archive(original: bytes, expected_sha256: str,
                        members[entry["source_member"]], zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo(MANIFEST), _json(manifest), zipfile.ZIP_DEFLATED)
     result = buffer.getvalue()
-    verify_archive(result, _sha(result))
+    summary, retained = _verify_envelope(result, _sha(result))
+    _match_source(members, expected_sha256, summary, retained)
     return result
 
 
-def verify_archive(envelope: bytes, expected_sha256: str) -> dict:
-    """Check exact envelope hash, file census and each member's bytes.
-
-    Returns aggregate metadata only; does not attest source, completeness of
-    sport-specific evidence, model pins, timestamps, official card or grade.
-    """
+def _verify_envelope(envelope, expected_sha256):
     _check_digest(envelope, expected_sha256)
     members = _members(envelope)
     _names(members)
@@ -155,7 +164,7 @@ def verify_archive(envelope: bytes, expected_sha256: str) -> dict:
                 or not isinstance(manifest["members"], list) or not members):
             raise ArchiveHold("INVALID_MANIFEST")
         entries = manifest["members"]
-        sources = set()
+        sources = {}
         paths = set()
         for entry in entries:
             if not isinstance(entry, dict) or set(entry) != {
@@ -169,7 +178,7 @@ def verify_archive(envelope: bytes, expected_sha256: str) -> dict:
                     or type(entry["bytes"]) is not int
                     or entry != _entry(source, path, members[path])):
                 raise ArchiveHold("MEMBER_EVIDENCE_MISMATCH")
-            sources.add(source)
+            sources[source] = members[path]
             paths.add(path)
         if paths != set(members) or _json(manifest) != body:
             raise ArchiveHold("MEMBER_CENSUS_OR_MANIFEST_MISMATCH")
@@ -178,4 +187,35 @@ def verify_archive(envelope: bytes, expected_sha256: str) -> dict:
     return {"status": "BYTE_VERIFIED_SOURCE_UNATTESTED",
             "source_sha256": manifest["source_sha256"],
             "envelope_sha256": expected_sha256, "members": len(members),
-            "bytes": sum(len(content) for content in members.values())}
+            "bytes": sum(len(content) for content in members.values())}, sources
+
+
+def verify_archive(envelope: bytes, expected_sha256: str) -> dict:
+    """Check exact envelope hash and its declared file census.
+
+    Aggregate metadata only. This checks internal consistency, not whether all
+    original files were retained. Use verify_repack with both retained ZIPs
+    for that claim; neither function authenticates the underlying sources.
+    """
+    summary, _ = _verify_envelope(envelope, expected_sha256)
+    return summary
+
+
+def _match_source(members, original_sha256, summary, retained):
+    if summary["source_sha256"] != original_sha256 or members != retained:
+        raise ArchiveHold("ORIGINAL_FILE_CENSUS_OR_BYTES_MISMATCH")
+
+
+def verify_repack(original: bytes, original_sha256: str,
+                  envelope: bytes, envelope_sha256: str) -> dict:
+    """Independently compare every original file by name and exact bytes.
+
+    Both expected digests must be separately retained receipts. Directory
+    metadata remains in the unchanged source ZIP and is never extracted.
+    Still no source attestation, sport-specific acceptance, card or grading.
+    """
+    _check_digest(original, original_sha256)
+    members = _members(original, legacy_directories=True)
+    summary, retained = _verify_envelope(envelope, envelope_sha256)
+    _match_source(members, original_sha256, summary, retained)
+    return {**summary, "original_file_bytes_match": True}

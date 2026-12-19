@@ -96,6 +96,51 @@ class PrivateReplayArchiveTests(unittest.TestCase):
                 value = archive(altered)
                 verify_archive(value, sha(value))
 
+    def test_directory_entries_are_transport_metadata_not_payloads(self):
+        folder = zipfile.ZipInfo("inputs/")
+        folder.create_system = 3
+        folder.external_attr = (stat.S_IFDIR | 0o755) << 16
+        original = archive([(folder, b""), ("../old/", b""),
+                            ("inputs/a.pdf", b"capture"), ("../source.pdf", b"source")])
+        new = repack_archive(original, sha(original), {"../source.pdf": "inputs/source.pdf"})
+        self.assertEqual(verify_archive(new, sha(new))["members"], 2)
+        with zipfile.ZipFile(io.BytesIO(new)) as z:
+            self.assertEqual(set(z.namelist()), {
+                "inputs/a.pdf", "inputs/source.pdf", "MANIFEST.json"})
+        for bad in (archive([(folder, b"hidden payload"), ("file", b"x")]),
+                    archive([("empty/", b"")])):
+            with self.assertRaises(ArchiveHold):
+                repack_archive(bad, sha(bad), {})
+
+    def test_independent_repack_can_detect_a_self_consistent_omission(self):
+        from sportsedge.validation.private_replay_archive import verify_repack
+        import json
+        original = archive([("first", b"capture"), ("second", b"receipt")])
+        good = repack_archive(original, sha(original), {})
+        self.assertEqual(verify_repack(original, sha(original), good, sha(good))["members"], 2)
+        with zipfile.ZipFile(io.BytesIO(good)) as z:
+            manifest = json.loads(z.read("MANIFEST.json"))
+            manifest["members"] = [e for e in manifest["members"] if e["path"] != "second"]
+            forged = archive([("first", z.read("first")), ("MANIFEST.json",
+                json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("ascii"))])
+        self.assertEqual(verify_archive(forged, sha(forged))["members"], 1)
+        with self.assertRaises(ArchiveHold):
+            verify_repack(original, sha(original), forged, sha(forged))
+
+    def test_canonical_transport_refuses_extra_dir_and_symlink_dir(self):
+        original = archive([("file", b"x")])
+        good = repack_archive(original, sha(original), {})
+        with zipfile.ZipFile(io.BytesIO(good)) as z:
+            extra = archive([(n, z.read(n)) for n in z.namelist()] + [("empty/", b"")])
+        with self.assertRaises(ArchiveHold):
+            verify_archive(extra, sha(extra))
+        link = zipfile.ZipInfo("link/")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        bad = archive([(link, b""), ("file", b"x")])
+        with self.assertRaises(ArchiveHold):
+            repack_archive(bad, sha(bad), {})
+
     def test_duplicate_original_and_case_variant_directories_refused(self):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
