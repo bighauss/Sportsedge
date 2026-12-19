@@ -224,3 +224,29 @@ class TeamAbbrTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class H1AbsentD7(unittest.TestCase):
+    """Audit D7 (owner go Dec 19): a game with no 1H lines on the board still prices its full game."""
+    G = dict(away="CHI", home="BUF", spread=-3, sp_a=-104, sp_h=-115, total=55.5, o=-116, u=-103, ml_a=145, ml_h=-173)
+
+    def test_full_game_priced_h1_labelled_no_price(self):
+        rows, _ = L.build_ledger([dict(self.G)], [], {"CHI@BUF": (23.0, 25.6)}, {})
+        self.assertEqual(len(rows), 12)
+        fg = [r for r in rows if not r["market"].startswith("1H")]
+        h1 = [r for r in rows if r["market"].startswith("1H")]
+        self.assertEqual(len(fg), 6)
+        self.assertTrue(all(r.get("model_p") is not None for r in fg))
+        self.assertEqual({r["reject_reason"] for r in h1}, {L.H1_NO_PRICE})
+        self.assertTrue(all(r["odds"] is None and r["status"] == "rejected_input" for r in h1))
+
+    def test_partial_h1_still_rejected(self):
+        g = dict(self.G, h1_spread=-1.5)
+        rows, _ = L.build_ledger([g], [], {"CHI@BUF": (23.0, 25.6)}, {})
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["reject_reason"].startswith("missing_input:"))
+
+    def test_missing_full_game_field_still_rejected(self):
+        g = dict(self.G); g.pop("ml_h")
+        rows, _ = L.build_ledger([g], [], {"CHI@BUF": (23.0, 25.6)}, {})
+        self.assertEqual(rows[0]["reject_reason"], "missing_input:ml_h")
