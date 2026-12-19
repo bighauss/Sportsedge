@@ -268,6 +268,10 @@ QUOTE_FIELDS = {"Spread": ("sp_a", "sp_h"), "Total": ("o", "u"), "Moneyline": ("
                 "1H Spread": ("h1_a", "h1_h"), "1H Total": ("h1_o", "h1_u"), "1H ML": ("h1_ml_a", "h1_ml_h")}
 EXPERIMENTAL_LABEL = "EXPERIMENTAL_CBB_PARITY_UNVALIDATED"
 MAX_PLAYS_PER_GAME = 3      # CBB owner lane cap (Dec 12, #687)
+# Owner go Dec 19 2026 (audit D5): v3 prop rows scale the DK-implied mean by the game-total ratio; they carry
+# no player-level information, so they are labelled market-scaled and never presented as independent.
+PROP_FORECAST_BASIS = "MARKET_SCALED"
+PROP_LEAN_LABEL = "MARKET_SCALED_UNVALIDATED"
 
 
 def _cluster(r):
@@ -416,6 +420,9 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                              odds=None, status="rejected_input",
                              reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
                              qualifies=False, on_image=False, display_rank=None, model_p=None))
+    for r in rows:
+        if r.get("kind") == "prop":
+            r["forecast_basis"] = PROP_FORECAST_BASIS
     gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
@@ -432,7 +439,8 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                     and 0.02 <= r.get("raw_ev", -1) <= 0.25 and not r.get("policy_holds")],
                    key=lambda r: -r["raw_ev"])
     for n, r in enumerate(leans, 1):
-        r["second_opinion_rank"], r["second_opinion_label"] = n, "MODEL_ONLY_UNVALIDATED"
+        r["second_opinion_rank"] = n
+        r["second_opinion_label"] = PROP_LEAN_LABEL if r.get("kind") == "prop" else "MODEL_ONLY_UNVALIDATED"
     exp_card, exp_held = experimental_card(rows, gk, cfg["experimental_card_weight"])
     return {"rows": rows, "card": card, "second_opinion": leans,
             "experimental_card": exp_card, "experimental_withheld": exp_held, "forecast_audit": faudit, "ledger_summary": summary,
@@ -462,6 +470,7 @@ def write_outputs(out_dir, result, input_files):
         "experimental_card_count": len(result["experimental_card"]),
         "ledger_rows": len(result["rows"]),
         "independence": {"forecast": "INDEPENDENT_OF_MARKET_INPUTS",
+                         "props": PROP_FORECAST_BASIS + " (DK-implied mean x game-total ratio; not independent)",
                          "nfl_ranking_policy": P.NFL_V22["label"]},
     }
     with open(out / "ledger.jsonl", "x") as f:

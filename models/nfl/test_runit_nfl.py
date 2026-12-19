@@ -32,6 +32,16 @@ class Runner(unittest.TestCase):
         self.assertEqual(len(fd), 1)
         self.assertTrue(all(r["approved_stake_u"] == 0 for r in res["rows"]))
 
+    def test_props_labelled_market_scaled(self):  # audit D5, owner go Dec 19
+        res = self.run_it()
+        props = [r for r in res["rows"] if r.get("kind") == "prop" and r.get("model_p") is not None]
+        self.assertTrue(props)
+        self.assertTrue(all(r["forecast_basis"] == "MARKET_SCALED" for r in props))
+        self.assertTrue(all(r.get("forecast_basis") is None for r in res["rows"] if r.get("kind") == "game"))
+        for r in res["second_opinion"]:
+            want = "MARKET_SCALED_UNVALIDATED" if r.get("kind") == "prop" else "MODEL_ONLY_UNVALIDATED"
+            self.assertEqual(r["second_opinion_label"], want)
+
     def test_forecast_independent_of_market_prices(self):
         a = self.run_it()["forecast_audit"]["final"]
         b2 = copy.deepcopy(BOARD)
