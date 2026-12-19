@@ -99,6 +99,55 @@ def capture_raw(name, url, private_dir, key=None, get=_get):
     return json.loads(b), {"source": name, "bytes": len(b), "sha256": sha(b), "observed_utc": utcz(obs),
                            "url_without_credentials": url}
 
+PROVIDER_ROW_CAP = 3000   # CBBD returns at most 3,000 rows per call; a full page may be truncated
+
+
+def capture_windowed(name, base_url, params, start_utc, end_utc, private_dir, key=None, get=_get,
+                     ident=lambda r: r.get("id"), cap=PROVIDER_ROW_CAP, max_depth=8):
+    """Date-windowed capture that never accepts a possibly truncated page.
+
+    Any window returning >= cap rows is split in half and fetched again (each original
+    page is kept create-only as {name}.w{i}.raw.json). Rows are merged by identity; an
+    identical repeat across window edges is kept once, a conflicting repeat is a Hold.
+    The merged rows are written as {name}.raw.json, so receipts and replay keep one file.
+    """
+    pages, todo = [], [(parse_z(start_utc), parse_z(end_utc), 0)]
+    while todo:
+        lo, hi, depth = todo.pop(0)
+        url = f"{base_url}?" + urllib.parse.urlencode({**params, "startDateRange": utcz(lo), "endDateRange": utcz(hi)})
+        b = get(url, key)
+        rows = json.loads(b)
+        if not isinstance(rows, list): raise Hold(f"{name.upper()}_NOT_A_LIST")
+        if len(rows) >= cap:
+            if depth >= max_depth or hi - lo <= timedelta(hours=1):
+                raise Hold(f"{name.upper()}_PROVIDER_ROW_CAP_UNSPLITTABLE")
+            mid = lo + (hi - lo) / 2
+            todo[:0] = [(lo, mid, depth + 1), (mid, hi, depth + 1)]
+            continue
+        pages.append((b, url, rows))
+    merged, seen = [], {}
+    for _, _, rows in pages:
+        for r in rows:
+            k = ident(r)
+            if k is None: raise Hold(f"{name.upper()}_ROW_WITHOUT_IDENTITY")
+            if k in seen:
+                if seen[k] != r: raise Hold(f"{name.upper()}_CONFLICTING_DUPLICATE")
+                continue
+            seen[k] = r; merged.append(r)
+    obs = datetime.now(timezone.utc)
+    windows = []
+    for i, (b, url, rows) in enumerate(pages):
+        fd = os.open(Path(private_dir) / f"{name}.w{i}.raw.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f: f.write(b)
+        windows.append({"sha256": sha(b), "bytes": len(b), "rows": len(rows), "url_without_credentials": url})
+    mb = json.dumps(merged, separators=(",", ":"), sort_keys=True).encode()
+    fd = os.open(Path(private_dir) / f"{name}.raw.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as f: f.write(mb)
+    return merged, {"source": name, "bytes": len(mb), "sha256": sha(mb), "observed_utc": utcz(obs),
+                    "url_without_credentials": base_url, "merge": "WINDOWED_DEDUP_BY_IDENTITY",
+                    "provider_row_cap": cap, "windows": windows, "merged_rows": len(merged)}
+
+
 # ---------------------------------------------------------------- adapters (pure)
 def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
@@ -1231,13 +1280,15 @@ def main(argv=None):
             gcap = CAP.capture_games(season=x.season, start_utc=utcz(day0),
                                      end_utc=utcz(day0 + timedelta(hours=24)), private_dir=priv / "games", key=key)
             today = json.loads(Path(gcap["raw_path"]).read_bytes())
-            qs = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(day0)})
-            season_rows, srec = capture_raw("cbbd_games_season", f"{CAP.BASE}?{qs}", priv / "games", key)
+            # Windowed: a single season-to-date GET silently stops at the provider's 3,000-row cap (D1).
+            season_rows, srec = capture_windowed("cbbd_games_season", CAP.BASE, {"season": x.season},
+                                                 season_start, utcz(day0), priv / "games", key)
             by_id = {str(g.get("id")): g for g in season_rows}
             by_id.update({str(g.get("id")): g for g in today})
             games = list(by_id.values())
-            q = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(now)})
-            boxes, brec = capture_raw("cbbd_games_teams", f"{BOX_URL}?{q}", priv / "games", key)
+            boxes, brec = capture_windowed("cbbd_games_teams", BOX_URL, {"season": x.season}, season_start,
+                                           utcz(now), priv / "games", key,
+                                           ident=lambda r: (r.get("gameId"), r.get("teamId")))
             espn_url = f"{ESPN_URL}?" + urllib.parse.urlencode({"dates": now.astimezone(CT).strftime("%Y%m%d"),
                                                                  "groups": 50, "limit": 500})
             espn, erec = capture_raw("espn_scoreboard", espn_url, priv / "games")
