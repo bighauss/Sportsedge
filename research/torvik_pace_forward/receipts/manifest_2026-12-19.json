@@ -1,0 +1,21 @@
+{
+ "kind": "CBB_DAILY_SNAPSHOT_MANIFEST_HASHES_ONLY",
+ "slate_date_ct": "2026-12-19",
+ "files": {
+  "torvik_csv": {
+   "name": "torvik_2027_team_results_20261219T102514Z.csv",
+   "sha256": "2c8076fe31eb42d469c6b537e3b055c6946649ebb533c3f3921be35a1779271d",
+   "bytes": 210671
+  },
+  "espn_slate": {
+   "name": "espn_slate_2026-12-19_20261219T102514Z.json",
+   "sha256": "b158492ae0831d9d64379ab8d67d040422129c6138fb1fc7b4fe29fd9b4531dc",
+   "bytes": 1659703
+  },
+  "torvik_receipt": {
+   "name": "torvik_receipt_2026-12-19_20261219T102514Z.json",
+   "sha256": "8fa4935605970b0d7bb4b67f6c71be6774107a55e0fcf21953af92665a9aa30b",
+   "bytes": 370
+  }
+ }
+}
