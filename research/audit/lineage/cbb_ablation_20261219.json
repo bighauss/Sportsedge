@@ -1,0 +1,61 @@
+{
+ "n": 1334,
+ "mae": {
+  "FULL_m": 8.448,
+  "NO_HCA_m": 8.803,
+  "LEAGUE_PACE_m": 8.441,
+  "NO_RATINGS_m": 13.16,
+  "FULL_t": 13.275,
+  "NO_HCA_t": 13.275,
+  "LEAGUE_PACE_t": 14.139,
+  "NO_RATINGS_t": 14.638
+ },
+ "FULL_vs_NO_HCA": {
+  "margin": {
+   "gain": 0.355,
+   "ci": [
+    0.08,
+    0.621
+   ]
+  },
+  "total": {
+   "gain": 0.0,
+   "ci": [
+    -0.0,
+    0.0
+   ]
+  }
+ },
+ "FULL_vs_LEAGUE_PACE": {
+  "margin": {
+   "gain": -0.007,
+   "ci": [
+    -0.048,
+    0.028
+   ]
+  },
+  "total": {
+   "gain": 0.863,
+   "ci": [
+    0.195,
+    1.476
+   ]
+  }
+ },
+ "FULL_vs_NO_RATINGS": {
+  "margin": {
+   "gain": 4.712,
+   "ci": [
+    4.04,
+    5.493
+   ]
+  },
+  "total": {
+   "gain": 1.363,
+   "ci": [
+    0.98,
+    1.72
+   ]
+  }
+ }
+}
