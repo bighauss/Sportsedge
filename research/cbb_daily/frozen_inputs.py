@@ -12,6 +12,12 @@ data (nothing in this file fetches anything except GitHub push activity).
   verify-snapshot --date D --csv C --slate S --receipt R --repo-dir G --commit SHA --receipt-path P
                   --manifest-path MP --repo OWNER/NAME --branch B
                   Drive copies vs committed receipt + manifest; pre_tip; server push time of the commit
+  reorient-finals --slate S --final F --out F2.json
+                  amendment R1 (owner go Dec 19, prospective from the 2026-12-19 slate): for events that are
+                  neutral-site in BOTH files and whose two teams are the same but the home/away labels were later
+                  swapped, restore the pregame labels. Only the `homeAway` field moves; each team keeps its own
+                  score and linescores. Nothing else in the file changes. Output: the finals file for the frozen
+                  scorers, plus a census line of which ids were reoriented
   torvik-aggregate --rows GRADE.json --out AGG.json [--note TEXT]
                   public aggregate of a forward.py grade file (no prices; per-row file sha256 only)
   verify-fixtures --slate S --final F
@@ -128,6 +134,28 @@ def _fixtures(path):
     return out
 
 
+def reorient_finals(slate, final):
+    """R1: restore pregame home/away labels on neutral-site events whose labels ESPN swapped after the slate."""
+    s = {e["id"]: e for e in json.loads(Path(slate).read_text())["events"]}
+    doc = json.loads(Path(final).read_text())
+    done, skipped = [], []
+    for e in doc["events"]:
+        g = s.get(e["id"])
+        if g is None:
+            continue
+        pre = {x["homeAway"]: x["team"]["id"] for x in g["competitions"][0]["competitors"]}
+        c = e["competitions"][0]
+        post = {x["homeAway"]: x["team"]["id"] for x in c["competitors"]}
+        if (post.get("home"), post.get("away")) != (pre.get("away"), pre.get("home")):
+            continue
+        if not (g["competitions"][0].get("neutralSite") is True and c.get("neutralSite") is True):
+            skipped.append(e["id"]); continue           # a swap at a home venue is not repaired: it stays dropped
+        for x in c["competitors"]:
+            x["homeAway"] = "home" if x["homeAway"] == "away" else "away"
+        done.append(e["id"])
+    return doc, dict(amendment="R1", reoriented_event_ids=done, swapped_not_neutral_left_as_is=skipped)
+
+
 def verify_fixtures(slate, final):
     s, f = _fixtures(slate), _fixtures(final)
     census, changed, swapped = {}, [], []
@@ -173,6 +201,9 @@ def main(argv=None, gh=None):
               "--branch"):
         v.add_argument(k, required=True)
     v.add_argument("--manifest-path")
+    o = sub.add_parser("reorient-finals")
+    for k in ("--slate", "--final", "--out"):
+        o.add_argument(k, required=True)
     g = sub.add_parser("torvik-aggregate")
     g.add_argument("--rows", required=True); g.add_argument("--out", required=True)
     g.add_argument("--note", default="Aggregate only; per-row file (contains DK prices) kept in the owner's private "
@@ -185,6 +216,9 @@ def main(argv=None, gh=None):
         Path(a.out).write_text(json.dumps(out, indent=1) + "\n")
     elif a.cmd == "verify-snapshot":
         out = verify_snapshot(a, gh)
+    elif a.cmd == "reorient-finals":
+        doc, out = reorient_finals(a.slate, a.final)
+        Path(a.out).write_text(json.dumps(doc))
     elif a.cmd == "torvik-aggregate":
         out = torvik_aggregate(a.rows, a.note)
         Path(a.out).write_text(json.dumps(out, indent=1) + "\n")

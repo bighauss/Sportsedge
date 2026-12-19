@@ -41,9 +41,11 @@ Check sha256 before use, else record `SHA_MISMATCH` and stop that section:
    --format=%H -- research/torvik_pace_forward/receipts/manifest_P.json) --receipt-path
    research/torvik_pace_forward/receipts/<receipt name> --manifest-path research/torvik_pace_forward/receipts/manifest_P.json
    --repo bighauss/Sportsedge --branch claude/torvik-pace-forward-20261205`. `FAIL` → record and do not grade P.
-3. ESPN finals for P (forward.py `ESPN_URL`, `curl --compressed`) → `$S/espn/cbb_P_final.json`. Run
-   `$FI verify-fixtures --slate <slate> --final <final>`. `FAIL` → record and do not grade P. Report `HOME_AWAY_SWAPPED`
-   ids; the frozen scorers drop those games, which is outcome-independent.
+3. ESPN finals for P (forward.py `ESPN_URL`, `curl --compressed`) → `$S/espn/cbb_P_final_raw.json`. Run
+   `$FI verify-fixtures --slate <slate> --final $S/espn/cbb_P_final_raw.json`. `FAIL` → record and do not grade P.
+   Then (amendment R1, slates from 2026-12-19 on) run `$FI reorient-finals --slate <slate> --final
+   $S/espn/cbb_P_final_raw.json --out $S/espn/cbb_P_final.json`. Every scorer below (A2.7, D, E) reads
+   `$S/espn/cbb_P_final.json` (`cbb_1h.py` reads exactly that path). Report `reoriented_event_ids`.
 4. Morning capture: in the owner's capture folder (ID in the prompt), find `cbb_lines_<YYYYMMDD>_morning.csv` for P.
    Download it to `$S/receipts/files/<drive_id>/<name>`. None → every game `NO_DK_TOTAL` for A2 (counted); D and E
    are not graded for P.
@@ -54,7 +56,7 @@ Check sha256 before use, else record `SHA_MISMATCH` and stop that section:
    no comment → `NO_HASH_POST`.
 6. Record the capture's hash on the capture-integrity branch
    (`sha_receipt.py record --file <path>=<drive_id>:<name>:<drive createdTime>`), commit, push.
-7. `cd $T && python3 -I forward.py grade --snapshot .. --receipt .. --morning .. --espn .. --out $S/tfwd/grades/grade_P.json`
+7. `cd $T && python3 -I forward.py grade --snapshot .. --receipt .. --morning .. --espn $S/espn/cbb_P_final.json --out $S/tfwd/grades/grade_P.json`
 8. `$FI torvik-aggregate --rows $S/tfwd/grades/grade_P.json --out $T/results/grade_P_aggregate.json`; commit, push.
    Upload `grade_P.json` to the private folder as `torvik_grade_rows_P.json`.
 9. From 5 graded dates: download every `torvik_grade_rows_*.json`, check each sha256 against its committed

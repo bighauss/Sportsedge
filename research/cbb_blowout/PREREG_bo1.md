@@ -76,3 +76,9 @@ Inputs are point-in-time only:
 - `results/bo1_fit_train2022_25_hold2026.json`
 
 Raw Torvik and DK files stay local.
+
+## Amendment R1 (Dec 19, 2026, owner go "Do what you recommend"; input-side only, prospective)
+- Defect: on neutral-site games ESPN sometimes swaps the home/away labels between the pregame slate and the finals (Dec 5 event 401929280; Dec 12 event 401920897, Villanova–Wisconsin). The DK capture keeps the pregame orientation, so the frozen scorer finds no matching final and drops the game. The drop does not depend on the result.
+- Repair: before scoring, `research/cbb_daily/frozen_inputs.py reorient-finals` restores the pregame labels on events that are neutral-site in both the slate and the finals and have the same two teams. Only `homeAway` moves; each team keeps its own score and linescores. A swap at a non-neutral venue is not repaired and stays dropped.
+- The scorer code, constants, fit, window and decision rule are unchanged; the pinned sha256 still holds.
+- Applies to slates from 2026-12-19 on. Slates already graded keep their original grade (no regrade after outcomes were seen).

@@ -103,3 +103,9 @@ The exploratory file was regenerated, and it is still not counted:
 - log loss 0.6909 vs DK no-vig 0.6930;
 - 95% interval [−0.0062, +0.0020];
 - the interval includes zero, so there is still no edge.
+
+## Amendment R1 (Dec 19, 2026, owner go "Do what you recommend"; input-side only, prospective)
+- Defect: on neutral-site games ESPN sometimes swaps the home/away labels between the pregame slate and the finals (Dec 5 event 401929280; Dec 12 event 401920897, Villanova–Wisconsin). The DK capture keeps the pregame orientation, so the frozen scorer finds no matching final and drops the game. The drop does not depend on the result.
+- Repair: before scoring, `research/cbb_daily/frozen_inputs.py reorient-finals` restores the pregame labels on events that are neutral-site in both the slate and the finals and have the same two teams. Only `homeAway` moves; each team keeps its own score and linescores. A swap at a non-neutral venue is not repaired and stays dropped.
+- The scorer code, constants, fit, window and decision rule are unchanged; the pinned sha256 still holds.
+- Applies to slates from 2026-12-19 on. Slates already graded keep their original grade (no regrade after outcomes were seen).

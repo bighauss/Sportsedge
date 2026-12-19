@@ -90,3 +90,26 @@ def test_torvik_aggregate_has_no_prices(tmp_path):
     out = FI.torvik_aggregate(p, "n")
     assert out["brier"] == {"arm_A": 0.16, "arm_B": 0.25, "market_M": 0.25}
     assert not {"rows", "over", "under", "line"} & set(out) and "-110" not in json.dumps(out)
+
+
+def _neutral(e, flag=True):
+    e["competitions"][0]["neutralSite"] = flag
+    for x, pts in zip(e["competitions"][0]["competitors"], ("70", "60")):
+        x["score"] = pts
+    return e
+
+
+def test_reorient_finals_only_neutral_swaps(tmp_path):
+    s = tmp_path / "s.json"; f = tmp_path / "f.json"; o = tmp_path / "o.json"
+    s.write_text(json.dumps({"events": [_neutral(ev("1", "10", "20")), _neutral(ev("2", "30", "40"), False),
+                                        _neutral(ev("3", "50", "60"))]}))
+    f.write_text(json.dumps({"events": [_neutral(ev("1", "20", "10", final=True)),
+                                        _neutral(ev("2", "40", "30", final=True), False),
+                                        _neutral(ev("3", "50", "60", final=True))]}))
+    doc, out = FI.reorient_finals(s, f)
+    assert out["reoriented_event_ids"] == ["1"] and out["swapped_not_neutral_left_as_is"] == ["2"]
+    c = {x["homeAway"]: x for x in doc["events"][0]["competitions"][0]["competitors"]}
+    assert (c["home"]["team"]["id"], c["home"]["score"]) == ("10", "60")   # team 10 keeps its own score
+    assert (c["away"]["team"]["id"], c["away"]["score"]) == ("20", "70")
+    o.write_text(json.dumps(doc))
+    assert FI.verify_fixtures(s, o)["census"] == {"MATCHED": 2, "HOME_AWAY_SWAPPED": 1}
