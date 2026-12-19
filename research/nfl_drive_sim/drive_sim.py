@@ -408,6 +408,8 @@ def _sim_one(ctx, rng, rule):
             q = half * 2 + (1 if end_elapsed > 900 else 0)
             score(k, q, op, dp, cat)
             t -= el
+            if cat == "EOH":
+                break
             k = nxt(k, cat, dp)
     if sum(o["pts"][0]) == sum(o["pts"][1]):
         o["ot"] = True
@@ -417,6 +419,8 @@ def _sim_one(ctx, rng, rule):
             cat, op, dp, el = _drive(ctx, rng, o, k, teams[k], st, t)
             score(k, 4, op, dp, cat)
             t -= max(el, 1.0)
+            if cat == "EOH":
+                break
             h, a = sum(o["pts"][0]), sum(o["pts"][1])
             if dp > 0:
                 break
