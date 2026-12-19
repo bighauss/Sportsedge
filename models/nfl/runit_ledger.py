@@ -227,7 +227,8 @@ def game_offers(g):
 def prop_row(x, gm, proj, market_total):
     name, cv, el, kind = PROP_MARKETS[x["file"]]
     ap, hp = proj
-    pm = min(.97, imp(x["odds"]) / ONE_SIDED_VIG)
+    two_sided = _american(x.get("under"))     # audit D6: use DK's paired price when it is on the board
+    pm = nv(x["odds"], x["under"])[0] if two_sided else min(.97, imp(x["odds"]) / ONE_SIDED_VIG)
     k = x["line"]
     lo, hi = 0.01, 600
     for _ in range(80):
@@ -240,7 +241,8 @@ def prop_row(x, gm, proj, market_total):
     d = dec(x["odds"])
     row = _row(gm, name, f"{x['player']} {k}+ {name}", x["odds"], pmod, 0, pm,
                f"proj {mm:.1f}", kind="prop", model_mean=mm, market_mean=m, line=k,
-               scaling="whole_game_total_ratio", vig_basis="assumed_one_sided_1.045")
+               scaling="whole_game_total_ratio",
+               vig_basis="two_sided_novig" if two_sided else "assumed_one_sided_1.045")
     row["raw_ev"] = pmod * d - 1                           # v3 prop formulas
     row["blended_ev"] = (BLEND_MODEL * pmod + (1 - BLEND_MODEL) * pm) * d - 1
     if mm < k - 0.5:

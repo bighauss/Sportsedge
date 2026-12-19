@@ -250,3 +250,27 @@ class H1AbsentD7(unittest.TestCase):
         g = dict(self.G); g.pop("ml_h")
         rows, _ = L.build_ledger([g], [], {"CHI@BUF": (23.0, 25.6)}, {})
         self.assertEqual(rows[0]["reject_reason"], "missing_input:ml_h")
+
+
+class TwoSidedPropD6(unittest.TestCase):
+    """Audit D6: with DK's Under price present, the market probability is the two-sided no-vig price."""
+    G = dict(away="AAA", home="BBB", spread=-3, sp_a=-110, sp_h=-110, total=44.5, o=-110, u=-110, ml_a=140, ml_h=-160,
+             h1_spread=-1.5, h1_a=-110, h1_h=-110, h1_total=22.5, h1_o=-110, h1_u=-110, h1_ml_a=130, h1_ml_h=-150)
+
+    def prop_row(self, **kw):
+        p = dict(file="8.03.30", game=["AAA", "BBB"], player="Q B", line=214, odds=-113, **kw)
+        rows, _ = L.build_ledger([dict(self.G)], [p], {"AAA@BBB": (20.0, 24.5)}, {"AAA": "AAA", "BBB": "BBB"})
+        return [r for r in rows if r["kind"] == "prop"][0]
+
+    def test_two_sided_novig_used(self):
+        r = self.prop_row(under=-111)
+        self.assertEqual(r["vig_basis"], "two_sided_novig")
+        self.assertAlmostEqual(r["market_p"], L.nv(-113, -111)[0])
+
+    def test_one_sided_fallback_unchanged(self):
+        r = self.prop_row()
+        self.assertEqual(r["vig_basis"], "assumed_one_sided_1.045")
+        self.assertAlmostEqual(r["market_p"], L.imp(-113) / L.ONE_SIDED_VIG)
+
+    def test_invalid_under_falls_back(self):
+        self.assertEqual(self.prop_row(under=-50)["vig_basis"], "assumed_one_sided_1.045")
