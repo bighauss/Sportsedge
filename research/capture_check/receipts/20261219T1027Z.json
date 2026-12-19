@@ -1,0 +1,36 @@
+{
+ "kind": "SHA256_RECEIPTS_NO_CONTENT",
+ "recorded_utc": "2026-12-19T10:27:58.308758+00:00",
+ "files": [
+  {
+   "label": "1bvEb2P938IWZOGxzDlg9OqwMeuF6h-6u:cbb_lines_20261212_morning.csv:2026-12-12T14:21:01.228Z",
+   "sha256": "247fde7aa6f987e054972366195b2e35672ce04cb8156fc1041689403ad7a158",
+   "bytes": 96421
+  },
+  {
+   "label": "1oJFUwG4_umr260-r-ma2pAONTcx3roux:cbb_lines_20261213_morning.csv:2026-12-13T15:14:45.870Z",
+   "sha256": "8d467d040f0679e77a01f55d16bb20daf7f84ed3e33b686e55bb0e19d879921b",
+   "bytes": 99807
+  },
+  {
+   "label": "1cb3y2uxW__z-zHqnuR5WO8jxvgcEZzg5:cbb_lines_20261214_morning.csv:2026-12-14T15:09:32.171Z",
+   "sha256": "979641706f8e2d8357ff95cd4a7f1f09a128454102eca2512c088f9f80225b18",
+   "bytes": 40811
+  },
+  {
+   "label": "1Dfyt_HU_PQNhYyxOcv0vsOjaut42AoYw:cbb_lines_20261215_morning.csv:2026-12-15T17:09:53.103Z",
+   "sha256": "08be3002daaaaa589c918e7cc23acc020bb48b45b715097b818837d8624cd360",
+   "bytes": 124301
+  },
+  {
+   "label": "1StDtIJyS8C1Ot2aaOdWYyzSOjjPKslG5:cbb_lines_20261216_morning.csv:2026-12-16T15:23:44.137Z",
+   "sha256": "019c5c228682bc787a8244231e7605c5e6dbd1d9e3fb8d5955c707ae28e9f038",
+   "bytes": 148792
+  },
+  {
+   "label": "1F37WBWNEVlycL3MxpDc_7Ds9zJeauKPI:cbb_lines_20261217_morning.csv:2026-12-17T15:07:52.364Z",
+   "sha256": "865004286cbd3d9b0550ddea81dc75e1e6cecb4b83cada871ea4c7374a4a3507",
+   "bytes": 50269
+  }
+ ]
+}
