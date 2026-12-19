@@ -34,3 +34,11 @@
 - **Test weeks:** Nov 24 → Dec 15. A uses its own `ctx.sd.total`. Both use the same mean (the current model total), so this isolates the SD.
 - **Primary:** paired log score of the actual total under Normal(mean, SD), V1 − A. 95% CI from a bootstrap with 2,000 resamples clustered by date, seed 20261219. **Pass:** gain > 0 with CI lower bound > 0.
 - **Secondary:** 50%/80% coverage.
+
+## V1 result, Dec 19 (`v1_screen.py` → `v1_result_20261219.json`). **PASS (EXPERIMENTAL)**
+- **Sample:** 1,018 games over 26 dates.
+- **Walk-forward SDs:** 17.4, 17.0, 16.6 and 16.7, against A's 14.56.
+- **Log score gain:** **+0.0191**, CI [+0.0068, +0.0326].
+- **Coverage:** 50% interval A 0.442 → V1 0.528; 80% interval A 0.757 → V1 0.816.
+- **Caveat:** the ratings are the same in-sample snapshot. Prospective residuals with freeze-time ratings will likely be *wider*, so V1 is if anything still too tight.
+- **Next:** shadow-compute T1 + V1 on daily card totals, then run a forward preregistration against DK. No card change until then.
