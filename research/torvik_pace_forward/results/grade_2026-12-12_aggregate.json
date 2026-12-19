@@ -1,0 +1,25 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "note": "Aggregate only; per-row file (contains DK prices) kept local, sha256 below. Three dates so far: descriptive, NO inference (prereg needs >= 5 dates). Dec 13-18 pre-tip snapshots were missed (session idle) and are not backfilled (SNAPSHOT_MISSED).",
+ "slate_date_ct": "2026-12-12",
+ "receipt_sha256": "87ad1cc15f04fc4f3ca188d6edbcdd0c8e840c89568a18ef52823db85386169d",
+ "morning_sha256": "247fde7aa6f987e054972366195b2e35672ce04cb8156fc1041689403ad7a158",
+ "espn_sha256": "8a792d8c4225dc5e23e6c3024692395e899e941c12fba48b110e6012b0139e8f",
+ "rows_file_sha256": "07b7ffbc711326b093dc041ec6da47c80419b9ca295692c7e748a6b0ea51cdb8",
+ "n_graded": 75,
+ "excluded": {
+  "NO_DK_TOTAL": 11,
+  "TEAM_NOT_IN_TORVIK": 16
+ },
+ "over_rate": 0.4667,
+ "mean_p": {
+  "p_A": 0.488,
+  "p_B": 0.4746,
+  "p_M": 0.5003
+ },
+ "brier": {
+  "arm_A": 0.25823,
+  "arm_B": 0.26327,
+  "market_M": 0.24968
+ }
+}
