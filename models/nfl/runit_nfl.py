@@ -368,6 +368,29 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
             r["status"] = "policy_hold"
             r["reject_reason"] = ";".join(holds)
     apply_dependency_holds(rows)
+    rededupe_after_holds(rows)
+    return rows
+
+
+def rededupe_after_holds(rows):
+    """D15 (owner go Dec 19): the ledger dedupes by signal before policy holds exist, so a held winner
+    could suppress an unheld sibling. Re-run the same signal dedup (blended-EV order) over the ledger's
+    qualifying pool, letting only unheld rows claim a signal. Stakes are untouched (always 0)."""
+    pool = [r for r in rows if r.get("qualifies") or r.get("status") == "deduped_same_signal"]
+    taken = set()
+    for r in sorted(pool, key=lambda r: -r["blended_ev"]):
+        holds = r.get("policy_holds")
+        if holds:
+            if r["status"] == "deduped_same_signal":
+                r["status"], r["reject_reason"] = "policy_hold", ";".join(holds)
+            r["card_eligible"] = False
+            continue
+        k = L._signal(r)
+        if k in taken:
+            r["qualifies"], r["card_eligible"], r["status"] = False, False, "deduped_same_signal"
+            continue
+        taken.add(k)
+        r["qualifies"], r["card_eligible"], r["status"] = True, True, "on_card"
     return rows
 
 
