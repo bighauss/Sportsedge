@@ -42,3 +42,17 @@
 - **Coverage:** 50% interval A 0.442 → V1 0.528; 80% interval A 0.757 → V1 0.816.
 - **Caveat:** the ratings are the same in-sample snapshot. Prospective residuals with freeze-time ratings will likely be *wider*, so V1 is if anything still too tight.
 - **Next:** shadow-compute T1 + V1 on daily card totals, then run a forward preregistration against DK. No card change until then.
+
+## CORRECTION, Dec 19: production does not use the fitted SD (`diag_constants.py` → `diag_constants_20261219.json`)
+- The CBB card prices with **constants** from `models/cbb/cbb_pricing.py`: `sd_margin 12.5`, `sd_total 17.0`, team total `17/√2 = 12.02`, all with `sd_basis CONFIG_CONSTANT_NOT_FITTED`. The fitted `ctx.sd` that V1 beat (14.5) is **not what prices the card**.
+- On the same 1,334 retro residuals:
+
+| | constant | realized SD | 50% cov | 80% cov |
+|---|---|---|---|---|
+| margin | 12.5 | 10.50 | 0.569 | 0.872 (too wide) |
+| total | 17.0 | 16.70 | 0.533 | 0.816 (about right) |
+| team total | 12.02 | 9.87 | 0.596 | 0.885 (too wide) |
+
+- **V1 is therefore MOOT for production:** the 17.0 constant already matches V1's 16.6–17.4. The V1 screen result stands only against the fitted-SD path.
+- **Margin:** the retro residuals use in-sample ratings, which *understate* real error. "12.5 is too wide" is **not established** until prospective residuals exist.
+- **Team totals, structural (D14):** the home and away residuals correlate at **ρ = 0.433**. The team-total SD `17/√2` assumes ρ = 0, but under ρ the consistent value is `17/√(2(1+ρ)) ≈ 10.1`, close to the realized 9.87. This conclusion depends on the correlation, not on rating hindsight. Any fix needs its own preregistration and the owner's go.

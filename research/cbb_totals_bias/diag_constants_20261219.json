@@ -1,0 +1,25 @@
+{
+ "n": 1334,
+ "margin": {
+  "sd_const": 12.5,
+  "sd_realized": 10.5,
+  "mean_resid": -0.45,
+  "cov50": 0.569,
+  "cov80": 0.8718
+ },
+ "total": {
+  "sd_const": 17.0,
+  "sd_realized": 16.7,
+  "mean_resid": -2.03,
+  "cov50": 0.533,
+  "cov80": 0.8156
+ },
+ "team_total": {
+  "sd_const": 12.02,
+  "sd_realized": 9.87,
+  "mean_resid": -1.02,
+  "cov50": 0.5956,
+  "cov80": 0.8853,
+  "corr_home_away_resid": 0.433
+ }
+}
