@@ -9,7 +9,9 @@ for r in sh["rows"]:
     if not g or g.get("status") != "final" or g.get("homePoints") is None:
         census["no_final"] += 1; continue
     hp, ap = g["homePoints"], g["awayPoints"]; mk, L = r["market"], r["line"]
-    v = {"moneyline": hp - ap, "spread": hp - ap + L, "total": hp + ap - L, "tt_home": hp - L, "tt_away": ap - L}[mk]
+    # Lazy per market: moneyline rows carry line=None, so the other formulas must not be evaluated.
+    v = {"moneyline": lambda: hp - ap, "spread": lambda: hp - ap + L, "total": lambda: hp + ap - L,
+         "tt_home": lambda: hp - L, "tt_away": lambda: ap - L}[mk]()
     if v == 0: census["push"] += 1; continue
     out.append(dict(r, y=int(v > 0), final=dict(home=hp, away=ap))); census["graded"] += 1
 fd = os.open(sys.argv[3], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
