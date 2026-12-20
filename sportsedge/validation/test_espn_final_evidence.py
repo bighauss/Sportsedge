@@ -126,6 +126,31 @@ class ESPNIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(f.Reject,"TEAM_ID_OR_SIDE_MISMATCH"):
             run(x,home_espn_id="333")
 
+    def test_conflicting_header_and_competition_ids_never_stage_final(self):
+        for sport in ("NFL", "CFB", "CBB", "MLB"):
+            for location in ("header", "competition"):
+                for bad in ("401234568", "", None, False):
+                    doc = summary(sport)
+                    header = doc["header"]
+                    target = header if location == "header" else header["competitions"][0]
+                    target["id"] = bad
+                    with self.subTest(sport=sport, location=location, bad=bad):
+                        with self.assertRaisesRegex(f.Reject, "ESPN_EVENT_ID_MISMATCH"):
+                            run(doc, sport=sport)
+
+    def test_single_explicit_matching_id_is_not_an_identity_conflict(self):
+        for location in ("header", "competition"):
+            doc = summary()
+            header = doc["header"]
+            target = header if location == "header" else header["competitions"][0]
+            del target["id"]
+            self.assertEqual(run(doc)["candidate"]["event_id"], EV)
+        doc = summary()
+        del doc["header"]["id"]
+        del doc["header"]["competitions"][0]["id"]
+        with self.assertRaisesRegex(f.Reject, "ESPN_EVENT_ID_MISMATCH"):
+            run(doc)
+
     def test_bad_score_total_or_missing_period_refused(self):
         x=summary()
         x["header"]["competitions"][0]["competitors"][0]["score"]="99"

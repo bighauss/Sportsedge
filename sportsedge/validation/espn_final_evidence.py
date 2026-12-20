@@ -259,7 +259,14 @@ def inspect(raw, *, event_id, sport, home_espn_id, away_espn_id,
     if not isinstance(comps, list) or len(comps)!=1 or not isinstance(comps[0], dict):
         raise Reject("SINGLE_COMPETITION_REQUIRED")
     comp = comps[0]
-    if str(header.get("id") or comp.get("id") or "") != event_id:
+    # Never let a matching outer header hide a different inner competition.
+    # Keep support for summaries that supply only one of the two ID fields,
+    # but every explicitly supplied ID must identify the requested event.
+    declared_ids = [obj["id"] for obj in (header, comp) if "id" in obj]
+    if not declared_ids or any(
+        type(value) not in (str, int) or str(value) != event_id
+        for value in declared_ids
+    ):
         raise Reject("ESPN_EVENT_ID_MISMATCH")
     status = comp.get("status") or header.get("status")
     stype = status.get("type") if isinstance(status, dict) else None
