@@ -111,6 +111,85 @@ class AltQuoteLineage(unittest.TestCase):
         self.assertTrue(all(r["quote_lineage"]["status"] == "QUOTE_LINEAGE_MISMATCH_REVIEW_ONLY"
                             for r in priced if r["market"] == "Alt Total"))
 
+    def native_replay_case(self):
+        raw, doc = self.cli()
+        games = json.dumps(self.cap["games"][:1]).encode()
+        doc.update(injuries=[], props=[])
+        card, projs, withheld, ctx = R.run(doc, copy.deepcopy(self.cap), self.now,
+                                           lambda *_: self.cap["_weather"])
+        result = R.to_doc(card, projs, withheld, doc, self.now, [],
+                          observed_max_utc=ctx["observed_max_utc"])
+        rows = result["card"]["rows"]
+        pins = dict(csv_sha256=hashlib.sha256(raw).hexdigest(),
+                    games_sha256=hashlib.sha256(games).hexdigest(),
+                    forecast_utc=self.now)
+        self.assertTrue(any(r["market"].startswith("Alt ") for r in rows))
+        return raw, games, rows, pins
+
+    def test_native_card_alt_row_readback_matches_pinned_originals(self):
+        raw, games, rows, pins = self.native_replay_case()
+        result = C.verify_alt_card_rows(raw, games, "2026-11-21", rows, **pins)
+        self.assertEqual(result["status"], "REPLAY_MATCH_REVIEW_ONLY")
+        self.assertEqual(result["verified_alt_rows"], sum(r["market"].startswith("Alt ") for r in rows))
+        self.assertEqual(result["official_counted"], 0)
+        self.assertEqual(result["csv_sha256"], pins["csv_sha256"])
+        self.assertEqual(result["games_sha256"], pins["games_sha256"])
+        self.assertEqual(result["capture_date"], "2026-11-21")
+        self.assertEqual(result["forecast_utc"], self.now.isoformat())
+        self.assertEqual(C.verify_alt_card_rows(raw, games, "2026-11-21", [], **pins)["status"],
+                         "NO_ALT_ROWS_REVIEW_ONLY")
+
+    def test_native_card_readback_refuses_changed_identity_and_lineage(self):
+        raw, games, rows, pins = self.native_replay_case()
+        alt = next(r for r in rows if r["market"].startswith("Alt "))
+        changes = (
+            ("gameId", 123456), ("game", "Other @ Game"), ("odds", 101),
+            ("line", alt["line"] + 1), ("pick", "wrong side"),
+            ("kickoff_utc", "2026-11-21T23:55:00+00:00"),
+        )
+        for key, value in changes:
+            with self.subTest(field=key), self.assertRaises(C.IntakeError):
+                C.verify_alt_card_rows(raw, games, "2026-11-21", [dict(alt, **{key: value})], **pins)
+        for key, value in (("source_row_index", 1), ("parsed_row_sha256", "0"*64),
+                           ("source_clock_ct", "01:23 AM"), ("captured_utc", "2026-11-21T13:00:00+00:00")):
+            with self.subTest(origin=key):
+                changed = copy.deepcopy(alt)
+                changed["quote_lineage"]["rung"]["observations"][0][key] = value
+                with self.assertRaises(C.IntakeError):
+                    C.verify_alt_card_rows(raw, games, "2026-11-21", [changed], **pins)
+        with self.assertRaises(C.IntakeError):
+            C.verify_alt_card_rows(raw, games, "2026-11-21", [alt, alt], **pins)
+        for field, value in (("source_csv_sha256", "f"*64), ("orientation_flipped", False),
+                             ("status", "SOURCE_VERIFIED"),
+                             ("main", dict(alt["quote_lineage"]["main"], normalized_quote=[1.5, -110, -110]))):
+            with self.subTest(lineage=field), self.assertRaises(C.IntakeError):
+                changed = dict(alt, quote_lineage=dict(alt["quote_lineage"], **{field: value}))
+                C.verify_alt_card_rows(raw, games, "2026-11-21", [changed], **pins)
+        for instant in (dt.datetime.fromisoformat(alt["kickoff_utc"]),
+                        max(dt.datetime.fromisoformat(o["captured_utc"])
+                            for r in (alt["quote_lineage"]["main"], alt["quote_lineage"]["rung"])
+                            for o in r["observations"])):
+            with self.subTest(bound=instant), self.assertRaises(C.IntakeError):
+                C.verify_alt_card_rows(raw, games, "2026-11-21", [alt],
+                                       **dict(pins, forecast_utc=instant))
+
+    def test_readback_refuses_changed_source_pins_and_forecast_bounds(self):
+        raw, games, rows, pins = self.native_replay_case()
+        for board, schedule, kwargs in (
+                (raw+b"\n", games, pins), (raw, games+b" ", pins),
+                (raw, games, dict(pins, csv_sha256="0"*64)),
+                (raw, games, dict(pins, forecast_utc=dt.datetime(2026, 11, 21, 14, 0, tzinfo=dt.timezone.utc))),
+                (raw, games, dict(pins, forecast_utc=dt.datetime(2026, 11, 22, tzinfo=dt.timezone.utc)))):
+            with self.subTest(pins=kwargs), self.assertRaises(C.IntakeError):
+                C.verify_alt_card_rows(board, schedule, "2026-11-21", rows, **kwargs)
+        self.assertRaises(C.IntakeError, C.verify_alt_card_rows, raw, games, "2026-11-20", rows, **pins)
+        # Even if newly hash-pinned, conflicting fixture claims cannot authenticate an orientation.
+        duplicate = self.cap["games"][:1] + [dict(self.cap["games"][0], id=99999)]
+        changed = json.dumps(duplicate).encode()
+        with self.assertRaises(C.IntakeError):
+            C.verify_alt_card_rows(raw, changed, "2026-11-21", rows,
+                                   **dict(pins, games_sha256=hashlib.sha256(changed).hexdigest()))
+
     def test_source_digest_mismatch_has_no_declared_csv_link(self):
         _, doc = self.cli()
         doc.update(injuries=[], props=[], source_csv_sha256="0" * 64)

@@ -179,6 +179,127 @@ def convert(rows, games, capture_date, *, source_csv_sha256=None):
     return lines, report
 
 
+def verify_alt_card_rows(raw_csv, raw_games_json, capture_date, card_rows, *,
+                         csv_sha256, games_sha256, forecast_utc):
+    """Offline read-back of presented native alternate rows against independently pinned bytes.
+
+    The caller must supply retained raw CSV and CFBD /games JSON bytes and their
+    external digests, original capture date and forecast instant. This checks provenance
+    consistency for presented alternate rows only, not slate completeness, model
+    output, actual source observation/publication times or official eligibility.
+    No input or ledger is changed; never pass private inputs to public services.
+    """
+    def pin_ok(raw, expected):
+        return isinstance(raw, bytes) and hashlib.sha256(raw).hexdigest() == expected
+
+    def refuse(code):
+        raise IntakeError("ALT_REPLAY_" + code) from None
+
+    def unique_object(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                refuse("DUPLICATE_JSON_KEY")
+            obj[k] = v
+        return obj
+
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+    if not pin_ok(raw_csv, csv_sha256) or not pin_ok(raw_games_json, games_sha256):
+        refuse("PIN_MISMATCH")
+    if not isinstance(forecast_utc, dt.datetime) or forecast_utc.utcoffset() is None:
+        refuse("FORECAST_CLOCK_REQUIRED")
+    if not isinstance(card_rows, list) or any(not isinstance(r, dict) for r in card_rows):
+        refuse("INVALID_CARD_ROWS")
+    try:
+        reader = csv.DictReader(raw_csv.decode("utf-8-sig").splitlines())
+        required = {"game", "team", "market", "line", "over_price", "under_price", "capture_time_ct"}
+        if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames) or not required <= set(reader.fieldnames):
+            refuse("INVALID_CSV_HEADER")
+        raw_rows = list(reader)
+        if any(None in r or any(v is None for v in r.values()) for r in raw_rows):
+            refuse("INVALID_CSV_ROW")
+        games = json.loads(raw_games_json, object_pairs_hook=unique_object)
+        if not isinstance(games, list):
+            refuse("INVALID_GAMES")
+        by_id, pair_counts = {}, {}
+        for game in games:
+            gid = game["id"]
+            if type(gid) is not int or gid in by_id:
+                refuse("AMBIGUOUS_GAME_ID")
+            by_id[gid] = game
+            pair = frozenset((norm(game["awayTeam"]), norm(game["homeTeam"])))
+            pair_counts[pair] = pair_counts.get(pair, 0) + 1
+        # The converter's dictionary would otherwise silently choose the last
+        # fixture if a raw label resolves to multiple same/reversed pairs.
+        for raw in raw_rows:
+            if raw["market"] not in ALT_SCOPE:
+                continue
+            parts = [p.strip() for p in raw["game"].split(" @ ")]
+            pair = frozenset(norm(DK_TO_CFBD.get(p, p)) for p in parts)
+            if len(parts) == 2 and pair_counts.get(pair, 0) > 1:
+                refuse("AMBIGUOUS_FIXTURE")
+        lines, _ = convert(raw_rows, games, capture_date, source_csv_sha256=csv_sha256)
+        line_ids = [line["cfbd_game_id"] for line in lines]
+        if len(line_ids) != len(set(line_ids)):
+            refuse("AMBIGUOUS_INTAKE_FIXTURE")
+        expected = {}
+        for line in lines:
+            gid = line["cfbd_game_id"]
+            ko = dt.datetime.fromisoformat(by_id[gid]["startDate"].replace("Z", "+00:00"))
+            origin = line.get("altQuoteLineage", {})
+            home, away = line["homeTeam"], line["awayTeam"]
+            for market, key in (("Alt Spread", "altSpreads"), ("Alt Total", "altTotals")):
+                family = origin.get(key)
+                if not family or family["main"] is None:
+                    continue
+                for rung in family["rungs"]:
+                    ln, pa, pb = rung["normalized_quote"]
+                    if market == "Alt Spread":
+                        offers = (("home", ln, pa, f"{home} {ln:+g}"),
+                                  ("away", -ln, pb, f"{away} {-ln:+g}"))
+                    else:
+                        offers = (("over", ln, pa, f"Over {ln:g}"), ("under", ln, pb, f"Under {ln:g}"))
+                    clocks = [dt.datetime.fromisoformat(obs["captured_utc"])
+                              for record in (family["main"], rung) for obs in record["observations"]]
+                    for side, spread, price, pick in offers:
+                        evidence = {"status": "DECLARED_CSV_ROW_REVIEW_ONLY", "source_csv_sha256": csv_sha256,
+                                    "orientation_flipped": origin["orientation_flipped"], "main": family["main"],
+                                    "rung": rung, "offered_side": side}
+                        expected[(gid, market, side, spread)] = (f"{away} @ {home}", price, pick, evidence, clocks, ko)
+        seen = set()
+        for row in card_rows:
+            if row.get("market") not in ALT_SCOPE:
+                continue
+            evidence = row["quote_lineage"]
+            if (type(row["gameId"]) is not int or type(row["line"]) not in (int, float)
+                    or type(row["odds"]) is not int):
+                refuse("INVALID_OFFER_IDENTITY")
+            key = (row["gameId"], row["market"], evidence["offered_side"], row["line"])
+            if key in seen or key not in expected:
+                refuse("DUPLICATE_OR_UNMATCHED_OFFER")
+            game, price, pick, matched, clocks, ko = expected[key]
+            if (row["game"] != game or row["odds"] != price or row["pick"] != pick
+                    or canonical(evidence) != canonical(matched)
+                    or ("cfbd_game_id" in row and str(row["cfbd_game_id"]) != str(key[0]))
+                    or dt.datetime.fromisoformat(row["kickoff_utc"].replace("Z", "+00:00")) != ko):
+                refuse("OFFER_OR_LINEAGE_MISMATCH")
+            if not max(clocks) < forecast_utc < ko:
+                refuse("FORECAST_CLOCK_OUTSIDE_PREGAME")
+            seen.add(key)
+    except IntakeError as exc:
+        if str(exc).startswith("ALT_REPLAY_"):
+            raise
+        refuse("SOURCE_CONVERSION_REFUSED")
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError, csv.Error):
+        refuse("INVALID_EVIDENCE")
+    return {"status": "REPLAY_MATCH_REVIEW_ONLY" if seen else "NO_ALT_ROWS_REVIEW_ONLY",
+            "verified_alt_rows": len(seen), "official_counted": 0,
+            "csv_sha256": csv_sha256, "games_sha256": games_sha256,
+            "capture_date": capture_date, "forecast_utc": forecast_utc.astimezone(dt.timezone.utc).isoformat()}
+
+
 def fetch_games(season, season_type):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import cfb_run_it as R
