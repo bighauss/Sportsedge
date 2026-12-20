@@ -13,7 +13,8 @@ experimental card renderer. Differences from the bridge are only what makes a ru
     models/nfl/runit_nfl.py is never imported here.
 
 execute(doc, wh_dir) -> dict. doc fields (unknown fields are refused):
-  games_csv   bridge game board (home, away, market, period, side, line, price_a, price_b, ...)
+  games_csv   optional bridge game board (home, away, market, period, side, line, price_a, price_b, ...);
+              may be absent or header-only for props-only requests
   props_csv   optional U1 prop board (player, team, market, line, price_over, price_under)
   season, week  ints
   freeze_utc  "YYYY-MM-DDTHH:MM:SSZ"
@@ -109,10 +110,13 @@ def _check(doc):
     extra = set(doc) - FIELDS
     if extra:
         raise EngineRefused("NFL_INPUT_UNKNOWN_FIELD")
-    if not isinstance(doc.get("games_csv"), str) or not doc["games_csv"].strip():
+    games = doc.get("games_csv")
+    if games is not None and not isinstance(games, str):
         raise EngineRefused("NFL_GAMES_REQUIRED")
     if doc.get("props_csv") is not None and not isinstance(doc["props_csv"], str):
         raise EngineRefused("NFL_PROPS_FORMAT")
+    if not (games or "").strip() and not (doc.get("props_csv") or "").strip():
+        raise EngineRefused("NFL_GAMES_REQUIRED")
     for k in ("season", "week"):
         if isinstance(doc.get(k), bool) or not isinstance(doc.get(k), int):
             raise EngineRefused(f"NFL_{k.upper()}_REQUIRED")
@@ -130,6 +134,31 @@ def _schedule(wh_dir, freeze_utc):
     return list(csv.DictReader(io.StringIO(got[1].decode("utf-8-sig"))))
 
 
+def _admit_props(raw, fixtures, renderer):
+    """Filter by pinned ordered fixture/kickoff before U1; retain original record ordinals."""
+    if not raw.strip():
+        return "", [], []
+    reader = csv.DictReader(io.StringIO(raw))
+    cols = reader.fieldnames or []
+    if len(set(cols)) != len(cols) or not {"player", "team", "market", "line"} <= set(cols):
+        raise EngineRefused("NFL_PROPS_FORMAT")
+    admitted, excluded = [], []
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=cols, lineterminator="\n")
+    writer.writeheader()
+    for index, row in enumerate(reader, 1):
+        if None in row or any(v is None for v in row.values()):
+            reason = "PROP_ROW_FORMAT"
+        else:
+            _, reason = renderer.pinned_prop_binding(row, fixtures)
+        if reason:
+            excluded.append({"board": "props_csv", "source_row_index": index, "reason": reason})
+            continue
+        admitted.append((index, row))
+        writer.writerow(row)
+    return out.getvalue(), admitted, excluded
+
+
 def execute(doc, wh_dir):
     _check(doc)
     freeze, season = doc["freeze_utc"], doc["season"]
@@ -138,15 +167,25 @@ def execute(doc, wh_dir):
     _path("tools")   # run_it_bridge_main imports run_it_bridge from its own folder
     BM = _load("bridge_main", "tools/run_it_bridge_main.py")   # the bridge's own started-game filter
     schedule = _schedule(wh_dir, freeze)
-    games_csv, props_csv, excluded = BM.nfl_drop_started(doc["games_csv"], doc.get("props_csv") or "",
-                                                         schedule, now)
-    if games_csv.count("\n") <= 1:
-        raise EngineRefused("NFL_ALL_GAMES_STARTED")
+    R = _load("render", "research/nfl_experimental_card/render.py")
+    fixtures = R.pinned_prop_fixtures(schedule, season, doc["week"], now)
+    raw_games, raw_props = doc.get("games_csv") or "", doc.get("props_csv") or ""
+    props_csv, admitted_props, excluded_props = _admit_props(raw_props, fixtures, R)
+    rows, excluded = [], []
+    if raw_games.strip():
+        source = csv.DictReader(io.StringIO(raw_games))
+        if (source.fieldnames or [])[:2] != ["home", "away"]:
+            raise EngineRefused("NFL_GAMES_FORMAT")
+        games_csv, _, excluded = BM.nfl_drop_started(raw_games, "", schedule, now)
+        rows = list(csv.DictReader(io.StringIO(games_csv)))
+    excluded += excluded_props
+    if not rows and not admitted_props:
+        raise EngineRefused("NFL_NO_PREGAME_ROWS" if raw_props.strip() else "NFL_ALL_GAMES_STARTED")
 
     DB = _load("d2_board", "research/nfl_drive_sim/d2_board.py")
-    params = json.loads((ROOT / "research/nfl_drive_sim/params.json").read_text())["params"]
-    rows = list(csv.DictReader(io.StringIO(games_csv)))
-    base = DB.engine_sims(str(wh_dir), freeze, season, SIMS, SEED, params)
+    if rows:
+        params = json.loads((ROOT / "research/nfl_drive_sim/params.json").read_text())["params"]
+        base = DB.engine_sims(str(wh_dir), freeze, season, SIMS, SEED, params)
     cache, projections = {}, {}
 
     def sims_for(home, away):
@@ -158,14 +197,14 @@ def execute(doc, wh_dir):
             projections[f"{away}@{home}"] = [round(a, 3), round(h, 3)]
         return cache[(home, away)]
 
-    priced, skipped = DB.price_board(rows, sims_for)
+    priced, skipped = DB.price_board(rows, sims_for) if rows else ([], [])
     d2 = {"label": "PAPER_0U_D2_EXPERIMENTAL", "status": DB.STATUS, "freeze_utc": freeze,
           "rows": priced, "skipped": skipped}
 
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
         props_rows = []
-        if props_csv.count("\n") > 1:
+        if admitted_props:
             (tdp / "props.csv").write_text(props_csv)
             U1 = _load("u1_cli", "research/nfl_usage_props/cli.py")
             with contextlib.redirect_stdout(io.StringIO()):
@@ -173,12 +212,15 @@ def execute(doc, wh_dir):
                          "--freeze-utc", freeze, "--lines", str(tdp / "props.csv"), "--out", str(tdp / "u1.csv")])
             with (tdp / "u1.csv").open() as f:
                 props_rows = list(csv.DictReader(f))
-        R = _load("render", "research/nfl_experimental_card/render.py")
+        if len(props_rows) != len(admitted_props) or any(
+                any(observed.get(k) != original.get(k) for k in ("player", "team", "game", "market", "line"))
+                for observed, (_, original) in zip(props_rows, admitted_props)):
+            raise EngineRefused("NFL_PROP_OUTPUT_IDENTITY_MISMATCH")
         dispositions = {}
         card = R.render(props_rows, d2, top=60,
                         hold_teams=[t for t in (doc.get("hold_teams") or "").split(",") if t],
                         dispositions=dispositions,
-                        fixtures=R.pinned_prop_fixtures(schedule, season, doc["week"], now))
+                        fixtures=fixtures)
 
     probabilities = [{k: r.get(k) for k in ("home", "away", "market", "period", "side", "line", "selection",
                                             "params", "p_a", "p_b", "p_push")} |
@@ -186,11 +228,12 @@ def execute(doc, wh_dir):
     probabilities += [{"player": r["player"], "team": r["team"], "market": r["u1_market"], "line": r["line"],
                        "p_over": r.get("p_over"), "p_under": r.get("p_under"), "p_push": r.get("p_push"),
                        "status": r["status"], "game": r.get("game"),
+                       "source_row_index": admitted_props[i][0],
                        "display_disposition": dispositions["U1"][i]} for i, r in enumerate(props_rows)]
     result = {
         "engine": ENGINE_ID, "runner": ENGINE_ID, "hold": HOLD,
         "inputs": {"freeze_utc": freeze, "season": season, "week": doc["week"],
-                   "games_sha256": _sha(doc["games_csv"].encode()),
+                   "games_sha256": _sha(raw_games.encode()),
                    "props_sha256": _sha((doc.get("props_csv") or "").encode()),
                    "hold_teams": doc.get("hold_teams") or "", "sims": SIMS, "seed": SEED,
                    "warehouse_captures": captures, "code_sha256": code_hashes()},

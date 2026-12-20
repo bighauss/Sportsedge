@@ -49,10 +49,10 @@ def _prop_teams(row):
     return teams, None
 
 def pinned_prop_fixtures(schedule, season, week, freeze):
-    """Display-only matchup evidence from the caller's existing as-of schedule.
+    """Matchup evidence from the caller's existing as-of schedule.
 
     Count malformed and duplicate fixture claims before accepting any match.
-    This never authenticates a quote, authorizes a run, or changes U1 inputs.
+    This never authenticates a quote or authorizes a live run.
     """
     candidates = []
     team_counts, id_counts = Counter(), Counter()
@@ -82,6 +82,21 @@ def pinned_prop_fixtures(schedule, season, week, freeze):
     return fixtures
 
 
+def pinned_prop_binding(row, fixtures):
+    """Share the exact fixture check between pre-model admission and display."""
+    _, reason = _prop_teams(row)
+    if reason:
+        return None, reason
+    fixture = fixtures.get(team_code(row.get("team")))
+    if fixture is None:
+        return None, "PROP_FIXTURE_UNVERIFIED"
+    if "game" in row and tuple(team_code(t) for t in row["game"].split("@")) != (fixture["away"], fixture["home"]):
+        return None, "PROP_FIXTURE_MISMATCH"
+    if fixture["status"] == "STARTED":
+        return None, "PROP_FIXTURE_STARTED"
+    return fixture, None
+
+
 def dec(a):
     a = float(a)
     if not math.isfinite(a) or not a.is_integer() or abs(a) < 100:
@@ -101,23 +116,15 @@ def prop_rows(u1, *, row_skips=None, fixtures=None):
         if r.get("status") != "PROJECTED":
             _skip(skipped, row_skips, index, r.get("status") or "UNKNOWN")
             continue
-        teams, reason = _prop_teams(r)
+        fixture = None
+        if fixtures is None:
+            teams, reason = _prop_teams(r)
+        else:
+            fixture, reason = pinned_prop_binding(r, fixtures)
+            teams = {fixture["away"], fixture["home"]} if fixture is not None else None
         if reason:
             _skip(skipped, row_skips, index, reason)
             continue
-        fixture = None
-        if fixtures is not None:
-            fixture = fixtures.get(team_code(r.get("team")))
-            if fixture is None:
-                _skip(skipped, row_skips, index, "PROP_FIXTURE_UNVERIFIED")
-                continue
-            if "game" in r and tuple(team_code(t) for t in r["game"].split("@")) != (fixture["away"], fixture["home"]):
-                _skip(skipped, row_skips, index, "PROP_FIXTURE_MISMATCH")
-                continue
-            if fixture["status"] == "STARTED":
-                _skip(skipped, row_skips, index, "PROP_FIXTURE_STARTED")
-                continue
-            teams = {fixture["away"], fixture["home"]}
         meta = {"pinned_fixture": fixture} if fixture is not None else {}
         try:
             po, pu = float(r["p_over"]), float(r["p_under"])
