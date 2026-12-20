@@ -890,6 +890,21 @@ EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
 C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
                "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
+# C1H origins are declared, not independently authenticated. These labels
+# describe provenance only; they never alter numeric estimates or lane caps.
+_C1H_LINEAGE_STATUSES = (
+    "BOARD_CLOCK_NOT_ROW_ATTESTED", "ROW_CLOCK_ONLY_NOT_ATTESTED",
+    "SAME_DECLARED_CAPTURE_NOT_ATTESTED", "MIXED_DECLARED_REVIEW_ONLY",
+)
+
+
+def _c1h_lineage_status(row):
+    lineage = row.get("capture_lineage")
+    if lineage is None:
+        return "C1H_LINEAGE_MISSING_REVIEW_ONLY"
+    status = lineage.get("status") if isinstance(lineage, dict) else None
+    return status if status in _C1H_LINEAGE_STATUSES else "C1H_LINEAGE_UNRECOGNIZED_REVIEW_ONLY"
+
 
 def ev_report_rows(card, extra):
     """Read-only presentation of existing estimates, never change the frozen card.
@@ -941,6 +956,7 @@ def ev_report_rows(card, extra):
                    m["p_a"] if i == 0 else m["p_b"], m["p_push"], m["market_a"] if i == 0 else 1 - m["market_a"],
                    m["ev_a"] if i == 0 else m["ev_b"], m["captured_utc"], "DraftKings (board)", False)
             rows[-1]["ev_basis"] = "DK_FG_LINE_ANCHORED"
+            rows[-1]["capture_lineage_status"] = _c1h_lineage_status(m)
     return sorted(rows, key=lambda r: (-r["independent_ev"], r["game_id"], r["market"], r["side"]))
 
 
@@ -975,6 +991,11 @@ def cbb_lane_caps(rows):
 def render_ev_report(card, names, extra):
     rows = ev_report_rows(card, extra)
     positive = sum(r["independent_ev"] > 0 for r in rows)
+    show_lineage = any("capture_lineage_status" in r for r in rows)
+    lineage_column = " C1H capture lineage |" if show_lineage else ""
+    lineage_separator = "---|" if show_lineage else ""
+    def lineage_cell(r):
+        return f" {r.get('capture_lineage_status', '—')} |" if show_lineage else ""
     o = ["## Estimated EV delivery (PAPER / 0u)", "",
          f"Priced sides: {len(rows)}; estimated positive independent EV: {positive}; "
          f"nonpositive independent EV: {len(rows)-positive}; approved bets: 0.",
@@ -983,7 +1004,10 @@ def render_ev_report(card, names, extra):
          "same-book diagnostics, NOT independent external Vegas consensus.",
          "Moneyline EV is MARKET_ANCHORED (starts from the book's no-vig price and moves only by the "
          "model-vs-market margin gap), so it is not independent of the market. Spreads, totals and ladders are MODEL_INDEPENDENT.",
-         "External-consensus hybrid EV: BLOCKED_NO_EXTERNAL_CONSENSUS. No stars or staking authorization.", ""]
+          "External-consensus hybrid EV: BLOCKED_NO_EXTERNAL_CONSENSUS. No stars or staking authorization.", ""]
+    if show_lineage:
+        o += ["C1H capture lineage is review-only, including same declared capture; no C1H row is source-attested. "
+              "A dash means the C1H lineage field does not apply, not verified provenance.", ""]
     def name(r):
         a,h,tip=names.get(r["game_id"], ("?", "?", None))
         return f"{a} @ {h}", parse_z(tip).astimezone(CT).strftime("%-I:%M %p") if tip else "—"
@@ -992,27 +1016,32 @@ def render_ev_report(card, names, extra):
     def pct(v):
         return f"{100*v:+.2f}%"
     o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis |"
+          + lineage_column + " Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---|" + lineage_separator + "---|"]
     ranked, capped = cbb_lane_caps(rows)
     for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} |"
+                 + lineage_cell(r) + f" {r['state']} / {r['guard']} |")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
     if capped:
         o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
-        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}"
+              + (f" / {r['capture_lineage_status']}" if "capture_lineage_status" in r else "")
+              for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
-          + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|" + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis |"
+          + lineage_column + " " + " | ".join(f"{round(100*w)}/{round(100*(1-w))}" for w in PR.CANDIDATE_BLEND_WEIGHTS) + " | Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---|" + lineage_separator
+          + "---:|"*len(PR.CANDIDATE_BLEND_WEIGHTS) + "---|"]
     for r in rows:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
-                 + " | ".join(pct(v) for v in r["grid"]) + f" | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} |"
+                 + lineage_cell(r) + " " + " | ".join(pct(v) for v in r["grid"]) + f" | {r['state']} / {r['guard']} |")
     return o + [""]
 
 
@@ -1160,14 +1189,15 @@ def render(card, names, extra):
               "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and ranked with the same lane caps. "
               "UNVALIDATED: the Dec 5-11 exploratory DK check showed no edge; the forward test starts Dec 13. "
               "1H moneyline assumes a tied half pushes.", "",
-              "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
+              "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV | C1H capture lineage |",
+              "|---|---|---|---|---|---|---|---|---|"]
         for r in sorted(c1h.get("rows", []), key=lambda r: -max(r["ev_a"], r["ev_b"])):
             sa, sb_ = r["sides"]
             i = r["ev_a"] >= r["ev_b"]
             side, pr = (sa, r["price_" + sa]) if i else (sb_, r["price_" + sb_])
             pm, pmk = (r["p_a"], r["market_a"]) if i else (r["p_b"], 1 - r["market_a"])
             o.append(f"| {r['game']} | 1H {r['market']} | {'—' if r['line'] is None else format(r['line'], '+g')} | {side} | {pr:+.0f} | {pm:.3f} | {pmk:.3f} | "
-                     f"{max(r['ev_a'], r['ev_b'])*100:+.1f}% |")
+                     f"{max(r['ev_a'], r['ev_b'])*100:+.1f}% | {_c1h_lineage_status(r)} |")
         for k in sorted({x["reason"] for x in c1h.get("skipped", [])}):
             o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
     o += ["", "## Market intake coverage (all supplied rows)", "",
