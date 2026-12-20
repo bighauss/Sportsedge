@@ -283,6 +283,42 @@ class ESPNIntakeTests(unittest.TestCase):
                        away_espn_id=A,captured_utc=CAP,kickoff_utc=KICK),
                        root/"new",source_url="synthetic://local",import_kind="import")
 
+    def test_save_refuses_mutated_candidate_even_with_original_raw_digest(self):
+        raw = json.dumps(summary()).encode()
+        report = f.inspect(raw, event_id=EV, sport="NFL", home_espn_id=H,
+                           away_espn_id=A, captured_utc=CAP, kickoff_utc=KICK)
+        for defect in ("periods", "player_stats", "official", "auth_flag", "candidate_id"):
+            with self.subTest(defect=defect), TemporaryDirectory() as folder:
+                root = Path(folder)
+                root.chmod(0o700)
+                changed = copy.deepcopy(report)
+                if defect == "periods":
+                    changed["candidate"]["periods"]["Q1"][0] += 1
+                    changed["candidate"]["periods"]["Q2"][0] -= 1
+                elif defect == "player_stats":
+                    changed["candidate"]["player_stats"]["301"]["PASS_YDS"] += 100
+                elif defect == "official":
+                    changed["official_counted"] = 1
+                elif defect == "auth_flag":
+                    changed["provider_publication_authenticated"] = 0
+                else:
+                    changed["candidate"]["event_id"] = "401234568"
+                with self.assertRaisesRegex(f.Reject, "SOURCE_RECEIPT_CANDIDATE_MISMATCH"):
+                    f.save(raw, changed, root/"new", source_url="synthetic://local", import_kind="import")
+                self.assertFalse((root/"new").exists())
+
+    def test_saved_receipt_binds_canonical_bytes_separately(self):
+        raw = json.dumps(summary()).encode()
+        report = f.inspect(raw, event_id=EV, sport="NFL", home_espn_id=H,
+                           away_espn_id=A, captured_utc=CAP, kickoff_utc=KICK)
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            root.chmod(0o700)
+            receipt = f.save(raw, report, root/"new", source_url="synthetic://local", import_kind="import")
+            canonical = (root/"new"/"canonical_final_FOR_REVIEW.json").read_bytes()
+            self.assertEqual(receipt["canonical_sha256"], hashlib.sha256(canonical).hexdigest())
+            self.assertEqual(receipt["canonical_bytes"], len(canonical))
+
     def test_no_redirect_transport(self):
         with self.assertRaisesRegex(f.Reject,"EVENT_NOT_EXACT_ESPN_ID"):
             f._fetch("NFL","x/../../../etc")

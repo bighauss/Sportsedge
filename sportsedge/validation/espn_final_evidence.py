@@ -343,6 +343,21 @@ def save(raw, report, out, *, source_url, import_kind):
             or hashlib.sha256(raw).hexdigest() != report.get("source_original_sha256")
             or not isinstance(report.get("candidate"), dict)):
         raise Reject("SOURCE_RECEIPT_RAW_BYTES_MISMATCH")
+    # A matching original digest alone does not bind caller-supplied derived
+    # scores, roster, or review flags. Re-derive before creating any output.
+    try:
+        candidate = report["candidate"]
+        checked = inspect(
+            raw, event_id=candidate["event_id"], sport=candidate["sport"],
+            home_espn_id=candidate["home_id"], away_espn_id=candidate["away_id"],
+            captured_utc=report["local_observation_utc"], kickoff_utc=report["kickoff_utc"],
+        )
+        def serialized(doc):
+            return json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        if serialized(report) != serialized(checked):
+            raise Reject("SOURCE_RECEIPT_CANDIDATE_MISMATCH")
+    except (Reject, KeyError, TypeError, ValueError, OverflowError, RecursionError):
+        raise Reject("SOURCE_RECEIPT_CANDIDATE_MISMATCH") from None
     out=Path(os.path.abspath(os.fspath(out)))
     resolved = out.resolve()
     if (out == REPO_ROOT or REPO_ROOT in out.parents
@@ -361,10 +376,11 @@ def save(raw, report, out, *, source_url, import_kind):
         with os.fdopen(fd,"wb") as f:
             f.write(data)
     write("original_espn_summary.json",raw)
-    canonical=report["candidate"]
-    write("canonical_final_FOR_REVIEW.json",json.dumps(canonical,sort_keys=True,indent=2).encode()+b"\n")
-    receipt={**{k:v for k,v in report.items() if k != "candidate"},"source_url":source_url,"acquisition":"LIVE_HTTP" if import_kind=="live" else "LOCAL_SAVED_BYTES_NOT_PIT_ATTESTED",
-             "raw_bytes":len(raw),"status":"RESEARCH_ONLY_NOT_LEDGER_ADMITTED"}
+    canonical=json.dumps(checked["candidate"],sort_keys=True,indent=2).encode()+b"\n"
+    write("canonical_final_FOR_REVIEW.json",canonical)
+    receipt={**{k:v for k,v in checked.items() if k != "candidate"},"source_url":source_url,"acquisition":"LIVE_HTTP" if import_kind=="live" else "LOCAL_SAVED_BYTES_NOT_PIT_ATTESTED",
+             "raw_bytes":len(raw),"canonical_sha256":hashlib.sha256(canonical).hexdigest(),
+             "canonical_bytes":len(canonical),"status":"RESEARCH_ONLY_NOT_LEDGER_ADMITTED"}
     write("result_evidence_receipt.json",json.dumps(receipt,sort_keys=True,indent=2).encode()+b"\n")
     return receipt
 
