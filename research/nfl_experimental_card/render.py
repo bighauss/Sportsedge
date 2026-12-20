@@ -11,8 +11,11 @@ import argparse
 import csv
 import json
 import math
+from collections import Counter
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
 ALT_MARKETS = {"Alt Spread", "Alt Total", "Alt Team Total"}
@@ -45,6 +48,40 @@ def _prop_teams(row):
         return None, "PROP_TEAM_GAME_MISMATCH"
     return teams, None
 
+def pinned_prop_fixtures(schedule, season, week, freeze):
+    """Display-only matchup evidence from the caller's existing as-of schedule.
+
+    Count malformed and duplicate fixture claims before accepting any match.
+    This never authenticates a quote, authorizes a run, or changes U1 inputs.
+    """
+    candidates = []
+    team_counts, id_counts = Counter(), Counter()
+    for row in schedule:
+        if str(row.get("season")) != str(season) or str(row.get("week")) != str(week):
+            continue
+        away, home = team_code(row.get("away_team")), team_code(row.get("home_team"))
+        game_id = str(row.get("game_id") or "").strip()
+        team_counts.update({away, home})
+        id_counts[game_id] += 1
+        candidates.append((row, away, home, game_id))
+    fixtures = {}
+    for row, away, home, game_id in candidates:
+        if (not game_id or id_counts[game_id] != 1 or away == home
+                or not {away, home} <= NFL_TEAMS
+                or team_counts[away] != 1 or team_counts[home] != 1):
+            continue
+        try:
+            kickoff = datetime.strptime(f"{row['gameday']} {row['gametime']}", "%Y-%m-%d %H:%M")
+        except (KeyError, ValueError):
+            continue
+        kickoff = kickoff.replace(tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc)
+        fixture = {"game_id": game_id, "away": away, "home": home,
+                   "kickoff_utc": kickoff.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   "status": "STARTED" if kickoff <= freeze else "PINNED_SCHEDULE_REVIEW_ONLY"}
+        fixtures[away] = fixtures[home] = fixture
+    return fixtures
+
+
 def dec(a):
     a = float(a)
     if not math.isfinite(a) or not a.is_integer() or abs(a) < 100:
@@ -58,7 +95,7 @@ def _skip(skipped, row_skips, index, reason):
         row_skips[index] = reason
 
 
-def prop_rows(u1, *, row_skips=None):
+def prop_rows(u1, *, row_skips=None, fixtures=None):
     out, skipped = [], {}
     for index, r in enumerate(u1):
         if r.get("status") != "PROJECTED":
@@ -68,6 +105,20 @@ def prop_rows(u1, *, row_skips=None):
         if reason:
             _skip(skipped, row_skips, index, reason)
             continue
+        fixture = None
+        if fixtures is not None:
+            fixture = fixtures.get(team_code(r.get("team")))
+            if fixture is None:
+                _skip(skipped, row_skips, index, "PROP_FIXTURE_UNVERIFIED")
+                continue
+            if "game" in r and tuple(team_code(t) for t in r["game"].split("@")) != (fixture["away"], fixture["home"]):
+                _skip(skipped, row_skips, index, "PROP_FIXTURE_MISMATCH")
+                continue
+            if fixture["status"] == "STARTED":
+                _skip(skipped, row_skips, index, "PROP_FIXTURE_STARTED")
+                continue
+            teams = {fixture["away"], fixture["home"]}
+        meta = {"pinned_fixture": fixture} if fixture is not None else {}
         try:
             po, pu = float(r["p_over"]), float(r["p_under"])
             pp = float(r.get("p_push") or 0)
@@ -90,13 +141,13 @@ def prop_rows(u1, *, row_skips=None):
             p = po + pp
             what = (f"{r['player']} {label} (1-sided)" if original in ("2+ TDs", "2+ Touchdowns") and r.get("line") == "2"
                     else f"{r['player']} {r['line']}+ {label} (1-sided)")
-            out.append({"original_market": original, "what": what, "model": "U1",
+            out.append({**meta, "original_market": original, "what": what, "model": "U1",
                         "source_index": index, "offer_side": "at_least",
                         "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": teams})
             continue
         nv = (1 / do) / (1 / do + 1 / du)
         for side, p, q, d, price in (("Over", po, pu, do, r["price_over"]), ("Under", pu, po, du, r["price_under"])):
-            out.append({"original_market": original, "what": f"{r['player']} {side} {r['line']} {label}", "model": "U1",
+            out.append({**meta, "original_market": original, "what": f"{r['player']} {side} {r['line']} {label}", "model": "U1",
                         "source_index": index, "offer_side": side.lower(),
                         "p": p, "nv": nv if side == "Over" else 1 - nv, "ev": p * (d - 1) - q, "price": price,
                         "teams": teams})
@@ -162,14 +213,15 @@ def game_rows(d2, *, row_skips=None):
     return out, skipped
 
 
-def render(u1, d2, top=40, hold_teams=(), *, dispositions=None):
+def render(u1, d2, top=40, hold_teams=(), *, dispositions=None, fixtures=None):
     """Render PAPER-only sides and optionally return their structured dispositions by source index.
 
     hold_teams: teams with an unmodelled QB change (Out/Doubtful); every row touching them is withheld.
+    When fixtures is supplied, U1 rows require a unique pinned pregame matchup, independent of D2.
     The disposition is a display decision, never an official card or settlement identity.
     """
     prop_skips, game_skips = {}, {}
-    pr, ps = prop_rows(u1, row_skips=prop_skips)
+    pr, ps = prop_rows(u1, row_skips=prop_skips, fixtures=fixtures)
     gr, gs = game_rows(d2, row_skips=game_skips)
     allr = sorted(pr + gr, key=lambda x: -x["ev"])
     hold = {team_code(t) for t in hold_teams}
@@ -185,7 +237,7 @@ def render(u1, d2, top=40, hold_teams=(), *, dispositions=None):
     # used only to restrict display, never to authenticate a prop fixture.
     qb = [r for r in allr if hold and (
         {team_code(t) for t in r["teams"]} & (hold | {""})
-        or r["model"]=="U1" and {team_code(t) for t in r["teams"]} & affected)]
+        or fixtures is None and r["model"]=="U1" and {team_code(t) for t in r["teams"]} & affected)]
     held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
     parlay = [r for r in allr if r.get("parlay_only") and r not in held and r not in qb]
     rows = [r for r in allr if r not in held and r not in qb and not r.get("parlay_only")]
@@ -198,8 +250,10 @@ def render(u1, d2, top=40, hold_teams=(), *, dispositions=None):
                                                ("D2", d2.get("rows", []), game_skips, gr)):
             by_index = [{"official_eligible": False, "sides": []} for _ in source]
             for r in priced:
-                by_index[r["source_index"]]["sides"].append(
-                    {"side": r["offer_side"], "status": states[id(r)]})
+                record = by_index[r["source_index"]]
+                record["sides"].append({"side": r["offer_side"], "status": states[id(r)]})
+                if "pinned_fixture" in r:
+                    record["pinned_fixture"] = r["pinned_fixture"]
             for i, record in enumerate(by_index):
                 if i in skipped:
                     record.update(status="SKIPPED", reason=skipped[i])

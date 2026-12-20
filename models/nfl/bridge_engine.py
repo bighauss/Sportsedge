@@ -137,8 +137,9 @@ def execute(doc, wh_dir):
     captures = visible_captures(wh_dir, freeze)
     _path("tools")   # run_it_bridge_main imports run_it_bridge from its own folder
     BM = _load("bridge_main", "tools/run_it_bridge_main.py")   # the bridge's own started-game filter
+    schedule = _schedule(wh_dir, freeze)
     games_csv, props_csv, excluded = BM.nfl_drop_started(doc["games_csv"], doc.get("props_csv") or "",
-                                                         _schedule(wh_dir, freeze), now)
+                                                         schedule, now)
     if games_csv.count("\n") <= 1:
         raise EngineRefused("NFL_ALL_GAMES_STARTED")
 
@@ -176,7 +177,8 @@ def execute(doc, wh_dir):
         dispositions = {}
         card = R.render(props_rows, d2, top=60,
                         hold_teams=[t for t in (doc.get("hold_teams") or "").split(",") if t],
-                        dispositions=dispositions)
+                        dispositions=dispositions,
+                        fixtures=R.pinned_prop_fixtures(schedule, season, doc["week"], now))
 
     probabilities = [{k: r.get(k) for k in ("home", "away", "market", "period", "side", "line", "selection",
                                             "params", "p_a", "p_b", "p_push")} |
