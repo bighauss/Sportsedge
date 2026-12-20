@@ -116,6 +116,36 @@ class ESPNIntakeTests(unittest.TestCase):
         x["header"]["competitions"][0]["status"]["type"]["completed"]=False
         with self.assertRaisesRegex(f.Reject,"FINAL_STATUS_NOT_CONFIRMED"):run(x)
 
+    def test_conflicting_or_invalid_explicit_final_status_is_refused(self):
+        final = {"type": {"completed": True, "name": "STATUS_FINAL"}}
+        for sport in ("NFL", "CFB", "CBB", "MLB"):
+            for location in ("header", "competition"):
+                for bad in ({"type": {"completed": False, "name": "STATUS_IN_PROGRESS"}},
+                            {"type": {"completed": True, "name": "STATUS_POSTPONED"}},
+                            {"type": {"completed": 1, "name": "STATUS_FINAL"}},
+                            None, {}, {"type": {}}):
+                    doc = summary(sport)
+                    header = doc["header"]
+                    comp = header["competitions"][0]
+                    header["status"] = copy.deepcopy(final)
+                    comp["status"] = copy.deepcopy(final)
+                    (header if location == "header" else comp)["status"] = bad
+                    with self.subTest(sport=sport, location=location, status=bad):
+                        with self.assertRaisesRegex(f.Reject, "FINAL_STATUS_NOT_CONFIRMED"):
+                            run(doc, sport=sport)
+
+    def test_matching_final_status_at_both_levels_and_single_status(self):
+        doc = summary()
+        header = doc["header"]
+        comp = header["competitions"][0]
+        header["status"] = copy.deepcopy(comp["status"])
+        self.assertEqual(run(doc)["candidate"]["final_status"], "FINAL")
+        del comp["status"]
+        self.assertEqual(run(doc)["candidate"]["final_status"], "FINAL")
+        del header["status"]
+        with self.assertRaisesRegex(f.Reject, "FINAL_STATUS_NOT_CONFIRMED"):
+            run(doc)
+
     def test_espn_competition_identity_and_order(self):
         x=summary()
         with self.assertRaisesRegex(f.Reject,"EVENT_ID_MISMATCH"):

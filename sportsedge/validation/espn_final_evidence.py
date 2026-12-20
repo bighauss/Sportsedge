@@ -268,10 +268,16 @@ def inspect(raw, *, event_id, sport, home_espn_id, away_espn_id,
         for value in declared_ids
     ):
         raise Reject("ESPN_EVENT_ID_MISMATCH")
-    status = comp.get("status") or header.get("status")
-    stype = status.get("type") if isinstance(status, dict) else None
-    if not isinstance(stype, dict) or stype.get("completed") is not True or stype.get("name") not in ("STATUS_FINAL",):
+    # Every declared status must confirm the final. A valid competition
+    # status cannot override an explicitly live or malformed header status.
+    statuses = [obj["status"] for obj in (header, comp) if "status" in obj]
+    if not statuses:
         raise Reject("FINAL_STATUS_NOT_CONFIRMED")
+    for status in statuses:
+        stype = status.get("type") if isinstance(status, dict) else None
+        if (not isinstance(stype, dict) or stype.get("completed") is not True
+                or stype.get("name") != "STATUS_FINAL"):
+            raise Reject("FINAL_STATUS_NOT_CONFIRMED")
     if _utc(comp.get("date"), "ESPN_KICKOFF") != kickoff:
         raise Reject("KICKOFF_IDENTITY_MISMATCH")
     parts = comp.get("competitors")
