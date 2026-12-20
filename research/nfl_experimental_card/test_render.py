@@ -129,3 +129,52 @@ def test_renderer_refuses_invalid_price_or_probability_without_dropping_valid_ro
     u1 = [{**U1[0], "price_over": "+110.5"}, {**U1[0], "p_over": "nan"}, U1[0]]
     rows, skipped = R.prop_rows(u1)
     assert len(rows) == 2 and skipped == {"PRICE_INVALID": 1, "PROBABILITY_INVALID": 1}
+
+
+def test_explicit_prop_matchup_binds_both_teams_to_existing_qb_hold():
+    # Synthetic odds; a QB hold on the other team must cover the fixture.
+    props = [{**U1[0], "player":"Opponent", "team":"HOU", "game":"JAC @ HOU"},
+             {**U1[0], "player":"Affected", "team":"JAX", "game":"JAX@HOU"},
+             {**U1[0], "player":"Unrelated", "team":"ARI", "game":"LAR @ ARI"}]
+    rows, skipped = R.prop_rows(props)
+    assert skipped == {}
+    assert all(r["teams"] == {"JAX","HOU"} for r in rows if "Opponent" in r["what"])
+    md = R.render(props, {}, hold_teams=["JAX"])
+    ranked = md.split("### Withheld")[0]
+    assert "Opponent Over" not in ranked and "Affected Over" not in ranked
+    assert "Unrelated Over" in ranked and "QB change not modelled (JAX): 4 sides" in md
+
+
+def test_explicit_prop_matchup_mismatches_and_unverified_ids_refuse():
+    p = {**U1[0], "player":"Synthetic", "team":"HOU"}
+    rows, skipped = R.prop_rows([
+        {**p,"game":"CHI @ BUF"},
+        {**p,"game":"HOU @ HOU"},
+        {**p,"game":"JAX at HOU"},
+        {**p,"game":"JAX @ UNKNOWN"},
+        {**p,"game":""},
+        {**p,"team":"", "game":"JAX @ HOU"},
+        {**p,"team":"HOU", "game":"JAX @ HOU"},
+    ])
+    assert len(rows) == 2
+    assert skipped == {"PROP_TEAM_GAME_MISMATCH":2,"PROP_GAME_UNVERIFIED":4}
+
+
+def test_explicit_prop_matchup_alias_and_legacy_team_only_contract():
+    p = {**U1[0], "team":"LA", "game":"ARI @ LAR"}
+    rows,skipped = R.prop_rows([p,{**U1[0],"team":"DEN"}])
+    assert skipped == {}
+    assert rows[0]["teams"] == {"ARI","LA"}
+    assert rows[2]["teams"] == {"DEN"}
+
+
+def test_legacy_team_only_prop_held_when_priced_d2_matchup_touches_qb_hold():
+    # D2 already has an explicit matching fixture, so holding the opponent
+    # does not depend on inventing a matchup for a team-only legacy row.
+    d2 = {"rows":[{**D2["rows"][0],"away":"JAX","home":"HOU"}]}
+    props = [{**U1[0],"player":"LegacyOpponent","team":"HOU"},
+             {**U1[0],"player":"Elsewhere","team":"DEN"}]
+    md = R.render(props,d2,hold_teams=["JAX"])
+    ranked = md.split("### Withheld")[0]
+    assert "LegacyOpponent Over" not in ranked and "Elsewhere Over" in ranked
+    assert "QB change not modelled (JAX): 4 sides" in md

@@ -19,12 +19,31 @@ ALT_MARKETS = {"Alt Spread", "Alt Total", "Alt Team Total"}
 GAP = 0.15  # larger model/market gaps are usually missing QB/injury/role information
 LABEL = "EXPERIMENTAL / UNVALIDATED / PAPER 0u"
 TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
+NFL_TEAMS = frozenset("ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV "
+                      "MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split())
 
 
 def team_code(t):
     t = str(t or "").strip().upper()
     return TEAM_ALIAS.get(t, t)
 
+
+
+def _prop_teams(row):
+    """Use the documented optional P2S game field, never guess an opponent."""
+    team = team_code(row.get("team"))
+    if "game" not in row:
+        return {team}, None  # legacy bridge format has only a team column
+    game = row["game"]
+    if not isinstance(game,str) or game.count("@") != 1:
+        return None, "PROP_GAME_UNVERIFIED"
+    away, home = (team_code(part) for part in game.split("@"))
+    if away==home or away not in NFL_TEAMS or home not in NFL_TEAMS:
+        return None, "PROP_GAME_UNVERIFIED"
+    teams = {away,home}
+    if team not in teams:
+        return None, "PROP_TEAM_GAME_MISMATCH"
+    return teams, None
 
 def dec(a):
     a = float(a)
@@ -38,6 +57,10 @@ def prop_rows(u1):
     for r in u1:
         if r.get("status") != "PROJECTED":
             skipped[r.get("status") or "UNKNOWN"] = skipped.get(r.get("status") or "UNKNOWN", 0) + 1
+            continue
+        teams, reason = _prop_teams(r)
+        if reason:
+            skipped[reason] = skipped.get(reason,0) + 1
             continue
         try:
             po, pu = float(r["p_over"]), float(r["p_under"])
@@ -62,13 +85,13 @@ def prop_rows(u1):
             what = (f"{r['player']} {label} (1-sided)" if original in ("2+ TDs", "2+ Touchdowns") and r.get("line") == "2"
                     else f"{r['player']} {r['line']}+ {label} (1-sided)")
             out.append({"original_market": original, "what": what, "model": "U1",
-                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": {r.get("team")}})
+                        "p": p, "nv": (1 / do) / ONE_SIDED_VIG, "ev": p * do - 1, "price": r["price_over"], "teams": teams})
             continue
         nv = (1 / do) / (1 / do + 1 / du)
         for side, p, q, d, price in (("Over", po, pu, do, r["price_over"]), ("Under", pu, po, du, r["price_under"])):
             out.append({"original_market": original, "what": f"{r['player']} {side} {r['line']} {label}", "model": "U1",
                         "p": p, "nv": nv if side == "Over" else 1 - nv, "ev": p * (d - 1) - q, "price": price,
-                        "teams": {r.get("team")}})
+                        "teams": teams})
     return out, skipped
 
 
@@ -137,8 +160,19 @@ def render(u1, d2, top=40, hold_teams=()):
     gr, gs = game_rows(d2)
     allr = sorted(pr + gr, key=lambda x: -x["ev"])
     hold = {team_code(t) for t in hold_teams}
-    # fail closed: a row whose team is missing cannot be cleared of a held QB change
-    qb = [r for r in allr if hold and ({team_code(t) for t in r["teams"]} & (hold | {""}))]
+    # Also propagate an existing hold to a legacy team-only prop where the
+    # priced D2 rows explicitly supply the affected matchup. Do not infer
+    # any opponent from an absent fixture or change the model probabilities.
+    affected = set()
+    for r in gr:
+        teams = {team_code(t) for t in r["teams"]}
+        if teams & hold and len(teams)==2 and teams <= NFL_TEAMS:
+            affected.update(teams)
+    # A missing team cannot clear a QB hold. The extra matchup evidence is
+    # used only to restrict display, never to authenticate a prop fixture.
+    qb = [r for r in allr if hold and (
+        {team_code(t) for t in r["teams"]} & (hold | {""})
+        or r["model"]=="U1" and {team_code(t) for t in r["teams"]} & affected)]
     held = [r for r in allr if r not in qb and r["nv"] is not None and abs(r["p"] - r["nv"]) > GAP]
     parlay = [r for r in allr if r.get("parlay_only") and r not in held and r not in qb]
     rows = [r for r in allr if r not in held and r not in qb and not r.get("parlay_only")]
