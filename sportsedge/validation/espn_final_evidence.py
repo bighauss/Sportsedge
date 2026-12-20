@@ -338,6 +338,58 @@ def _fetch(sport,event_id):
     return raw,url
 
 
+def _document_bytes(doc):
+    return json.dumps(doc, sort_keys=True, indent=2).encode()+b"\n"
+
+
+def _receipt_document(raw, checked, canonical, *, source_url, acquisition):
+    return {
+        **{k: v for k, v in checked.items() if k != "candidate"},
+        "source_url": source_url, "acquisition": acquisition,
+        "raw_bytes": len(raw), "canonical_sha256": hashlib.sha256(canonical).hexdigest(),
+        "canonical_bytes": len(canonical), "status": "RESEARCH_ONLY_NOT_LEDGER_ADMITTED",
+    }
+
+
+def verify_saved_evidence(raw, canonical, receipt, *, expected_receipt_sha256,
+                          event_id, sport, home_espn_id, away_espn_id,
+                          captured_utc, kickoff_utc):
+    """Verify a saved review bundle against separately retained receipt and fixture pins.
+
+    All three inputs are exact bytes from private storage. This proves local
+    derivation and byte integrity only, not publication, source independence,
+    clock attestation, card admission or settlement. The return value is the
+    same research-only report as inspect(); no ledger writes are performed.
+    """
+    if (not isinstance(expected_receipt_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_receipt_sha256)):
+        raise Reject("EXPECTED_RECEIPT_SHA256_REQUIRED")
+    for label, data in (("CANONICAL", canonical), ("RECEIPT", receipt)):
+        if not isinstance(data, bytes) or not 0 < len(data) <= MAX_RAW:
+            raise Reject(label+"_BYTES_EMPTY_OR_TOO_LARGE")
+    if hashlib.sha256(receipt).hexdigest() != expected_receipt_sha256:
+        raise Reject("SAVED_RECEIPT_SHA256_MISMATCH")
+    try:
+        metadata = strict_json(receipt)
+    except (Blocked, RecursionError):
+        raise Reject("INVALID_SAVED_RECEIPT_JSON") from None
+    if (not isinstance(metadata, dict)
+            or not isinstance(metadata.get("source_url"), str)
+            or not metadata["source_url"]
+            or metadata.get("acquisition") not in ("LIVE_HTTP", "LOCAL_SAVED_BYTES_NOT_PIT_ATTESTED")):
+        raise Reject("INVALID_SAVED_RECEIPT_METADATA")
+    checked = inspect(raw, event_id=event_id, sport=sport, home_espn_id=home_espn_id,
+                      away_espn_id=away_espn_id, captured_utc=captured_utc,
+                      kickoff_utc=kickoff_utc)
+    if canonical != _document_bytes(checked["candidate"]):
+        raise Reject("SAVED_CANONICAL_DERIVATION_MISMATCH")
+    expected = _receipt_document(raw, checked, canonical, source_url=metadata["source_url"],
+                                 acquisition=metadata["acquisition"])
+    if receipt != _document_bytes(expected):
+        raise Reject("SAVED_RECEIPT_DERIVATION_MISMATCH")
+    return checked
+
+
 def save(raw, report, out, *, source_url, import_kind):
     if (not isinstance(raw, bytes) or not isinstance(report, dict)
             or hashlib.sha256(raw).hexdigest() != report.get("source_original_sha256")
@@ -376,12 +428,13 @@ def save(raw, report, out, *, source_url, import_kind):
         with os.fdopen(fd,"wb") as f:
             f.write(data)
     write("original_espn_summary.json",raw)
-    canonical=json.dumps(checked["candidate"],sort_keys=True,indent=2).encode()+b"\n"
+    canonical=_document_bytes(checked["candidate"])
     write("canonical_final_FOR_REVIEW.json",canonical)
-    receipt={**{k:v for k,v in checked.items() if k != "candidate"},"source_url":source_url,"acquisition":"LIVE_HTTP" if import_kind=="live" else "LOCAL_SAVED_BYTES_NOT_PIT_ATTESTED",
-             "raw_bytes":len(raw),"canonical_sha256":hashlib.sha256(canonical).hexdigest(),
-             "canonical_bytes":len(canonical),"status":"RESEARCH_ONLY_NOT_LEDGER_ADMITTED"}
-    write("result_evidence_receipt.json",json.dumps(receipt,sort_keys=True,indent=2).encode()+b"\n")
+    receipt=_receipt_document(
+        raw, checked, canonical, source_url=source_url,
+        acquisition="LIVE_HTTP" if import_kind=="live" else "LOCAL_SAVED_BYTES_NOT_PIT_ATTESTED",
+    )
+    write("result_evidence_receipt.json",_document_bytes(receipt))
     return receipt
 
 

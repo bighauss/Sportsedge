@@ -377,5 +377,91 @@ class ESPNIntakeTests(unittest.TestCase):
             self.assertFalse((root/"no").exists())
 
 
+class SavedEvidenceReadbackTests(unittest.TestCase):
+    def bundle(self, sport="NFL"):
+        raw = json.dumps(summary(sport)).encode()
+        pins = dict(event_id=EV, sport=sport, home_espn_id=H, away_espn_id=A,
+                    captured_utc=CAP, kickoff_utc=KICK)
+        inspected = f.inspect(raw, **pins)
+        with TemporaryDirectory() as folder:
+            out = Path(folder)/"out"
+            f.save(raw, inspected, out, source_url="synthetic://local", import_kind="import")
+            receipt = (out/"result_evidence_receipt.json").read_bytes()
+            canonical = (out/"canonical_final_FOR_REVIEW.json").read_bytes()
+        return raw, canonical, receipt, pins, inspected
+
+    def read(self, raw, canonical, receipt, pins, digest=None):
+        if digest is None:
+            digest = hashlib.sha256(receipt).hexdigest()
+        return f.verify_saved_evidence(raw, canonical, receipt,
+                                       expected_receipt_sha256=digest, **pins)
+
+    def test_roundtrip_four_supported_team_sports_review_only(self):
+        for sport in ("NFL", "CBB", "CFB", "MLB"):
+            with self.subTest(sport=sport):
+                raw, canonical, receipt, pins, inspected = self.bundle(sport)
+                self.assertEqual(self.read(raw, canonical, receipt, pins), inspected)
+                self.assertEqual(inspected["official_counted"], 0)
+                self.assertFalse(inspected["provider_publication_authenticated"])
+
+    def test_exact_bytes_and_external_receipt_pin(self):
+        raw, canonical, receipt, pins, _ = self.bundle()
+        for r, c, t, h in (
+            (raw+b" ", canonical, receipt, None),
+            (raw, canonical+b" ", receipt, None),
+            (raw, canonical, receipt+b" ", hashlib.sha256(receipt).hexdigest()),
+            (raw, canonical, receipt, "0"*64),
+            (raw, canonical, receipt, ""),
+        ):
+            with self.subTest(digest=h), self.assertRaises(f.Reject):
+                self.read(r, c, t, pins, h)
+
+    def test_rehashed_altered_canonical_still_rejected(self):
+        raw, canonical, receipt, pins, _ = self.bundle()
+        changed = json.loads(canonical)
+        changed["periods"]["Q1"][0] += 1
+        changed["periods"]["Q2"][0] -= 1
+        forged = json.dumps(changed, sort_keys=True, indent=2).encode()+b"\n"
+        rec = json.loads(receipt)
+        rec["canonical_sha256"] = hashlib.sha256(forged).hexdigest()
+        rec["canonical_bytes"] = len(forged)
+        rehashed = json.dumps(rec, sort_keys=True, indent=2).encode()+b"\n"
+        with self.assertRaises(f.Reject):
+            self.read(raw, forged, rehashed, pins)
+
+    def test_rehashed_receipt_claims_do_not_promote(self):
+        raw, canonical, receipt, pins, _ = self.bundle()
+        for key, value in (
+            ("official_counted", 1), ("approved_stake_u", False),
+            ("provider_publication_authenticated", True),
+            ("raw_bytes", True), ("canonical_bytes", 0),
+            ("acquisition", "ATTESTED"), ("status", "FINAL"),
+            ("source_url", {}), ("extra_claim", True),
+        ):
+            with self.subTest(key=key):
+                changed = json.loads(receipt)
+                changed[key] = value
+                altered = json.dumps(changed, sort_keys=True, indent=2).encode()+b"\n"
+                with self.assertRaises(f.Reject):
+                    self.read(raw, canonical, altered, pins)
+
+    def test_fixture_and_clock_pins_are_not_taken_from_receipt(self):
+        raw, canonical, receipt, pins, _ = self.bundle()
+        for key, val in (
+            ("event_id", "401234568"), ("home_espn_id", A),
+            ("away_espn_id", H), ("sport", "CFB"),
+            ("kickoff_utc", "2026-11-21T18:01:00Z"),
+            ("captured_utc", "2026-11-21T22:01:00Z"),
+        ):
+            with self.subTest(key=key), self.assertRaises(f.Reject):
+                self.read(raw, canonical, receipt, {**pins, key: val})
+
+    def test_duplicate_receipt_keys_refused_even_with_matching_pin(self):
+        raw, canonical, receipt, pins, _ = self.bundle()
+        duplicate = b'{"official_counted":0,'+receipt[1:]
+        with self.assertRaises(f.Reject):
+            self.read(raw, canonical, duplicate, pins)
+
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
