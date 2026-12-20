@@ -1,0 +1,24 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NON_COUNTED",
+ "note": "No graded rows: no Muse morning DK capture (cbb_lines_20261219_morning.csv) exists in the owner's capture folder, so per RUNBOOK A2.4 every game is NO_DK_TOTAL (counted). Owner screenshot boards are a different source and are not substituted. torvik-aggregate refuses 0 rows (NO_GRADED_ROWS); this file is written in its shape by hand. Snapshot verify-snapshot VERIFIED (pre_tip true, push 2026-12-19T11:04:46Z < first tip 17:00Z); verify-fixtures VERIFIED (85 matched, 4 home/away swapped); R1 reorient-finals applied to 4 neutral-site events. C1H (D) and BO1 (E) not graded for this date (no capture).",
+ "slate_date_ct": "2026-12-19",
+ "receipt_sha256": "8fa4935605970b0d7bb4b67f6c71be6774107a55e0fcf21953af92665a9aa30b",
+ "morning_sha256": null,
+ "morning_placeholder": "header-only CSV, sha256 71da81c70b2bdc13b51762a8411ad36aebaf8591ef7271d4a0422af71129ee7a",
+ "espn_raw_sha256": "9ebf3aa8db57d4c83493f2345ec0d5578cbbd4c115475f378583d61872a299f2",
+ "espn_sha256": "4270031fb9e20682bf5a402f668f9496c81d7726b9ccb35236638ead1bab7a71",
+ "espn_captured_utc": "2026-12-20T08:03:16Z",
+ "espn_final_status": "89/89 STATUS_FINAL",
+ "reoriented_event_ids": [
+  "401909540",
+  "401912714",
+  "401902286",
+  "401920081"
+ ],
+ "rows_file_sha256": "6858b3ad9e417dfcbd74ae33dfcf79d3dc022b923539dfba1346baa3bb06e8e9",
+ "n_graded": 0,
+ "excluded": {
+  "NO_DK_TOTAL": 76,
+  "TEAM_NOT_IN_TORVIK": 13
+ }
+}
