@@ -13,6 +13,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cfb_dk_csv_intake as C
 import cfb_alt_lines as A
+import cfb_run_it_picks as P
 import cfb_run_it as R
 from test_cfb_alt_lines import proj
 from test_cfb_dk_csv_intake import row
@@ -111,7 +112,7 @@ class AltQuoteLineage(unittest.TestCase):
         self.assertTrue(all(r["quote_lineage"]["status"] == "QUOTE_LINEAGE_MISMATCH_REVIEW_ONLY"
                             for r in priced if r["market"] == "Alt Total"))
 
-    def native_replay_case(self):
+    def native_replay_case(self, *, full=False):
         raw, doc = self.cli()
         games = json.dumps(self.cap["games"][:1]).encode()
         doc.update(injuries=[], props=[])
@@ -124,7 +125,7 @@ class AltQuoteLineage(unittest.TestCase):
                     games_sha256=hashlib.sha256(games).hexdigest(),
                     forecast_utc=self.now)
         self.assertTrue(any(r["market"].startswith("Alt ") for r in rows))
-        return raw, games, rows, pins
+        return raw, games, result if full else rows, pins
 
     def test_native_card_alt_row_readback_matches_pinned_originals(self):
         raw, games, rows, pins = self.native_replay_case()
@@ -189,6 +190,81 @@ class AltQuoteLineage(unittest.TestCase):
         with self.assertRaises(C.IntakeError):
             C.verify_alt_card_rows(raw, changed, "2026-11-21", rows,
                                    **dict(pins, games_sha256=hashlib.sha256(changed).hexdigest()))
+
+    def test_native_picks_preserve_declared_and_pinned_replay_evidence(self):
+        raw, games, doc, pins = self.native_replay_case(full=True)
+        card = doc["card"]
+        canonical = lambda v: json.dumps(v, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        digest = lambda v: hashlib.sha256(canonical(v).encode()).hexdigest()
+        replay = dict(pins, raw_csv=raw, raw_games_json=games, capture_date="2026-11-21",
+                      card_sha256=digest(card))
+        baseline, skips = P.adapt_doc(doc)
+        self.assertFalse(skips)
+        mapped, skips = P.adapt_doc(doc, alt_replay=replay)
+        self.assertFalse(skips)
+        self.assertEqual(len(mapped), len(baseline))
+        for native, original, typed in zip(card["rows"], baseline, mapped):
+            if native["market"] not in C.ALT_SCOPE:
+                self.assertEqual(original, typed)
+                continue
+            self.assertEqual(typed["native_card_row_sha256"], digest(native))
+            self.assertEqual(typed["quote_lineage_sha256"], digest(native["quote_lineage"]))
+            self.assertEqual(typed["declared_quote_lineage_status"], "DECLARED_CSV_ROW_REVIEW_ONLY")
+            self.assertEqual(typed["declared_run_utc"], self.now.isoformat())
+            self.assertEqual(typed["declared_input_cutoff_utc"], card["lineage"]["forecast_cutoff_utc"])
+            self.assertNotEqual(typed["declared_run_utc"], typed["declared_input_cutoff_utc"])
+            self.assertEqual(original["alt_replay_receipt_json"], "")
+            receipt = json.loads(typed["alt_replay_receipt_json"])
+            self.assertEqual(receipt["status"], "REPLAY_MATCH_REVIEW_ONLY")
+            self.assertEqual(receipt["official_counted"], 0)
+            self.assertEqual(receipt["card_sha256"], replay["card_sha256"])
+            self.assertEqual(receipt["forecast_utc"], self.now.isoformat())
+            self.assertEqual({k:v for k,v in typed.items() if k != "alt_replay_receipt_json"},
+                             {k:v for k,v in original.items() if k != "alt_replay_receipt_json"})
+        # The ordinary CLI also preserves row pins and explicitly lacks replay.
+        with tempfile.TemporaryDirectory() as d:
+            source, target = (Path(d) / name for name in ("card.json", "picks.csv"))
+            source.write_text(json.dumps(doc))
+            self.assertEqual(P.main(["--in", str(source), "--out", str(target)]), 0)
+            with target.open() as f:
+                saved = list(csv.DictReader(f))
+            self.assertEqual(saved, baseline)
+
+    def test_picks_default_path_never_promotes_missing_or_untrusted_lineage(self):
+        _, _, doc, _ = self.native_replay_case(full=True)
+        alt = next(r for r in doc["card"]["rows"] if r["market"] in C.ALT_SCOPE)
+        legacy = copy.deepcopy(alt)
+        legacy.pop("quote_lineage")
+        forged = dict(alt, quote_lineage={"status": "SOURCE_VERIFIED"})
+        main = dict(legacy, market="Total", pick="Over 36.5")
+        doc["card"]["rows"] = [legacy, forged, main]
+        mapped, skips = P.adapt_doc(doc)
+        self.assertFalse(skips)
+        self.assertEqual([r["declared_quote_lineage_status"] for r in mapped],
+                         ["NO_RAW_ROW_LINEAGE_REVIEW_ONLY", "QUOTE_LINEAGE_MISMATCH_REVIEW_ONLY", ""])
+        self.assertEqual(mapped[0]["quote_lineage_sha256"], "")
+        self.assertTrue(mapped[1]["quote_lineage_sha256"])
+        self.assertTrue(all(r["alt_replay_receipt_json"] == "" for r in mapped))
+
+    def test_picks_replay_refuses_forged_pins_and_wrong_run_clock(self):
+        raw, games, doc, pins = self.native_replay_case(full=True)
+        digest = lambda v: hashlib.sha256(json.dumps(v, sort_keys=True, separators=(",", ":"),
+                                                     allow_nan=False).encode()).hexdigest()
+        replay = dict(pins, raw_csv=raw, raw_games_json=games, capture_date="2026-11-21",
+                      card_sha256=digest(doc["card"]))
+        highwater = dt.datetime.fromisoformat(doc["card"]["lineage"]["forecast_cutoff_utc"])
+        for wrong in (dict(replay, card_sha256="0"*64),
+                      dict(replay, forecast_utc=highwater),
+                      dict(replay, raw_csv=raw+b" "),
+                      {k:v for k,v in replay.items() if k != "games_sha256"}):
+            with self.subTest(keys=sorted(wrong)), self.assertRaises(P.UnmappedError):
+                P.adapt_doc(doc, alt_replay=wrong)
+        changed = copy.deepcopy(doc)
+        row = next(r for r in changed["card"]["rows"] if r["market"] in C.ALT_SCOPE)
+        row["odds"] = 101
+        for ctx in (replay, dict(replay, card_sha256=digest(changed["card"]))):
+            with self.assertRaises(P.UnmappedError):
+                P.adapt_doc(changed, alt_replay=ctx)
 
     def test_source_digest_mismatch_has_no_declared_csv_link(self):
         _, doc = self.cli()
