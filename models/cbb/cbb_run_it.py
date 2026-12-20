@@ -28,6 +28,7 @@ import cbbd_paper_card as PC                       # noqa: E402
 import cbbd_paper_ledger as LG                     # noqa: E402
 import cbb_pricing as PR                           # noqa: E402
 import cbb_c1h_shadow as C1H                       # noqa: E402
+import cbb_c1h_lineage as C1H_LINEAGE              # noqa: E402
 from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
@@ -804,7 +805,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
     # so it reads the bound board before neutral realignment, after the owner price scope.
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
-    c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
+    c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc),
+                      _c1h_clock_basis="ROW" if b.get("captured_utc") else "BOARD_FALLBACK") for b in c1h_board]
     c1h_why = {}
     c1h_kept, c1h_stamp_skips = [], []
     for b in c1h_board:
@@ -822,7 +824,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                                         "line": b.get("line"), "reason": reason})
                 continue
         c1h_kept.append(b)
-    c1h_all, c1h_skipped = C1H.price(c1h_kept, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_all, c1h_skipped = C1H_LINEAGE.price_with_lineage(c1h_kept, totals_order=lambda b: _totals_order(b, totals_order_verified))
     c1h_skipped = c1h_stamp_skips + list(c1h_skipped)
     c1h_rows = [r for r in c1h_all if r.get("game_id")]
     c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
