@@ -163,9 +163,6 @@ def execute(doc, wh_dir):
 
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
-        (tdp / "d2.json").write_text(json.dumps(d2, indent=1))
-        render = ["--d2", str(tdp / "d2.json"), "--top", "60", "--hold-teams", doc.get("hold_teams") or "",
-                  "--out", str(tdp / "card.md")]
         props_rows = []
         if props_csv.count("\n") > 1:
             (tdp / "props.csv").write_text(props_csv)
@@ -173,18 +170,21 @@ def execute(doc, wh_dir):
             with contextlib.redirect_stdout(io.StringIO()):
                 U1.main(["--wh", str(wh_dir), "--season", str(season), "--week", str(doc["week"]),
                          "--freeze-utc", freeze, "--lines", str(tdp / "props.csv"), "--out", str(tdp / "u1.csv")])
-            props_rows = list(csv.DictReader(open(tdp / "u1.csv")))
-            render = ["--u1", str(tdp / "u1.csv")] + render
+            with (tdp / "u1.csv").open() as f:
+                props_rows = list(csv.DictReader(f))
         R = _load("render", "research/nfl_experimental_card/render.py")
-        with contextlib.redirect_stdout(io.StringIO()):
-            R.main(render)
-        card = (tdp / "card.md").read_text()
+        dispositions = {}
+        card = R.render(props_rows, d2, top=60,
+                        hold_teams=[t for t in (doc.get("hold_teams") or "").split(",") if t],
+                        dispositions=dispositions)
 
     probabilities = [{k: r.get(k) for k in ("home", "away", "market", "period", "side", "line", "selection",
-                                            "params", "p_a", "p_b", "p_push")} for r in priced]
+                                            "params", "p_a", "p_b", "p_push")} |
+                     {"display_disposition": dispositions["D2"][i]} for i, r in enumerate(priced)]
     probabilities += [{"player": r["player"], "team": r["team"], "market": r["u1_market"], "line": r["line"],
-                       "p_over": r["p_over"], "p_under": r["p_under"], "p_push": r["p_push"],
-                       "status": r["status"]} for r in props_rows]
+                       "p_over": r.get("p_over"), "p_under": r.get("p_under"), "p_push": r.get("p_push"),
+                       "status": r["status"], "game": r.get("game"),
+                       "display_disposition": dispositions["U1"][i]} for i, r in enumerate(props_rows)]
     result = {
         "engine": ENGINE_ID, "runner": ENGINE_ID, "hold": HOLD,
         "inputs": {"freeze_utc": freeze, "season": season, "week": doc["week"],
