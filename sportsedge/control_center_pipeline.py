@@ -9,6 +9,7 @@ from collections import Counter
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -137,6 +138,66 @@ def _receipts(rows, cutoff):
     return Counter(out)
 
 
+_NFL_EXPERIMENTAL_LABEL = "EXPERIMENTAL_CBB_PARITY_UNVALIDATED"
+
+
+def _nfl_card_rows(ledger, card, config):
+    """Check the existing R2 writer's ledger-to-experimental-card derivation.
+
+    Counts alone do not bind a selected offer to its ledger row. Do not
+    re-rank, certify, or change the runner's market/model/policy behavior.
+    """
+    weight = card["weight"]
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
+    _need(card["label"] == _NFL_EXPERIMENTAL_LABEL and finite(weight)
+          and 0 <= weight <= 1
+          and _pack(weight) == _pack(config["experimental_card_weight"]),
+          "NATIVE_CARD_CONFIG_MISMATCH")
+    # Native experimental_card copies each ledger row, drops card_ev and
+    # adds the experimental fields. Compare every remaining field, typed.
+    originals = Counter(_pack({k:v for k,v in r.items() if k!="card_ev"}) for r in ledger)
+    seen = set()
+    def bind(row, rank=None):
+        _need(isinstance(row, dict)
+              and row.get("experimental_label") == _NFL_EXPERIMENTAL_LABEL,
+              "NATIVE_CARD_ROW_INVALID")
+        if rank is None:
+            _need("experimental_rank" not in row, "NATIVE_CARD_RANK_MISMATCH")
+        else:
+            _need(type(row.get("experimental_rank")) is int and row["experimental_rank"]==rank,
+                  "NATIVE_CARD_RANK_MISMATCH")
+        key = _pack({k:v for k,v in row.items()
+                     if k not in ("experimental_ev","experimental_label","experimental_rank")})
+        _need(originals[key]==1 and key not in seen, "NATIVE_CARD_LEDGER_BINDING_MISMATCH")
+        seen.add(key)
+        _need(row.get("model_p") is not None and not row.get("policy_holds")
+              and row.get("status") != "filtered_contradicts_projection",
+              "NATIVE_CARD_ROW_INELIGIBLE")
+        # Reproduce only the writer's declared experimental EV arithmetic
+        # using its own ledger values, not a new probability or selection.
+        odds, model, market = row.get("odds"),row.get("model_p"),row.get("market_p")
+        push, ev = row.get("p_push",0.0),row.get("experimental_ev")
+        _need(all(finite(x) for x in (odds,model,market,push,ev))
+              and abs(odds)>=100 and ev>0, "NATIVE_CARD_EV_INVALID")
+        decimal = 1 + (odds/100 if odds>0 else 100/-odds)
+        pwin = weight*model + (1-weight)*market*(1-push)
+        expected_ev = pwin*(decimal-1)-(1-pwin-push)
+        _need(expected_ev>0 and math.isclose(ev,expected_ev,rel_tol=1e-12,abs_tol=1e-12),
+              "NATIVE_CARD_EV_MISMATCH")
+        return ev
+
+    previous = math.inf
+    for rank,row in enumerate(card["plays"],1):
+        ev = bind(row,rank)
+        _need(ev<=previous, "NATIVE_CARD_RANK_MISMATCH")
+        previous = ev
+    for held in card["withheld"]:
+        _need(isinstance(held,dict) and isinstance(held.get("reason"),str)
+              and bool(held["reason"]), "NATIVE_CARD_WITHHOLD_INVALID")
+        bind(held["row"])
+
+
 def _verify(spec, attempt):
     pipe = PIPELINES[spec.sport]
     _need(pipe.card is not None, "NO_CANONICAL_CARD")
@@ -194,6 +255,7 @@ def _verify(spec, attempt):
         _need(all(_num(m[k]) for k in ("ledger_rows","card_count","experimental_card_count")))
         _need(m["ledger_rows"]==len(rows) and m["experimental_card_count"]==len(card["plays"])
               and m["card_count"]==sum(r.get("card_rank") is not None for r in rows), "NATIVE_ROW_CENSUS_MISMATCH")
+        _nfl_card_rows(rows,card,m["config"])
     elif spec.sport == "CBB":
         card = _json(read(pipe.card))
         _need(card["schema"]=="sportsedge-cbbd-paper-card-v1" and card["sport"]=="CBB"

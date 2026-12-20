@@ -49,9 +49,10 @@ class PipelineTests(unittest.TestCase):
         if sport == "NFL":
             put("manifest.json", {"status":"PAPER / 0u / NON_COUNTED", "asof_utc": self.cutoff,
                  "inputs_sha256": {f["source"]:f["sha256"] for f in files}, "code_sha256":{"nfl_game_model.py":spec.model_sha256},
-                 "ledger_rows":1, "card_count":0, "experimental_card_count":0, "config":{"approved_stake_u":0}})
+                 "ledger_rows":1, "card_count":0, "experimental_card_count":0, "config":{"approved_stake_u":0,"experimental_card_weight":0.25}})
             write("outputs", "ledger.jsonl", pack({"approved_stake_u":0})+b"\n")
-            put("experimental_card.json", {"status":"PAPER / 0u / NON_COUNTED","plays":[],"withheld":[]})
+            put("experimental_card.json", {"status":"PAPER / 0u / NON_COUNTED","label":"EXPERIMENTAL_CBB_PARITY_UNVALIDATED",
+                                           "weight":0.25,"plays":[],"withheld":[]})
         elif sport == "CBB":
             card = {"schema":"sportsedge-cbbd-paper-card-v1","status":"CBBD_PAPER_CARD_PAPER_0U_UNVALIDATED",
                     "sport":"CBB","freeze_utc":self.cutoff,"model_code_sha256":spec.model_sha256,
@@ -67,6 +68,86 @@ class PipelineTests(unittest.TestCase):
                   "rows":[],"withheld":[],"receipts":receipts}})
             write("outputs", "cfb_card.md", b"synthetic PAPER card")
         return spec, claim, attempt
+
+    def nfl_selected_fixture(self):
+        spec, claim, path = self.fixture("NFL")
+        out = path/"outputs"
+        row = {"game":"AWAY@HOME", "kind":"game", "market":"Moneyline",
+               "selection":"HOME", "odds":100, "model_p":0.6, "market_p":0.5,
+               "p_push":0.0, "status":"eligible", "policy_holds":[],
+               "approved_stake_u":0, "card_ev":0.0}
+        second = dict(row, market="Spread", selection="HOME -1.5")
+        def experimental(r):
+            return {**{k:v for k,v in r.items() if k!="card_ev"},
+                    "experimental_ev":0.05, "experimental_label":"EXPERIMENTAL_CBB_PARITY_UNVALIDATED"}
+        card = json.loads((out/"experimental_card.json").read_bytes())
+        card["plays"] = [dict(experimental(row), experimental_rank=1)]
+        card["withheld"] = [{"row":experimental(second), "reason":"STACK_CAP_CLUSTER"}]
+        manifest = json.loads((out/"manifest.json").read_bytes())
+        manifest.update(ledger_rows=2, experimental_card_count=1)
+        (out/"ledger.jsonl").write_bytes(b"".join(pack(r)+b"\n" for r in (row,second)))
+        (out/"manifest.json").write_bytes(pack(manifest))
+        (out/"experimental_card.json").write_bytes(pack(card))
+        return spec, claim, out, card, row, second, manifest
+
+    def test_nfl_selected_and_withheld_rows_match_native_ledger(self):
+        spec, claim, out, _, _, _, _ = self.nfl_selected_fixture()
+        self.assertEqual(verify_attempt(spec,out.parent)["status"],"PAPER_0U_UNVERIFIED_SOURCE")
+        self.assertTrue(accept_attempt(self.registry,claim,self.root))
+
+    def test_nfl_same_counts_do_not_admit_forged_experimental_rows(self):
+        spec, claim, out, card, _, _, _ = self.nfl_selected_fixture()
+        for key,value in (("odds",5000), ("selection","AWAY"), ("game","OTHER@HOME"),
+                          ("experimental_ev",2.0), ("experimental_rank",True),
+                          ("experimental_label","VALIDATED"), ("model_p",0.99)):
+            with self.subTest(key=key):
+                changed = json.loads(pack(card))
+                changed["plays"][0][key] = value
+                (out/"experimental_card.json").write_bytes(pack(changed))
+                with self.assertRaises(IntakeError):
+                    verify_attempt(spec,out.parent)
+        self.assertEqual(self.registry.get(spec.run_id)["state"],"CLAIMED")
+
+    def test_nfl_withheld_row_and_weight_must_be_bound(self):
+        spec, _, out, card, _, _, _ = self.nfl_selected_fixture()
+        for mode in ("withheld_odds", "withheld_duplicate_play", "weight", "label"):
+            with self.subTest(mode=mode):
+                changed = json.loads(pack(card))
+                if mode=="withheld_odds":
+                    changed["withheld"][0]["row"]["odds"]=5000
+                elif mode=="withheld_duplicate_play":
+                    changed["withheld"][0]["row"] = {k:v for k,v in changed["plays"][0].items()
+                                                      if k!="experimental_rank"}
+                elif mode=="weight":
+                    changed["weight"]=0.9
+                else:
+                    changed["label"]="VALIDATED"
+                (out/"experimental_card.json").write_bytes(pack(changed))
+                with self.assertRaises(IntakeError):
+                    verify_attempt(spec,out.parent)
+
+    def test_nfl_matching_but_held_or_ambiguous_row_is_refused(self):
+        spec, _, out, card, row, second, manifest = self.nfl_selected_fixture()
+        for mode in ("held", "contradicts", "duplicate"):
+            with self.subTest(mode=mode):
+                selected = dict(row)
+                changed = json.loads(pack(card))
+                count = 2
+                if mode=="held":
+                    selected["policy_holds"]=["GAP_HOLD"]
+                    changed["plays"][0]["policy_holds"]=["GAP_HOLD"]
+                elif mode=="contradicts":
+                    selected["status"]="filtered_contradicts_projection"
+                    changed["plays"][0]["status"]="filtered_contradicts_projection"
+                rows = [selected,second]
+                if mode=="duplicate":
+                    rows.append(selected)
+                    count=3
+                (out/"ledger.jsonl").write_bytes(b"".join(pack(r)+b"\n" for r in rows))
+                (out/"manifest.json").write_bytes(pack(dict(manifest,ledger_rows=count)))
+                (out/"experimental_card.json").write_bytes(pack(changed))
+                with self.assertRaises(IntakeError):
+                    verify_attempt(spec,out.parent)
 
     def test_real_nfl_r2_runner_to_receipt(self):
         # Actual canonical runner, deterministic synthetic historical rows. No provider.
