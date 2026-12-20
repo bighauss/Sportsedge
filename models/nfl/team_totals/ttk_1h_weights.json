@@ -1,0 +1,40 @@
+{
+ "status": "EXPERIMENTAL_PAPER_0U",
+ "source": "research/nfl_team_totals/RESULT_ttk.json",
+ "source_sha256": "2c71dc2ca223d0a40fa59f62418e081c185c8293f8e615abaa649d8acb81874d",
+ "prereg": "research/nfl_team_totals/PREREG_ttk.md",
+ "fit": "dev 2018-2021 ESPN 1H team scores vs 0.5 x R2 walk-forward team projection",
+ "sd": 6.717514421272201,
+ "test": {
+  "n_games": 1348,
+  "n_line_evals": 16176,
+  "brier_baseline": 0.24016771285448443,
+  "brier_ttk": 0.23895559749130194,
+  "brier_gain": 0.0012121153631825098,
+  "ci95": [
+   8.618218394359767e-07,
+   0.0024290685872014623
+  ],
+  "verdict": "PASS",
+  "logloss_baseline": 3.2350906409360802,
+  "logloss_ttk": 2.924313807260189
+ },
+ "weights": {
+  "0": 1.3755,
+  "3": 3.7051,
+  "6": 1.5138,
+  "7": 2.4497,
+  "9": 0.4767,
+  "10": 2.5229,
+  "12": 0.2052,
+  "13": 1.3447,
+  "14": 1.5712,
+  "16": 0.4993,
+  "17": 2.3098,
+  "20": 1.3087,
+  "21": 2.0256,
+  "23": 0.758,
+  "24": 2.5916,
+  "28": 3.7828
+ }
+}

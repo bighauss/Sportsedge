@@ -253,7 +253,7 @@ def prop_row(x, gm, proj, market_total):
 
 def _signal(x):
     s = x["selection"]
-    if x["market"] in ("Spread", "Moneyline", "1H Spread", "1H ML"):
+    if x["market"] in ("Spread", "Moneyline", "1H Spread", "1H ML", "Alt Spread", "1H Alt Spread"):
         return x["game"] + s.split()[0]
     if "Total" in x["market"]:
         return x["game"] + ("O" if "Over" in s else "U")

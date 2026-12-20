@@ -11,3 +11,16 @@
 - Known v3 limitations are recorded on each prop row rather than fixed: `scaling=whole_game_total_ratio` and `vig_basis=assumed_one_sided_1.045`.
 
 Frozen v3 is not modified. Private quotes and the Week 11 reconciliation live only in private Drive storage.
+
+## Team totals and alternate lines (`extra_markets.py`, Dec 20 2026)
+
+The `runit_nfl.py --board` JSON accepts an optional `extra` list, one DK offer pair per row:
+
+```json
+{"book": "DK", "game": "SEA@PHI", "market": "Team Total", "team": "SEA", "line": 24.5, "over": -115, "under": -105}
+{"book": "DK", "game": "SEA@PHI", "market": "1H Team Total", "team": "PHI", "line": 7.5, "over": -110, "under": -120}
+{"book": "DK", "game": "SEA@PHI", "market": "Alt Spread", "team": "SEA", "line": -7.5, "odds": -150, "opp_odds": 125}
+{"book": "DK", "game": "SEA@PHI", "market": "Alt Total", "line": 44.5, "over": 130, "under": -160}
+```
+
+Also accepted: `1H Alt Spread` and `1H Alt Total`. Every offer appears in the ledger, priced or rejected with a named reason (`NO_MODEL`, `NO_PRICE`, `NO_MAIN_GAME`, `BAD_TEAM`, non-DK book). The main-line spread and total holds propagate to these rows. Pricing basis and validation are in `research/nfl_team_totals/RESULT_ttk.md`. PAPER / 0u.

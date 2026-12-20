@@ -37,6 +37,7 @@ for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk", HERE.parent 
 import runit_ledger as L  # noqa: E402
 import v22_configs as P   # noqa: E402
 import owner_price_scope as OS  # noqa: E402
+import extra_markets as XM  # noqa: E402
 
 RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
 R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
@@ -58,7 +59,10 @@ DEFAULT_CONFIG = {
     "pricing": "R2_KEYWEIGHTED",       # or "V3_NORMAL" (frozen ledger pricing)
 }
 FAMILY = {"Spread": "SPREAD", "Total": "TOTAL", "Moneyline": "ML",
-          "1H Spread": "1H_SPREAD", "1H Total": "1H_TOTAL", "1H ML": "1H_ML"}
+          "1H Spread": "1H_SPREAD", "1H Total": "1H_TOTAL", "1H ML": "1H_ML",
+          # extra_markets (team totals and alternate lines)
+          "Team Total": "TEAM_TOTAL", "1H Team Total": "1H_TEAM_TOTAL", "Alt Spread": "ALT_SPREAD",
+          "1H Alt Spread": "1H_ALT_SPREAD", "Alt Total": "ALT_TOTAL", "1H Alt Total": "1H_ALT_TOTAL"}
 
 
 # ---------------- 1. forecast (independent of market) ----------------
@@ -396,8 +400,9 @@ def rededupe_after_holds(rows):
 
 # Derived markets have no points_gap of their own, so a full-game discrepancy
 # hold is propagated to them (research-only, conservative; frozen policy unchanged).
-DEPENDENTS = {"SPREAD": ("ML", "1H_SPREAD", "1H_ML", "PROP"),
-              "TOTAL": ("1H_TOTAL", "PROP")}
+DEPENDENTS = {"SPREAD": ("ML", "1H_SPREAD", "1H_ML", "PROP",
+                         "ALT_SPREAD", "1H_ALT_SPREAD", "TEAM_TOTAL", "1H_TEAM_TOTAL"),
+              "TOTAL": ("1H_TOTAL", "PROP", "ALT_TOTAL", "1H_ALT_TOTAL", "TEAM_TOTAL", "1H_TEAM_TOTAL")}
 
 
 def apply_dependency_holds(rows):
@@ -447,6 +452,14 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
         if r.get("kind") == "prop":
             r["forecast_basis"] = PROP_FORECAST_BASIS
     gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
+    extra, bad_extra = split_book(board.get("extra", []), cfg["book"])
+    priced = {r["game"] for r in rows if r.get("model_p") is not None and r["market"] in ("Spread", "Total")}
+    rows += XM.extra_rows([x for _, x in extra], {k: g for k, g in gk.items() if k in priced}, forecasts)
+    for i, x in bad_extra:
+        rows.append(dict(game=x.get("game") if isinstance(x, dict) else "?", kind="game", market="ALL",
+                         selection=f"extra input #{i}", odds=None, status="rejected_input",
+                         reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
+                         qualifies=False, on_image=False, display_rank=None, model_p=None))
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
@@ -475,7 +488,7 @@ def code_hashes():
     out = {}
     import nfl_game_model as G
     for name, mod in (("runit_nfl.py", sys.modules[__name__]), ("runit_ledger.py", L), ("v22_configs.py", P),
-                      ("nfl_game_model.py", G)):
+                      ("nfl_game_model.py", G), ("extra_markets.py", XM)):
         out[name] = _sha(Path(mod.__file__).read_bytes())
     return out
 
