@@ -76,12 +76,12 @@ def capture_utc(date, hhmm_ct):
     return dt.datetime.combine(dt.date.fromisoformat(date), t, CT).astimezone(dt.timezone.utc)
 
 
-def convert(rows, games, capture_date):
+def convert(rows, games, capture_date, *, source_csv_sha256=None):
     """-> (intake lines, report [(game label, state)])."""
     pairs = {(norm(g["awayTeam"]), norm(g["homeTeam"])): g for g in games}
     by_game = {}
-    for r in rows:
-        by_game.setdefault(r["game"], []).append(r)
+    for i, r in enumerate(rows, 1):
+        by_game.setdefault(r["game"], []).append((i, r))
     lines, report = [], []
     for label, rs in by_game.items():
         parts = [p.strip() for p in label.split(" @ ")]
@@ -94,11 +94,12 @@ def convert(rows, games, capture_date):
         if g is None:
             report.append((label, "NO_CFBD_GAME")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        q = {}
-        for r in rs:
+        q, observations = {}, {}
+        for i, r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
-            if capture_utc(capture_date, r["capture_time_ct"]) >= ko:
+            captured = capture_utc(capture_date, r["capture_time_ct"])
+            if captured >= ko:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
             v = (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
@@ -110,6 +111,15 @@ def convert(rows, games, capture_date):
             if k in q and q[k] != v:
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
             q[k] = v
+            # CSV data-record ordinal (header excluded), not physical line number.
+            # The parsed-row digest is distinct from the source file's byte hash.
+            observations.setdefault(k, []).append({
+                "source_row_index": i,
+                "parsed_row_sha256": hashlib.sha256(json.dumps(
+                    r, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+                "source_clock_ct": r["capture_time_ct"],
+                "captured_utc": captured.isoformat(),
+            })
         if q is None:
             report.append((label, "CAPTURED_AFTER_KICKOFF")); continue
         L = {"awayTeam": g["awayTeam"], "homeTeam": g["homeTeam"], "cfbd_game_id": g["id"]}
@@ -138,8 +148,10 @@ def convert(rows, games, capture_date):
             v = q.get(("Team Total", norm(team)))
             if v and v[0] and v[1] is not None and v[2] is not None:
                 L.update({f"{side}TT": float(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
-        for market, key, sign_line in (("Alt Spread", "altSpreads", True), ("Alt Total", "altTotals", False)):
-            ladder = []
+        for market, key, main_market, main_keys, sign_line in (
+                ("Alt Spread", "altSpreads", "Spread", ("spread", "spreadHomeOdds", "spreadAwayOdds"), True),
+                ("Alt Total", "altTotals", "Total", ("overUnder", "overOdds", "underOdds"), False)):
+            ladder, rung_lineage = [], []
             for (mk, ln), v in q.items():
                 if mk != market or v[1] is None or v[2] is None:
                     continue
@@ -147,8 +159,21 @@ def convert(rows, games, capture_date):
                 if flip and sign_line:
                     ln, a, b = -ln, b, a
                 ladder.append([ln, a, b])
+                rung_lineage.append({"normalized_quote": [ln, a, b],
+                                     "observations": observations[(mk, v[0])]})
             if ladder:
                 L[key] = sorted(ladder)
+                lineage = L.setdefault("altQuoteLineage", {
+                    "source_csv_sha256": source_csv_sha256,
+                    "orientation_flipped": flip,
+                })
+                anchor = [L.get(k) for k in main_keys]
+                lineage[key] = {
+                    "main": ({"normalized_quote": anchor,
+                              "observations": observations[(main_market, "")]}
+                             if all(v is not None for v in anchor) else None),
+                    "rungs": sorted(rung_lineage, key=lambda x: x["normalized_quote"]),
+                }
         lines.append(L)
         report.append((label, "FLIPPED_TO_CFBD" if flip else "OK"))
     return lines, report
@@ -177,7 +202,8 @@ def main(argv=None):
     raw = open(x.csv, "rb").read()
     try:
         games = json.load(open(x.cfbd_games)) if x.cfbd_games else fetch_games(x.season, x.season_type)
-        lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date)
+        lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date,
+                                source_csv_sha256=hashlib.sha256(raw).hexdigest())
     except IntakeError as e:
         print(f"INTAKE_REFUSED {e}", file=sys.stderr); return 2
     doc = {"captured": f"{x.capture_date} DraftKings capture {os.path.basename(x.csv)}",

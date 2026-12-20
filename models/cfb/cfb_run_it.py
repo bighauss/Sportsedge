@@ -538,6 +538,11 @@ RUNNER_SCHEMA_KEYS = frozenset({
     "h1Total", "h1Over", "h1Under", "homeTT", "homeTTOver", "homeTTUnder",
     "awayTT", "awayTTOver", "awayTTUnder", "lines",
     "altSpreads", "altTotals",
+    # Declared alternate CSV origin fields; captured_utc is recursively
+    # checked as a real stamp, source_clock_ct is only the original label.
+    "altQuoteLineage", "source_csv_sha256", "orientation_flipped", "main",
+    "rungs", "normalized_quote", "observations", "source_row_index",
+    "parsed_row_sha256", "source_clock_ct",
     # prop offers
     "away", "home", "market", "line", "gameId"})
 
@@ -1616,7 +1621,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 affected = [t for t in (A, H) if t in inj_teams]
                 withheld.append((label, "INJURY_VINTAGE_UNVERIFIABLE -> "
                                  + "; ".join(f"{t}: {inj_review_block}" for t in affected))); continue
-            lstate, _, lwhy = _row_vintage_state(L, now_utc)
+            lstate, lwhen, lwhy = _row_vintage_state(L, now_utc)
             if lstate == "BAD":
                 withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE -> " + lwhy)); continue
         g = games_by_pair.get((A, H))
@@ -1660,6 +1665,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                                           if weather_unverified else {})}
             weather_lead_d = (ko - now_utc).total_seconds() / 86400
         line = dict(L, homeTeam=H, awayTeam=A)
+        if not legacy_inputs and L.get("altQuoteLineage") and lwhen is not None:
+            observed_max = max(observed_max, lwhen) if observed_max is not None else lwhen
+            ctx["observed_max_utc"] = observed_max.isoformat()
         try:
             pj = M.run_game(g, ctx)
         except Exception as e:
@@ -1713,6 +1721,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         rows += game_rows; withheld += scope_refused
         alt_rows, alt_refused = ALT.price_alts(pj, line, quote_sanity)
         for row in alt_rows:
+            origin = row["quote_lineage"]
+            if (origin["status"] == "DECLARED_CSV_ROW_REVIEW_ONLY"
+                    and origin["source_csv_sha256"] != intake.get("source_csv_sha256")):
+                row["quote_lineage"] = {"status": "QUOTE_LINEAGE_SOURCE_MISMATCH_REVIEW_ONLY",
+                                        "offered_side": origin["offered_side"]}
             row["input_sha256"] = pj["input_sha256"]
             row["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
             row["vintage_status"] = pj["vintage_status"]

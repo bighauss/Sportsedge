@@ -60,7 +60,7 @@ class Intake(unittest.TestCase):
     def test_main_fields_unchanged_by_alts(self):
         with_alts, _ = C.convert(self.rows(), GAMES, "2026-12-12")
         without, _ = C.convert([r for r in self.rows() if not r["market"].startswith("Alt")], GAMES, "2026-12-12")
-        a = {k: v for k, v in with_alts[0].items() if k not in ("altSpreads", "altTotals")}
+        a = {k: v for k, v in with_alts[0].items() if k not in ("altSpreads", "altTotals", "altQuoteLineage")}
         self.assertEqual(a, without[0])
 
     def test_flipped_game_negates_alt_spreads_and_swaps_prices(self):

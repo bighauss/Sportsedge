@@ -21,7 +21,9 @@ Whole-point rungs carry their push probability (p_push) and their EV counts the 
 """
 from __future__ import annotations
 
+from datetime import datetime
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +33,52 @@ import alt_line_pricing as ALP  # noqa: E402
 import owner_price_scope as OS  # noqa: E402
 
 MARKETS = {"spread": "Alt Spread", "total": "Alt Total"}
+
+
+def _quote_lineage(line, kind, main, rung):
+    """Bind declared origins to the exact normalized rung and main pair.
+
+    No raw CSV is available to this pricer. The status is review-only even
+    when all declared fields match; it is not source or clock attestation.
+    """
+    evidence = line.get("altQuoteLineage")
+    if evidence is None:
+        return {"status": "NO_RAW_ROW_LINEAGE_REVIEW_ONLY"}
+    mismatch = {"status": "QUOTE_LINEAGE_MISMATCH_REVIEW_ONLY"}
+    if not isinstance(evidence, dict):
+        return mismatch
+    family = evidence.get("altSpreads" if kind == "spread" else "altTotals")
+    if not isinstance(family, dict) or not isinstance(family.get("rungs"), list):
+        return mismatch
+    def valid_observation(o):
+        if (not isinstance(o, dict) or type(o.get("source_row_index")) is not int
+                or o["source_row_index"] < 1
+                or not isinstance(o.get("parsed_row_sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", o["parsed_row_sha256"])
+                or not isinstance(o.get("source_clock_ct"), str)
+                or not isinstance(o.get("captured_utc"), str)):
+            return False
+        try:
+            return datetime.fromisoformat(o["captured_utc"]).tzinfo is not None
+        except ValueError:
+            return False
+    def matches(record, quote):
+        return (isinstance(record, dict) and record.get("normalized_quote") == list(quote)
+                and isinstance(record.get("observations"), list) and bool(record["observations"])
+                and all(valid_observation(o) for o in record["observations"]))
+    anchors = family.get("main")
+    offered = [r for r in family["rungs"] if matches(r, rung)]
+    if not matches(anchors, main) or len(offered) != 1 or type(evidence.get("orientation_flipped")) is not bool:
+        return mismatch
+    indices = [o["source_row_index"] for o in anchors["observations"] + offered[0]["observations"]]
+    if len(set(indices)) != len(indices):
+        return mismatch
+    digest = evidence.get("source_csv_sha256")
+    if digest is not None and (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        return mismatch
+    return {"status": "DECLARED_CSV_ROW_REVIEW_ONLY" if digest else "DECLARED_ROW_ONLY_REVIEW_ONLY",
+            "source_csv_sha256": digest, "orientation_flipped": evidence["orientation_flipped"],
+            "main": anchors, "rung": offered[0]}
 
 
 def _row(proj, market, pick, line, odds, side, push, direction, signal, mean):
@@ -75,4 +123,8 @@ def price_alts(proj, line, quote_sanity):
                                  f"{gid}|PTS|UP", mu))
                 rows.append(_row(proj, market, f"Under {l:g}", l, pb, q["b"], q["push"], "under",
                                  f"{gid}|PTS|DOWN", mu))
+            evidence = _quote_lineage(line, kind, main, (l, pa, pb))
+            side_names = ("home", "away") if kind == "spread" else ("over", "under")
+            for row, side_name in zip(rows[-2:], side_names):
+                row["quote_lineage"] = dict(evidence, offered_side=side_name)
     return rows, refused
