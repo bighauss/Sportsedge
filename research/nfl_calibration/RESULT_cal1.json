@@ -1,0 +1,64 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "prereg": "research/nfl_calibration/PREREG_cal1.md",
+ "games_csv_sha256": "072852b88a7dde0a99aa190dfef411c4c7aea6ab1e26b17719085442684957a6",
+ "n_dev": 1622,
+ "n_test": 1348,
+ "fit_margin": {
+  "mean_x": 1.4292123738224318,
+  "mean_y": 1.6442663378545006,
+  "slope": 1.1499597153127097
+ },
+ "fit_total": {
+  "mean_x": 45.87798745743891,
+  "mean_y": 46.199136868064116,
+  "slope": 0.8024667590375563
+ },
+ "margin": {
+  "mae_baseline": 9.99098307309226,
+  "mae_cal1": 10.017038764501926,
+  "mae_gain": -0.026055691409667615,
+  "ci95": [
+   -0.06673338642351301,
+   0.01494395407629763
+  ],
+  "verdict": "FAIL"
+ },
+ "total": {
+  "mae_baseline": 10.580213867890711,
+  "mae_cal1": 10.608356246001033,
+  "mae_gain": -0.028142378110323663,
+  "ci95": [
+   -0.07754863567257225,
+   0.017385255364455492
+  ],
+  "verdict": "FAIL"
+ },
+ "vs_close": {
+  "spread_baseline": {
+   "n_diff_ge2": 713,
+   "hit_rate_diff_ge2": 0.4908835904628331,
+   "logloss_all": 0.718192842492577,
+   "n_all": 1312
+  },
+  "spread_cal1": {
+   "n_diff_ge2": 711,
+   "hit_rate_diff_ge2": 0.48945147679324896,
+   "logloss_all": 0.7207519155667859,
+   "n_all": 1312
+  },
+  "total_baseline": {
+   "n_diff_ge2": 611,
+   "hit_rate_diff_ge2": 0.4844517184942717,
+   "logloss_all": 0.714983551278462,
+   "n_all": 1338
+  },
+  "total_cal1": {
+   "n_diff_ge2": 632,
+   "hit_rate_diff_ge2": 0.4825949367088608,
+   "logloss_all": 0.7153172664522469,
+   "n_all": 1338
+  },
+  "note": "descriptive; consensus closing line from nflverse schedules, not DK, not timestamped"
+ }
+}
