@@ -136,7 +136,10 @@ def _latest(log, cut):
 
 
 def _header_ok(text, want):
-    got = [h.strip() for h in next(csv.reader(io.StringIO(text)), [])]     # same parser as the board's
+    try:
+        got = [h.strip() for h in next(csv.reader(io.StringIO(text)), [])]     # same parser as the board's
+    except csv.Error:
+        return False
     return got[:len(want)] == want and len(got) == len(set(got))     # a repeated column would overwrite
 
 
