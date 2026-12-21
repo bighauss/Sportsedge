@@ -89,6 +89,12 @@ def convert_row(row, sport="CFB", lineage=None):
         bet_type = "1H_TOTAL"
     elif market == "1H Spread":
         bet_type = "1H_SPREAD"
+    elif market == "Alt Spread":
+        bet_type = "ALT_SPREAD"     # never joined to the main spread's close
+    elif market == "Alt Total":
+        if not OU_PICK.match(pick):
+            raise UnmappedError(f"Alt Total pick not 'Over/Under <line>': {pick!r}")
+        bet_type = "ALT_TOTAL"
     elif market.endswith(" TT"):
         team = market[:-3].strip()
         if team not in (away, home):

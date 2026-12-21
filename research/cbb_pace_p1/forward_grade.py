@@ -4,7 +4,8 @@ Reads RUN IT output dirs (frozen `cbb_card.json` + private sidecar `challenger_c
 CBBD final receipts confirmed by ESPN (models/common/second_source.py), and reports the preset
 forward reads. It never changes the frozen model, card or ledger, and never makes a pick.
 
-- Each game keeps its FIRST frozen projection (earliest card freeze); later runs never replace it.
+- Each game keeps its FIRST frozen P1 forecast (earliest card freeze that has one; TEST_PLAN A2);
+  later runs never replace it.
 - A forecast is graded only if the card froze before tip, the CBBD final was captured after tip,
   the team IDs match, and ESPN shows the same score. Anything else stays in the denominator with a
   named reason.
@@ -49,6 +50,10 @@ ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-colleg
 
 class Hold(Exception):
     pass
+
+
+# Commit 60060cd (p1.py with the fitted SDs) opened the forward window; see TEST_PLAN.md.
+WINDOW_OPEN = datetime(2026, 12, 21, 17, 14, 24, tzinfo=timezone.utc)
 
 
 def _z(s):
@@ -114,8 +119,15 @@ def load_run(run_dir):
     return freeze, card["card_sha256"], out
 
 
+def in_window(runs):
+    """TEST_PLAN: only cards from the commit that freezes the SDs onward count. -> (eligible, n early)."""
+    ok = [r for r in runs if r[0] >= WINDOW_OPEN]
+    return ok, len(runs) - len(ok)
+
+
 def first_freeze(runs):
-    """runs: [(freeze_dt, card_sha, games)]. Earliest freeze per game wins; later copies are counted."""
+    """runs: [(freeze_dt, card_sha, games)]. The earliest freeze that holds a P1 forecast owns the game
+    (TEST_PLAN amendment A2); with no P1 forecast in any run, the earliest freeze. Later copies are counted."""
     shas = Counter(r[1] for r in runs)
     if any(n > 1 for n in shas.values()):
         raise Hold("DUPLICATE_RUN")
@@ -127,6 +139,8 @@ def first_freeze(runs):
         for gid, rec in g.items():
             if gid in games:
                 later += 1
+                if games[gid]["p1_total"] is None and rec["p1_total"] is not None:
+                    games[gid] = rec
             else:
                 games[gid] = rec
     return games, later
@@ -227,7 +241,7 @@ def verdict(rows):
 
 
 def report(run_dirs, captures, espn_paths):
-    runs = [load_run(d) for d in run_dirs]
+    runs, early = in_window([load_run(d) for d in run_dirs])
     games, later = first_freeze(runs)
     finals, conflicts = load_finals(captures)
     espn = SS.espn_events([CAP.safe_path(p).read_bytes() for p in espn_paths])
@@ -238,7 +252,7 @@ def report(run_dirs, captures, espn_paths):
             "rule": {"window_graded_games": WINDOW_N, "harm_check_games": HARM_N,
                      "harm_if_p1_total_mae_minus_frozen_gt": HARM_MAE_MARGIN,
                      "validated_if_p1_total_mae_minus_frozen_le": -PASS_MAE_IMPROVEMENT},
-            "counts": {"runs": len(runs), "first_freeze_games": len(rows), "later_run_copies_ignored": later,
+            "counts": {"runs": len(runs), "runs_before_window": early, "first_freeze_games": len(rows), "later_run_copies_ignored": later,
                        "graded": census.get("GRADED", 0),
                        "held": sum(r["status"] == "HELD" for r in rows),
                        "ungraded_permanent": sum(r["status"] == "UNGRADED" for r in rows),

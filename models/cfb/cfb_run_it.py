@@ -26,6 +26,7 @@ import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 import owner_price_scope as OS  # noqa: E402
+import cfb_alt_lines as ALT  # noqa: E402  alt spreads/totals (owner approval Dec 17 2026)
 
 # Owner scope (relayed Dec 12 2026): CFB player props are not priced; MLs only -179..+199;
 # no play longer than +250. Only the prop-mechanics tests opt back in to props.
@@ -104,6 +105,15 @@ def bowl_over_bias(card, bowl_ids):
     return kept, refused
 
 
+def is_alt(r):
+    return str(r.get("market") or "").startswith("Alt ")
+
+
+def _alt_group(r):
+    """(game, SIDE|PTS) without the side, so opposite sides of one market share it."""
+    return r.get("gameId"), str(r.get("signal") or "").split("|")[1:2]
+
+
 def lane_caps(card):
     """card is ranked best-first. Re-ranks the kept rows; refused rows carry a named reason."""
     kept, refused, seen, per_game = [], [], set(), {}
@@ -112,6 +122,9 @@ def lane_caps(card):
         if cluster in seen:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_CLUSTER: same game and cluster "
                                        "as a higher-ranked play")); continue
+        if any(_alt_group(k) == _alt_group(r) and (is_alt(k) or is_alt(r)) for k in kept):
+            refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_ALT: an alternate line cannot share "
+                                       "a game's side or points group with another play")); continue
         if per_game.get(r.get("gameId"), 0) >= MAX_PLAYS_PER_GAME:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_GAME: game already has "
                                        f"{MAX_PLAYS_PER_GAME} ranked plays")); continue
@@ -536,6 +549,7 @@ RUNNER_SCHEMA_KEYS = frozenset({
     "homeMoneyline", "awayMoneyline", "h1Spread", "h1HomeOdds", "h1AwayOdds",
     "h1Total", "h1Over", "h1Under", "homeTT", "homeTTOver", "homeTTUnder",
     "awayTT", "awayTTOver", "awayTTUnder", "lines",
+    "altSpreads", "altTotals",
     # prop offers
     "away", "home", "market", "line", "gameId"})
 
@@ -1727,6 +1741,12 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 row["market_home_ml_p"] = pj["market_home_ml_p"]
                 row["mid_favourite_ml_band"] = pj["mid_favourite_ml_band"]
         rows += game_rows; withheld += scope_refused
+        alt_rows, alt_refused = ALT.price_alts(pj, line, quote_sanity)
+        for row in alt_rows:
+            row["input_sha256"] = pj["input_sha256"]
+            row["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
+            row["vintage_status"] = pj["vintage_status"]
+        rows += alt_rows; withheld += [(label, why) for why in alt_refused]
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # One-sided milestones have no no-vig pair, so keep them out of the ranker.
