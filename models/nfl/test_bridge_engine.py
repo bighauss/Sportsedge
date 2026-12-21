@@ -87,6 +87,10 @@ class Adapter(unittest.TestCase):
         self.assertEqual(i["freeze_utc"], FREEZE)
         self.assertEqual([t for t, _ in i["warehouse_captures"]], ["schedules"])
         self.assertEqual(set(i["code_sha256"]), set(E.CODE_FILES))
+        self.assertIn("tools/run_it_bridge.py", i["code_sha256"])
+        with TemporaryDirectory() as td:     # a run pinned to that digest gives the same result
+            again = self.run_once(_wh(td), expected_code_sha256=i["code_digest"])
+        self.assertEqual(again["result_sha256"], r["result_sha256"])
         self.assertEqual(i["games_sha256"], hashlib.sha256(GAMES.encode()).hexdigest())
 
     def test_changed_input_changes_result_hash(self):
@@ -126,11 +130,47 @@ class Refusals(unittest.TestCase):
                  (_doc(freeze_utc=None), "NFL_FREEZE_REQUIRED"),
                  (_doc(freeze_utc="2026-12-19 12:00"), "NFL_FREEZE_REQUIRED"),
                  (_doc(props_csv=3), "NFL_PROPS_FORMAT"),
-                 (_doc(hold_teams=["NO"]), "NFL_HOLD_TEAMS_FORMAT")]
+                 (_doc(freeze_utc="2026-13-45T99:00:00Z"), "NFL_FREEZE_REQUIRED"),
+                 (_doc(hold_teams=["NO"]), "NFL_HOLD_TEAMS_FORMAT"),
+                 # each of these used to withhold nobody without a warning
+                 (_doc(hold_teams="PHI;NO"), "NFL_HOLD_TEAMS_FORMAT"),
+                 (_doc(hold_teams="PHI NO"), "NFL_HOLD_TEAMS_FORMAT"),
+                 (_doc(hold_teams="Philadelphia"), "NFL_HOLD_TEAMS_FORMAT"),
+                 (_doc(hold_teams="PHI\n"), "NFL_HOLD_TEAMS_FORMAT"),
+                 (_doc(expected_code_sha256="0" * 64), "NFL_ENGINE_PIN_MISMATCH")]
         for doc, code in cases:
             with self.assertRaises(E.EngineRefused) as cm:
                 E.execute(doc, "/nonexistent")
             self.assertEqual(cm.exception.code, code, doc if isinstance(doc, str) else code)
+
+    def refused(self, wh, **kw):
+        with self.assertRaises(E.EngineRefused) as cm:
+            E.execute(_doc(**kw), wh)
+        return cm.exception.code
+
+    def test_tampered_capture_refused_with_code_and_cli_exit_2(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td)
+            (wh / "schedules" / "s.csv").write_text(SCHED + "x\n")
+            self.assertEqual(self.refused(wh), "NFL_CAPTURE_REJECTED")
+            (Path(td) / "doc.json").write_text(json.dumps(_doc()))
+            args = ["--wh", str(wh), "--out", str(Path(td) / "o.json"), "--doc"]
+            self.assertEqual(E.main(args + [str(Path(td) / "doc.json")]), 2)
+            (Path(td) / "bad.json").write_text("{")
+            self.assertEqual(E.main(args + [str(Path(td) / "bad.json")]), 2)
+            self.assertFalse((Path(td) / "o.json").exists())
+
+    def test_missing_history_and_malformed_board_refused(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td)            # schedule only: no play-by-play
+            self.assertEqual(self.refused(wh), "NFL_NO_DATA")
+            self.assertEqual(self.refused(wh, games_csv=GAMES + "PHI\n"), "NFL_INPUT_INVALID")
+            self.assertEqual(self.refused(wh, games_csv="a,b\n1,2\n"), "NFL_GAMES_HEADER")
+
+    def test_code_changed_on_disk_after_load_is_refused(self):
+        changed = dict(E.LOADED_CODE, **{"research/nfl_drive_sim/drive_sim.py": "0" * 64})
+        with TemporaryDirectory() as td, mock.patch.object(E, "code_hashes", lambda: changed):
+            self.assertEqual(self.refused(_wh(td)), "NFL_ENGINE_CODE_CHANGED")
 
     def test_missing_warehouse(self):
         with TemporaryDirectory() as td:

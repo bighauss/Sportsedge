@@ -9,6 +9,8 @@ experimental card renderer. Differences from the bridge are only what makes a ru
     started-game check uses it too. The caller (dispatcher) still owns the live freshness check.
   * the result names the exact warehouse captures visible at freeze_utc (table + sha256) and the
     engine code hashes, so two agents can show they ran identical inputs.
+  * the engine code is hashed when this module loads. A run is refused if any of those files has
+    changed since, or if the caller's expected_code_sha256 names different code.
   * any failure raises EngineRefused with a code. There is no fallback to another engine:
     models/nfl/runit_nfl.py is never imported here.
 
@@ -17,7 +19,8 @@ execute(doc, wh_dir) -> dict. doc fields (unknown fields are refused):
   props_csv   optional U1 prop board (player, team, market, line, price_over, price_under)
   season, week  ints
   freeze_utc  "YYYY-MM-DDTHH:MM:SSZ"
-  hold_teams  optional "NO,MIA"
+  hold_teams  optional "NO,MIA" (comma-separated codes; any other format is refused)
+  expected_code_sha256  optional: the code_digest this run must match (the caller's pin)
 """
 from __future__ import annotations
 
@@ -36,15 +39,17 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE_ID = "nfl_bridge_engine.v1"
 SIMS, SEED = 5000, 20261213          # the bridge's d2_board settings
 HOLD = "PAPER_NOT_CERTIFIED"
-FIELDS = {"games_csv", "props_csv", "season", "week", "freeze_utc", "hold_teams"}
+FIELDS = {"games_csv", "props_csv", "season", "week", "freeze_utc", "hold_teams", "expected_code_sha256"}
 CODE_FILES = (
-    "models/nfl/bridge_engine.py", "tools/run_it_bridge_main.py",
+    "models/nfl/bridge_engine.py", "tools/run_it_bridge_main.py", "tools/run_it_bridge.py",
     "research/nfl_drive_sim/d2_board.py", "research/nfl_drive_sim/drive_sim.py",
     "research/nfl_drive_sim/params.json", "research/nfl_usage_props/usage_props.py",
     "research/nfl_usage_props/cli.py", "research/nfl_usage_props/params.json",
     "research/nfl_experimental_card/render.py", "research/nfl_warehouse/warehouse.py",
 )
+GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
 FREEZE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+HOLD_RE = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")      # same format as the bridge's NFL_HOLD
 
 
 class EngineRefused(Exception):
@@ -85,6 +90,20 @@ def code_hashes():
     return {f: _sha((ROOT / f).read_bytes()) for f in CODE_FILES}
 
 
+LOADED_CODE = code_hashes()     # what this process runs; modules below load lazily and are then cached
+
+
+def code_digest(hashes):
+    return _sha(canonical(hashes))
+
+
+def _check_code(expected=None):
+    if code_hashes() != LOADED_CODE:
+        raise EngineRefused("NFL_ENGINE_CODE_CHANGED")
+    if expected is not None and expected != code_digest(LOADED_CODE):
+        raise EngineRefused("NFL_ENGINE_PIN_MISMATCH")
+
+
 def visible_captures(wh_dir, freeze_utc):
     """(table, sha256) of the latest capture per table observed strictly before freeze: exactly what
     every warehouse.as_of read in this run can see."""
@@ -111,14 +130,21 @@ def _check(doc):
         raise EngineRefused("NFL_INPUT_UNKNOWN_FIELD")
     if not isinstance(doc.get("games_csv"), str) or not doc["games_csv"].strip():
         raise EngineRefused("NFL_GAMES_REQUIRED")
+    if [h.strip() for h in doc["games_csv"].splitlines()[0].split(",")][:len(GAMES_HEADER)] != GAMES_HEADER:
+        raise EngineRefused("NFL_GAMES_HEADER")
     if doc.get("props_csv") is not None and not isinstance(doc["props_csv"], str):
         raise EngineRefused("NFL_PROPS_FORMAT")
     for k in ("season", "week"):
         if isinstance(doc.get(k), bool) or not isinstance(doc.get(k), int):
             raise EngineRefused(f"NFL_{k.upper()}_REQUIRED")
-    if not isinstance(doc.get("freeze_utc"), str) or not FREEZE_RE.match(doc["freeze_utc"]):
+    if not isinstance(doc.get("freeze_utc"), str) or not FREEZE_RE.fullmatch(doc["freeze_utc"]):
         raise EngineRefused("NFL_FREEZE_REQUIRED")
-    if doc.get("hold_teams") is not None and not isinstance(doc["hold_teams"], str):
+    try:
+        datetime.strptime(doc["freeze_utc"], "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        raise EngineRefused("NFL_FREEZE_REQUIRED") from None
+    if doc.get("hold_teams") is not None and not (
+            isinstance(doc["hold_teams"], str) and HOLD_RE.fullmatch(doc["hold_teams"])):
         raise EngineRefused("NFL_HOLD_TEAMS_FORMAT")
 
 
@@ -130,8 +156,25 @@ def _schedule(wh_dir, freeze_utc):
     return list(csv.DictReader(io.StringIO(got[1].decode("utf-8-sig"))))
 
 
+REFUSAL = {"Reject": "NFL_CAPTURE_REJECTED", "NoData": "NFL_NO_DATA"}    # by name: modules load privately
+
+
 def execute(doc, wh_dir):
     _check(doc)
+    _check_code(doc.get("expected_code_sha256"))
+    try:
+        result = _execute(doc, wh_dir)
+    except EngineRefused:
+        raise
+    except (ValueError, KeyError, IndexError, TypeError, ArithmeticError, csv.Error) as e:
+        raise EngineRefused("NFL_INPUT_INVALID") from e
+    except (Exception, SystemExit) as e:
+        raise EngineRefused(REFUSAL.get(type(e).__name__, "NFL_ENGINE_ERROR")) from e
+    _check_code()       # nothing changed on disk while the lazy modules were loading
+    return result
+
+
+def _execute(doc, wh_dir):
     freeze, season = doc["freeze_utc"], doc["season"]
     now = datetime.strptime(freeze, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     captures = visible_captures(wh_dir, freeze)
@@ -191,7 +234,7 @@ def execute(doc, wh_dir):
                    "games_sha256": _sha(doc["games_csv"].encode()),
                    "props_sha256": _sha((doc.get("props_csv") or "").encode()),
                    "hold_teams": doc.get("hold_teams") or "", "sims": SIMS, "seed": SEED,
-                   "warehouse_captures": captures, "code_sha256": code_hashes()},
+                   "warehouse_captures": captures, "code_sha256": LOADED_CODE, "code_digest": code_digest(LOADED_CODE)},
         "excluded": excluded,
         "projections": dict(sorted(projections.items())),
         "probabilities": probabilities,
@@ -211,7 +254,11 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     try:
-        res = execute(json.loads(Path(a.doc).read_text()), a.wh)
+        try:
+            doc = json.loads(Path(a.doc).read_text())
+        except (OSError, ValueError):
+            raise EngineRefused("NFL_INPUT_NOT_JSON") from None
+        res = execute(doc, a.wh)
     except EngineRefused as e:
         print(f"NFL_ENGINE_REFUSED {e.code}", file=sys.stderr)
         return 2
