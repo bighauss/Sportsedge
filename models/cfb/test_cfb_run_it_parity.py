@@ -17,6 +17,7 @@ import socket
 import sys
 import unittest
 from unittest import mock
+from unittest import mock
 
 from models.cfb import cfb_baselines as baselines
 from models.cfb import cfb_paper_card as card_mod
@@ -153,7 +154,8 @@ class Parity(unittest.TestCase):
                 self.assertAlmostEqual(r["ev_blend"], r["p_blend"] * M.dec(r["odds"]) - 1)
 
     def test_card_admission_differs_by_contract(self):
-        card, projs, wh, _ = self.runner(legacy=True)
+        with mock.patch.object(R, "MAX_MODEL_MARKET_GAP", 1.0):     # the 12-point hold has its own test
+            card, projs, wh, _ = self.runner(legacy=True)
         # paper: both slate games recorded (402 NO_QUOTE); runner: only intake lines.
         self.assertEqual([g["cfbd_game_id"] for g in self.card["games"]], [401, 402])
         self.assertEqual(P.by_gid(self.card, 402)["market_status"], "NO_QUOTE")

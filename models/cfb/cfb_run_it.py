@@ -105,6 +105,23 @@ def bowl_over_bias(card, bowl_ids):
     return kept, refused
 
 
+# RISK_POLICY.md: a model/market disagreement over 12 percentage points, raw or after the blend, is HOLD.
+# The raw gap is always the larger one, so testing it covers both.
+MAX_MODEL_MARKET_GAP = 0.12
+
+
+def gap_hold(card):
+    kept, refused = [], []
+    for r in card:
+        gap = abs(r["p_model"] - r["p_market"])
+        if gap <= MAX_MODEL_MARKET_GAP + 1e-9:
+            kept.append(r)
+        else:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: HOLD_GAP_OVER_12: raw model p {r['p_model']:.3f} "
+                                       f"vs no-vig {r['p_market']:.3f}"))
+    return kept, refused
+
+
 def is_alt(r):
     return str(r.get("market") or "").startswith("Alt ")
 
@@ -1379,8 +1396,15 @@ def games_played(games, now_utc):
         seen[key] = g
     n = {}
     for g in seen.values():
-        ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        if g.get("completed") and ko < now_utc:
+        if not g.get("completed"):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+            past = ko < now_utc
+        except (KeyError, AttributeError, TypeError, ValueError):
+            ambiguous.update((g.get("homeTeam"), g.get("awayTeam")))    # count unknown: withhold, never crash
+            continue
+        if past:
             for t in (g["homeTeam"], g["awayTeam"]):
                 n[t] = n.get(t, 0) + 1
     for t in ambiguous:
@@ -1795,8 +1819,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             # rows. PRICE_CFB_PROPS remains the default-off owner switch and does
             # not override that. Diagnostics stay on the coverage record only.
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
+    card, gap_refused = gap_hold(card)
     card, capped = lane_caps(card)
-    withheld += bias_refused + capped
+    withheld += bias_refused + gap_refused + capped
     for row in card:
         row.pop("stars", None)
         row.pop("flames", None)

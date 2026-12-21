@@ -8,6 +8,7 @@
 Refused rows are withheld with a named reason, never dropped silently.
 """
 import copy, datetime as dt, os, sys, unittest
+from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cfb_run_it as R  # noqa: E402
 from test_cfb_run_it import INTAKE, fixture  # noqa: E402
@@ -63,12 +64,41 @@ class BowlOvers(unittest.TestCase):
         self.assertFalse([r for r in card if r.get("direction") == "over"])
         self.assertTrue(any("BIAS_SUSPECT_431" in w for g, w in wh if g == "UCLA @ Michigan"))
 
+    @mock.patch.object(R, "MAX_MODEL_MARKET_GAP", 1.0)      # the fixture's Over is far off its line
     def test_regular_season_unchanged(self):
         cap = fixture()
         card, _, wh, _ = R.run(copy.deepcopy(INTAKE), cap, dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00"),
                                lambda *_: cap["_weather"])
         self.assertTrue([r for r in card if r.get("direction") == "over"])
         self.assertFalse([w for _, w in wh if "BIAS_SUSPECT_431" in w])
+
+
+class GapHold(unittest.TestCase):
+    def test_raw_gap_over_12_points_is_held_and_12_is_not(self):
+        rows = [dict(row(1, "Spread", p, .05, f"1|SIDE|{p}"), p_model=m, p_market=.5, p_blend=.3 * m + .35)
+                for p, m in (("at", .62), ("above", .6201), ("below", .3799))]
+        kept, refused = R.gap_hold(rows)
+        self.assertEqual([r["pick"] for r in kept], ["at"])
+        self.assertEqual([w.split(":")[0] + w.split(":")[1] for _, w in refused],
+                         ["Spread above HOLD_GAP_OVER_12", "Spread below HOLD_GAP_OVER_12"])
+
+    def test_run_names_the_hold_and_ranks_nothing_over_12(self):
+        cap = fixture()
+        card, _, wh, _ = R.run(copy.deepcopy(INTAKE), cap, dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00"),
+                               lambda *_: cap["_weather"])
+        self.assertTrue(all(abs(r["p_model"] - r["p_market"]) <= .12 + 1e-9 for r in card))
+        self.assertTrue(any("HOLD_GAP_OVER_12" in w for _, w in wh))
+
+
+class GamesPlayed(unittest.TestCase):
+    def test_bad_start_date_withholds_its_teams_and_never_crashes(self):
+        now = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        g = lambda i, a, b, start, done=True: {"id": i, "homeTeam": a, "awayTeam": b, "startDate": start, "completed": done}
+        ok = [g(1, "A", "B", "2026-11-01T18:00:00Z"), g(2, "C", "D", "2026-11-01T18:00:00Z")]
+        for bad in (None, "TBD", "2026-11-08T18:00:00"):
+            with self.subTest(bad=bad):
+                self.assertEqual(R.games_played(ok + [g(3, "A", "E", bad)], now), {"B": 1, "C": 1, "D": 1})
+        self.assertEqual(R.games_played(ok + [g(3, "A", "E", None, False)], now), {"A": 1, "B": 1, "C": 1, "D": 1})
 
 
 if __name__ == "__main__":

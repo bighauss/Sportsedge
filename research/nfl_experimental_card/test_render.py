@@ -53,6 +53,13 @@ def test_large_model_market_gap_is_withheld_not_ranked():
     assert "### Withheld" in md and "CHI@MIA FG moneyline home" in md.split("### Withheld")[1]
 
 
+def test_hold_starts_just_above_the_risk_policy_12_points():
+    def ranked(p):
+        d2 = {"rows": [{**D2["rows"][0], "p_a": p, "p_b": round(1 - p, 4)}], "skipped": []}
+        return "LV@KC" in R.render([], d2).split("### Withheld")[0]
+    assert ranked(0.62) and not ranked(0.63) and not ranked(0.37)
+
+
 def test_selection_rows_render_one_sided():
     d2 = {"rows": [{"home": "KC", "away": "LV", "market": "race_to", "period": "FG", "side": "", "line": "",
                     "selection": "home", "params": "points=10", "p_a": 0.6, "p_b": 0.4, "p_push": 0.0, "market_a": 0.55,
