@@ -9,7 +9,7 @@ EV = {"sport": "NFL", "status": "final", "event_id": "nfl:2026:W13:KC@BUF",
       "home_score": 27, "away_score": 24}
 DNP = {"P1": {"participated": False}}
 OK = {"P1": {"participated": True, "rushing_yards": 40, "rushing_tds": 0,
-             "receiving_tds": 0, "special_teams_tds": 0}}
+             "receiving_tds": 0, "special_teams_tds": 0, "fumble_recovery_tds": 0, "def_tds": 0}}
 
 
 def sel(**kw):
