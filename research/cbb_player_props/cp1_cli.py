@@ -35,7 +35,8 @@ def norm(name):
 
 def engine_before(rows, cutoff_utc, params):
     e = C.Engine(params)
-    prior = [r for r in rows if r["start"] < cutoff_utc]
+    cutoff = C.utc(cutoff_utc)
+    prior = [r for r in rows if C.utc(r["start"]) < cutoff]
     for _, day in C.by_day(prior):
         e.update(day)
     return e
