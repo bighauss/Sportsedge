@@ -9,8 +9,8 @@ forward reads. It never changes the frozen model, card or ledger, and never make
   the team IDs match, and ESPN shows the same score. Anything else stays in the denominator with a
   named reason.
 - Preset rule, exactly as TEST_PLAN.md states it: 150 graded games; harm stop at 75 games if P1
-  total MAE is worse than frozen by more than 0.5 points. The plan gives no mechanical pass rule
-  at 150 (VALIDATED needs the owner's word), so 150 reports WINDOW_COMPLETE, not PASS/FAIL.
+  total MAE is worse than frozen by more than 0.5 points. At 150, amendment A1 (owner, Dec 21 2026):
+  VALIDATED iff P1 total MAE <= frozen - 0.3, else KILLED; promotion still needs the owner's word.
 - Checkpoints use the first k graded games in tip order, and are not read while any earlier game
   is still held (no final, no second source, conflict), so finals arriving late cannot pick the sample.
 """
@@ -40,6 +40,9 @@ import second_source as SS                         # noqa: E402
 STATUS = "CHALLENGER_CBB_P1_FORWARD_GRADE_PRIVATE_PAPER_0U"
 CARD_SCHEMA = "sportsedge-cbbd-paper-card-v1"
 WINDOW_N, HARM_N, HARM_MAE_MARGIN = 150, 75, 0.5
+# Owner ruling Dec 21 2026 (TEST_PLAN amendment A1, set before any game was graded): at 150 graded games
+# P1 is VALIDATED iff its total MAE is at least 0.3 points below the frozen model's; otherwise KILLED.
+PASS_MAE_IMPROVEMENT = 0.3
 PERMANENT = ("FORECAST_NOT_BEFORE_TIP", "NO_P1_FORECAST")   # never gradeable; all other holds can clear
 ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"
 
@@ -216,7 +219,8 @@ def verdict(rows):
     elif harm["state"] == "BLOCKED_EARLIER_GAMES_HELD":
         v = "CONTINUE_HARM_CHECK_BLOCKED"
     elif full["state"] == "READ":
-        v = "WINDOW_COMPLETE"                 # VALIDATED/KILLED is the owner's call on the preset reads
+        v = ("VALIDATED" if full["p1_minus_frozen_total_mae"] <= -PASS_MAE_IMPROVEMENT + 1e-9
+             else "KILLED")                    # amendment A1; promotion still needs the owner's word
     else:
         v = "CONTINUE"
     return v, harm, full
@@ -233,7 +237,7 @@ def report(run_dirs, captures, espn_paths):
     return {"status": STATUS, "approved_stake_u": 0, "verdict": v,
             "rule": {"window_graded_games": WINDOW_N, "harm_check_games": HARM_N,
                      "harm_if_p1_total_mae_minus_frozen_gt": HARM_MAE_MARGIN,
-                     "pass_rule_at_150": "NOT_PRESET_IN_TEST_PLAN_OWNER_WORD_REQUIRED"},
+                     "validated_if_p1_total_mae_minus_frozen_le": -PASS_MAE_IMPROVEMENT},
             "counts": {"runs": len(runs), "first_freeze_games": len(rows), "later_run_copies_ignored": later,
                        "graded": census.get("GRADED", 0),
                        "held": sum(r["status"] == "HELD" for r in rows),
