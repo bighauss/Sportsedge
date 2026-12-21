@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""D2-EOH: experimental NFL drive simulator that ends a half when a drive runs out the clock. PAPER / 0u.
+
+Frozen D2 (drive_sim.py, params.json) keeps playing after an EOH ("end of half") drive when that
+drive's sampled time is shorter than the time left, so a half can hold extra possessions. This file
+loads its own private copy of drive_sim.py and changes one thing: an EOH drive uses all the time left.
+That is the same as PR #774's `break` after EOH. The frozen files are not edited, and nothing that
+prices the NFL card imports this file.
+
+It forecasts every not-yet-started game of one week with both engines (same warehouse, freeze, sims,
+seed and parameters), and prices the board's rows if one is given. A missing DK line never drops a game. Test plan: docs/research/NFL_D2_EOH_PREREG_20261221.md.
+Output carries DK prices if the board did: keep it private.
+"""
+import argparse
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).resolve().parent
+LABEL = "D2_EOH_EXPERIMENTAL_UNPROMOTED"
+
+
+def _private(name, file):
+    spec = importlib.util.spec_from_file_location(name, HERE / file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def engines():
+    """(frozen board module, challenger board module). Neither shares state with the other."""
+    frozen, eoh = _private("_d2_board_frozen", "d2_board.py"), _private("_d2_board_eoh", "d2_board.py")
+    frozen.D, eoh.D = _private("_drive_sim_frozen", "drive_sim.py"), _private("_drive_sim_eoh", "drive_sim.py")
+    drive = eoh.D._drive
+
+    def ends_half(ctx, rng, o, k, team, state, t_left):
+        cat, off_pts, def_pts, el = drive(ctx, rng, o, k, team, state, t_left)
+        return cat, off_pts, def_pts, (t_left if cat == "EOH" else el)
+    eoh.D._drive = ends_half
+    return frozen, eoh
+
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def week_games(wh, freeze_utc, season, week, D):
+    """[(home, away)] of the week's games kicking off after the freeze (nflverse gametime is US Eastern)."""
+    got = D.WH.as_of(wh, "schedules", freeze_utc)
+    if got is None:
+        raise D.NoData("NO_DATA: schedules")
+    freeze = datetime.fromisoformat(freeze_utc.replace("Z", "+00:00"))
+    out = []
+    for r in csv.DictReader(io.StringIO(got[1].decode("utf-8-sig"))):
+        if (r["season"], r["week"]) == (str(season), str(week)):
+            kick = datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=ZoneInfo("America/New_York"))
+            if kick > freeze:
+                out.append((r["home_team"], r["away_team"]))
+    if not out:
+        raise D.NoData(f"NO_DATA: no unplayed week {week} games")
+    return out
+
+
+def run(board, wh, freeze_utc, season, week, sims, seed):
+    raw, params_raw = Path(board).read_bytes() if board else b"", (HERE / "params.json").read_bytes()
+    rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+    params = json.loads(params_raw)["params"]
+    out = {}
+    for name, B in zip(("frozen_d2", "d2_eoh"), engines()):
+        sims_for = B.engine_sims(wh, freeze_utc, season, sims, seed, params)
+        points = {}
+        games = week_games(wh, freeze_utc, season, week, B.D)
+
+        def scheduled(home, away):
+            pair = tuple(B.TEAM_ALIAS.get(t.strip().upper(), t.strip().upper()) for t in (home, away))
+            if pair not in games:
+                raise B.D.NoData(f"NO_DATA: {away}@{home} is not an unplayed week {week} game")
+            return sims_for(home, away)
+        priced, skipped = B.price_board([dict(r) for r in rows], scheduled)
+        for home, away in games:
+            s = sims_for(home, away)
+            points[f"{away}@{home}"] = {
+                "home": sum(sum(o["pts"][0]) for o in s) / len(s), "away": sum(sum(o["pts"][1]) for o in s) / len(s)}
+        out[name] = {"rows": priced, "skipped": skipped, "projected_points": points}
+    return {"label": LABEL, "paper": "PAPER / 0u, never a card or a stake",
+            "inputs": {"board_sha256": _sha(raw) if board else None, "params_sha256": _sha(params_raw),
+                       "drive_sim_sha256": _sha((HERE / "drive_sim.py").read_bytes()),
+                       "d2_board_sha256": _sha((HERE / "d2_board.py").read_bytes()),
+                       "challenger_sha256": _sha(Path(__file__).read_bytes()),
+                       "freeze_utc": freeze_utc, "season": season, "week": week, "sims": sims, "seed": seed}, **out}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+    for f in ("--wh", "--freeze-utc", "--out"):
+        ap.add_argument(f, required=True)
+    ap.add_argument("--board", help="d2_board CSV of DraftKings rows; without it only points are forecast")
+    ap.add_argument("--week", type=int, required=True)
+    ap.add_argument("--season", type=int, required=True)
+    ap.add_argument("--sims", type=int, default=20000)
+    ap.add_argument("--seed", type=int, default=20261213)
+    a = ap.parse_args(argv)
+    doc = run(a.board, a.wh, a.freeze_utc, a.season, a.week, a.sims, a.seed)
+    with open(a.out, "x") as fh:        # a frozen forecast is never overwritten
+        json.dump(doc, fh, indent=1)
+    print(f"{LABEL}: {len(doc['d2_eoh']['projected_points'])} games, frozen {len(doc['frozen_d2']['rows'])} rows, eoh {len(doc['d2_eoh']['rows'])} rows")
+
+
+if __name__ == "__main__":
+    main()
