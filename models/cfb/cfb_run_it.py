@@ -472,6 +472,8 @@ def refuse_post_cutoff_completions(games, now_utc):
         try:
             ko = dt.datetime.fromisoformat(str(g.get("startDate")).replace("Z", "+00:00"))
         except (TypeError, ValueError):
+            ko = None
+        if ko is None or ko.tzinfo is None:
             raise Fail(f"CAPTURE_VINTAGE_UNVERIFIABLE: completed game {g.get('id')} has no parseable kickoff")
         if ko >= now_utc:
             raise Fail(f"CAPTURE_VINTAGE_POST_CUTOFF: completed game {g.get('id')} kicked off "
@@ -1683,7 +1685,12 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         why = kickoff_tbd(g)
         if why:
             withheld.append((label, why)); continue
-        ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            ko = None
+        if ko is None or ko.tzinfo is None:
+            withheld.append((label, "KICKOFF_TIME_INVALID: CFBD start date is missing or unreadable")); continue
         if L.get("kickoff_ct"):
             want = dt.datetime.combine(ko.astimezone(CT).date(),
                                        dt.datetime.strptime(L["kickoff_ct"], "%I:%M %p").time(), CT)
@@ -1935,8 +1942,11 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
                      "prop_coverage": coverage}}
 
 def recheck(doc, now_utc):
-    """Immediately before publication: anything that has kicked off moves to withheld."""
+    """Immediately before publication: anything that has kicked off, or is over the 12-point hold (a card
+    written before that rule), moves to withheld."""
     c = doc["card"]; keep = []
+    c["rows"], over = gap_hold(c["rows"])
+    c["withheld"] += [list(x) for x in over]
     started = {g["game"] for g in doc["model_projections"]["games"]
                if dt.datetime.fromisoformat(g["kickoff_utc"]) <= now_utc}
     for r in c["rows"]:

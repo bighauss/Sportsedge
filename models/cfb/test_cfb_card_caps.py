@@ -101,5 +101,42 @@ class GamesPlayed(unittest.TestCase):
         self.assertEqual(R.games_played(ok + [g(3, "A", "E", None, False)], now), {"A": 1, "B": 1, "C": 1, "D": 1})
 
 
+class BadStartDates(unittest.TestCase):
+    NOW = dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00")
+
+    def run_with(self, edit):
+        cap = fixture(); edit(cap["games"])
+        return R.run(copy.deepcopy(INTAKE), cap, self.NOW, lambda *_: cap["_weather"])
+
+    def test_board_game_is_withheld_by_name(self):
+        for bad in (None, "TBD", "2026-11-21T18:00:00"):
+            with self.subTest(bad=bad):
+                def edit(games):
+                    for g in games:
+                        if not g.get("completed"):
+                            g["startDate"] = bad
+                card, projs, wh, _ = self.run_with(edit)
+                self.assertEqual((card, projs), ([], []))
+                self.assertTrue(any("KICKOFF_TIME_INVALID" in w for _, w in wh))
+
+    def test_completed_game_still_refuses_the_whole_capture_by_name(self):
+        for bad in (None, "TBD", "2026-11-08T18:00:00"):
+            with self.subTest(bad=bad):
+                def edit(games):
+                    done = [g for g in games if g.get("completed")]
+                    (done or games)[0].update(startDate=bad, completed=True)
+                with self.assertRaisesRegex(R.Fail, "CAPTURE_VINTAGE_UNVERIFIABLE"):
+                    self.run_with(edit)
+
+
+class RecheckHold(unittest.TestCase):
+    def test_a_saved_row_over_the_hold_is_withheld(self):
+        rows = [dict(row(1, "Spread", p, .05, f"1|SIDE|{p}"), p_model=m, p_market=.5) for p, m in (("ok", .6), ("old", .9))]
+        doc = {"card": {"rows": rows, "withheld": []}, "model_projections": {"games": []}}
+        out = R.recheck(doc, BadStartDates.NOW)["card"]
+        self.assertEqual([(r["pick"], r["rank"]) for r in out["rows"]], [("ok", 1)])
+        self.assertIn("HOLD_GAP_OVER_12", out["withheld"][0][1])
+
+
 if __name__ == "__main__":
     unittest.main()
