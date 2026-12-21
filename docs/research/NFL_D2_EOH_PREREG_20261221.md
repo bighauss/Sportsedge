@@ -43,9 +43,19 @@ error 10.84, margin 10.14. The difference from frozen D2 is +0.028 (95% CI -0.01
   freeze, sims and seed. If a game has several runs, the first counts. No forecast is made after kickoff.
 - **Order rule:** forecasts are frozen before results; the output file is never overwritten. The file's
   sha256 is published before kickoff. Boards and prices stay private.
-- **Decision point:** once, after the last game above. Fewer than 100 graded games = no decision.
+- **Fixed run settings:** seed 20261213 and 20,000 simulations, not options. The output records its creation time and the
+  hash of every warehouse file used. Only games that kick off after the real clock are forecast, so a run cannot be
+  backdated. It counts only if its sha256 was posted on #687 before the kickoff.
+- **Comparator:** frozen D2 as it is today, for the whole test, even if production D2 changes later: `drive_sim.py`
+  sha256 `8056a6e27362d6099b4c3246f29ba2f1fa9849089b10e0eb1114e6004cfd46e4`, `params.json` sha256
+  `ef69f5cb4b19b11db56a59cfe71853d0be928a442af7921e0b458e9b39de51e9`.
+- **Coverage:** the denominator is every scheduled game that was played. If fewer than 90% have a counted forecast,
+  the result is a **fail**, not "no decision".
+- **Decision point:** once, after the last game above.
 - **Primary metric:** absolute error of the projected total against the final total, challenger minus frozen,
-  paired by game, with a 95% CI clustered by week.
+  paired by game, with a 95% CI clustered by week:
+  percentile bootstrap, whole weeks drawn with replacement, 10,000 draws, `random.Random(20261221)`. There are only
+  about 11 weeks, so this CI is approximate and may be too narrow.
 - **Secondary:** mean signed total error; margin absolute error; Brier of P(over) and P(home cover) at the
   captured DraftKings line, pushes excluded, with the DK no-vig price on the same rows.
 
