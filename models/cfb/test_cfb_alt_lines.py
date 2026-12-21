@@ -71,16 +71,26 @@ class Intake(unittest.TestCase):
         self.assertEqual(L["altSpreads"], [[-3.5, 175, -210], [7.5, -180, 150], [10.5, -330, 250]])
         self.assertEqual(L["altTotals"], [[44.5, -220, 180], [58.5, 190, -235]])
 
-    def test_conflicting_rung_refuses_the_capture_and_repeats_collapse(self):
+    def test_conflicting_rung_drops_that_ladder_and_repeats_collapse(self):
         rows = self.rows() + [row("Alpha @ Beta", "Alt Spread", "-10.5", "+250", "-330")]
         self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["altSpreads"][0], [-10.5, 250, -330])
         rows.append(row("Alpha @ Beta", "Alt Spread", "-10.5", "+260", "-340"))
-        with self.assertRaises(C.IntakeError):
-            C.convert(rows, GAMES, "2026-12-12")
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertNotIn("altSpreads", lines[0])
+        self.assertIn("altTotals", lines[0])
+        self.assertIn(("Alpha @ Beta", "ALT_LADDER_DROPPED Alt Spread CONFLICTING_DUPLICATE:-10.5"), rep)
 
-    def test_bad_alt_line_refuses_the_capture(self):
-        with self.assertRaises(C.IntakeError):
-            C.convert(self.rows() + [row("Alpha @ Beta", "Alt Total", "44.25", "-110", "-110")], GAMES, "2026-12-12")
+    def test_bad_alt_cell_never_costs_the_main_lines(self):
+        clean, _ = C.convert([r for r in self.rows() if not r["market"].startswith("Alt")], GAMES, "2026-12-12")
+        for line, over in (("44.25", "-110"), ("", "-110"), ("PK", "-110"), ("44.5", "EVEN")):
+            with self.subTest(line=line, over=over):
+                bad = row("Alpha @ Beta", "Alt Total", line, over, "-110")
+                lines, rep = C.convert(self.rows() + [bad], GAMES, "2026-12-12")
+                self.assertNotIn("altTotals", lines[0])
+                self.assertEqual({k: v for k, v in lines[0].items() if k != "altSpreads"}, clean[0])
+                self.assertEqual(sum("ALT_LADDER_DROPPED Alt Total" in st for _, st in rep), 1)
+        with self.assertRaises(C.IntakeError):      # a bad main price still refuses the capture
+            C.convert([row("Alpha @ Beta", "Total", "51.5", "EVEN", "-110")], GAMES, "2026-12-12")
 
 
 class Pricing(unittest.TestCase):
@@ -150,6 +160,30 @@ class Runner(unittest.TestCase):
             self.assertLessEqual(r["odds"], 250)
             self.assertIn("input_sha256", r)
         self.assertTrue(any("OWNER_MAX_PRICE" in w for _, w in withheld))
+
+    def test_opposite_rungs_are_never_both_ranked(self):
+        # Opposite sides carry different signals, so STACK_CAP_CLUSTER alone let both through.
+        cases = [dict(MAIN, spread=2.5, altSpreads=[[-9.5, 170, -205], [12.5, -205, 170]]),
+                 dict(MAIN, overUnder=55.5, altTotals=[[45.5, -150, 125], [65.5, 125, -150]])]
+        for line in cases:
+            card, _, withheld, _ = run([line])
+            for fam in ("SIDE", "PTS"):
+                rows = [r for r in card if r["signal"].split("|")[1] == fam]
+                if any(R.is_alt(r) for r in rows):
+                    self.assertEqual(len(rows), 1, rows)
+        up, down, other = ({"gameId": 7, "game": "g", "market": m, "pick": p, "signal": s} for m, p, s in
+                           (("Alt Total", "Over 45.5", "7|PTS|UP"), ("Total", "Under 55.5", "7|PTS|DOWN"),
+                            ("Spread", "Michigan +2.5", "7|SIDE|Michigan")))
+        kept, refused = R.lane_caps([dict(up), dict(down), dict(other)])
+        self.assertEqual([r["pick"] for r in kept], ["Over 45.5", "Michigan +2.5"])
+        self.assertIn("STACK_CAP_ALT", refused[0][1])
+        kept, _ = R.lane_caps([dict(up, market="Total"), dict(down)])    # no alt: rule on main unchanged
+        self.assertEqual(len(kept), 2)
+
+    def test_dropped_decimal_is_refused_by_name(self):
+        card, _, withheld, _ = run([dict(MAIN, altSpreads=[[-105.0, 240, -300]], altTotals=[[455.0, 240, -300]])])
+        self.assertFalse([r for r in card if R.is_alt(r)])
+        self.assertEqual(sum("ALT_OFF_MAIN_LINE" in w for _, w in withheld), 2, withheld)
 
     def test_bowl_alt_over_is_withheld_as_bias_suspect(self):
         fx = TR.fixture()

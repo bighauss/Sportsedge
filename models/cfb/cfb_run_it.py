@@ -105,6 +105,15 @@ def bowl_over_bias(card, bowl_ids):
     return kept, refused
 
 
+def is_alt(r):
+    return str(r.get("market") or "").startswith("Alt ")
+
+
+def _alt_group(r):
+    """(game, SIDE|PTS) without the side, so opposite sides of one market share it."""
+    return r.get("gameId"), str(r.get("signal") or "").split("|")[1:2]
+
+
 def lane_caps(card):
     """card is ranked best-first. Re-ranks the kept rows; refused rows carry a named reason."""
     kept, refused, seen, per_game = [], [], set(), {}
@@ -113,6 +122,9 @@ def lane_caps(card):
         if cluster in seen:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_CLUSTER: same game and cluster "
                                        "as a higher-ranked play")); continue
+        if any(_alt_group(k) == _alt_group(r) and (is_alt(k) or is_alt(r)) for k in kept):
+            refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_ALT: an alternate line cannot share "
+                                       "a game's side or points group with another play")); continue
         if per_game.get(r.get("gameId"), 0) >= MAX_PLAYS_PER_GAME:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_GAME: game already has "
                                        f"{MAX_PLAYS_PER_GAME} ranked plays")); continue

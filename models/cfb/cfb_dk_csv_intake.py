@@ -94,19 +94,28 @@ def convert(rows, games, capture_date):
         if g is None:
             report.append((label, "NO_CFBD_GAME")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        q = {}
+        q, alt_bad = {}, set()
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
             if capture_utc(capture_date, r["capture_time_ct"]) >= ko:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
-            v = (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
-            # a ladder has many lines per market: key each rung by its line
             if r["market"] in ALT_SCOPE:
-                k = (r["market"], _alt_line(r["line"])); v = (k[1],) + v[1:]
-            else:
-                k = (r["market"], norm(team))
+                # A bad rung drops that ladder with a report entry; it never costs the main lines.
+                # A ladder has many lines per market, so each rung is keyed by its line.
+                try:
+                    ln = _alt_line(r["line"])
+                    k, v = (r["market"], ln), (ln, odds(r["over_price"]), odds(r["under_price"]))
+                    if k in q and q[k] != v:
+                        raise IntakeError(f"CONFLICTING_DUPLICATE:{ln:g}")
+                    q[k] = v
+                except IntakeError as e:
+                    if r["market"] not in alt_bad:
+                        report.append((label, f"ALT_LADDER_DROPPED {r['market']} {e}"))
+                    alt_bad.add(r["market"])
+                continue
+            k, v = (r["market"], norm(team)), (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
             if k in q and q[k] != v:
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
             q[k] = v
@@ -141,7 +150,7 @@ def convert(rows, games, capture_date):
         for market, key, sign_line in (("Alt Spread", "altSpreads", True), ("Alt Total", "altTotals", False)):
             ladder = []
             for (mk, ln), v in q.items():
-                if mk != market or v[1] is None or v[2] is None:
+                if mk != market or mk in alt_bad or v[1] is None or v[2] is None:
                     continue
                 a, b = v[1], v[2]
                 if flip and sign_line:

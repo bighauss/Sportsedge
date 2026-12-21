@@ -12,17 +12,22 @@ A rung reaches the card only after:
   * the game has a posted, admitted main line of the same kind (orientation anchor), else ALT_NO_MAIN_LINE;
   * the shared ladder check (bad quote, duplicate of the main line, conflicting duplicate,
     market probabilities that move against the line);
+  * the rung's no-vig probability is within MAX_OFF_MAIN of what DK's own main line implies at that
+    number (ALT_OFF_MAIN_LINE): a dropped decimal such as -105 for -10.5 is a capture error, not an
+    edge. DK is compared with DK here; the model's projection is not used;
   * the runner's own quote sanity on the rung's pair (same rule as every main quote);
   * the owner price scope on the rung's pair (OS.refusal, the +250 cap), per rung.
 Rows then go through the runner's unchanged finalize, bowl Over bias, contradiction filter and
-lane caps. A rung shares its main market's correlation signal, so an alt and its main line (or two
-rungs) can never both be ranked on one game: the existing STACK_CAP_CLUSTER rule keeps the best one.
+lane caps. A rung keeps its main market's correlation signal, and the runner's lane caps also allow
+no second play from the same side or points group of a game when either one is an alt (STACK_CAP_ALT):
+two rungs can sit on opposite sides, which have different signals.
 Whole-point rungs carry their push probability (p_push) and their EV counts the refund.
 """
 from __future__ import annotations
 
 import os
 import sys
+from statistics import NormalDist
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
@@ -31,6 +36,16 @@ import alt_line_pricing as ALP  # noqa: E402
 import owner_price_scope as OS  # noqa: E402
 
 MARKETS = {"spread": "Alt Spread", "total": "Alt Total"}
+MAX_OFF_MAIN = 0.15     # data-integrity bound on a rung vs DK's main line; not a model threshold
+
+
+def off_main(kind, line, pa, pb, main, sd):
+    """Gap between a rung's no-vig side-a probability and the one DK's main line implies there."""
+    ml, mpa = float(main[0]), ALP.novig(main[1], main[2])[0]
+    sign = -1 if kind == "spread" else 1        # side a wins when X > sign * line
+    center = sign * ml + sd * NormalDist().inv_cdf(mpa)
+    win, push, _ = ALP.line_probs(center, sd, sign * line)
+    return abs(ALP.novig(pa, pb)[0] - win / (1 - push))
 
 
 def _row(proj, market, pick, line, odds, side, push, direction, signal, mean):
@@ -61,7 +76,9 @@ def price_alts(proj, line, quote_sanity):
         kept, bad = ALP.check_ladder(kind, [r if isinstance(r, (list, tuple)) else (r,) for r in rungs], main)
         refused += [f"{market} {l}: {why}" for l, why in bad]
         for l, pa, pb in kept:
-            why = quote_sanity(pa, pb) or OS.refusal([pa, pb], moneyline=False)
+            gap = off_main(kind, l, pa, pb, main, sd)
+            why = (f"ALT_OFF_MAIN_LINE: market probability is {gap:.2f} away from the main line's"
+                   if gap > MAX_OFF_MAIN else None) or quote_sanity(pa, pb) or OS.refusal([pa, pb], moneyline=False)
             if why:
                 refused.append(f"{market} {l:g}: {why}"); continue
             q = ALP.price_rung(kind, l, pa, pb, mu, sd, M.P_BLEND_MODEL)
