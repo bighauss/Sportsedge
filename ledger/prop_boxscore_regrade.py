@@ -17,6 +17,7 @@ Rules
 import csv
 import hashlib
 import json
+import math
 import sys
 
 STAT_COLUMNS = {
@@ -54,9 +55,17 @@ def load_rows(path, expected_sha256):
     return index
 
 
+def _finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def settle_value(value, side, line):
     if side not in ("over", "under"):
         raise RegradeError("BAD_SIDE")
+    if not _finite_number(value):
+        return "UNGRADED_MISSING_STAT"
+    if not _finite_number(line):
+        return "UNGRADED_MISSING_LINE"
     if value == line:
         return "PUSH"
     over_wins = value > line
@@ -86,8 +95,9 @@ def grade(prop, index):
     except ValueError:
         raise RegradeError("NON_NUMERIC_STAT:%s" % raw)
     outcome = settle_value(value, prop["side"], float(prop["line"]))
-    out.update(outcome=outcome, actual=value,
-               research_pnl_units=research_pnl(outcome, prop["american"]))
+    out.update(outcome=outcome, actual=value if _finite_number(value) else None,
+               research_pnl_units=0.0 if str(outcome).startswith("UNGRADED")
+               else research_pnl(outcome, prop["american"]))
     return out
 
 

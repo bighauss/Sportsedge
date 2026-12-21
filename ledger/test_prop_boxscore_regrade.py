@@ -49,6 +49,17 @@ class RegradeTests(unittest.TestCase):
         self.assertEqual(R.research_pnl("PUSH", -110), 0.0)
         self.assertEqual(R.research_pnl("WIN", 101), 1.01)
 
+    def test_nan_stat_is_ungraded_on_both_sides(self):
+        prop = dict(R.PROPS_20261115[0])
+        index = {(prop["player_id"], prop["game_id"]): {"passing_yards": "NaN"}}
+        for side in ("over", "under"):
+            got = R.grade(dict(prop, side=side), index)
+            self.assertEqual(got["outcome"], "UNGRADED_MISSING_STAT")
+            self.assertEqual(got["research_pnl_units"], 0.0)
+        self.assertEqual(R.settle_value(40.0, "over", float("nan")), "UNGRADED_MISSING_LINE")
+        self.assertEqual(R.settle_value(float("inf"), "under", 60.5), "UNGRADED_MISSING_STAT")
+        self.assertEqual(R.settle_value(True, "over", 0.5), "UNGRADED_MISSING_STAT")
+
     def test_unsupported_stat_fails_closed(self):
         with self.assertRaises(R.RegradeError):
             R.grade(dict(R.PROPS_20261115[0], stat="anytime_td"), self.index)

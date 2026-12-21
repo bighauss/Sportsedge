@@ -21,6 +21,16 @@ STAT = {"rush_yds": ("rushing", "YDS"), "pass_yds": ("passing", "YDS"),
 
 def dec(am): am = float(am); return 1 + (am / 100 if am > 0 else 100 / -am)
 
+def _american_profit(am):
+    """Profit on a 1u win, or None when the price is not American odds."""
+    if isinstance(am, bool) or not isinstance(am, (int, float)) or not math.isfinite(am):
+        return None
+    if am >= 100:
+        return am / 100
+    if am <= -100:
+        return 100 / -am
+    return None
+
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
     out = {}
@@ -48,6 +58,7 @@ def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
+    if hp == ap: return None, "TIED_FINAL_IMPOSSIBLE"
     m, pick = row["market"], row["pick"]
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
@@ -113,6 +124,9 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 continue
             res, why = result(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
+            if res in ("W", "L", "P") and second_source is None:
+                census["held:SECOND_SOURCE_NOT_SUPPLIED"] += 1
+                continue
             if second_source is not None:   # docs/MODEL_STANDARD.md item 5: held, never graded on one source
                 verdict = "SECOND_SOURCE_NO_START_TIME"
                 if gs[0].get("startDate") and isinstance(gs[0].get("homePoints"), (int, float)):
@@ -124,8 +138,11 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 if verdict != "SECOND_SOURCE_AGREES":
                     census["held:" + verdict] += 1; continue
                 census["second_source_confirmed"] += 1
+            if res in ("W", "L", "P") and _american_profit(r.get("odds")) is None:
+                census["held:INVALID_ODDS"] += 1
+                continue
             units = None
-            if res == "W": units = dec(r["odds"]) - 1
+            if res == "W": units = _american_profit(r["odds"])
             elif res == "L": units = -1.0
             elif res == "P": units = 0.0
             ledger.append(ledger_path, {

@@ -42,7 +42,7 @@ CBB_MILESTONES = {"PLAYER_POINTS_AT_LEAST", "PLAYER_REBOUNDS_AT_LEAST", "PLAYER_
                   "PLAYER_PA_AT_LEAST"}
 # One live main line per event/period: a new main line REPLACES the old one (ladders keep every line).
 CBB_MAIN_LINE = {"SPREAD", "TOTAL", "ML"}
-CBB_PERIODS = {"FG", "H1", "H2"}
+CBB_PERIODS = {"FG", "1H", "H2"}
 AMERICAN = re.compile(r"[+-]?\d{3,5}")
 
 
@@ -285,6 +285,20 @@ def _cbb_row_reason(r, now, request_cap):
     return None
 
 
+def _runner_row(r):
+    """Bridge input is away/over. The runner's contract is home/over.
+
+    SPREAD and ALT_SPREAD lines are the away line on the way in and the home
+    line on the way out, so the sign flips with the prices. Totals do not.
+    """
+    out = dict(r)
+    if r["market"] in {"SPREAD", "ALT_SPREAD", "ML"}:
+        out["price_a"], out["price_b"] = r["price_b"], r["price_a"]
+    if r["market"] in {"SPREAD", "ALT_SPREAD"} and r.get("line"):
+        out["line"] = canon_line(str(-Decimal(r["line"])))
+    return out
+
+
 def normalize_cbb(board_csv, captured_utc, now):
     """Validate and reconcile CBB rows. Returns (csv_text, exclusions, counts).
 
@@ -310,6 +324,8 @@ def normalize_cbb(board_csv, captured_utc, now):
             excluded.append({"row": n, "reason": "ROW_COLUMN_COUNT"})
             continue
         r = dict(zip(CBB_HEADER, (c.strip() for c in raw)))
+        if r["period"] == "H1":
+            r["period"] = "1H"
         why = _cbb_row_reason(r, now, request_cap)
         if why:
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
@@ -355,7 +371,8 @@ def normalize_cbb(board_csv, captured_utc, now):
     w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\n")
     w.writerow(CBB_HEADER)
     for _, r in good:
-        w.writerow([r[h] for h in CBB_HEADER])
+        emitted = _runner_row(r)
+        w.writerow([emitted[h] for h in CBB_HEADER])
     excluded.sort(key=lambda e: (e["row"], e["reason"]))
     return out.getvalue(), excluded, {"rows_in": rows_in, "rows_kept": len(good),
                                       "rows_excluded": len(excluded)}

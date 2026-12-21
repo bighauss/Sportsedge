@@ -220,6 +220,9 @@ def grade_market(m, final):
     g = {"market": m["market"], "card_status": m["status"], "pass_reason": m.get("pass_reason"),
          "outcome": None, "paper_selection": None, "paper_result": None,
          "hypothetical_flat_1u_return": None, "label": "PAPER", "stake_u": 0}
+    if final["home_score"] == final["away_score"]:
+        g["paper_result"] = "TIED_FINAL_IMPOSSIBLE"
+        return g
     if m["status"] != "PRICED_PAPER":
         g["paper_result"] = "NO_QUOTE" if m.get("pass_reason") == "MISSING_QUOTE" else "PASS"
         return g
@@ -284,13 +287,15 @@ def final_entries(finals, provider_raw, provider_manifest, second_source=None):
             except (Blocked, Pass, KeyError, TypeError, ValueError) as exc:
                 census["blocked:" + str(exc)] += 1
                 continue
-            if second_source is not None:   # independent ESPN confirmation (cbb_second_source); held, not graded
-                import cbb_second_source as SS
-                verdict, _ = SS.confirm(f["home_score"], f["away_score"], p["tip"], second_source)
-                if verdict != "SECOND_SOURCE_AGREES":
-                    census["held:" + verdict] += 1
-                    continue
-                census["second_source_confirmed"] += 1
+            if second_source is None:   # docs/MODEL_STANDARD.md item 5: never attach a final on one source
+                census["held:SECOND_SOURCE_NOT_SUPPLIED"] += 1
+                continue
+            import cbb_second_source as SS
+            verdict, _ = SS.confirm(f["home_score"], f["away_score"], p["tip"], second_source)
+            if verdict != "SECOND_SOURCE_AGREES":
+                census["held:" + verdict] += 1
+                continue
+            census["second_source_confirmed"] += 1
             out.append(("FINAL_ATTACHED", {
                 "game_id": gid, "market": None, "card_sha256": card["card_sha256"],
                 "final": f, "final_report_source_sha256": finals["source_sha256"],

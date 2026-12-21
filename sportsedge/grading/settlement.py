@@ -5,6 +5,8 @@ GradeRecord. It never guesses:
   * results come only from final scores / period scores and player box scores;
   * props are NEVER graded from team totals;
   * integer lines push; two-way period moneylines push on a tied period;
+  * a tied FULL-GAME final in a sport with no ties (CBB, CFB) is a data error ->
+    UNGRADED "TIED_FINAL_IMPOSSIBLE_<SPORT>" for every selection on the event (#456);
   * cancelled events -> VOID; postponed / suspended / abandoned / forfeit / no-contest
     -> UNGRADED (re-gradable) until the applicable book rule is confirmed; not-final -> UNGRADED;
   * moneyline is TWO-WAY only (ways=3 or a draw side is refused);
@@ -47,6 +49,8 @@ VOID_STATUSES = {"cancelled", "canceled"}
 # Book rules for these differ by time-to-resume / decided markets; never settle irreversibly.
 REVIEW_STATUSES = {"postponed", "suspended", "abandoned", "forfeit", "no_contest", "delayed"}
 RESULTS = ("W", "L", "P", "VOID", "UNGRADED")
+# Sports whose full game continues into overtime until decided: a tied FG final is impossible.
+NO_TIE_SPORTS = ("CBB", "CFB")
 
 
 class SettlementInputError(ValueError):
@@ -351,6 +355,9 @@ def settle(selection, event, players=None):
     elif _score(event.get("home_score"), "home_score") is None or \
             _score(event.get("away_score"), "away_score") is None:
         res, why, val = "UNGRADED", "FINAL_SCORE_MISSING", None
+    elif event["sport"] in NO_TIE_SPORTS and \
+            _score(event["home_score"], "home_score") == _score(event["away_score"], "away_score"):
+        res, why, val = "UNGRADED", "TIED_FINAL_IMPOSSIBLE_" + event["sport"], None
     else:
         m = selection.get("market")
         if m in PLAYER_OU or m in TD_MARKETS:

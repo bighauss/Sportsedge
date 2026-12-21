@@ -1,0 +1,223 @@
+"""The phrase an agent hears is the same dispatcher, or a hold. PAPER / 0u."""
+import json
+import os
+import shutil
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sportsedge.runit.command import execute, parse
+from sportsedge.runit.dispatch import ROOT, WIRED, _code_pin, _head_commit
+
+
+def _sha(raw: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(raw).hexdigest()
+
+
+class Command(unittest.TestCase):
+    def test_known_phrases_and_unknowns(self):
+        self.assertEqual(parse("Run it NFL")["sport"], "NFL")
+        self.assertEqual(parse("  run   it   cbb ")["sport"], "CBB")
+        self.assertIsNone(parse("Run it")["sport"])
+        self.assertEqual(parse("Run it ALL")["sport"], "ALL")
+        self.assertEqual(parse("Grade it")["command"], "grade")
+        self.assertIsNone(parse("Grade it")["sport"])
+        self.assertEqual(parse("Grade it NFL")["sport"], "NFL")
+        self.assertEqual(parse("Grade it ALL")["sport"], "ALL")
+        self.assertEqual(parse("Repair it")["command"], "repair")
+        self.assertEqual(parse("Show me the final card")["command"], "card")
+        self.assertEqual(parse("Show me system status")["command"], "status")
+        self.assertEqual(parse("bet the farm")["command"], "unknown")
+
+    def test_repair_grade_and_card_do_not_invent_a_result(self):
+        for phrase, reason in (
+            ("Repair it", "REPAIR_NOT_AUTHORIZED"),
+            ("Grade it", "AGENT_AUTH_UNAVAILABLE"),
+            ("Show me the final card", "NO_CERTIFIED_CARD"),
+            ("Run it", "SPORT_REQUIRED"),
+            ("Run it ALL", "ALL_NOT_ONE_EXECUTION"),
+            ("Run it cricket", "UNKNOWN_COMMAND"),
+        ):
+            got = execute(phrase)
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertIn(reason, got["hold_reasons"])
+            self.assertFalse(got["persisted"])
+
+    def test_audit_without_a_caller_holds(self):
+        from sportsedge.runit.test_dispatch import IsolatedHome
+        home = IsolatedHome()
+        try:
+            got = execute("Audit it")
+            self.assertIn("UNAUTHORIZED_AUDIT_AGENT", got["hold_reasons"])
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertFalse(got["certified"])
+            self.assertFalse(got["persisted"])
+            self.assertNotIn("stored_receipts", got)
+        finally:
+            home.close()
+
+    def test_audit_of_an_empty_store_is_not_a_grade(self):
+        from sportsedge.runit.test_dispatch import IsolatedHome, TOKENS, AUDIT_TOKENS
+        home = IsolatedHome()
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        os.environ["SPORTSEDGE_AUDIT_TOKENS"] = json.dumps(AUDIT_TOKENS)
+        try:
+            got = execute("Audit it", agent_id="grok-build", agent_token=AUDIT_TOKENS["grok-build"])
+            self.assertEqual(got["status"], "REPORT")
+            self.assertEqual(got["evidence"], "CLEAN")
+            self.assertEqual(got["stored_receipts"], 0)
+            self.assertEqual(got["verified_receipts"], 0)
+            self.assertEqual(got["official_counted"], 0)
+            self.assertIsNone(got["card"])
+            self.assertFalse(got["certified"])
+            self.assertFalse(got["persisted"])
+        finally:
+            home.close()
+            os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+            os.environ.pop("SPORTSEDGE_AUDIT_TOKENS", None)
+
+    def test_grade_it_holds_until_two_independent_sources_verify(self):
+        from sportsedge.runit.test_dispatch import TOKENS
+        self.assertIn("AGENT_AUTH_UNAVAILABLE", execute("Grade it NFL")["hold_reasons"])
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps(TOKENS)
+        who = {"agent_id": "grok-build", "agent_token": TOKENS["grok-build"]}
+        card, primary, second = b"card-v1", b"primary-final", b"second-final"
+        pins = {
+            "card_sha256": _sha(card), "card_bytes": card,
+            "primary_sha256": _sha(primary), "primary_bytes": primary,
+            "second_sha256": _sha(second), "second_bytes": second,
+            **who,
+        }
+        try:
+            self.assertIn("UNAUTHORIZED_AGENT", execute("Grade it NFL")["hold_reasons"])
+            self.assertIn("SPORT_REQUIRED", execute("Grade it", **who)["hold_reasons"])
+            bare = execute("Grade it NFL", **who)
+            self.assertIn("MISSING_GRADE_PINS", bare["hold_reasons"])
+            self.assertEqual(bare["graded"], 0)
+            self.assertFalse(bare["persisted"])
+            mismatched = dict(pins, card_bytes=b"other")
+            self.assertIn("GRADE_HASH_MISMATCH", execute("Grade it CBB", **mismatched)["hold_reasons"])
+            copied = dict(pins, second_bytes=primary, second_sha256=_sha(primary))
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute("Grade it CFB", **copied)["hold_reasons"])
+            self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NBA", **who)["hold_reasons"])
+            self.assertIn("SPORT_OUT_OF_SCOPE", execute("Grade it NHL", **who)["hold_reasons"])
+            bundled = execute("Grade it ALL", **pins)
+            self.assertIn("ALL_REQUIRES_PER_SPORT_BUNDLES", bundled["hold_reasons"])
+            self.assertNotIn("hashes_verified", bundled)
+            self.assertNotIn("inputs_verified", bundled)
+            held = execute("Grade it CBB", **pins)
+            self.assertIn("SOURCE_NOT_ALLOWLISTED", held["hold_reasons"])
+            self.assertEqual(held["sports"], ["CBB"])
+            self.assertIs(held["hashes_verified"], False)
+            self.assertIs(held["sources_independent"], False)
+            self.assertNotIn("inputs_verified", held)
+            espn = json.dumps({"sport": "NFL", "source": "espn"}).encode()
+            other = json.dumps({"sport": "NFL", "source": "nflverse"}).encode()
+            paid = json.dumps({"sport": "NFL", "source": "paid_feed"}).encode()
+            named = dict(pins, primary_bytes=espn, primary_sha256=_sha(espn),
+                         second_bytes=other, second_sha256=_sha(other))
+            spaced = espn + b" "
+            self.assertIn("SOURCE_NOT_ALLOWLISTED", execute(
+                "Grade it NFL", **dict(named, second_bytes=paid, second_sha256=_sha(paid)))["hold_reasons"])
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute(
+                "Grade it NFL", **dict(named, second_bytes=spaced, second_sha256=_sha(spaced)))["hold_reasons"])
+            same = json.dumps({"sport": "NFL", "source": "espn", "n": 2}).encode()
+            self.assertIn("SECOND_SOURCE_NOT_INDEPENDENT", execute(
+                "Grade it NFL", **dict(named, second_bytes=same, second_sha256=_sha(same)))["hold_reasons"])
+            empty = b'{"card": null, "selections": [{"sport": "NFL", "market": "moneyline", "price": -110}]}'
+            empty_pins = dict(named, card_bytes=empty, card_sha256=_sha(empty))
+            empty_got = execute("Grade it NFL", **empty_pins)
+            self.assertIn("RECEIPT_NOT_SIGNED", empty_got["hold_reasons"])
+            self.assertEqual(empty_got["graded"], 0)
+            self.assertIs(empty_got["sources_independent"], False)
+            self.assertIsNone(empty_got["card"])
+            self.assertFalse(empty_got["persisted"])
+            self.assertEqual(held["official_counted"], 0)
+            self.assertEqual(held["approved_stake_u"], 0)
+            self.assertEqual(held["graded"], 0)
+            self.assertIsNone(held["card"])
+            self.assertFalse(held["persisted"])
+        finally:
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+
+    def test_status_is_not_a_certification(self):
+        got = execute("Show me system status")
+        self.assertFalse(got["certified"])
+        self.assertFalse(got["live_execution"])
+        self.assertEqual(got["official_counted"], 0)
+        self.assertIn("run it nfl", got["commands"])
+
+    def test_run_it_nfl_without_pins_does_not_execute(self):
+        got = execute("Run it NFL")
+        self.assertIn("MISSING_PINS", got["hold_reasons"])
+        self.assertIn("odds_bytes", got["missing"])
+        self.assertNotIn("registry_dir", got["missing"])
+        self.assertNotIn("now_utc", got["missing"])
+        self.assertNotIn("max_age_seconds", got["missing"])
+        self.assertFalse(got["persisted"])
+
+    def test_run_it_nfl_uses_the_dispatcher(self):
+        import sportsedge.runit.dispatch as D
+        os.environ["SPORTSEDGE_RECEIPT_KEY"] = "test-only-receipt-key"
+        os.environ["SPORTSEDGE_AGENT_TOKENS"] = json.dumps({"grok-build": "grok-build-test-token"})
+        os.environ.pop("SPORTSEDGE_REPLAY", None)
+        real_now = D._service_now
+        D._service_now = lambda: datetime(2026, 12, 15, 18, 10, tzinfo=timezone.utc)
+        from sportsedge.runit.test_dispatch import IsolatedHome
+        home = IsolatedHome()
+        caller = Path(tempfile.mkdtemp())
+        try:
+            os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
+            inputs = json.dumps({
+                "base": {"ARI@SEA": {"away_pts": 20, "home_pts": 17, "source": "PINNED"}},
+                "captured_utc": "2026-12-15T18:00:00Z",
+            }).encode()
+            odds = b"DK-PRIVATE-LINE-DO-NOT-STORE-+110"
+            got = execute(
+                "Run it NFL",
+                model_sha256=_sha((ROOT / WIRED["NFL"]).read_bytes()),
+                odds_snapshot_sha256=_sha(odds),
+                inputs_sha256=_sha(inputs),
+                seed=0,
+                odds_bytes=odds,
+                inputs_bytes=inputs,
+                registry_dir=str(caller),
+                agent_id="grok-build",
+                agent_token="grok-build-test-token",
+                code_sha256=_code_pin("NFL"),
+                commit_sha=_head_commit(),
+                now_utc=datetime(2026, 12, 1, tzinfo=timezone.utc),
+                max_age_seconds=10 ** 9,
+                replay_authorized=True,
+            )
+            registry = home.root / "registry"
+            self.assertEqual(got["runner"], "runit_nfl.build_forecasts")
+            self.assertEqual(got["projections"], {"ARI@SEA": [20.0, 17.0]})
+            self.assertIsNone(got["card"])
+            self.assertEqual(got["official_counted"], 0)
+            self.assertNotIn("replay_authorized", got)
+            self.assertNotIn("DK-PRIVATE-LINE", json.dumps(got))
+            self.assertTrue(any(registry.iterdir()))
+            self.assertEqual(list(caller.iterdir()), [])
+            source = Path(execute.__code__.co_filename).read_text()
+            self.assertNotIn("os.environ", source)
+            self.assertNotIn("registry_dir", source)
+            self.assertNotIn("service.json", source)
+        finally:
+            D._service_now = real_now
+            home.close()
+            shutil.rmtree(caller)
+            os.environ.pop("SPORTSEDGE_RECEIPT_KEY", None)
+            os.environ.pop("SPORTSEDGE_AGENT_TOKENS", None)
+            os.environ.pop("SPORTSEDGE_REPLAY", None)
+            os.environ.pop("SPORTSEDGE_ANCHOR_DIR", None)
+
+
+if __name__ == "__main__":
+    unittest.main()

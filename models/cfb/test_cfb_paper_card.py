@@ -205,6 +205,42 @@ class NetworkOff(unittest.TestCase):
         self.fx.cleanup()
 
 
+class NeutralSiteFlag(NetworkOff):
+    def test_non_boolean_neutral_site_is_held_not_coerced(self):
+        for bad in ("false", None, 0, "true", 1):
+            with self.subTest(bad=bad):
+                self.fx.cleanup()
+                self.fx = Fixture()
+                self.fx.put("cfbd_games", games_doc({401: {"neutralSite": bad}}))
+                self.fx.standard(skip=("cfbd_games",))
+                row = by_gid(self.fx.slate(), 401)
+                self.assertEqual(row["status"], "HOLD")
+                self.assertIn("NEUTRAL_SITE_NOT_BOOLEAN", row["reasons"])
+                self.assertIsNone(row["neutral_site"])
+                self.assertNotIn("_model", row)
+        self.fx.cleanup()
+        self.fx = Fixture()
+        self.fx.standard()
+        home = by_gid(self.fx.slate(), 401)
+        self.assertEqual(home["status"], "READY")
+        self.assertIs(home["neutral_site"], False)
+        self.assertIs(home["_model"]["game_row"]["neutralSite"], False)
+
+    def test_frozen_forecast_refuses_a_non_boolean_flag(self):
+        with self.assertRaisesRegex(baselines.ModelRefused, "CFB_NEUTRAL_SITE_NOT_BOOLEAN"):
+            baselines.frozen_runit_forecast({"neutralSite": "false"}, {})
+        with self.assertRaisesRegex(baselines.ModelRefused, "CFB_NEUTRAL_SITE_NOT_BOOLEAN"):
+            baselines.frozen_runit_forecast({}, {})
+    def setUp(self):
+        self._sock = mock.patch.object(socket, "socket", side_effect=AssertionError("network used"))
+        self._sock.start()
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self._sock.stop()
+        self.fx.cleanup()
+
+
 class BaselineFreezeTests(NetworkOff):
     def test_frozen_model_file_and_weights_pinned(self):
         v = baselines.verify_frozen_model()

@@ -69,13 +69,20 @@ def _key(b):
 def price(board_rows, *, totals_order, fit=None):
     """Return (rows, skipped). Side a = home (SPREAD) or over (TOTAL/TT)."""
     fit = fit or load_fit()
-    anchors = {}
+    anchors, conflicts = {}, set()
     for b in board_rows:
         if b.get("sport") == "CBB" and b.get("period", "FG") == "FG" and b.get("market") in ("SPREAD", "TOTAL"):
             try:
-                anchors.setdefault(_key(b), {}).setdefault(b["market"], float(b["line"]))
+                line = float(b["line"])
             except (TypeError, ValueError):
-                pass
+                continue
+            key = _key(b)
+            slot = anchors.setdefault(key, {})
+            prior = slot.get(b["market"])
+            if prior is None:
+                slot[b["market"]] = line
+            elif prior != line:
+                conflicts.add(key)
     rows, skipped = [], []
     for b in board_rows:
         if b.get("sport") != "CBB" or b.get("period") != "1H":
@@ -87,6 +94,8 @@ def price(board_rows, *, totals_order, fit=None):
 
         if market not in MARKETS:
             skip("NO_MODEL_C1H_SCOPE"); continue
+        if _key(b) in conflicts:
+            skip("FG_ANCHOR_CONFLICT"); continue
         a = anchors.get(_key(b), {})
         if "SPREAD" not in a or "TOTAL" not in a:
             skip("NO_FG_ANCHOR"); continue
