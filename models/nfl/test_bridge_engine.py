@@ -151,7 +151,10 @@ class Refusals(unittest.TestCase):
                  (_doc(freeze_utc="2026-12-19 12:00"), "NFL_FREEZE_REQUIRED"),
                  (_doc(props_csv=3), "NFL_PROPS_FORMAT"),
                  (_doc(freeze_utc="2026-13-45T99:00:00Z"), "NFL_FREEZE_REQUIRED"),
-                 (_doc(games_csv=GAMES.replace("price_b\n", "price_b,line\n", 1)), "NFL_GAMES_HEADER"),
+                 *((_doc(games_csv=GAMES.replace("price_b\n", f"price_b,{c}\n", 1)), "NFL_GAMES_HEADER")
+                   for c in ("line", ' line ', '"line"')),
+                 *((_doc(props_csv=f"player,team,market,line,price_over,price_under,{c}\n"), "NFL_PROPS_HEADER")
+                   for c in ("line", ' line ', '"line"')),
                  (_doc(hold_teams=["NO"]), "NFL_HOLD_TEAMS_FORMAT"),
                  # each of these used to withhold nobody without a warning
                  (_doc(hold_teams="PHI;NO"), "NFL_HOLD_TEAMS_FORMAT"),
