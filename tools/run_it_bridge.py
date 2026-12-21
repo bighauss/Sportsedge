@@ -534,6 +534,10 @@ def _nfl_quote_key(board, d):
     """Exact market identity of a validated row. A spread/moneyline quoted from the away side is
     the same two-way market as the home-side row with the line negated and prices swapped."""
     k = {c: v for c, v in d.items() if c not in NFL_PRICE_COLS[board]}
+    if board == "games_csv" and k["market"] == "moneyline":
+        k["line"] = ""      # a moneyline has no line; boards may carry PK, ML or N/A there
+    if board == "games_csv" and k["market"] == "total":
+        k["side"] = ""      # a game total has no side
     k["line"] = canon_line(k.get("line", ""))
     if board == "props_csv":
         k["player"], k["market"] = player_key(k["player"]), k["market"].lower()

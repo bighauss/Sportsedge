@@ -519,6 +519,31 @@ class Nfl(unittest.TestCase):
         self.assertEqual(B.season_for("NFL", "2027-01-10T18:00:00Z"), 2026)
 
 
+class NflUnusedCells(unittest.TestCase):
+    """Cells a market does not use must neither crash the board nor hide a conflict."""
+    H = "home,away,market,period,side,line,price_a,price_b\n"
+
+    def norm(self, rows):
+        text, excl, counts = B.normalize_nfl(self.H + rows, "", "2026-11-28T17:30:00Z", NOW)
+        return [e["reason"] for e in excl], counts["games_kept"]
+
+    def test_text_line_on_a_moneyline_keeps_the_board(self):
+        for cell in ("PK", "N/A", "-", "ML", "EVEN", "0", ""):
+            with self.subTest(cell=cell):
+                self.assertEqual(self.norm("PHI,SEA,spread,FG,home,-3.5,-110,-110\n"
+                                           f"PHI,SEA,moneyline,FG,home,{cell},-160,135\n"), ([], 2))
+
+    def test_unused_cells_do_not_hide_a_conflict(self):
+        for a, b in (("moneyline,FG,home,PK,-160,135", "moneyline,FG,home,,-170,140"),
+                     ("total,FG,home,44.5,-110,-110", "total,FG,,44.5,-115,-105")):
+            with self.subTest(a=a):
+                self.assertEqual(self.norm(f"PHI,SEA,{a}\nPHI,SEA,{b}\n"), (["GAME_QUOTE_CONFLICT"] * 2, 0))
+
+    def test_team_total_side_still_separates_teams(self):
+        self.assertEqual(self.norm("PHI,SEA,team_total,FG,home,24.5,-110,-110\n"
+                                   "PHI,SEA,team_total,FG,away,24.5,-115,-105\n"), ([], 2))
+
+
 class NflKickoff(unittest.TestCase):
     SCHED = [{"game_type": "REG", "gameday": "2026-12-13", "gametime": "13:00", "home_team": "BAL", "away_team": "TB"},
              {"game_type": "REG", "gameday": "2026-12-13", "gametime": "16:25", "home_team": "SF", "away_team": "LA"}]
