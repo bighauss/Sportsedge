@@ -97,6 +97,22 @@ class Adapter(unittest.TestCase):
         i = again["inputs"]
         self.assertEqual(i["games_sha256"], hashlib.sha256(GAMES.encode()).hexdigest())
 
+    def test_board_whose_props_cannot_be_projected_keeps_its_game_prices(self):
+        # U1 writes no probability columns when nothing is projected; that used to lose the whole run.
+        U1 = E._load("u1_cli", "research/nfl_usage_props/cli.py")
+
+        def no_projection(argv):
+            Path(argv[argv.index("--out") + 1]).write_text(
+                "player,team,market,line,price_over,price_under,status,u1_market\n"
+                "New Rookie,PHI,rec yds,20.5,-110,-110,NO_DATA,receiving_yards\n")
+        head = "player,team,market,line,price_over,price_under\n"
+        with TemporaryDirectory() as td, mock.patch.object(U1, "main", no_projection), \
+                mock.patch.object(E._load("render", "research/nfl_experimental_card/render.py"), "main",
+                                  lambda a: Path(a[a.index("--out") + 1]).write_text("card")):
+            r = self.run_once(_wh(td), props_csv=head + "New Rookie,PHI,rec yds,20.5,-110,-110\n")
+        self.assertEqual(sum("home" in p for p in r["probabilities"]), 4)
+        self.assertIn({"player": "New Rookie", "market": "rec yds", "reason": "NO_DATA"}, r["skipped"])
+
     def test_changed_input_changes_result_hash(self):
         with TemporaryDirectory() as td:
             wh = _wh(td)
@@ -135,6 +151,7 @@ class Refusals(unittest.TestCase):
                  (_doc(freeze_utc="2026-12-19 12:00"), "NFL_FREEZE_REQUIRED"),
                  (_doc(props_csv=3), "NFL_PROPS_FORMAT"),
                  (_doc(freeze_utc="2026-13-45T99:00:00Z"), "NFL_FREEZE_REQUIRED"),
+                 (_doc(games_csv=GAMES.replace("price_b\n", "price_b,line\n", 1)), "NFL_GAMES_HEADER"),
                  (_doc(hold_teams=["NO"]), "NFL_HOLD_TEAMS_FORMAT"),
                  # each of these used to withhold nobody without a warning
                  (_doc(hold_teams="PHI;NO"), "NFL_HOLD_TEAMS_FORMAT"),

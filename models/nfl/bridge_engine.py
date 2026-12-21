@@ -136,7 +136,8 @@ def _latest(log, cut):
 
 
 def _header_ok(text, want):
-    return [h.strip() for h in text.splitlines()[0].split(",")][:len(want)] == want
+    got = [h.strip() for h in text.splitlines()[0].split(",")]
+    return got[:len(want)] == want and len(got) == len(set(got))     # a repeated column would overwrite
 
 
 def _check_rows(text, code):
@@ -257,7 +258,8 @@ def _execute(doc, wh_dir):
     probabilities = [{k: r.get(k) for k in ("home", "away", "market", "period", "side", "line", "selection",
                                             "params", "p_a", "p_b", "p_push")} for r in priced]
     probabilities += [{"player": r["player"], "team": r["team"], "market": r["u1_market"], "line": r["line"],
-                       "p_over": r["p_over"], "p_under": r["p_under"], "p_push": r["p_push"],
+                       # U1 leaves these columns out when no prop on the board could be projected
+                       "p_over": r.get("p_over"), "p_under": r.get("p_under"), "p_push": r.get("p_push"),
                        "status": r["status"]} for r in props_rows]
     result = {
         "engine": ENGINE_ID, "runner": ENGINE_ID, "hold": HOLD,
