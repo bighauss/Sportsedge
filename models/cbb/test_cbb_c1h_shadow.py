@@ -146,7 +146,13 @@ class RunnerIntegration(unittest.TestCase):
         self.assertIn("## First half detail: C1H (on card, unvalidated; PAPER / 0u)", md2)
         self.assertIn("| Synthetic 2 @ Synthetic 1 | 1H TOTAL | +64.5 |", md2)
         self.assertNotIn("C1H", md1)
-        self.assertIn("1h_total", md2.split("### All priced sides")[0])
+        # Dec 21 2026: the ranked section selects on card EV (model weight R.CARD_EV_WEIGHT_MODEL);
+        # 1H rows stay in the same pool, and appear ranked only when their card EV is positive.
+        self.assertIn("1h_total", md2.split("### All priced sides")[1])
+        ranked_sec = md2.split("### All priced sides")[0]
+        for r in h1:
+            if r["card_ev"] > 0:
+                self.assertIn(r["market"], ranked_sec)
 
     def test_screenshot_board_1h_rows_find_their_bound_fg_anchor(self):
         import test_cbb_screenshot_bindings as SB
