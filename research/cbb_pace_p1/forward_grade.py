@@ -51,6 +51,10 @@ class Hold(Exception):
     pass
 
 
+# Commit 60060cd (p1.py with the fitted SDs) opened the forward window; see TEST_PLAN.md.
+WINDOW_OPEN = datetime(2026, 12, 21, 17, 14, 24, tzinfo=timezone.utc)
+
+
 def _z(s):
     if not isinstance(s, str) or not s.endswith("Z"):
         raise Hold("UTC_Z_REQUIRED")
@@ -112,6 +116,12 @@ def load_run(run_dir):
             rec.update(p1_total=t, p1_margin=m, no_p1_reason=None)
         out[gid] = rec
     return freeze, card["card_sha256"], out
+
+
+def in_window(runs):
+    """TEST_PLAN: only cards from the commit that freezes the SDs onward count. -> (eligible, n early)."""
+    ok = [r for r in runs if r[0] >= WINDOW_OPEN]
+    return ok, len(runs) - len(ok)
 
 
 def first_freeze(runs):
@@ -227,7 +237,7 @@ def verdict(rows):
 
 
 def report(run_dirs, captures, espn_paths):
-    runs = [load_run(d) for d in run_dirs]
+    runs, early = in_window([load_run(d) for d in run_dirs])
     games, later = first_freeze(runs)
     finals, conflicts = load_finals(captures)
     espn = SS.espn_events([CAP.safe_path(p).read_bytes() for p in espn_paths])
@@ -238,7 +248,7 @@ def report(run_dirs, captures, espn_paths):
             "rule": {"window_graded_games": WINDOW_N, "harm_check_games": HARM_N,
                      "harm_if_p1_total_mae_minus_frozen_gt": HARM_MAE_MARGIN,
                      "validated_if_p1_total_mae_minus_frozen_le": -PASS_MAE_IMPROVEMENT},
-            "counts": {"runs": len(runs), "first_freeze_games": len(rows), "later_run_copies_ignored": later,
+            "counts": {"runs": len(runs), "runs_before_window": early, "first_freeze_games": len(rows), "later_run_copies_ignored": later,
                        "graded": census.get("GRADED", 0),
                        "held": sum(r["status"] == "HELD" for r in rows),
                        "ungraded_permanent": sum(r["status"] == "UNGRADED" for r in rows),

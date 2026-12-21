@@ -67,6 +67,13 @@ class TimeOrdering(unittest.TestCase):
 
 
 class FirstFreeze(unittest.TestCase):
+    def test_run_before_the_sd_commit_cannot_own_a_game(self):
+        at = FG.WINDOW_OPEN
+        runs = [(at - timedelta(seconds=1), "early", {"1000": game(0, p1_total=1.0)}),
+                (at, "first", {"1000": game(0, p1_total=2.0)})]
+        ok, early = FG.in_window(runs)
+        self.assertEqual((early, FG.first_freeze(ok)[0]["1000"]["p1_total"]), (1, 2.0))
+
     def test_earliest_run_wins_regardless_of_input_order(self):
         early, late = game(0, p1_total=130.0), game(0, p1_total=160.0)
         early["freeze_utc"], late["freeze_utc"] = z(T0 - timedelta(hours=8)), z(T0 - timedelta(hours=2))
