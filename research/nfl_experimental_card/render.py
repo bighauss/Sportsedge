@@ -16,7 +16,7 @@ from pathlib import Path
 
 ONE_SIDED_VIG = 1.045  # models/nfl/runit_ledger.py
 ALT_MARKETS = {"Alt Spread", "Alt Total", "Alt Team Total"}
-GAP = 0.15  # larger model/market gaps are usually missing QB/injury/role information
+GAP = 0.12  # RISK_POLICY.md: a model/market gap over 12 points is HOLD (usually missing QB/injury/role news)
 LABEL = "EXPERIMENTAL / UNVALIDATED / PAPER 0u"
 TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
 
