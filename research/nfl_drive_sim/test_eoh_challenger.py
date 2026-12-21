@@ -98,7 +98,9 @@ def test_both_engines_price_the_same_board_and_output_is_create_only(tmp_path, m
     keys = ("home", "away", "market", "line", "price_a", "price_b", "market_a")
     assert [[r[k] for k in keys] for r in a["rows"]] == [[r[k] for k in keys] for r in b["rows"]]
     assert len(a["rows"]) == 1 and a["skipped"] == b["skipped"] and "ZZZ" in a["skipped"][0]["reason"]
-    assert a["projected_points"] != b["projected_points"]
+    c = doc["d2_eoh_clock"]
+    assert a["projected_points"] != b["projected_points"] != c["projected_points"]
+    assert set(c["projected_points"]) == set(b["projected_points"]) and c["skipped"] == a["skipped"]
     assert set(a["projected_points"]) == set(b["projected_points"]) == {"BBB@AAA", "DDD@CCC"}   # no line needed
     with pytest.raises(FileExistsError):
         X.main(args)

@@ -7,7 +7,7 @@ loads its own private copy of drive_sim.py and changes one thing: an EOH drive u
 That is the same as PR #774's `break` after EOH. The frozen files are not edited, and nothing that
 prices the NFL card imports this file.
 
-It forecasts every not-yet-started game of one week with both engines (same warehouse, freeze, sims,
+It forecasts every not-yet-started game of one week with frozen D2, D2-EOH and D2-EOH-CLOCK (same warehouse, freeze, sims,
 seed and parameters), and prices the board's rows if one is given. A missing DK line never drops a game. Test plan: docs/research/NFL_D2_EOH_PREREG_20261221.md.
 Output carries DK prices if the board did: keep it private.
 """
@@ -22,6 +22,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
+# Second candidate: the same fix with clock_scale refitted the way 1.065 was (zero mean total bias on
+# 2021-2024 games, 300 sims a game). Fixed before any forward game; see the test plan.
+EOH_CLOCK_SCALE = 1.042
 LABEL = "D2_EOH_EXPERIMENTAL_UNPROMOTED"
 
 
@@ -71,8 +74,10 @@ def run(board, wh, freeze_utc, season, week, sims, seed):
     rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
     params = json.loads(params_raw)["params"]
     out = {}
-    for name, B in zip(("frozen_d2", "d2_eoh"), engines()):
-        sims_for = B.engine_sims(wh, freeze_utc, season, sims, seed, params)
+    frozen, eoh = engines()
+    for name, B, p in (("frozen_d2", frozen, params), ("d2_eoh", eoh, params),
+                       ("d2_eoh_clock", eoh, dict(params, clock_scale=EOH_CLOCK_SCALE))):
+        sims_for = B.engine_sims(wh, freeze_utc, season, sims, seed, p)
         points = {}
         games = week_games(wh, freeze_utc, season, week, B.D)
 
@@ -92,7 +97,7 @@ def run(board, wh, freeze_utc, season, week, sims, seed):
                        "drive_sim_sha256": _sha((HERE / "drive_sim.py").read_bytes()),
                        "d2_board_sha256": _sha((HERE / "d2_board.py").read_bytes()),
                        "challenger_sha256": _sha(Path(__file__).read_bytes()),
-                       "freeze_utc": freeze_utc, "season": season, "week": week, "sims": sims, "seed": seed}, **out}
+                       "freeze_utc": freeze_utc, "season": season, "week": week, "eoh_clock_scale": EOH_CLOCK_SCALE, "sims": sims, "seed": seed}, **out}
 
 
 def main(argv=None):
