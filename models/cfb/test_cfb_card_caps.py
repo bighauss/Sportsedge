@@ -136,6 +136,11 @@ class RecheckHold(unittest.TestCase):
         out = R.recheck(doc, BadStartDates.NOW)["card"]
         self.assertEqual([(r["pick"], r["rank"]) for r in out["rows"]], [("ok", 1)])
         self.assertIn("HOLD_GAP_OVER_12", out["withheld"][0][1])
+        del rows[0]["p_model"]
+        doc = {"card": {"rows": rows[:1], "withheld": []}, "model_projections": {"games": []}}
+        out = R.recheck(doc, BadStartDates.NOW)["card"]
+        self.assertEqual(out["rows"], [])
+        self.assertIn("HOLD_GAP_UNKNOWN", out["withheld"][0][1])
 
 
 if __name__ == "__main__":
