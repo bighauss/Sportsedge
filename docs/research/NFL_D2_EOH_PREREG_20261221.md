@@ -12,6 +12,30 @@ clock is left, so a simulated half can hold extra possessions (found in PR #774)
 Nothing else changes. `params.json` was fitted with the defect in place and is **not** refitted, so the
 candidate may score too few points. A refit would be a new candidate with its own plan.
 
+## Second candidate, D2-EOH-CLOCK (added 2026-12-21, before any forward game)
+After the plan above was committed, both engines were run on 495 finished 2025-26 games (600 sims). This is
+descriptive and is not part of the test:
+
+| | Mean signed total error | Total absolute error | Margin absolute error |
+|---|---|---|---|
+| Frozen D2 | -1.59 | 10.81 | 10.14 |
+| D2-EOH | -2.42 | 10.90 | 10.20 |
+
+D2-EOH was worse on totals by 0.088 points (95% CI 0.004 to 0.172), as the stale-fit warning above expected.
+Its rules are **not** changed. D2-EOH-CLOCK is the same fix with `clock_scale` refitted by the original
+method: zero mean total bias on 2021-2024 games only (1,087 games, 300 sims).
+
+| clock_scale | 1.065 | 1.045 | 1.025 |
+|---|---|---|---|
+| Training total bias | -0.919 | -0.129 | +0.696 |
+
+Interpolated to zero: **1.042**, fixed. No 2025-26 game and no betting line was used to choose it. It runs on the same
+games and inputs, with the same pass rule, except its primary CI is 97.5% because it is a second try. If both
+pass, only D2-EOH-CLOCK goes forward. Both results are reported either way.
+
+Checked once, after 1.042 was fixed, on the same 495 finished games: signed total error -1.49, total absolute
+error 10.84, margin 10.14. The difference from frozen D2 is +0.028 (95% CI -0.017 to 0.078): no better, no worse.
+
 ## Forward test
 - **Games:** every 2026 REG Week 16-18 game and every 2027 REG Week 1-8 game. `eoh_challenger.py` forecasts
   all of a week's unplayed games from the schedule, with or without a DraftKings line. A game with no forecast
