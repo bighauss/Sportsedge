@@ -1,7 +1,11 @@
 name: Daily ratings capture (CBBD adjusted + CFBD SP+, encrypted, PAPER)
 
 on:
-  workflow_dispatch:   # manual-only until a week of clean runs
+  workflow_dispatch:
+  # Daily at 04:13 CT (owner delegation Dec 21 2026, #687). Clean manual runs: Nov 21, Dec 17, Dec 21.
+  # The Central-date reservation gate allows at most one capture per date.
+  schedule:
+    - cron: '13 10 * * *'
 
 permissions:
   contents: read

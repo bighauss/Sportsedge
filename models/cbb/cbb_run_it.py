@@ -99,6 +99,32 @@ def capture_raw(name, url, private_dir, key=None, get=_get):
     return json.loads(b), {"source": name, "bytes": len(b), "sha256": sha(b), "observed_utc": utcz(obs),
                            "url_without_credentials": url}
 
+PROVIDER_ROW_CAP = 3000   # CBBD returns at most 3000 rows per request; a full page may be truncated
+CHUNK_DAYS = 7
+
+def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key=None, get=_get, days=CHUNK_DAYS):
+    """Season-to-date capture in date windows (one GET each, original bytes archived as
+    `{name}.partNN.raw.json`). Fails closed if any window returns a full provider page.
+    Rows are de-duplicated on identity; the merged list is archived as `{name}.raw.json`,
+    whose receipt lists every part."""
+    start, end = parse_z(start_utc), parse_z(end_utc)
+    rows, seen, parts, i = [], set(), [], 0
+    while start < end:
+        stop = min(start + timedelta(days=days), end)
+        q = urllib.parse.urlencode({**params, "startDateRange": utcz(start), "endDateRange": utcz(stop)})
+        part, rec = capture_raw(f"{name}.part{i:02d}", f"{base_url}?{q}", private_dir, key, get=get)
+        if not isinstance(part, list): raise Hold(f"{name.upper()}_NOT_A_LIST")
+        if len(part) >= PROVIDER_ROW_CAP: raise Hold(f"{name.upper()}_WINDOW_TRUNCATED_AT_PROVIDER_ROW_CAP")
+        for r in part:
+            ident = (r.get("gameId", r.get("id")), r.get("teamId"))
+            if ident not in seen:
+                seen.add(ident); rows.append(r)
+        parts.append(rec); start = stop; i += 1
+    merged = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+    _archive(private_dir, name, merged)
+    return rows, {"source": name, "bytes": len(merged), "sha256": sha(merged), "observed_utc": parts[-1]["observed_utc"],
+                  "url_without_credentials": base_url, "derived": "MERGED_DEDUPED_PARTS", "parts": parts}
+
 # ---------------------------------------------------------------- adapters (pure)
 def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
@@ -644,6 +670,24 @@ def missing_families(board_rows):
     return [f for f in SCOPE_FAMILIES if f not in seen]
 
 
+# Dec 21 2026 audit C1 (#687): DK CBB families outside the owner pricing scope stay visible on every
+# card with a named reason (CLAUDE.md coverage inventory), whether or not the board carries them.
+NO_PROPS_REASON = "NO_PRICE: DK player-prop quotes are not read from the board; player history is research only"
+NO_SGP_REASON = "BLOCK: SGP needs an exact DK SGP receipt; legs are never priced as independent"
+
+
+def coverage_inventory(board_rows):
+    """(period, market, state) for out-of-scope families: absent 2H/COMBO families are NOT_SUPPLIED;
+    player props and SGP are always listed with their reason. Report only."""
+    seen = {(b.get("period"), b.get("market")) for b in board_rows if b.get("sport") == "CBB"}
+    combo = any(p == "COMBO" for p, _ in seen)
+    out = [("2H", m, "NOT_SUPPLIED") for m in ("SPREAD", "TOTAL", "ML", "TT_HOME", "TT_AWAY")
+           if ("2H", m) not in seen]
+    if not combo:
+        out.append(("COMBO", "ANY", "NOT_SUPPLIED"))
+    return out + [("PLAYER", "PROPS", NO_PROPS_REASON), ("SGP", "ANY", NO_SGP_REASON)]
+
+
 def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ratings_receipt,
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
           totals_order_verified=False, config=None, diagnostic_repeat=False):
@@ -709,7 +753,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
              "board_coverage": board_coverage(board_rows),
-             "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "missing_families": missing_families(board_rows),
+             "coverage_inventory": coverage_inventory(board_rows), "neutral_total_realignments": neutral_total_audit,
              "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
              "screenshot_bindings": screenshot_bindings,
              "challenger_r1": R1.reprice(card, ladders, cfg),
@@ -757,6 +802,21 @@ def _best(m):
 # Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
 # market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
 EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+# Dec 21 2026 owner request (#687): raw model EV ran 30-52% on ranked plays and over-weighted the
+# model's totals disagreement with DK. Point-in-time season-2026 screen: model-vs-DK signal slope ~0,
+# CI upper ~0.10-0.15 (research/cbb_pace_p1/RESULTS_2026.md). Plays are selected and ranked by EV at
+# this model weight; raw independent EV stays on every row as a diagnostic. PAPER / 0u.
+# Dec 21 2026 review (#687): weight set to 0.0 (blend deleted from selection). No screen supports a
+# positive model weight. Season-2026 hold-out, ridge-replica ratings, slope of (actual - DK) on
+# (model - DK): margins -0.192 [-0.386, -0.009] (research/cbb_hca_h1/RESULTS_2026.md), wrong way;
+# totals +0.018 [-0.113, +0.155] (research/cbb_pace_p1/RESULTS_2026.md), no signal. Team totals and
+# 1H have no slope test. At 0.0 the card selects ZERO plays (see the hold in render_ev_report) and
+# CBB markets are RESEARCH until a challenger passes its preregistered forward window.
+CARD_EV_WEIGHT_MODEL = 0.0
+CARD_RESEARCH_LINE = ("CBB card status RESEARCH: model weight 0, zero plays selected. Evidence (season-2026 hold-out, "
+                      "replica ratings): the model's margin disagreement with DK pointed the wrong way (slope -0.19, "
+                      "95% CI -0.39 to -0.01); its totals disagreement showed no signal (+0.02, CI -0.11 to +0.16). "
+                      "Team totals and first half are untested.")
 C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
                "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
@@ -775,8 +835,9 @@ def ev_report_rows(card, extra):
                 for w in PR.CANDIDATE_BLEND_WEIGHTS]
         if not math.isclose(grid[-1], ev, rel_tol=1e-10, abs_tol=1e-12):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
+        card_ev = ev_per_unit(PR.blend(pm, mk, CARD_EV_WEIGHT_MODEL, push=push), push, price)
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
-                         captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         captured_utc=captured, book=book, independent_ev=ev, grid=grid, card_ev=card_ev,
                          model_prob=pm, push=push, market_novig=mk,
                          ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
@@ -823,15 +884,19 @@ def cbb_cluster(row):
     side = row["side"]
     if side in ("home", "away"):
         return row["game_id"], f"SIDE|{side}"
-    return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
+    # Owner ruling Dec 21 2026 (#687): at most one points play per game (game total, team totals and
+    # alt totals of either direction share one cluster): they win or lose together.
+    return row["game_id"], "PTS"
 
 
-def cbb_lane_caps(rows):
-    """rows best-first (ev_report_rows order). Returns (ranked positive plays, [(row, reason)])."""
+def cbb_lane_caps(rows, key="independent_ev"):
+    """rows best-first by key. Returns (ranked positive plays, [(row, reason)])."""
     ranked, capped, seen, per_game = [], [], set(), {}
     for x in rows:
-        if x["independent_ev"] <= 0:
+        if x[key] <= 0:
             continue
+        if x.get("guard") == "BLOWOUT_EXCLUDED":  # owner blowout rule: |spread| > 15 never ranked
+            capped.append((x, "BLOWOUT_EXCLUDED: |spread| above owner blowout limit")); continue
         c = cbb_cluster(x)
         if c in seen:
             capped.append((x, "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play")); continue
@@ -861,18 +926,36 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
-    ranked, capped = cbb_lane_caps(rows)
+    w = CARD_EV_WEIGHT_MODEL
+    ranked, capped = cbb_lane_caps(sorted(rows, key=lambda r: (-r["card_ev"], r["game_id"], r["market"], r["side"])),
+                                   key="card_ev")
+    held = []
+    if w <= 0:
+        # RESEARCH hold: with no model weight a positive card EV can only come from the book's own
+        # no-vig input (e.g. an interpolated ladder), not from the model. Fail closed: zero plays.
+        held, ranked = ranked, []
+    o += [f"### Ranked plays by card EV at model weight {w:g} ({len(ranked)} positive after owner lane caps; "
+          "not recommendations)", "",
+          f"Card EV = EV at {round(100*w)}/{round(100*(1-w))} model/DK no-vig blend. "
+          "Raw model EV is diagnostic only and does not select or rank plays.", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Card EV | Raw model EV | EV basis | Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---:|---|---|"]
     for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['card_ev'])} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
+                 f"{r['state']} / {r['guard']} |")
+    if not ranked and w <= 0:
+        o.append(CARD_RESEARCH_LINE)
+    elif not ranked:
+        o.append("No positive card EV among priced sides.")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+    if held:
+        o += ["", f"Research hold ({len(held)}; positive only from DK's own no-vig input, not selected):", ""]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: RESEARCH_HOLD_MODEL_WEIGHT_0" for r in held]
     if capped:
-        o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
+        o += ["", f"Capped by owner lane rules ({len(capped)}; blowout limit, max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
         o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
@@ -1027,7 +1110,8 @@ def render(card, names, extra):
     if c1h.get("rows") or c1h.get("skipped"):
         o += ["", "## First half detail: C1H (on card, unvalidated; PAPER / 0u)", "",
               "Frozen C1H (research/cbb_first_half, PREREG_cbb_1h.md): 1H mean = fitted share of DK's own FG main "
-              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and ranked with the same lane caps. "
+              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and pooled with the full-game rows; "
+              "the card selects plays only when the model weight is above 0. "
               "UNVALIDATED: the Dec 5-11 exploratory DK check showed no edge; the forward test starts Dec 13. "
               "1H moneyline assumes a tied half pushes.", "",
               "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
@@ -1042,13 +1126,14 @@ def render(card, names, extra):
             o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
     o += ["", "## Market intake coverage (all supplied rows)", "",
           "Counts describe input rows, not unique markets. No absent market is assumed captured.",
-          "First-half pricing and player-prop forecasts are not implemented in this runner." if "half_fit" in extra else
-          "First-half and player-prop forecasts are not implemented in this runner.", "",
+          "PERIOD_NOT_IMPLEMENTED means the full-game adapter does not read the row: 1H rows are priced by the first-half model "
+          "when the card shows First half detail, 2H/COMBO rows go to the second-half research sidecar, and player props are not priced here.", "",
           "| Period | Market | Admission state | Input rows |", "|---|---|---|---:|"]
     for c in extra.get("board_coverage", []):
         clean = lambda v: str(v).replace("|", "/").replace("\\n", " ").replace("\\r", " ")
         o.append(f"| {clean(c['period'])} | {clean(c['market'])} | {c['state']} | {c['rows']} |")
     o += [f"| {p} | {m} | NOT_SUPPLIED | 0 |" for p, m in extra.get("missing_families", [])]
+    o += [f"| {p} | {m} | {st} | 0 |" for p, m, st in extra.get("coverage_inventory", [])]
     o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. "
           f"Confirmed-neutral side-dependent realignments (spread sign/prices, ML prices, TT home/away swapped exactly): "
           f"{len(extra.get('neutral_side_realignments', []))}."]
@@ -1143,6 +1228,8 @@ def _write_receipt(out_dir, run_id, now, card, extra, errors, ledger_path):
            "priced_markets": None if card is None else card["priced_market_rows"],
            "ladder_rows_priced": None if extra is None else len(extra["ladders"]),
            "ledger_rows": n_ledger, "errors": errors,
+           "card_weight_model": CARD_EV_WEIGHT_MODEL,
+           "card_status": "RESEARCH_ZERO_PLAYS" if CARD_EV_WEIGHT_MODEL <= 0 else "RANKED",
            "ledger_reconciliation": None if extra is None else extra.get("ledger"),
            "ladders_rejected_by_code": None if extra is None else dict(sorted(
                Counter(w.split(":")[0] for _, _, w in extra["ladders_skipped"]).items())),
@@ -1231,13 +1318,13 @@ def main(argv=None):
             gcap = CAP.capture_games(season=x.season, start_utc=utcz(day0),
                                      end_utc=utcz(day0 + timedelta(hours=24)), private_dir=priv / "games", key=key)
             today = json.loads(Path(gcap["raw_path"]).read_bytes())
-            qs = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(day0)})
-            season_rows, srec = capture_raw("cbbd_games_season", f"{CAP.BASE}?{qs}", priv / "games", key)
+            season_rows, srec = capture_chunked("cbbd_games_season", CAP.BASE, {"season": x.season},
+                                                season_start, utcz(day0), priv / "games", key)
             by_id = {str(g.get("id")): g for g in season_rows}
             by_id.update({str(g.get("id")): g for g in today})
             games = list(by_id.values())
-            q = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(now)})
-            boxes, brec = capture_raw("cbbd_games_teams", f"{BOX_URL}?{q}", priv / "games", key)
+            boxes, brec = capture_chunked("cbbd_games_teams", BOX_URL, {"season": x.season},
+                                          season_start, utcz(now), priv / "games", key)
             espn_url = f"{ESPN_URL}?" + urllib.parse.urlencode({"dates": now.astimezone(CT).strftime("%Y%m%d"),
                                                                  "groups": 50, "limit": 500})
             espn, erec = capture_raw("espn_scoreboard", espn_url, priv / "games")
@@ -1357,6 +1444,14 @@ def main(argv=None):
     (out / "challenger_cal_r1.json").write_text(json.dumps(   # private: p_rep + K reveal the DK price
         {"label": "CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", "K": CAL.K, "approved_stake_u": 0,
          "rows": cal_rows, "skipped": cal_skipped}, sort_keys=True, indent=1, allow_nan=False))
+    # CBB-P1 (research/cbb_pace_p1/TEST_PLAN.md): forward-window sidecar only; never changes the card.
+    from research.cbb_pace_p1 import p1 as P1C
+    p1_markets = ("moneyline", "spread", "total", "team_total_home", "team_total_away")
+    p1_rows, p1_skipped = P1C.reprice(card, [ev for ev in ev_report_rows(card, extra) if ev["market"] in p1_markets],
+                                      prior_games(games, boxes, gcap["observed_utc"], x.season)[0])
+    (out / "challenger_cbb_p1.json").write_text(json.dumps(   # private: lines + p_dk reveal the DK price
+        {"label": P1C.LABEL, "sd": [P1C.SD_MARGIN, P1C.SD_TOTAL, P1C.SD_TEAM], "approved_stake_u": 0,
+         "rows": p1_rows, "skipped": p1_skipped}, sort_keys=True, indent=1, allow_nan=False))
     (out / "challenger_cbb_r1.json").write_text(json.dumps(
         {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
          "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))
