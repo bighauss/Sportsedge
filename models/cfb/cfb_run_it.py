@@ -983,6 +983,19 @@ class Fail(Exception):
     pass
 
 
+def kickoff_tbd(game):
+    """Withhold reason when CFBD has no confirmed kickoff, else None.
+    CFBD's /games schema types startTimeTBD as a non-null boolean; True means startDate is a
+    placeholder, and any other non-boolean value is unreadable, so both fail closed."""
+    if "startTimeTBD" not in game:
+        return None
+    v = game["startTimeTBD"]
+    if v is True:
+        return "KICKOFF_TIME_TBD: CFBD has no confirmed kickoff time"
+    if type(v) is not bool:
+        return "KICKOFF_TIME_TBD: CFBD startTimeTBD is not a boolean"
+    return None
+
 def require_cfbd_neutral_flag(game):
     """Fail closed before the unchanged frozen model can coerce unknown -> home.
 
@@ -1627,6 +1640,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             withheld.append((label, f"intake game id {L['cfbd_game_id']} != CFBD {g['id']}")); continue
         if g.get("seasonType") == "postseason":
             bowl_ids.add(g["id"])
+        # CFBD marks an unscheduled kickoff with startTimeTBD and a placeholder startDate.
+        # That placeholder must not drive the kickoff, line-vintage or forecast-window checks.
+        why = kickoff_tbd(g)
+        if why:
+            withheld.append((label, why)); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
         if L.get("kickoff_ct"):
             want = dt.datetime.combine(ko.astimezone(CT).date(),
