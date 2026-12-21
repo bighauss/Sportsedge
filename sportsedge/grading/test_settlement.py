@@ -121,9 +121,9 @@ class StatusAndMoney(unittest.TestCase):
 
 
 BOX = {"WR1": {"participated": True, "team": "HOM", "receiving_yards": 55, "receptions": 5,
-               "rushing_yards": 0, "rushing_tds": 0, "receiving_tds": 1, "special_teams_tds": 0},
+               "rushing_yards": 0, "rushing_tds": 0, "receiving_tds": 1, "special_teams_tds": 0, "fumble_recovery_tds": 0, "def_tds": 0},
        "QB1": {"participated": True, "team": "HOM", "passing_yards": 250, "passing_tds": 3,
-               "rushing_tds": 0, "receiving_tds": 0, "special_teams_tds": 0},
+               "rushing_tds": 0, "receiving_tds": 0, "special_teams_tds": 0, "fumble_recovery_tds": 0, "def_tds": 0},
        "RB9": {"participated": False, "team": "AWY"}}
 
 

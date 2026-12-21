@@ -6,7 +6,7 @@ EV = {"sport": "NFL", "event_id": "g1", "status": "final", "home_score": 20, "aw
 
 def _row(**kw):
     r = {"season": 2026, "week": 13, "player_id": "p1", "recent_team": "GB",
-         "rushing_tds": "1", "receiving_tds": "0", "special_teams_tds": "0",
+         "rushing_tds": "1", "receiving_tds": "0", "special_teams_tds": "0", "fumble_recovery_tds": "0", "def_tds": "0",
          "receptions": "3", "receiving_yards": "40"}
     r.update(kw)
     return r
