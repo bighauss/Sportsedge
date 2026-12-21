@@ -806,12 +806,17 @@ EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
 # model's totals disagreement with DK. Point-in-time season-2026 screen: model-vs-DK signal slope ~0,
 # CI upper ~0.10-0.15 (research/cbb_pace_p1/RESULTS_2026.md). Plays are selected and ranked by EV at
 # this model weight; raw independent EV stays on every row as a diagnostic. PAPER / 0u.
-# Dec 21 2026 review (#687): weight set to 0.0 (blend deleted from selection). H1 hold-out
-# (research/cbb_hca_h1/RESULTS_2026.md): model-vs-DK disagreement slope -0.192 [-0.386, -0.009],
-# CI excludes 0, so no positive model weight is supported. At 0.0 card EV is no-vig EV at the
-# offered price, which is never positive: the card selects ZERO plays and CBB markets are RESEARCH
-# until a challenger passes its preregistered forward window.
+# Dec 21 2026 review (#687): weight set to 0.0 (blend deleted from selection). No screen supports a
+# positive model weight. Season-2026 hold-out, ridge-replica ratings, slope of (actual - DK) on
+# (model - DK): margins -0.192 [-0.386, -0.009] (research/cbb_hca_h1/RESULTS_2026.md), wrong way;
+# totals +0.018 [-0.113, +0.155] (research/cbb_pace_p1/RESULTS_2026.md), no signal. Team totals and
+# 1H have no slope test. At 0.0 the card selects ZERO plays (see the hold in render_ev_report) and
+# CBB markets are RESEARCH until a challenger passes its preregistered forward window.
 CARD_EV_WEIGHT_MODEL = 0.0
+CARD_RESEARCH_LINE = ("CBB card status RESEARCH: model weight 0, zero plays selected. Evidence (season-2026 hold-out, "
+                      "replica ratings): the model's margin disagreement with DK pointed the wrong way (slope -0.19, "
+                      "95% CI -0.39 to -0.01); its totals disagreement showed no signal (+0.02, CI -0.11 to +0.16). "
+                      "Team totals and first half are untested.")
 C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
                "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
@@ -924,14 +929,14 @@ def render_ev_report(card, names, extra):
     w = CARD_EV_WEIGHT_MODEL
     ranked, capped = cbb_lane_caps(sorted(rows, key=lambda r: (-r["card_ev"], r["game_id"], r["market"], r["side"])),
                                    key="card_ev")
+    held = []
     if w <= 0:
         # RESEARCH hold: with no model weight a positive card EV can only come from the book's own
         # no-vig input (e.g. an interpolated ladder), not from the model. Fail closed: zero plays.
-        capped = [(r, "RESEARCH_HOLD_MODEL_WEIGHT_0") for r in ranked] + capped
-        ranked = []
+        held, ranked = ranked, []
     o += [f"### Ranked plays by card EV at model weight {w:g} ({len(ranked)} positive after owner lane caps; "
           "not recommendations)", "",
-          f"Card EV = EV at {round(100*w)}/{round(100*(1-w))} model/DK no-vig blend (point-in-time model-vs-DK slope ~0). "
+          f"Card EV = EV at {round(100*w)}/{round(100*(1-w))} model/DK no-vig blend. "
           "Raw model EV is diagnostic only and does not select or rank plays.", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Card EV | Raw model EV | EV basis | Validation |",
           "|---|---|---|---|---:|---|---:|---|---:|---:|---|---|"]
@@ -941,11 +946,14 @@ def render_ev_report(card, names, extra):
                  f"{r['captured_utc']} | {pct(r['card_ev'])} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
                  f"{r['state']} / {r['guard']} |")
     if not ranked and w <= 0:
-        o.append("CBB card status RESEARCH: model weight 0 (H1 hold-out slope excludes 0), zero plays selected.")
+        o.append(CARD_RESEARCH_LINE)
     elif not ranked:
         o.append("No positive card EV among priced sides.")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
+    if held:
+        o += ["", f"Research hold ({len(held)}; positive only from DK's own no-vig input, not selected):", ""]
+        o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: RESEARCH_HOLD_MODEL_WEIGHT_0" for r in held]
     if capped:
         o += ["", f"Capped by owner lane rules ({len(capped)}; blowout limit, max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
         o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
@@ -1102,7 +1110,8 @@ def render(card, names, extra):
     if c1h.get("rows") or c1h.get("skipped"):
         o += ["", "## First half detail: C1H (on card, unvalidated; PAPER / 0u)", "",
               "Frozen C1H (research/cbb_first_half, PREREG_cbb_1h.md): 1H mean = fitted share of DK's own FG main "
-              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and ranked with the same lane caps. "
+              "spread/total; fitted SDs. On the card by owner ruling (Dec 13 2026) and pooled with the full-game rows; "
+              "the card selects plays only when the model weight is above 0. "
               "UNVALIDATED: the Dec 5-11 exploratory DK check showed no edge; the forward test starts Dec 13. "
               "1H moneyline assumes a tied half pushes.", "",
               "| Game | Market | Line | Best side | Price | p model | p DK no-vig | Paper EV |", "|---|---|---|---|---|---|---|---|"]
@@ -1219,6 +1228,8 @@ def _write_receipt(out_dir, run_id, now, card, extra, errors, ledger_path):
            "priced_markets": None if card is None else card["priced_market_rows"],
            "ladder_rows_priced": None if extra is None else len(extra["ladders"]),
            "ledger_rows": n_ledger, "errors": errors,
+           "card_weight_model": CARD_EV_WEIGHT_MODEL,
+           "card_status": "RESEARCH_ZERO_PLAYS" if CARD_EV_WEIGHT_MODEL <= 0 else "RANKED",
            "ledger_reconciliation": None if extra is None else extra.get("ledger"),
            "ladders_rejected_by_code": None if extra is None else dict(sorted(
                Counter(w.split(":")[0] for _, _, w in extra["ladders_skipped"]).items())),

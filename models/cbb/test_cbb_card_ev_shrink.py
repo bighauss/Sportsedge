@@ -61,6 +61,11 @@ class CardEvShrink(unittest.TestCase):
         md = "\n".join(R.render_ev_report({"rows": []}, {}, x))
         self.assertIn("(0 positive after owner lane caps", md)
         self.assertIn("CBB card status RESEARCH", md)
+        # The reason names each market's own evidence: margins and totals did not fail the same way.
+        for part in ("margin disagreement", "-0.39 to -0.01", "totals disagreement", "-0.11 to +0.16", "untested"):
+            self.assertIn(part, md)
+        self.assertIn("Research hold (", md)
+        self.assertNotIn("Capped by owner lane rules", md)
 
     def test_blowout_excluded_never_ranked(self):
         m = ladder("1", .80, .50, price=(-110, -250)); m["blowout_excluded"] = True
