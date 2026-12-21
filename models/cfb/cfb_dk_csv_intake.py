@@ -4,8 +4,11 @@ CSV columns: player, team, game ("Away @ Home"), market, line, over_price, under
 Conventions (Muse): Spread / 1H Spread line = home spread, over_price = home, under_price = away;
 Moneyline over = home, under = away; Total / 1H Total over/under; Team Total: team column, over/under.
 
-Only the owner pricing scope is converted (full-game and 1H spread/total, moneyline, team totals);
-alts and props are skipped. Orientation comes from CFBD: a DK game listed the other way round is
+Only the owner pricing scope is converted (full-game and 1H spread/total, moneyline, team totals,
+and, since the owner's Dec 17 2026 approval, alternate spreads and totals); props and every other
+alternate market are skipped. Alt Spread / Alt Total rows follow their main market's convention
+(Alt Spread line = home spread, over_price = home, under_price = away) and are kept per line as
+altSpreads / altTotals ladders; a rung missing either price is one-sided and is left out. Orientation comes from CFBD: a DK game listed the other way round is
 flipped with its prices swapped. Fail closed:
   * a game with no CFBD record is reported NO_CFBD_GAME and left out;
   * a game whose CFBD kickoff is not confirmed (startTimeTBD) is reported KICKOFF_TIME_TBD and left out;
@@ -35,6 +38,7 @@ from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
 IN_SCOPE = {"Spread", "Moneyline", "Total", "Team Total", "1H Spread", "1H Total"}
+ALT_SCOPE = {"Alt Spread", "Alt Total"}
 # DK display names that differ from CFBD school names (exact, extend only with evidence)
 DK_TO_CFBD = {"Miami FL": "Miami", "Miami OH": "Miami (OH)", "Appalachian State": "App State"}
 
@@ -55,6 +59,17 @@ def odds(s):
     if not re.fullmatch(r"[+-]?\d+", s):
         raise IntakeError("BAD_PRICE:" + s)
     return int(s)
+
+
+def _alt_line(s):
+    s = (s or "").strip().replace("\u2212", "-")
+    try:
+        x = float(s)
+    except ValueError:
+        raise IntakeError("BAD_ALT_LINE:" + s) from None
+    if x != x or x in (float("inf"), float("-inf")) or x * 2 != int(x * 2):
+        raise IntakeError("BAD_ALT_LINE:" + s)
+    return x
 
 
 def capture_utc(date, hhmm_ct):
@@ -83,13 +98,35 @@ def convert(rows, games, capture_date):
             # placeholder startDate: no capture-vs-kickoff check is possible
             report.append((label, "KICKOFF_TIME_TBD")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        q = {}
+        q, alt_bad = {}, set()
         for r in rs:
-            if r["market"] not in IN_SCOPE:
+            if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
-            if capture_utc(capture_date, r["capture_time_ct"]) >= ko:
+            try:
+                late = capture_utc(capture_date, r["capture_time_ct"]) >= ko
+            except (ValueError, AttributeError):
+                if r["market"] in IN_SCOPE:
+                    raise
+                if r["market"] not in alt_bad:
+                    report.append((label, f"ALT_LADDER_DROPPED {r['market']} BAD_CAPTURE_TIME"))
+                alt_bad.add(r["market"]); continue
+            if late:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
+            if r["market"] in ALT_SCOPE:
+                # A bad rung drops that ladder with a report entry; it never costs the main lines.
+                # A ladder has many lines per market, so each rung is keyed by its line.
+                try:
+                    ln = _alt_line(r["line"])
+                    k, v = (r["market"], ln), (ln, odds(r["over_price"]), odds(r["under_price"]))
+                    if k in q and q[k] != v:
+                        raise IntakeError(f"CONFLICTING_DUPLICATE:{ln:g}")
+                    q[k] = v
+                except IntakeError as e:
+                    if r["market"] not in alt_bad:
+                        report.append((label, f"ALT_LADDER_DROPPED {r['market']} {e}"))
+                    alt_bad.add(r["market"])
+                continue
             k, v = (r["market"], norm(team)), (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
             if k in q and q[k] != v:
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
@@ -122,6 +159,17 @@ def convert(rows, games, capture_date):
             v = q.get(("Team Total", norm(team)))
             if v and v[0] and v[1] is not None and v[2] is not None:
                 L.update({f"{side}TT": float(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
+        for market, key, sign_line in (("Alt Spread", "altSpreads", True), ("Alt Total", "altTotals", False)):
+            ladder = []
+            for (mk, ln), v in q.items():
+                if mk != market or mk in alt_bad or v[1] is None or v[2] is None:
+                    continue
+                a, b = v[1], v[2]
+                if flip and sign_line:
+                    ln, a, b = -ln, b, a
+                ladder.append([ln, a, b])
+            if ladder:
+                L[key] = sorted(ladder)
         lines.append(L)
         report.append((label, "FLIPPED_TO_CFBD" if flip else "OK"))
     return lines, report
