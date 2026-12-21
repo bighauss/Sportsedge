@@ -99,6 +99,32 @@ def capture_raw(name, url, private_dir, key=None, get=_get):
     return json.loads(b), {"source": name, "bytes": len(b), "sha256": sha(b), "observed_utc": utcz(obs),
                            "url_without_credentials": url}
 
+PROVIDER_ROW_CAP = 3000   # CBBD returns at most 3000 rows per request; a full page may be truncated
+CHUNK_DAYS = 7
+
+def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key=None, get=_get, days=CHUNK_DAYS):
+    """Season-to-date capture in date windows (one GET each, original bytes archived as
+    `{name}.partNN.raw.json`). Fails closed if any window returns a full provider page.
+    Rows are de-duplicated on identity; the merged list is archived as `{name}.raw.json`,
+    whose receipt lists every part."""
+    start, end = parse_z(start_utc), parse_z(end_utc)
+    rows, seen, parts, i = [], set(), [], 0
+    while start < end:
+        stop = min(start + timedelta(days=days), end)
+        q = urllib.parse.urlencode({**params, "startDateRange": utcz(start), "endDateRange": utcz(stop)})
+        part, rec = capture_raw(f"{name}.part{i:02d}", f"{base_url}?{q}", private_dir, key, get=get)
+        if not isinstance(part, list): raise Hold(f"{name.upper()}_NOT_A_LIST")
+        if len(part) >= PROVIDER_ROW_CAP: raise Hold(f"{name.upper()}_WINDOW_TRUNCATED_AT_PROVIDER_ROW_CAP")
+        for r in part:
+            ident = (r.get("gameId", r.get("id")), r.get("teamId"))
+            if ident not in seen:
+                seen.add(ident); rows.append(r)
+        parts.append(rec); start = stop; i += 1
+    merged = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+    _archive(private_dir, name, merged)
+    return rows, {"source": name, "bytes": len(merged), "sha256": sha(merged), "observed_utc": parts[-1]["observed_utc"],
+                  "url_without_credentials": base_url, "derived": "MERGED_DEDUPED_PARTS", "parts": parts}
+
 # ---------------------------------------------------------------- adapters (pure)
 def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
@@ -1231,13 +1257,13 @@ def main(argv=None):
             gcap = CAP.capture_games(season=x.season, start_utc=utcz(day0),
                                      end_utc=utcz(day0 + timedelta(hours=24)), private_dir=priv / "games", key=key)
             today = json.loads(Path(gcap["raw_path"]).read_bytes())
-            qs = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(day0)})
-            season_rows, srec = capture_raw("cbbd_games_season", f"{CAP.BASE}?{qs}", priv / "games", key)
+            season_rows, srec = capture_chunked("cbbd_games_season", CAP.BASE, {"season": x.season},
+                                                season_start, utcz(day0), priv / "games", key)
             by_id = {str(g.get("id")): g for g in season_rows}
             by_id.update({str(g.get("id")): g for g in today})
             games = list(by_id.values())
-            q = urllib.parse.urlencode({"season": x.season, "startDateRange": season_start, "endDateRange": utcz(now)})
-            boxes, brec = capture_raw("cbbd_games_teams", f"{BOX_URL}?{q}", priv / "games", key)
+            boxes, brec = capture_chunked("cbbd_games_teams", BOX_URL, {"season": x.season},
+                                          season_start, utcz(now), priv / "games", key)
             espn_url = f"{ESPN_URL}?" + urllib.parse.urlencode({"dates": now.astimezone(CT).strftime("%Y%m%d"),
                                                                  "groups": 50, "limit": 500})
             espn, erec = capture_raw("espn_scoreboard", espn_url, priv / "games")
@@ -1357,6 +1383,14 @@ def main(argv=None):
     (out / "challenger_cal_r1.json").write_text(json.dumps(   # private: p_rep + K reveal the DK price
         {"label": "CHALLENGER_CAL_R1_PRIVATE_PAPER_0U", "K": CAL.K, "approved_stake_u": 0,
          "rows": cal_rows, "skipped": cal_skipped}, sort_keys=True, indent=1, allow_nan=False))
+    # CBB-P1 (research/cbb_pace_p1/TEST_PLAN.md): forward-window sidecar only; never changes the card.
+    from research.cbb_pace_p1 import p1 as P1C
+    p1_markets = ("moneyline", "spread", "total", "team_total_home", "team_total_away")
+    p1_rows, p1_skipped = P1C.reprice(card, [ev for ev in ev_report_rows(card, extra) if ev["market"] in p1_markets],
+                                      prior_games(games, boxes, gcap["observed_utc"], x.season)[0])
+    (out / "challenger_cbb_p1.json").write_text(json.dumps(   # private: lines + p_dk reveal the DK price
+        {"label": P1C.LABEL, "sd": [P1C.SD_MARGIN, P1C.SD_TOTAL, P1C.SD_TEAM], "approved_stake_u": 0,
+         "rows": p1_rows, "skipped": p1_skipped}, sort_keys=True, indent=1, allow_nan=False))
     (out / "challenger_cbb_r1.json").write_text(json.dumps(
         {"label": R1.LABEL, "team_total_sd_factor": R1.TEAM_TOTAL_SD_FACTOR, "approved_stake_u": 0,
          "rows": extra["challenger_r1"]}, sort_keys=True, indent=1, allow_nan=False))
