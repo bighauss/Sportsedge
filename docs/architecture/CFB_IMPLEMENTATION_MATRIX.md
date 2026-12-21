@@ -32,7 +32,7 @@ still PAPER / 0u (`MODEL_UNVALIDATED_PAPER_0U`). Statuses are from reading the r
 |---|---|
 | Postseason fixtures | Opt-in `--include-postseason`; bowls passed as last regular week + 1. |
 | Neutral site | CFBD `neutralSite` required; neutral bowls get HFA 0 (end-to-end check in `research/cfb_bowls/test_bowl_readiness.py`). |
-| Kickoff time | CFBD `startTimeTBD` games are withheld (`KICKOFF_TIME_TBD`) by the runner and the DK intake on draft #800, so a placeholder start never drives the vintage, kicked-off or weather checks. DK captures carry no kickoff column, so there is no DK-vs-CFBD kickoff cross-check. |
+| Kickoff time | CFBD `startTimeTBD` games are withheld (`KICKOFF_TIME_TBD`) by the runner and the DK intake (#800, merged Dec 21 2026), so a placeholder start never drives the vintage, kicked-off or weather checks. When a line record carries `kickoff_ct` (58/58 in the Nov 21 capture), the runner withholds a game whose DK and CFBD kickoffs differ by more than 20 minutes. The DK CSV intake writes no `kickoff_ct`, so games from that route get no such cross-check. |
 | Neutral-site travel | Known model limit, not changed: the frozen model skips the time-zone travel penalty at neutral sites, so neither bowl team's travel is modelled. A change would be a formula change and needs the owner's word. |
 | Availability / opt-outs | Manual file required for postseason; live-intake checks and the bowl review guard are on #790. |
 | Totals bias | Bowl Over leans withheld as `BIAS_SUSPECT_431` until C431-A passes. |
@@ -47,7 +47,7 @@ rows), the intake parsers (`tools/parse_dk_cfb_boards.py`, `models/cfb/cfb_dk_cs
 
 | DK market | Captured | Priced | Gap |
 |---|---|---|---|
-| Moneyline | 58/58 | Yes | none |
+| Moneyline | 55/58 | Yes | 3 games had no moneyline in the capture |
 | Spread | 58/58 | Yes | none |
 | Total | 58/58 | Yes (bowl Overs held, #431) | bias repair pending (C431-A) |
 | 1H spread | 58/58 | Yes | none |
