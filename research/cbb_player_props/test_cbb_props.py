@@ -169,3 +169,20 @@ def test_bootstrap_report_uses_only_labelled_games():
     for market in ("pts", "double_double", "triple_double"):
         assert report[market]["game_bootstrap"]["games"] == 2
     assert report["pts"]["coverage80_game_bootstrap"]["rows"] == 2
+
+
+def test_cutoff_is_strict_for_provider_millisecond_tips(tmp_path):
+    # CBBD startDate carries ".000Z"; a game tipping exactly at the cutoff must not enter.
+    _capture(tmp_path, [_box(d, d) for d in range(1, 6)], "2025-01-10T00:00:00Z")
+    rows, _ = C.load(tmp_path, "2025-02-01T00:00:00Z")
+    e = CLI.engine_before(rows, "2025-01-05T23:00:00Z", P)  # day-5 tip == cutoff
+    assert e.pl[9]["n_season"] == 4
+    e = CLI.engine_before(rows, "2025-01-05T18:00:00-05:00", P)  # same instant, offset form
+    assert e.pl[9]["n_season"] == 4
+
+
+def test_freeze_rejects_file_observed_after_freeze_by_subsecond(tmp_path):
+    # capture.py writes microsecond observed_utc; 0.5 s after the freeze is after the freeze.
+    _capture(tmp_path, [_box(d, d) for d in range(1, 6)], "2025-01-10T00:00:00.500000Z")
+    rows, cen = C.load(tmp_path, "2025-01-10T00:00:00Z")
+    assert rows == [] and cen["FILE_OBSERVED_AFTER_FREEZE"] == 1
