@@ -74,6 +74,15 @@ class NoData(Exception):
     pass
 
 
+def utc(s):
+    """Parse an ISO-8601 instant with an explicit offset; compare instants, not strings."""
+    import datetime as dt
+    t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    if t.tzinfo is None:
+        raise ValueError("TIMESTAMP_WITHOUT_OFFSET")
+    return t
+
+
 # ---------------------------------------------------------------- data
 def load(capture_dir, freeze_utc):
     """Rows from capture files whose receipt observed_utc < freeze_utc and whose bytes match the
@@ -81,9 +90,10 @@ def load(capture_dir, freeze_utc):
     d = Path(capture_dir)
     census = Counter()
     boxes = {}
+    freeze = utc(freeze_utc)
     for line in (d / "receipts.jsonl").read_text().splitlines():
         rec = json.loads(line)
-        if rec["observed_utc"] >= freeze_utc:
+        if utc(rec["observed_utc"]) >= freeze:
             census["FILE_OBSERVED_AFTER_FREEZE"] += 1
             continue
         raw = (d / rec["file"]).read_bytes()

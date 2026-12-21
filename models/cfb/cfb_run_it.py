@@ -26,6 +26,7 @@ import sportsedge_cfb_model as M  # production model, imported unchanged
 import cfb_injury_intake as INJ
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 import owner_price_scope as OS  # noqa: E402
+import cfb_alt_lines as ALT  # noqa: E402  alt spreads/totals (owner approval Dec 17 2026)
 
 # Owner scope (relayed Dec 12 2026): CFB player props are not priced; MLs only -179..+199;
 # no play longer than +250. Only the prop-mechanics tests opt back in to props.
@@ -104,6 +105,15 @@ def bowl_over_bias(card, bowl_ids):
     return kept, refused
 
 
+def is_alt(r):
+    return str(r.get("market") or "").startswith("Alt ")
+
+
+def _alt_group(r):
+    """(game, SIDE|PTS) without the side, so opposite sides of one market share it."""
+    return r.get("gameId"), str(r.get("signal") or "").split("|")[1:2]
+
+
 def lane_caps(card):
     """card is ranked best-first. Re-ranks the kept rows; refused rows carry a named reason."""
     kept, refused, seen, per_game = [], [], set(), {}
@@ -112,6 +122,9 @@ def lane_caps(card):
         if cluster in seen:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_CLUSTER: same game and cluster "
                                        "as a higher-ranked play")); continue
+        if any(_alt_group(k) == _alt_group(r) and (is_alt(k) or is_alt(r)) for k in kept):
+            refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_ALT: an alternate line cannot share "
+                                       "a game's side or points group with another play")); continue
         if per_game.get(r.get("gameId"), 0) >= MAX_PLAYS_PER_GAME:
             refused.append((r["game"], f"{r['market']} {r['pick']}: STACK_CAP_GAME: game already has "
                                        f"{MAX_PLAYS_PER_GAME} ranked plays")); continue
@@ -536,6 +549,7 @@ RUNNER_SCHEMA_KEYS = frozenset({
     "homeMoneyline", "awayMoneyline", "h1Spread", "h1HomeOdds", "h1AwayOdds",
     "h1Total", "h1Over", "h1Under", "homeTT", "homeTTOver", "homeTTUnder",
     "awayTT", "awayTTOver", "awayTTUnder", "lines",
+    "altSpreads", "altTotals",
     # prop offers
     "away", "home", "market", "line", "gameId"})
 
@@ -982,6 +996,19 @@ def norm(s):
 class Fail(Exception):
     pass
 
+
+def kickoff_tbd(game):
+    """Withhold reason when CFBD has no confirmed kickoff, else None.
+    CFBD's /games schema types startTimeTBD as a non-null boolean; True means startDate is a
+    placeholder, and any other non-boolean value is unreadable, so both fail closed."""
+    if "startTimeTBD" not in game:
+        return None
+    v = game["startTimeTBD"]
+    if v is True:
+        return "KICKOFF_TIME_TBD: CFBD has no confirmed kickoff time"
+    if type(v) is not bool:
+        return "KICKOFF_TIME_TBD: CFBD startTimeTBD is not a boolean"
+    return None
 
 def require_cfbd_neutral_flag(game):
     """Fail closed before the unchanged frozen model can coerce unknown -> home.
@@ -1627,6 +1654,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             withheld.append((label, f"intake game id {L['cfbd_game_id']} != CFBD {g['id']}")); continue
         if g.get("seasonType") == "postseason":
             bowl_ids.add(g["id"])
+        # CFBD marks an unscheduled kickoff with startTimeTBD and a placeholder startDate.
+        # That placeholder must not drive the kickoff, line-vintage or forecast-window checks.
+        why = kickoff_tbd(g)
+        if why:
+            withheld.append((label, why)); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
         if L.get("kickoff_ct"):
             want = dt.datetime.combine(ko.astimezone(CT).date(),
@@ -1709,6 +1741,12 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 row["market_home_ml_p"] = pj["market_home_ml_p"]
                 row["mid_favourite_ml_band"] = pj["mid_favourite_ml_band"]
         rows += game_rows; withheld += scope_refused
+        alt_rows, alt_refused = ALT.price_alts(pj, line, quote_sanity)
+        for row in alt_rows:
+            row["input_sha256"] = pj["input_sha256"]
+            row["ctx_inputs_sha256"] = pj["ctx_inputs_sha256"]
+            row["vintage_status"] = pj["vintage_status"]
+        rows += alt_rows; withheld += [(label, why) for why in alt_refused]
         for mk, need in (("homeTT", f"{H} team total"), ("awayTT", f"{A} team total")):
             if line.get(mk) is None: withheld.append((label, f"{need}: no line in intake"))
         # One-sided milestones have no no-vig pair, so keep them out of the ranker.
@@ -1972,7 +2010,20 @@ def freeze_ledger(doc, ledger_path, now_utc=None):
         "model_file_sha256": doc["model_projections"].get("model_file_sha256"),
         "game_ids": game_ids, "rows": json.loads(json.dumps(rows, default=str))}, now=now)
 
+def _service_start_utc():
+    """Actual wall-clock start of this run; --now never moves it."""
+    return dt.datetime.now(dt.timezone.utc)
+
+def _prospective_postseason_review(doc, service_start):
+    """A live bowl run needs a completed review that covers at least one team."""
+    if not doc["teams_reviewed"]:
+        raise Fail("INJURY_FILE_TEAMS_REVIEWED_EMPTY: a bowl availability review must name the teams it covered")
+    reviewed = dt.datetime.fromisoformat(doc["reviewed_utc"].replace("Z", "+00:00"))
+    if reviewed > service_start:
+        raise Fail("INJURY_FILE_REVIEWED_AFTER_RUN_START: availability review is timestamped after this run began")
+
 def main(argv=None):
+    service_start = _service_start_utc()
     a = argparse.ArgumentParser()
     a.add_argument("intake", nargs="?"); a.add_argument("--season", type=int)
     a.add_argument("--out", default="cfb_run_it_out"); a.add_argument("--private-dir", default=None)
@@ -2005,13 +2056,23 @@ def main(argv=None):
         json.dump(doc, open(f, "w"), indent=1, default=str)
         open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))
         print(f"rechecked: {len(doc['card']['rows'])} rows remain"); return 0
-    intake_raw = open(x.intake, "rb").read()
+    with open(x.intake, "rb") as intake_source:
+        intake_raw = intake_source.read()
     intake = json.loads(intake_raw)
     capture_observed = None  # live captures set this from the advanced receipts below
     try:
         if x.include_postseason and not x.injuries:
             # Bowl opt-outs move lines and no free injury feed exists (cfb_injury_intake): fail closed.
             raise Fail("BOWL_OPT_OUT_FILE_REQUIRED: --include-postseason needs --injuries with opt-outs as OUT")
+        injf = None
+        if x.injuries:
+            try:
+                doc_i, rec_i, original_injuries = INJ.load_manual_capture(x.injuries, prospective=not x.fixture)
+            except INJ.InjuryFileError as e:
+                raise Fail(str(e)) from None
+            if x.include_postseason and not x.fixture:
+                _prospective_postseason_review(doc_i, service_start)
+            injf = (doc_i, x.injuries)
         if x.fixture:
             cap = json.load(open(x.fixture)); wf = lambda *_: cap["_weather"]
             raw = {"fixture": open(x.fixture, "rb").read()}
@@ -2037,18 +2098,9 @@ def main(argv=None):
                 return live_weather(lat, lon, kickoff_utc, game_id, raw, receipts)
         if not x.fixture:
             now = dt.datetime.now(dt.timezone.utc)  # actual provider observation is after the pre-fetch clock
-        injf = None
-        if x.injuries:
-            try:
-                doc_i, rec_i = INJ.load_manual(x.injuries)
-            except INJ.InjuryFileError as e:
-                raise Fail(str(e)) from None
-            injf = (doc_i, x.injuries)
-            # The original file must be in the same protected source/receipt census.
-            original_injuries = open(x.injuries, "rb").read()
+        if injf is not None:
             raw["manual_injuries"] = original_injuries
-            receipts.append({**rec_i, "bytes": len(original_injuries),
-                             "sha256": sha256(original_injuries)})
+            receipts.append(rec_i)
         card, projs, withheld, ctx = run(intake, cap, now, wf,
                                          x.allow_no_injury_feed, injury_file=injf,
                                          quarantine_unsupported=not x.no_quarantine_unsupported,
@@ -2067,9 +2119,12 @@ def main(argv=None):
                  input_vintage_unverified=ctx["input_vintage_unverified"],
                  observed_max_utc=ctx.get("observed_max_utc"),
                  weather_vintage=ctx.get("weather_vintage"))
-    json.dump(doc, open(os.path.join(x.out, "cfb_run_it.json"), "w"), indent=1, default=str)
-    json.dump(receipts, open(os.path.join(x.out, "receipts.json"), "w"), indent=1)
-    open(os.path.join(x.out, "cfb_card.md"), "w").write(render(doc))
+    with open(os.path.join(x.out, "cfb_run_it.json"), "w") as output:
+        json.dump(doc, output, indent=1, default=str)
+    with open(os.path.join(x.out, "receipts.json"), "w") as output:
+        json.dump(receipts, output, indent=1)
+    with open(os.path.join(x.out, "cfb_card.md"), "w") as output:
+        output.write(render(doc))
     print(f"{len(projs)} games projected, {len(card)} +EV rows, {len(withheld)} withheld")
     return 0
 

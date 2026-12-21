@@ -92,25 +92,37 @@ GAME_ODDS = ("sp_a", "sp_h", "o", "u", "ml_a", "ml_h", "h1_a", "h1_h",
              "h1_o", "h1_u", "h1_ml_a", "h1_ml_h")
 
 
-def _bad_game(g):
-    """Return a rejection reason for a malformed game quote, else ''."""
+def _bad_game(g, with_h1=True):
+    """Return a rejection reason for a malformed game quote, else ''. with_h1=False checks the
+    full-game fields only (every 1H field absent: audit D7)."""
     if not isinstance(g, dict):
         return "invalid_input:not_a_mapping"
-    miss = _missing(g, GAME_FIELDS)
+    keep = lambda fs: tuple(f for f in fs if with_h1 or f not in H1_FIELDS)
+    miss = _missing(g, keep(GAME_FIELDS))
     if miss:
         return f"missing_input:{','.join(miss)}"
     if type(g["away"]) is not str or type(g["home"]) is not str or g["away"] == g["home"]:
         return "invalid_input:teams"
-    for f in GAME_ODDS:
+    for f in keep(GAME_ODDS):
         if not _american(g[f]):
             return f"invalid_odds:{f}"
-    for f in ("spread", "h1_spread"):
+    for f in keep(("spread", "h1_spread")):
         if not _num(g[f]):
             return f"invalid_input:{f}"
-    for f in ("total", "h1_total"):
+    for f in keep(("total", "h1_total")):
         if not _num(g[f]) or g[f] <= 0:
             return f"invalid_input:{f}"
     return ""
+
+
+H1_FIELDS = ("h1_spread", "h1_a", "h1_h", "h1_total", "h1_o", "h1_u", "h1_ml_a", "h1_ml_h")
+H1_NO_PRICE = "NO_PRICE:1h_lines_not_on_board"
+
+
+def _h1_absent(g):
+    """True when every 1H field is absent (audit D7): the full game can still be priced alone.
+    A partial 1H quote is not split; it stays a malformed input."""
+    return isinstance(g, dict) and all(g.get(f) in (None, "") for f in H1_FIELDS)
 
 
 def _bad_proj(p):
@@ -145,8 +157,8 @@ def _bad_prop(x):
     return ""
 
 
-def game_rows(g, proj, legacy_note_rounding=True):
-    """12 rows per game; proj = (away_pts, home_pts).
+def game_rows(g, proj, legacy_note_rounding=True, include_h1=True):
+    """12 rows per game (6 when include_h1=False); proj = (away_pts, home_pts).
 
     legacy_note_rounding=True reproduces frozen v3 exactly: v3 parsed the
     projection back out of the one-decimal `note`, so 44.54 vs a 44.5 line
@@ -171,21 +183,22 @@ def game_rows(g, proj, legacy_note_rounding=True):
     pwh = 1 - N.cdf(-M / SD_MARGIN)
     out.append(_row(gm, "Moneyline", f"{h} ML", g["ml_h"], pwh, 0, mh, f"win% {pwh:.0%}"))
     out.append(_row(gm, "Moneyline", f"{a} ML", g["ml_a"], 1 - pwh, 0, ma, f"win% {1 - pwh:.0%}"))
-    M1, T1 = M * 0.5, T * 0.5
-    s1 = g["h1_spread"]
-    a1, h1 = nv(g["h1_a"], g["h1_h"])
-    w, p = cover(M1, SD_1H, -s1)
-    out.append(_row(gm, "1H Spread", f"{h} 1H {s1:+g}", g["h1_h"], w, p, h1, f"1H margin {M1:+.1f}"))
-    w, p = cover(-M1, SD_1H, s1)
-    out.append(_row(gm, "1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"], w, p, a1, f"1H margin {-M1:+.1f}"))
-    o1, u1 = nv(g["h1_o"], g["h1_u"])
-    w, p = cover(T1, SD_1H, g["h1_total"])
-    out.append(_row(gm, "1H Total", f"1H Over {g['h1_total']}", g["h1_o"], w, p, o1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
-    out.append(_row(gm, "1H Total", f"1H Under {g['h1_total']}", g["h1_u"], 1 - w - p, p, u1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
-    m1a, m1h = nv(g["h1_ml_a"], g["h1_ml_h"])
-    q = 1 - N.cdf(-M1 / SD_1H)
-    out.append(_row(gm, "1H ML", f"{h} 1H ML", g["h1_ml_h"], q * (1 - H1_TIE), H1_TIE, m1h, "1H tie ~7%"))
-    out.append(_row(gm, "1H ML", f"{a} 1H ML", g["h1_ml_a"], (1 - q) * (1 - H1_TIE), H1_TIE, m1a, "1H tie ~7%"))
+    if include_h1:
+        M1, T1 = M * 0.5, T * 0.5
+        s1 = g["h1_spread"]
+        a1, h1 = nv(g["h1_a"], g["h1_h"])
+        w, p = cover(M1, SD_1H, -s1)
+        out.append(_row(gm, "1H Spread", f"{h} 1H {s1:+g}", g["h1_h"], w, p, h1, f"1H margin {M1:+.1f}"))
+        w, p = cover(-M1, SD_1H, s1)
+        out.append(_row(gm, "1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"], w, p, a1, f"1H margin {-M1:+.1f}"))
+        o1, u1 = nv(g["h1_o"], g["h1_u"])
+        w, p = cover(T1, SD_1H, g["h1_total"])
+        out.append(_row(gm, "1H Total", f"1H Over {g['h1_total']}", g["h1_o"], w, p, o1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
+        out.append(_row(gm, "1H Total", f"1H Under {g['h1_total']}", g["h1_u"], 1 - w - p, p, u1, f"1H total {T1:.1f}", proj_value=T1, line=g["h1_total"]))
+        m1a, m1h = nv(g["h1_ml_a"], g["h1_ml_h"])
+        q = 1 - N.cdf(-M1 / SD_1H)
+        out.append(_row(gm, "1H ML", f"{h} 1H ML", g["h1_ml_h"], q * (1 - H1_TIE), H1_TIE, m1h, "1H tie ~7%"))
+        out.append(_row(gm, "1H ML", f"{a} 1H ML", g["h1_ml_a"], (1 - q) * (1 - H1_TIE), H1_TIE, m1a, "1H tie ~7%"))
     for r in out:
         if r["market"] in ("Total", "1H Total"):
             over = "Over" in r["selection"]
@@ -266,7 +279,8 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
     rows, proj, mtot = [], {}, {}
     seen_games, rejected_offer_rows, malformed_games = set(), 0, 0
     for i, g in enumerate(games):
-        reason = _bad_game(g)
+        h1_absent = _h1_absent(g)
+        reason = _bad_game(g, with_h1=not h1_absent)
         well_formed = not reason
         gm = f"{g.get('away')}@{g.get('home')}" if isinstance(g, dict) else f"game input #{i}"
         if not reason:
@@ -279,7 +293,14 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
         built = None
         if not reason:
             try:
-                built = game_rows(g, projections[gm], legacy_note_rounding)
+                built = game_rows(g, projections[gm], legacy_note_rounding, include_h1=not h1_absent)
+                if h1_absent:
+                    built += [dict(game=gm, kind="game", market=mkt, selection=sel, odds=None,
+                                   status="rejected_input", reject_reason=H1_NO_PRICE, input_index=i,
+                                   qualifies=False, on_image=False, display_rank=None)
+                              for mkt, sel in (("1H Spread", f"{g['home']} 1H spread"), ("1H Spread", f"{g['away']} 1H spread"),
+                                               ("1H Total", "1H Over"), ("1H Total", "1H Under"),
+                                               ("1H ML", f"{g['home']} 1H ML"), ("1H ML", f"{g['away']} 1H ML"))]
             except (ArithmeticError, ValueError, TypeError) as exc:
                 reason = f"pricing_error:{type(exc).__name__}"
         if reason and well_formed:
