@@ -53,7 +53,7 @@ def result(row, g, pstats):
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
-    if m in ("Spread", "1H Spread"):
+    if m in ("Spread", "1H Spread", "Alt Spread"):
         if m == "1H Spread":
             hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
             if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
@@ -62,7 +62,7 @@ def result(row, g, pstats):
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
-    if m == "Total": return _ou(pick, hp + ap, float(row["line"]))
+    if m in ("Total", "Alt Total"): return _ou(pick, hp + ap, float(row["line"]))
     if m == "1H Total":
         hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
         if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
