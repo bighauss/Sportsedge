@@ -6,6 +6,7 @@ a conservative availability bound. Historical means are conditional on
 recorded participation, NOT a game-day forecast. Missing stats are not zeros.
 """
 from collections import Counter, defaultdict
+from datetime import timedelta
 from hashlib import sha256
 import math
 import json
@@ -13,6 +14,7 @@ from statistics import mean, stdev
 from cbbd_prospective_capture import Hold, decoded, utc, _unique_pairs, _bad_constant
 
 URL = "https://api.collegebasketballdata.com/games/players"
+STALE_PLAYER_DAYS = 14
 
 
 def plan_player_windows(games, *, season, start_utc, end_utc, max_games=400, max_batches=4):
@@ -301,6 +303,7 @@ def conditional_player_means(card, history):
             or card.get("official_counted") != 0 or card.get("card_sha256") != card_digest(card)):
         raise Hold("PLAYER_FROZEN_CARD_INVALID")
     coverage = slate_history_coverage(card, history)
+    freeze = utc(card["freeze_utc"], "freeze")
     baselines = {b["player_id"]: b for b in history["historical_baselines"]}
     games = {r["game_id"]: r for r in card["rows"]}
     rows, rejected = [], Counter()
@@ -319,6 +322,12 @@ def conditional_player_means(card, history):
                 if not math.isclose(stats["PRA"], sum(stats[k] for k in stat_names[:3]),
                                     rel_tol=1e-10, abs_tol=1e-10):
                     raise Hold("PLAYER_PRA_INCONSISTENT")
+                # Dec 21 2026 review (AUDIT_2H_PROPS_SGP P3): a player whose last admitted
+                # appearance is older than STALE_PLAYER_DAYS before freeze may be injured,
+                # suspended or transferred. Fail closed: NO_MODEL, not a research row.
+                age = freeze - utc(b["latest_participation_utc"], "latest_participation")
+                if age > timedelta(days=STALE_PLAYER_DAYS):
+                    raise Hold("NO_MODEL_STALE_PLAYER_LAST_PLAYED_OVER_14D")
                 gid = team["game_id"]
                 rows.append({"game_id": gid, "tipoff_utc": games[gid]["tipoff_utc"],
                              "team_id": team["team_id"], "player_id": pid,
