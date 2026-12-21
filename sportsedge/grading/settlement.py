@@ -39,6 +39,10 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "rush_yds": ("rushing_yards",), "rush_att": ("carries",),
              "rec_yds": ("receiving_yards",), "receptions": ("receptions",),
              "rush_rec_yds": ("rushing_yards", "receiving_yards"),
+             # NFL two-sided props the bridge engine (U1) prices; pass_cmp is U1's name for completions.
+             "pass_cmp": ("completions",), "pass_int": ("passing_interceptions",),
+             "pass_rush_yds": ("passing_yards", "rushing_yards"),
+             "rush_tds": ("rushing_tds",), "rec_tds": ("receiving_tds",),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
 YARD_FIELDS = ("passing_yards", "rushing_yards", "receiving_yards")
@@ -395,8 +399,10 @@ def nflverse_players(rows, season, week, team=None):
         rec = {"participated": True, "team": r.get("recent_team", r.get("team"))}
         for k in ("passing_yards", "passing_tds", "attempts", "completions", "rushing_yards",
                   "carries", "receiving_yards", "receptions", "rushing_tds", "receiving_tds",
-                  "special_teams_tds", "fumble_recovery_tds", "def_tds"):
+                  "special_teams_tds", "fumble_recovery_tds", "def_tds", "passing_interceptions"):
             v = r.get(k)
+            if v is None and k == "passing_interceptions":
+                v = r.get("interceptions")   # older nflverse player-stats column name
             # NA in the CSV stays absent (unknown, not zero)
             if v is not None and str(v).strip().upper() not in ("", "NA", "N/A"):
                 rec[k] = v
