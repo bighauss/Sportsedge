@@ -1,0 +1,65 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 817,
+  "base_commit": "e3e7f7ca87a97e0f9b26d173c8a6ef9547a1a1fa",
+  "protected_paths": [
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/test_cfb_card_caps.py",
+    "models/cfb/test_cfb_run_it_parity.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CFB card holds raw model/market gaps over 12 points (RISK_POLICY.md); NFL experimental card threshold 0.15 -> 0.12; a bad CFBD start date withholds its teams instead of stopping the slate.",
+  "assumptions": [
+    "PAPER/0u. No wagering, deployment, model pin change, or promotion.",
+    "Tightens card admission to existing policy. No probability, blend weight, formula or frozen model file changes.",
+    "Tests are offline with synthetic fixtures. No live credentials or provider claims.",
+    "This manifest is a declaration for the trusted check, not a merge approval."
+  ],
+  "agent_identity": "Claude Code",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "not a model-accuracy claim",
+    "before": null,
+    "unit": "not measured",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest models.cfb.test_cfb_card_caps",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "e3e7f7ca87a97e0f9b26d173c8a6ef9547a1a1fa",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest models.cfb.test_cfb_card_caps"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
