@@ -122,4 +122,4 @@ were fit on **train seasons 2021-2024 only**; no DK line was used:
 
 Holdout 2025-26 (464 games): win log loss .6548 → .6452, margin slope 1.42 → 1.13, MAE 10.31 → 10.19.
 Total bias went from +1.39 to −1.37. QB and injury information is still not modelled. The experimental card
-withholds rows whose model and DK probabilities differ by more than 0.15.
+withholds rows whose model and DK probabilities differ by more than 0.12 (RISK_POLICY.md; it was 0.15 until Dec 21 2026).
