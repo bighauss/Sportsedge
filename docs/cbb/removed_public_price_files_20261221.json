@@ -1,0 +1,50 @@
+{
+    "removed_utc": "2026-12-21T17:35:12Z",
+    "reason": "price-bearing DK capture files must not be on public main (CLAUDE.md s6); owner approval 2026-12-21",
+    "base": "2b11b1d15e592c487553335be970c8b85870cf7a",
+    "note": "Files remain in git history at the base commit; this removes them from the current tree only.",
+    "files": [
+        {
+            "path": "models/cbb/lines/board_2026-11-21_0914CT_CBB.csv",
+            "git_blob": "346373dfab5b979d85a8ca1fa52f9c07e9761b76",
+            "sha256": "130941e3ff55bb58e724914a03c098df785c2a2298a83216c7a599eacdfccead",
+            "lines": 136
+        },
+        {
+            "path": "models/cbb/lines/board_2026-11-24_operator_transcript.csv",
+            "git_blob": "31ed2ed873e607d945498964c737189762253e3a",
+            "sha256": "dff86302c4ebf3c333dfa31f1f835cbb3df8cc57850b7ecd7d456d956298e223",
+            "lines": 6296
+        },
+        {
+            "path": "models/cbb/lines/board_2026-11-24_operator_transcript.receipt.json",
+            "git_blob": "4a811ed6be3c82d4012e5bbc298a97f9582be005",
+            "sha256": "2883e7acda5e27127487bc7fcdb715dedc9ca2dcb16b8a4c434dd89aeda09aba",
+            "lines": 2012
+        },
+        {
+            "path": "models/cbb/lines/board_2026-11-25_0636CT_pdf_capture.csv",
+            "git_blob": "2e2d42ded809c8e34b569c9a1d9cc60a260399d7",
+            "sha256": "4560829559fc449bbb01670bbf79ed1811249f54a995c18062292d01a2db671f",
+            "lines": 739
+        },
+        {
+            "path": "models/cbb/lines/board_2026-11-25_0636CT_pdf_capture_h1_corrected.csv",
+            "git_blob": "6f10b2631d842b333fe62251978af94012b04068",
+            "sha256": "95aed16e8cba3da2390c72c1c71998045bae7d3f18375f2c07155383d6ea517b",
+            "lines": 739
+        },
+        {
+            "path": "models/cbb/lines/board_2026-11-25_0900CT_operator_transcript.csv",
+            "git_blob": "3ca0013b3d21f2e708179350171724be6f25a961",
+            "sha256": "b6d9f42056bc6b1f32030a3c3f413ab261c10f7f7cf850d2eeea49e207d08938",
+            "lines": 265
+        },
+        {
+            "path": "research/cbb/boards/2026-11-24_operator_main_fallback.csv",
+            "git_blob": "1abc04f8650fabd5808e2243038bb6ef107e2bc3",
+            "sha256": "7ae0fd1b1c4dd79b12598c1969e0656812409ef8f010776ddae9c2ce16d86beb",
+            "lines": 190
+        }
+    ]
+}
