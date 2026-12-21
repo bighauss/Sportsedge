@@ -64,3 +64,7 @@ whether any model weight above 0 is defensible, and the card's blend weight is n
   on priced sides, and the slope of read 4.
 - Harm stop at 75 games: P1 total MAE worse than frozen by more than 0.5 points.
 - Verdict: VALIDATED (owner's word required to promote) or KILLED.
+- **Amendment A1 (owner ruling, 2026-12-21, recorded before any forward game was graded: 0 / 150):**
+  at 150 graded games P1 is VALIDATED if its total MAE is at least 0.3 points below the frozen
+  model's (P1 − frozen ≤ −0.3), otherwise KILLED. The harm stop at 75 is unchanged. VALIDATED
+  still does not promote P1 or change any card weight without the owner's word.

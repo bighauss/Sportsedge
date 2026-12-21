@@ -118,15 +118,23 @@ class PresetRule(unittest.TestCase):
         v, harm, full = FG.verdict(run(gs))
         self.assertEqual((v, harm["n"], full["state"]), ("CONTINUE", 75, "NOT_REACHED"))
 
-    def test_window_complete_at_150_without_invented_pass_rule(self):
+    def test_owner_pass_rule_at_150(self):
+        # Owner ruling Dec 21 2026 (TEST_PLAN amendment A1): VALIDATED iff P1 total MAE <= frozen - 0.3.
+        v, _, full = FG.verdict(run([game(i, p1_total=140.3) for i in range(150)]))   # 9.7 vs 10.0
+        self.assertAlmostEqual(full["p1_minus_frozen_total_mae"], -0.3)
+        self.assertEqual(v, "VALIDATED")
+        v, _, _ = FG.verdict(run([game(i, p1_total=140.29) for i in range(150)]))     # 9.71: -0.29
+        self.assertEqual(v, "KILLED")
+
+    def test_window_read_at_150(self):
         v, harm, full = FG.verdict(run([game(i, dk=148.5) for i in range(150)]))
-        self.assertEqual((v, full["n"], harm["n"]), ("WINDOW_COMPLETE", 150, 75))
+        self.assertEqual((v, full["n"], harm["n"]), ("KILLED", 150, 75))
         self.assertAlmostEqual(full["frozen"]["total_mae"], 10.0)
         self.assertAlmostEqual(full["p1"]["total_bias"], 10.5)
         self.assertEqual(full["dk_total"]["n"], 150)
         self.assertAlmostEqual(full["dk_total"]["mae"], 1.5)
         v2, _, _ = FG.verdict(run([game(i) for i in range(151)]))
-        self.assertEqual(v2, "WINDOW_COMPLETE")
+        self.assertEqual(v2, "KILLED")
 
 
 class EndToEnd(unittest.TestCase):

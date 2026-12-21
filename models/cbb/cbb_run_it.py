@@ -874,7 +874,9 @@ def cbb_cluster(row):
     side = row["side"]
     if side in ("home", "away"):
         return row["game_id"], f"SIDE|{side}"
-    return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
+    # Owner ruling Dec 21 2026 (#687): at most one points play per game (game total, team totals and
+    # alt totals of either direction share one cluster): they win or lose together.
+    return row["game_id"], "PTS"
 
 
 def cbb_lane_caps(rows, key="independent_ev"):
