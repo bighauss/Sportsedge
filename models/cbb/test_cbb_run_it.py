@@ -444,6 +444,22 @@ class PlayerHistorySource(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "PLAYER_FROZEN_CARD_INVALID"):
                 conditional_player_means(dict(card, approved_stake_u=1), {"historical_baselines": [baseline]})
 
+    def test_conditional_player_means_quarantine_stale_players(self):
+        # Dec 21 2026 review: last admitted appearance > 14 days before freeze -> NO_MODEL.
+        from datetime import timedelta
+        from cbbd_player_history import historical_baselines, conditional_player_means
+        records, _ = self.normalize(*self.inputs())
+        baseline = historical_baselines(records)[0]
+        with tempfile.TemporaryDirectory() as d:
+            card, _, _ = run(d)
+            freeze = R.parse_z(card["freeze_utc"])
+            for days, kept in ((14, 1), (14.001, 0), (60, 0)):
+                b = dict(baseline, latest_participation_utc=R.utcz(freeze - timedelta(days=days)))
+                report = conditional_player_means(card, {"historical_baselines": [b]})
+                self.assertEqual(report["conditional_mean_rows"], kept, days)
+                if not kept:
+                    self.assertEqual(report["rejected"], {"NO_MODEL_STALE_PLAYER_LAST_PLAYED_OVER_14D": 1})
+
     def test_conditional_player_means_reject_inconsistent_pra(self):
         from cbbd_player_history import historical_baselines, conditional_player_means
         records, _ = self.normalize(*self.inputs())
