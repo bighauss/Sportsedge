@@ -90,7 +90,11 @@ class Adapter(unittest.TestCase):
         self.assertIn("tools/run_it_bridge.py", i["code_sha256"])
         with TemporaryDirectory() as td:     # a run pinned to that digest gives the same result
             again = self.run_once(_wh(td), expected_code_sha256=i["code_digest"])
-        self.assertEqual(again["result_sha256"], r["result_sha256"])
+        self.assertTrue(again["inputs"]["code_pinned"] and not i["code_pinned"])
+        self.assertEqual(again["probabilities"], r["probabilities"])
+        i["code_sha256"].clear()             # a caller's edit cannot break later runs in this process
+        self.assertTrue(E.LOADED_CODE)
+        i = again["inputs"]
         self.assertEqual(i["games_sha256"], hashlib.sha256(GAMES.encode()).hexdigest())
 
     def test_changed_input_changes_result_hash(self):
@@ -164,8 +168,24 @@ class Refusals(unittest.TestCase):
         with TemporaryDirectory() as td:
             wh = _wh(td)            # schedule only: no play-by-play
             self.assertEqual(self.refused(wh), "NFL_NO_DATA")
-            self.assertEqual(self.refused(wh, games_csv=GAMES + "PHI\n"), "NFL_INPUT_INVALID")
+            self.assertEqual(self.refused(wh, games_csv=GAMES + "PHI\n"), "NFL_GAMES_FORMAT")
             self.assertEqual(self.refused(wh, games_csv="a,b\n1,2\n"), "NFL_GAMES_HEADER")
+
+    def test_swapped_prop_columns_refused(self):
+        # The started-game filter reads the team by position: this header priced a started game's prop.
+        with TemporaryDirectory() as td:
+            self.assertEqual(self.refused(_wh(td), props_csv="team,player,market,line,price_over,price_under\n"
+                                          "PHI,A B,rec yds,50.5,-110,-110\n"), "NFL_PROPS_HEADER")
+
+    def test_warehouse_and_engine_faults_are_not_blamed_on_the_board(self):
+        with TemporaryDirectory() as td:
+            wh = _wh(td)
+            with mock.patch.object(E, "_schedule", side_effect=KeyError("x")):
+                self.assertEqual(self.refused(wh), "NFL_ENGINE_ERROR")
+            with mock.patch.object(E, "code_hashes", side_effect=FileNotFoundError):
+                self.assertEqual(self.refused(wh), "NFL_ENGINE_FILE_MISSING")
+            (wh / "receipts.jsonl").write_text("{not json\n")
+            self.assertEqual(self.refused(wh), "NFL_WAREHOUSE_RECEIPTS_INVALID")
 
     def test_code_changed_on_disk_after_load_is_refused(self):
         changed = dict(E.LOADED_CODE, **{"research/nfl_drive_sim/drive_sim.py": "0" * 64})

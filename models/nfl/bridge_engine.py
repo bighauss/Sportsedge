@@ -48,6 +48,7 @@ CODE_FILES = (
     "research/nfl_experimental_card/render.py", "research/nfl_warehouse/warehouse.py",
 )
 GAMES_HEADER = ["home", "away", "market", "period", "side", "line", "price_a", "price_b"]
+PROPS_HEADER = ["player", "team", "market", "line", "price_over", "price_under"]
 FREEZE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 HOLD_RE = re.compile(r"(?:[A-Z]{2,3}(?:,[A-Z]{2,3})*)?")      # same format as the bridge's NFL_HOLD
 
@@ -98,7 +99,11 @@ def code_digest(hashes):
 
 
 def _check_code(expected=None):
-    if code_hashes() != LOADED_CODE:
+    try:
+        now = code_hashes()
+    except OSError:
+        raise EngineRefused("NFL_ENGINE_FILE_MISSING") from None
+    if now != LOADED_CODE:
         raise EngineRefused("NFL_ENGINE_CODE_CHANGED")
     if expected is not None and expected != code_digest(LOADED_CODE):
         raise EngineRefused("NFL_ENGINE_PIN_MISMATCH")
@@ -111,6 +116,14 @@ def visible_captures(wh_dir, freeze_utc):
     if not log.is_file():
         raise EngineRefused("NFL_WAREHOUSE_MISSING")
     cut = datetime.strptime(freeze_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    try:
+        best = _latest(log, cut)
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise EngineRefused("NFL_WAREHOUSE_RECEIPTS_INVALID") from e
+    return sorted((k, v["sha256"]) for k, v in best.items())
+
+
+def _latest(log, cut):
     best = {}
     for line in log.read_text().splitlines():
         if not line.strip():
@@ -119,7 +132,21 @@ def visible_captures(wh_dir, freeze_utc):
         t = datetime.fromisoformat(r["observed_utc"].replace("Z", "+00:00"))
         if t < cut and (r["table"] not in best or r["observed_utc"] > best[r["table"]]["observed_utc"]):
             best[r["table"]] = r
-    return sorted((k, v["sha256"]) for k, v in best.items())
+    return best
+
+
+def _header_ok(text, want):
+    return [h.strip() for h in text.splitlines()[0].split(",")][:len(want)] == want
+
+
+def _check_rows(text, code):
+    """Every non-blank row has exactly the header's width, so later errors are not the board's shape."""
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), strict=True) if any(c.strip() for c in r)]
+    except csv.Error:
+        raise EngineRefused(code) from None
+    if any(len(r) != len(rows[0]) for r in rows):
+        raise EngineRefused(code)
 
 
 def _check(doc):
@@ -130,10 +157,13 @@ def _check(doc):
         raise EngineRefused("NFL_INPUT_UNKNOWN_FIELD")
     if not isinstance(doc.get("games_csv"), str) or not doc["games_csv"].strip():
         raise EngineRefused("NFL_GAMES_REQUIRED")
-    if [h.strip() for h in doc["games_csv"].splitlines()[0].split(",")][:len(GAMES_HEADER)] != GAMES_HEADER:
+    if not _header_ok(doc["games_csv"], GAMES_HEADER):
         raise EngineRefused("NFL_GAMES_HEADER")
     if doc.get("props_csv") is not None and not isinstance(doc["props_csv"], str):
         raise EngineRefused("NFL_PROPS_FORMAT")
+    # The started-game filter reads props by position, so a reordered header would price a started game.
+    if (doc.get("props_csv") or "").strip() and not _header_ok(doc["props_csv"], PROPS_HEADER):
+        raise EngineRefused("NFL_PROPS_HEADER")
     for k in ("season", "week"):
         if isinstance(doc.get(k), bool) or not isinstance(doc.get(k), int):
             raise EngineRefused(f"NFL_{k.upper()}_REQUIRED")
@@ -143,6 +173,9 @@ def _check(doc):
         datetime.strptime(doc["freeze_utc"], "%Y-%m-%dT%H:%M:%SZ")
     except ValueError:
         raise EngineRefused("NFL_FREEZE_REQUIRED") from None
+    _check_rows(doc["games_csv"], "NFL_GAMES_FORMAT")
+    if (doc.get("props_csv") or "").strip():
+        _check_rows(doc["props_csv"], "NFL_PROPS_FORMAT")
     if doc.get("hold_teams") is not None and not (
             isinstance(doc["hold_teams"], str) and HOLD_RE.fullmatch(doc["hold_teams"])):
         raise EngineRefused("NFL_HOLD_TEAMS_FORMAT")
@@ -166,9 +199,7 @@ def execute(doc, wh_dir):
         result = _execute(doc, wh_dir)
     except EngineRefused:
         raise
-    except (ValueError, KeyError, IndexError, TypeError, ArithmeticError, csv.Error) as e:
-        raise EngineRefused("NFL_INPUT_INVALID") from e
-    except (Exception, SystemExit) as e:
+    except (Exception, SystemExit) as e:    # the board's shape was checked above: this is ours, not the caller's
         raise EngineRefused(REFUSAL.get(type(e).__name__, "NFL_ENGINE_ERROR")) from e
     _check_code()       # nothing changed on disk while the lazy modules were loading
     return result
@@ -234,7 +265,8 @@ def _execute(doc, wh_dir):
                    "games_sha256": _sha(doc["games_csv"].encode()),
                    "props_sha256": _sha((doc.get("props_csv") or "").encode()),
                    "hold_teams": doc.get("hold_teams") or "", "sims": SIMS, "seed": SEED,
-                   "warehouse_captures": captures, "code_sha256": LOADED_CODE, "code_digest": code_digest(LOADED_CODE)},
+                   "warehouse_captures": captures, "code_sha256": dict(LOADED_CODE), "code_pinned": bool(doc.get("expected_code_sha256")),
+                   "code_digest": code_digest(LOADED_CODE)},
         "excluded": excluded,
         "projections": dict(sorted(projections.items())),
         "probabilities": probabilities,
@@ -260,7 +292,8 @@ def main(argv=None):
             raise EngineRefused("NFL_INPUT_NOT_JSON") from None
         res = execute(doc, a.wh)
     except EngineRefused as e:
-        print(f"NFL_ENGINE_REFUSED {e.code}", file=sys.stderr)
+        why = f" ({type(e.__cause__).__name__}: {e.__cause__})" if e.__cause__ else ""
+        print(f"NFL_ENGINE_REFUSED {e.code}{why}", file=sys.stderr)
         return 2
     Path(a.out).write_text(json.dumps(res, indent=1, sort_keys=True))
     print(res["result_sha256"])
