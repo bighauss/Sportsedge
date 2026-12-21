@@ -18,7 +18,8 @@ FROZEN = {"drive_sim.py": "8056a6e27362d6099b4c3246f29ba2f1fa9849089b10e0eb1114e
 
 
 SCHED = (b"season,week,gameday,gametime,home_team,away_team\n2026,16,2026-12-24,20:15,AAA,BBB\n"
-         b"2026,16,2026-12-24,20:15,CCC,DDD\n2026,16,2026-12-20,13:00,AAA,DDD\n2026,17,2026-12-31,20:15,BBB,AAA\n")
+         b"2026,16,2026-12-24,20:15,CCC,DDD\n2026,16,2026-12-20,13:00,AAA,DDD\n2026,17,2026-12-31,20:15,BBB,AAA\n"
+         b"2026,16,2026-12-27,,CCC,AAA\n")
 
 
 def _ctx(mod):
@@ -81,15 +82,18 @@ def test_both_engines_price_the_same_board_and_output_is_create_only(tmp_path, m
     def patched():
         pair = real()
         for B in pair:
-            monkeypatch.setattr(B.D, "load_games", lambda wh, freeze, seasons: games)
+            monkeypatch.setattr(B.D, "load_games", lambda wh, freeze, seasons: (B.D.WH.as_of(wh, "pbp_2026", freeze), games)[1])
             monkeypatch.setattr(B.D, "WH", types.SimpleNamespace(as_of=lambda *a: (None, SCHED)))
         return pair
     monkeypatch.setattr(X, "engines", patched)
+    monkeypatch.setattr(X, "SIMS", 400)
+    clock = lambda s: monkeypatch.setattr(X, "_now", lambda: X.datetime.fromisoformat(s + "+00:00"))
+    clock("2026-12-21T01:00:00")
     board, out = tmp_path / "b.csv", tmp_path / "o.json"
     board.write_text("home,away,market,period,side,line,price_a,price_b\nAAA,BBB,total,FG,game,30.5,-110,-110\n"
                      "ZZZ,BBB,total,FG,game,30.5,-110,-110\n")
     args = ["--wh", "x", "--board", str(board), "--freeze-utc", "2026-12-21T00:00:00Z", "--season", "2026", "--week", "16",
-            "--sims", "400", "--out", str(out)]
+            "--out", str(out)]
     X.main(args)
     doc = json.loads(out.read_text())
     assert doc["label"] == "D2_EOH_EXPERIMENTAL_UNPROMOTED"
@@ -103,4 +107,16 @@ def test_both_engines_price_the_same_board_and_output_is_create_only(tmp_path, m
     assert set(c["projected_points"]) == set(b["projected_points"]) and c["skipped"] == a["skipped"]
     assert set(a["projected_points"]) == set(b["projected_points"]) == {"BBB@AAA", "DDD@CCC"}   # no line needed
     with pytest.raises(FileExistsError):
+        X.main(args)
+    assert doc["created_utc"] == "2026-12-21T01:00:00Z" and set(doc["inputs"]["warehouse_sha256"]) == {"pbp_2026", "schedules"}
+    assert doc["missed"] == [{"game": "DDD@AAA", "reason": "ALREADY_STARTED"}, {"game": "AAA@CCC", "reason": "KICKOFF_TIME_MISSING"}]
+    args[-1] = str(tmp_path / "o2.json")
+    for extra in (["--seed", "1"], ["--sims", "10"]):
+        with pytest.raises(SystemExit):
+            X.main(args + extra)
+    clock("2026-12-25T01:16:00")                    # one minute after the last kickoff: backdating is refused
+    with pytest.raises(Exception, match="NO_DATA: no unplayed"):
+        X.main(args)
+    clock("2026-12-20T00:00:00")
+    with pytest.raises(SystemExit, match="EOH_FREEZE_IN_FUTURE"):
         X.main(args)
