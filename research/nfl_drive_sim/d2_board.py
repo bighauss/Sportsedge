@@ -257,16 +257,21 @@ def _id(r):
 
 
 def schedule_venues(wh, freeze_utc, season):
-    """{(home, away): neutral} for the season's scheduled games, from the last schedule capture
-    before the freeze. CHALLENGER input only: neutral = nflverse location == "Neutral"."""
+    """{(home, away): neutral} for each pairing's next game on or after the freeze date, from the last
+    schedule capture before the freeze. The same teams can meet twice with the same home side (a
+    neutral October game, then a true home playoff game), so an earlier game never sets the flag.
+    CHALLENGER input only: neutral = nflverse location == "Neutral"."""
     sch = D.WH.as_of(wh, "schedules", freeze_utc)
     if sch is None:
         raise D.NoData("NO_DATA: schedules")
+    rows = csv.DictReader(io.StringIO(sch[1].decode()))
+    missing = {"season", "gameday", "home_team", "away_team", "location"} - set(rows.fieldnames or ())
+    if missing:
+        raise D.NoData("NO_DATA: schedules missing columns " + ",".join(sorted(missing)))
     out = {}
-    for r in csv.DictReader(io.StringIO(sch[1].decode())):
-        if str(r.get("season")) == str(season):
-            key = (r["home_team"], r["away_team"])
-            out[key] = out.get(key, False) or r.get("location") == "Neutral"
+    for r in sorted(rows, key=lambda r: r["gameday"] or ""):
+        if str(r["season"]) == str(season) and (r["gameday"] or "") >= freeze_utc[:10]:
+            out.setdefault((r["home_team"], r["away_team"]), r["location"] == "Neutral")
     return out
 
 

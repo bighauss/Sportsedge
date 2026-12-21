@@ -208,11 +208,21 @@ def test_challenger_fails_closed_when_game_not_on_schedule(monkeypatch):
 
 
 def test_schedule_venues_reads_season_and_location(monkeypatch):
-    csv_text = ("game_id,season,home_team,away_team,location\n"
-                "2026_22_SEA_NE,2026,NE,SEA,Neutral\n2026_16_HOU_PHI,2026,PHI,HOU,Home\n"
-                "2025_22_KC_PHI,2025,PHI,KC,Neutral\n")
+    csv_text = ("game_id,season,gameday,home_team,away_team,location\n"
+                "2026_22_SEA_NE,2026,2027-02-14,NE,SEA,Neutral\n2026_16_HOU_PHI,2026,2026-12-20,PHI,HOU,Home\n"
+                "2025_22_KC_PHI,2025,2026-02-08,PHI,KC,Neutral\n"
+                "2026_05_LA_JAX,2026,2026-10-11,JAX,LA,Neutral\n2026_19_LA_JAX,2026,2027-01-16,JAX,LA,Home\n")
     monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, csv_text.encode()))
-    assert B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026) == {("NE", "SEA"): True, ("PHI", "HOU"): False}
+    assert B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026) == {
+        ("NE", "SEA"): True, ("PHI", "HOU"): False, ("JAX", "LA"): False}   # October's neutral game is over
+    assert B.schedule_venues(None, "2026-10-10T17:00:00Z", 2026)[("JAX", "LA")] is True
+    no_col = csv_text.replace(",location", ",stadium")
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, no_col.encode()))
+    try:
+        B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
+        assert False, "a missing location column must not read as non-neutral"
+    except D.NoData as e:
+        assert "location" in str(e)
     monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: None)
     try:
         B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
