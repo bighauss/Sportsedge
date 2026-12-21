@@ -105,7 +105,7 @@ class CFBIntakeGuards(unittest.TestCase):
             },
             "card": {
                 "rows": [{"game": "A @ B", "market": "Total",
-                          "pick": "Over 50.5"}],
+                          "pick": "Over 50.5", "p_model": 0.55, "p_market": 0.5}],
                 "withheld": [],
             },
         }
@@ -113,6 +113,7 @@ class CFBIntakeGuards(unittest.TestCase):
             doc, dt.datetime(2026, 11, 22, 15, tzinfo=UTC))
         self.assertEqual(result["card"]["rows"], [])
         self.assertEqual(len(result["card"]["withheld"]), 1)
+        self.assertIn("kicked off", result["card"]["withheld"][0][1])
         self.assertEqual(result["model_projections"]["games"], [])
 
 

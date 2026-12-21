@@ -113,6 +113,9 @@ MAX_MODEL_MARKET_GAP = 0.12
 def gap_hold(card):
     kept, refused = [], []
     for r in card:
+        if r.get("p_model") is None or r.get("p_market") is None:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: HOLD_GAP_UNKNOWN: row has no probabilities"))
+            continue
         gap = abs(r["p_model"] - r["p_market"])
         if gap <= MAX_MODEL_MARKET_GAP + 1e-9:
             kept.append(r)
