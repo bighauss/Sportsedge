@@ -8,7 +8,8 @@ given; checked Dec 21 2026: Tulsa 741 plays at endWeek=15, 814 for the full seas
 is read. A game that cannot be projected stops the build; it is never skipped.
 
 Files are cached in --cache-dir and fetched only when absent (CFBD's free tier is 1,000 calls a
-month). The postseason game list is refetched each time unless --offline. Usage:
+month). The postseason game list is refetched each time unless --offline. For early-season use of the previous
+season, use a new cache dir: the file must be fetched on or after Feb 1. Usage:
   python research/cfb_bias/c431a_history.py --season 2026 --cache-dir DIR --out HISTORY.json
 """
 import argparse
@@ -44,6 +45,10 @@ def build(games, season, prediction_utc, advanced_through):
     for week in sorted({g["week"] for g in window}):
         first = min(C._utc(g["startDate"]) for g in games if g.get("season") == season and g["week"] == week)
         ctx = c1_context(advanced_through(week - 1), games, first)
+        first_target = min(C._utc(g["startDate"]) for g in window if g["week"] == week)
+        if any(g.get("season") == season and g["week"] < week and C._utc(g["startDate"]) >= first_target
+               for g in games):
+            raise C.C431ARefused(f"C431A_HISTORY_WEEK_OUT_OF_ORDER: an earlier-week game kicked off during week {week}")
         for g in (g for g in window if g["week"] == week):
             for t in (g["homeTeam"], g["awayTeam"]):
                 a = ctx["adv"].get(t)
@@ -69,7 +74,6 @@ def main(argv=None):
     x = ap.parse_args(argv)
     cache = Path(x.cache_dir)
     cache.mkdir(parents=True, exist_ok=True)
-    now = dt.datetime.now(dt.timezone.utc)
 
     def load(name, path, refresh=False, **q):
         f = cache / name
@@ -87,7 +91,10 @@ def main(argv=None):
         games = R.merge_postseason(
             load("games_regular.json", "/games", seasonType="regular", classification="fbs"),
             load("games_postseason.json", "/games", refresh=True, seasonType="postseason", classification="fbs"))
-        doc = build(games, x.season, now, lambda w: load(
+        # The file is only as current as the older of its two schedule files.
+        built = dt.datetime.fromtimestamp(min((cache / f"games_{k}.json").stat().st_mtime
+                                              for k in ("regular", "postseason")), dt.timezone.utc)
+        doc = build(games, x.season, built, lambda w: load(
             f"advanced_through_{w}.json", "/stats/season/advanced", excludeGarbageTime="true",
             startWeek=1, endWeek=w))
     except (C.C431ARefused, OSError, ValueError, R.Fail) as exc:

@@ -93,9 +93,10 @@ def fbs_games(games):
     return out
 
 
-def recentre_window(games, prediction_utc, season):
+def recentre_window(games, prediction_utc, season, built_utc=None):
     """The most recent 150 completed FBS-vs-FBS games before prediction_utc, from CFBD /games alone.
-    No line, price or model output decides which games are in it."""
+    No line, price or model output decides which games are in it. The previous season is usable only
+    from a history fetched (built_utc) after that season ended: on or after Feb 1."""
     cutoff = _utc(prediction_utc)
     fbs = fbs_games(games)
     for use in (season, season - 1):
@@ -103,14 +104,15 @@ def recentre_window(games, prediction_utc, season):
                 and _utc(g["startDate"]) < cutoff]
         if any(not (_finite(g.get("homePoints")) and _finite(g.get("awayPoints"))) for g in rows):
             raise C431ARefused("C431A_COMPLETED_GAME_WITHOUT_SCORE")
-        if use != season and rows and not any(g.get("seasonType") == "postseason" for g in rows):
+        if use != season and rows and (built_utc is None or
+                                       _utc(built_utc) < dt.datetime(use + 1, 2, 1, tzinfo=dt.timezone.utc)):
             raise C431ARefused("C431A_PREVIOUS_SEASON_INCOMPLETE")
         if len(rows) >= WINDOW:
             return use, sorted(rows, key=lambda g: (_utc(g["startDate"]), str(g["id"])))[-WINDOW:]
     raise C431ARefused("C431A_HISTORY_SHORT: fewer than 150 qualifying games in the season or the one before")
 
 
-def recentre_offset(c1_rows, games, prediction_utc, season):
+def recentre_offset(c1_rows, games, prediction_utc, season, built_utc=None):
     """b and its provenance. c1_rows: [{game_id, c1_total}], each a point-in-time C1 projection
     (c431a_history.py). Every game of the window must have one; a gap refuses, never narrows it."""
     c1 = {}
@@ -121,7 +123,7 @@ def recentre_offset(c1_rows, games, prediction_utc, season):
         if gid in c1:
             raise C431ARefused("C431A_HISTORY_DUPLICATE_GAME")
         c1[gid] = r["c1_total"]
-    use, window = recentre_window(games, prediction_utc, season)
+    use, window = recentre_window(games, prediction_utc, season, built_utc)
     missing = [str(g["id"]) for g in window if str(g["id"]) not in c1]
     if missing:
         raise C431ARefused(f"C431A_HISTORY_MISSING_GAMES: {len(missing)} of the last {WINDOW} have no C1 row")

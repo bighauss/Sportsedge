@@ -91,7 +91,8 @@ class Observer:
             try:
                 older = [g for g in self.history["games"] if g.get("season") != season]
                 self.offset_cache[season] = C.recentre_offset(
-                    self.history["rows"], self.cap_games + older, self.prediction_utc, season)
+                    self.history["rows"], self.cap_games + older, self.prediction_utc, season,
+                    self.history.get("built_through_utc"))
             except Exception as exc:
                 self.offset_cache[season] = exc
         return self.offset_cache[season]
@@ -253,7 +254,10 @@ def build_log(obs, history_sha, runner_argv, runner_rc, out_dir, live):
         p = Path(out_dir) / name
         if p.exists():
             files[name] = _sha(p.read_bytes())
-    universe = [g for g in C.fbs_games(obs.cap_games).values() if not g.get("completed")]
+    try:
+        universe, universe_error = [g for g in C.fbs_games(obs.cap_games).values() if not g.get("completed")], None
+    except C.C431ARefused as exc:       # nothing can count, but the log still says why
+        universe, universe_error = [], str(exc)
     lines, unmatched = match_lines(obs.lines, universe)
     rows = [shadow_row(g, obs.games.get(g["id"]), lines.get(g["id"], []), obs.withheld, pred, live, runner_rc == 0)
             for g in sorted(universe, key=lambda g: (str(g.get("startDate")), str(g["id"])))]
@@ -264,6 +268,7 @@ def build_log(obs, history_sha, runner_argv, runner_rc, out_dir, live):
             "logged_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
             "live_run": live, "runner_argv": runner_argv, "runner_exit_code": runner_rc,
             "runner_output_sha256": files, "history_sha256": history_sha, "intake_lines_matching_no_game": unmatched,
+            "capture_error": universe_error,
             "pit_ppg": obs.ppg, "pit_ppg_error": obs.ppg_error,
             "model_file_sha256": R.sha256(open(R.M.__file__, "rb").read()),
             "challenger_file_sha256": _sha(Path(C.__file__).read_bytes()),

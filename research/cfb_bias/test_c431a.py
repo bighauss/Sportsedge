@@ -79,8 +79,10 @@ class RecentreOffset(unittest.TestCase):
         cur = games(149)
         old = games(150, season=2025, start=dt.datetime(2025, 9, 1, tzinfo=UTC), first_id=2000)
         self.refuses("C431A_PREVIOUS_SEASON_INCOMPLETE", c1(old), cur + old)
-        old[-1]["seasonType"] = "postseason"
-        off = C.recentre_offset(c1(cur, 9.0) + c1(old, 1.5), cur + old, PRED, 2026)
+        rows = c1(cur, 9.0) + c1(old, 1.5)
+        with self.assertRaisesRegex(C.C431ARefused, "C431A_PREVIOUS_SEASON_INCOMPLETE"):
+            C.recentre_offset(rows, cur + old, PRED, 2026, "2025-12-21T22:00:00Z")   # bowls still to play
+        off = C.recentre_offset(rows, cur + old, PRED, 2026, "2026-02-01T00:00:00Z")
         self.assertEqual((off["b"], off["season_used"]), (1.5, 2025))
 
     def test_both_seasons_short_refuses(self):
@@ -158,6 +160,11 @@ class HistoryBuild(unittest.TestCase):
         self.assertEqual(asked, [4, 5])
         self.assertEqual([r["game_id"] for r in doc["rows"]], list(range(11, 161)))
         self.assertEqual(C.recentre_offset(doc["rows"], doc["games"], PRED, 2026)["n"], 150)
+
+    def test_postponed_earlier_week_game_stops_the_build(self):
+        self.games[20]["startDate"] = "2026-12-12T18:00:00+00:00"
+        with self.assertRaisesRegex(C.C431ARefused, "C431A_HISTORY_WEEK_OUT_OF_ORDER"):
+            self.H.build(self.games, 2026, PRED, lambda week: self.adv)
 
     def test_a_game_that_cannot_be_projected_stops_the_build(self):
         with self.assertRaisesRegex(C.C431ARefused, "C431A_HISTORY_INPUT_MISSING"):

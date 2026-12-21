@@ -165,6 +165,13 @@ class Shadow(unittest.TestCase):
         self.assertEqual(rows[77]["not_counted_reasons"], ["NOT_LIVE_RUN", "NO_PRICE", "NOT_PROJECTED"])
         self.assertIn("KICKOFF_TIME_TBD", rows[79]["not_counted_reasons"])
 
+    def test_duplicate_game_id_still_writes_a_log_that_says_why(self):
+        fx = fixture()
+        fx["games"].append(dict(fx["games"][0], homeTeam="Nowhere", awayTeam="Elsewhere"))
+        (self.d / "fx.json").write_text(json.dumps(fx))
+        _, (log,) = self.shadow()
+        self.assertEqual((log["rows"], log["capture_error"]), ([], "C431A_GAME_ID_MISSING_OR_DUPLICATE"))
+
     def test_owner_excluded_team_keeps_its_dk_total(self):
         doc = copy.deepcopy(INTAKE)
         doc["lines"][1].update(overUnder=48.5, overOdds=-110, underOdds=-110)
