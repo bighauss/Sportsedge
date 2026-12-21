@@ -145,6 +145,7 @@ def render(u1, d2, top=40, hold_teams=()):
     lines = [f"## Experimental section: U1 props + D2 game/period ({LABEL})", "",
              f"Priced sides: {len(rows)} eligible for the experimental singles section (U1 {len(pr)}, D2 {len(gr)} total before holds). Skipped U1: {ps or 0}. Skipped D2: {gs or 0}.", "",
              "D2 game-model EV is model/market disagreement, not a validated edge.", "",
+             *([f"**Challenger run, not production D2:** {d2['venue_challenger']}", ""] if d2.get("venue_challenger") else []),
              "| # | Selection | Model | DK | Model p | No-vig p | EV/u |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows[:top], 1):
         lines.append(f"| {i} | {r['what']} | {r['model']} | {r['price']} | {r['p']:.3f} | {'-' if r['nv'] is None else format(r['nv'], '.3f')} | {r['ev']:+.3f} |")
