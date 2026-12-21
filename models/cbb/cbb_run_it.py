@@ -806,7 +806,12 @@ EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
 # model's totals disagreement with DK. Point-in-time season-2026 screen: model-vs-DK signal slope ~0,
 # CI upper ~0.10-0.15 (research/cbb_pace_p1/RESULTS_2026.md). Plays are selected and ranked by EV at
 # this model weight; raw independent EV stays on every row as a diagnostic. PAPER / 0u.
-CARD_EV_WEIGHT_MODEL = 0.10
+# Dec 21 2026 review (#687): weight set to 0.0 (blend deleted from selection). H1 hold-out
+# (research/cbb_hca_h1/RESULTS_2026.md): model-vs-DK disagreement slope -0.192 [-0.386, -0.009],
+# CI excludes 0, so no positive model weight is supported. At 0.0 card EV is no-vig EV at the
+# offered price, which is never positive: the card selects ZERO plays and CBB markets are RESEARCH
+# until a challenger passes its preregistered forward window.
+CARD_EV_WEIGHT_MODEL = 0.0
 C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
                "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
@@ -919,6 +924,11 @@ def render_ev_report(card, names, extra):
     w = CARD_EV_WEIGHT_MODEL
     ranked, capped = cbb_lane_caps(sorted(rows, key=lambda r: (-r["card_ev"], r["game_id"], r["market"], r["side"])),
                                    key="card_ev")
+    if w <= 0:
+        # RESEARCH hold: with no model weight a positive card EV can only come from the book's own
+        # no-vig input (e.g. an interpolated ladder), not from the model. Fail closed: zero plays.
+        capped = [(r, "RESEARCH_HOLD_MODEL_WEIGHT_0") for r in ranked] + capped
+        ranked = []
     o += [f"### Ranked plays by card EV at model weight {w:g} ({len(ranked)} positive after owner lane caps; "
           "not recommendations)", "",
           f"Card EV = EV at {round(100*w)}/{round(100*(1-w))} model/DK no-vig blend (point-in-time model-vs-DK slope ~0). "
@@ -930,7 +940,9 @@ def render_ev_report(card, names, extra):
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
                  f"{r['captured_utc']} | {pct(r['card_ev'])} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
                  f"{r['state']} / {r['guard']} |")
-    if not ranked:
+    if not ranked and w <= 0:
+        o.append("CBB card status RESEARCH: model weight 0 (H1 hold-out slope excludes 0), zero plays selected.")
+    elif not ranked:
         o.append("No positive card EV among priced sides.")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
