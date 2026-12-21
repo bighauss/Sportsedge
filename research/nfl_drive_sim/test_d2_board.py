@@ -216,6 +216,10 @@ def test_schedule_venues_reads_season_and_location(monkeypatch):
     assert B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026) == {
         ("NE", "SEA"): True, ("PHI", "HOU"): False, ("JAX", "LA"): False}   # October's neutral game is over
     assert B.schedule_venues(None, "2026-10-10T17:00:00Z", 2026)[("JAX", "LA")] is True
+    # 00:30Z on Dec 21 is still Dec 20 in the US: that night's game is found
+    assert B.schedule_venues(None, "2026-12-21T00:30:00Z", 2026)[("PHI", "HOU")] is False
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, csv_text.replace("PHI,HOU,Home", "PHI,HOU,").encode()))
+    assert ("PHI", "HOU") not in B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
     no_col = csv_text.replace(",location", ",stadium")
     monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, no_col.encode()))
     try:

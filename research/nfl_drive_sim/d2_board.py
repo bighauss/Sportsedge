@@ -20,7 +20,9 @@ import io
 import json
 import math
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -268,9 +270,13 @@ def schedule_venues(wh, freeze_utc, season):
     missing = {"season", "gameday", "home_team", "away_team", "location"} - set(rows.fieldnames or ())
     if missing:
         raise D.NoData("NO_DATA: schedules missing columns " + ",".join(sorted(missing)))
+    # gameday is a US Eastern date; a UTC date would already be tomorrow during a night game's build-up
+    today = datetime.fromisoformat(freeze_utc.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York")).date().isoformat()
     out = {}
     for r in sorted(rows, key=lambda r: r["gameday"] or ""):
-        if str(r["season"]) == str(season) and (r["gameday"] or "") >= freeze_utc[:10]:
+        if str(r["season"]) == str(season) and (r["gameday"] or "") >= today:
+            if r["location"] not in ("Home", "Neutral"):
+                continue        # unknown venue: the game stays off the map, so it prices as NO_DATA
             out.setdefault((r["home_team"], r["away_team"]), r["location"] == "Neutral")
     return out
 
