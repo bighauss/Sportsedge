@@ -1,7 +1,7 @@
 {
   "schema": "sportsedge-high-risk-agent-change-v1",
   "pr_number": 798,
-  "base_commit": "613f54e42bc9cc4d67bc7e70204ae8d0104a6e0b",
+  "base_commit": "e3e7f7ca87a97e0f9b26d173c8a6ef9547a1a1fa",
   "protected_paths": [
     "models/nfl/bridge_engine.py",
     "models/nfl/test_bridge_engine.py"
@@ -41,7 +41,7 @@
     "unseen_data_verified": false
   },
   "rollback": {
-    "target_base_sha": "613f54e42bc9cc4d67bc7e70204ae8d0104a6e0b",
+    "target_base_sha": "e3e7f7ca87a97e0f9b26d173c8a6ef9547a1a1fa",
     "strategy": "REVIEWED_REVERT_PR",
     "verification_command": "python -m unittest models.nfl.test_bridge_engine"
   },
