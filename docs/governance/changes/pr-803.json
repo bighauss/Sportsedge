@@ -1,0 +1,64 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 803,
+  "base_commit": "a5c97c0e9c8c6e4489b72d96914b8ca01bf7ec7a",
+  "protected_paths": [
+    "models/nfl/runit_ledger.py",
+    "models/nfl/test_runit_ledger.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "NFL run-it ledger: when every 1H field is absent, price the 6 full-game rows and record 1H offers as NO_PRICE; partial 1H quotes stay rejected (audit D7).",
+  "assumptions": [
+    "Reproduced on main 2b11b1d1: a no-1H game returned one rejected_input row and no full-game prices.",
+    "No pricing constant, policy, risk cap, R2 or frozen v5 change; v5 sha256 72ccaad7 unchanged.",
+    "PAPER/0u; no edge or validation claim.",
+    "Cherry-pick of 20747a01 from claude/gracious-dirac-5rd52u."
+  ],
+  "agent_identity": "Claude Code",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "nfl-runit-ledger-tests",
+    "before": null,
+    "unit": "tests",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/nfl -p test_runit_ledger.py -v",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "a5c97c0e9c8c6e4489b72d96914b8ca01bf7ec7a",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/nfl -p test_runit_ledger.py -v"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
