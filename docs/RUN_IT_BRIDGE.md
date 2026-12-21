@@ -46,6 +46,8 @@ RUN IT CBB
   - `games_csv` header `home,away,market,period,side,line,price_a,price_b` (D2 board format: spread row
     `side=home` with the home line, `price_a`=home; total `side=home`, `price_a`=Over; moneyline `price_a`=home;
     `period` `FG` or `1H`; team codes like `DET`).
+    Every row needs exactly as many cells as the header, including empty trailing ones, or it is excluded
+    as `NFL_ROW_WIDTH`. A moneyline's `line` and a total's `side` are ignored.
   - `props_csv` header `player,team,market,line,price_over,price_under` (U1 format; markets like `pass yds`,
     `rec yds`, `receptions`, `rush yds`, `rush+rec yds`, `pass tds`, `pass attempts`, `pass completions`,
     `anytime td`; blank `price_under` = one-sided).

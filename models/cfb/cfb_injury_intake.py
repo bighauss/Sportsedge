@@ -47,29 +47,54 @@ def role_for(position, starter):
 
 def load_manual(path):
     """Returns (doc, receipt). Raises InjuryFileError on any schema problem (fail closed)."""
-    b = open(path, "rb").read()
+    doc, receipt, _ = load_manual_capture(path)
+    return doc, receipt
+
+
+def load_manual_capture(path, *, prospective=False):
+    """Validate, return, and hash one read of the exact original injury input."""
+    def nonblank_string(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    try:
+        with open(path, "rb") as source:
+            b = source.read()
+    except OSError:
+        raise InjuryFileError("INJURY_FILE_UNREADABLE") from None
     try:
         d = json.loads(b)
     except ValueError as e:
         raise InjuryFileError(f"INJURY_FILE_NOT_JSON: {e}")
+    if not isinstance(d, dict):
+        raise InjuryFileError("INJURY_FILE_NOT_OBJECT")
     if d.get("schema") != SCHEMA: raise InjuryFileError(f"INJURY_FILE_SCHEMA: expected {SCHEMA}")
     rv = d.get("reviewed_utc")
     try:
-        dt.datetime.fromisoformat(str(rv).replace("Z", "+00:00"))
+        reviewed_at = dt.datetime.fromisoformat(str(rv).replace("Z", "+00:00"))
     except ValueError:
         raise InjuryFileError("INJURY_FILE_REVIEWED_UTC_INVALID")
+    if prospective and (not isinstance(rv, str) or reviewed_at.utcoffset() is None):
+        raise InjuryFileError("INJURY_FILE_REVIEWED_UTC_REQUIRES_OFFSET")
     if not isinstance(d.get("teams_reviewed"), list) or not isinstance(d.get("injuries"), list):
         raise InjuryFileError("INJURY_FILE_NEEDS_teams_reviewed_AND_injuries_LISTS")
+    if prospective and not all(nonblank_string(t) for t in d["teams_reviewed"]):
+        raise InjuryFileError("INJURY_FILE_TEAM_REVIEW_REQUIRES_NONBLANK_TEAM_NAMES")
     for i, r in enumerate(d["injuries"]):
+        if not isinstance(r, dict):
+            raise InjuryFileError(f"INJURY_FILE_ROW_{i}_NOT_OBJECT")
         for k in ("team", "player", "status"):
+            if prospective and not nonblank_string(r.get(k)):
+                raise InjuryFileError(f"INJURY_FILE_ROW_{i}_INVALID_{k}")
             if not str(r.get(k) or "").strip(): raise InjuryFileError(f"INJURY_FILE_ROW_{i}_MISSING_{k}")
         if str(r["status"]).upper() not in STATUSES:
+            if prospective:
+                raise InjuryFileError(f"INJURY_FILE_ROW_{i}_INVALID_status")
             raise InjuryFileError(f"INJURY_FILE_ROW_{i}_STATUS_{r['status']}")
         if r["team"] not in d["teams_reviewed"]:
             raise InjuryFileError(f"INJURY_FILE_ROW_{i}_TEAM_NOT_IN_teams_reviewed")
     receipt = {"source": "manual_injuries", "path": path, "bytes": len(b),
                "sha256": hashlib.sha256(b).hexdigest(), "observed_utc": rv}
-    return d, receipt
+    return d, receipt, b
 
 
 def merge(intake, manual, path, resolve=lambda t: t):
