@@ -68,7 +68,7 @@ class MarketIntakeCensus(unittest.TestCase):
         self.assertEqual(states, {"PLAYER_POINTS": "MARKET_NOT_IMPLEMENTED",
                                   "PLAYER_REBOUNDS": "PERIOD_NOT_IMPLEMENTED"})
         self.assertEqual(card["priced_market_rows"], 1)
-        self.assertIn("First-half and player-prop forecasts are not implemented", R.render(card, names, extra))
+        self.assertIn("player props are not priced here", R.render(card, names, extra))  # Dec 21 2026 audit C2: 1H is priced by C1H
         self.assertIn("PLAYER_POINTS", R.render(card, names, extra))
 
     def test_legacy_and_empty_board_census(self):

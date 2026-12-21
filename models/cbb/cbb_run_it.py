@@ -670,6 +670,24 @@ def missing_families(board_rows):
     return [f for f in SCOPE_FAMILIES if f not in seen]
 
 
+# Dec 21 2026 audit C1 (#687): DK CBB families outside the owner pricing scope stay visible on every
+# card with a named reason (CLAUDE.md coverage inventory), whether or not the board carries them.
+NO_PROPS_REASON = "NO_PRICE: DK player-prop quotes are not read from the board; player history is research only"
+NO_SGP_REASON = "BLOCK: SGP needs an exact DK SGP receipt; legs are never priced as independent"
+
+
+def coverage_inventory(board_rows):
+    """(period, market, state) for out-of-scope families: absent 2H/COMBO families are NOT_SUPPLIED;
+    player props and SGP are always listed with their reason. Report only."""
+    seen = {(b.get("period"), b.get("market")) for b in board_rows if b.get("sport") == "CBB"}
+    combo = any(p == "COMBO" for p, _ in seen)
+    out = [("2H", m, "NOT_SUPPLIED") for m in ("SPREAD", "TOTAL", "ML", "TT_HOME", "TT_AWAY")
+           if ("2H", m) not in seen]
+    if not combo:
+        out.append(("COMBO", "ANY", "NOT_SUPPLIED"))
+    return out + [("PLAYER", "PROPS", NO_PROPS_REASON), ("SGP", "ANY", NO_SGP_REASON)]
+
+
 def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ratings_receipt,
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
           totals_order_verified=False, config=None, diagnostic_repeat=False):
@@ -735,7 +753,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
              "board_coverage": board_coverage(board_rows),
-             "missing_families": missing_families(board_rows), "neutral_total_realignments": neutral_total_audit,
+             "missing_families": missing_families(board_rows),
+             "coverage_inventory": coverage_inventory(board_rows), "neutral_total_realignments": neutral_total_audit,
              "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
              "screenshot_bindings": screenshot_bindings,
              "challenger_r1": R1.reprice(card, ladders, cfg),
@@ -1084,13 +1103,14 @@ def render(card, names, extra):
             o.append(f"- 1H not priced ({k}): {sum(x['reason'] == k for x in c1h['skipped'])} rows")
     o += ["", "## Market intake coverage (all supplied rows)", "",
           "Counts describe input rows, not unique markets. No absent market is assumed captured.",
-          "First-half pricing and player-prop forecasts are not implemented in this runner." if "half_fit" in extra else
-          "First-half and player-prop forecasts are not implemented in this runner.", "",
+          "PERIOD_NOT_IMPLEMENTED means the full-game adapter does not read the row: 1H rows are priced by the first-half model "
+          "when the card shows First half detail, 2H/COMBO rows go to the second-half research sidecar, and player props are not priced here.", "",
           "| Period | Market | Admission state | Input rows |", "|---|---|---|---:|"]
     for c in extra.get("board_coverage", []):
         clean = lambda v: str(v).replace("|", "/").replace("\\n", " ").replace("\\r", " ")
         o.append(f"| {clean(c['period'])} | {clean(c['market'])} | {c['state']} | {c['rows']} |")
     o += [f"| {p} | {m} | NOT_SUPPLIED | 0 |" for p, m in extra.get("missing_families", [])]
+    o += [f"| {p} | {m} | {st} | 0 |" for p, m, st in extra.get("coverage_inventory", [])]
     o += ["", f"Confirmed-neutral total row realignments (before price gates): {len(extra.get('neutral_total_realignments', []))}. "
           f"Confirmed-neutral side-dependent realignments (spread sign/prices, ML prices, TT home/away swapped exactly): "
           f"{len(extra.get('neutral_side_realignments', []))}."]
