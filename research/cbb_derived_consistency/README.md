@@ -2,7 +2,7 @@
 
 **Question:** does DraftKings price CBB team totals and first halves out of line with its own full-game spread and total?
 
-**Answer on the Dec 21 boards:** not in team totals. First-half totals show a few small gaps that our own half-share constant can explain. No challenger is being registered.
+**Answer on the Dec 21 boards:** not in team totals. First-half totals are **unresolved**: a few sides show a gap, on one day of data. No challenger is being registered yet.
 
 `scan.py` uses only one board's DK numbers. It uses no SportsEdge projection and no game result. The first-half shares (0.4706 total, 0.5566 margin) and first-half SDs are the existing C1H fit, `../cbb_first_half/fit_2025_26.json`.
 
@@ -18,11 +18,11 @@
 | | afternoon | 68 | 0.40 | 0.84 | 0 | 0 | 0 |
 
 - **Team totals:** 0 of 640 sides clear the vig. The largest gap is about half a point.
-- **1H totals:** the sign of the average gap (+0.3) is the same on both boards, which is what a slightly low half-share constant would produce. These are flags against our constant, not evidence that DK is wrong.
+- **1H totals:** the average gap is about +0.3 on both boards. After removing that average, sides above +2% fall from 4 to 1 (morning) and 2 to 0 (afternoon). So most of the flags come from our half-share constant, but one morning side (gap 2.43 points before centring) stays above +5%. It could be a DK gap, a capture error or a limit of the constant; one day can't tell.
 
 **Limits**
 - It covers one day. The two boards share games, so they are not independent samples.
 - The scan compares DK with itself. If DK's main line is wrong, every derived line is wrong with it, and the scan won't see it.
 - EV here means "if the main lines are right". Nothing was graded.
 
-**Reopen only if** a later board shows a team-total side above +2%. That would need a preregistered test on settled results at captured DK prices. Closing-line value is not used (owner rule, `docs/ROADMAP_20261213.md`).
+**Reopen only if** a later board shows a team-total side above +2%, or 1H-total sides above +2% after recentring on at least three separate days. That would need a preregistered test on settled results at captured DK prices. Closing-line value is not used (owner rule, `docs/ROADMAP_20261213.md`).

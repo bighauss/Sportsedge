@@ -68,3 +68,8 @@ whether any model weight above 0 is defensible, and the card's blend weight is n
   at 150 graded games P1 is VALIDATED if its total MAE is at least 0.3 points below the frozen
   model's (P1 − frozen ≤ −0.3), otherwise KILLED. The harm stop at 75 is unchanged. VALIDATED
   still does not promote P1 or change any card weight without the owner's word.
+- **Amendment A2 (2026-12-21, recorded before any forward game was graded: 0 / 150):** a game belongs to
+  the earliest eligible run that holds a P1 forecast for it, and that forecast is never replaced. A run
+  writes a P1 forecast only for games with a DK quote on its board, so an earlier one-game board
+  projected 47 games and would have made 46 of them permanently ungradable. Ownership depends only on
+  which forecasts exist, never on a result. Both models are read from the same run.

@@ -67,6 +67,15 @@ class TimeOrdering(unittest.TestCase):
 
 
 class FirstFreeze(unittest.TestCase):
+    def test_run_without_a_p1_forecast_does_not_own_the_game(self):
+        at, none = FG.WINDOW_OPEN, dict(game(0), p1_total=None, p1_margin=None)
+        r = [(at + timedelta(hours=i), str(i), {"1000": g}) for i, g in
+             enumerate((none, game(0, p1_total=2.0), game(0, p1_total=3.0)))]
+        for order in (r, r[::-1]):
+            games, later = FG.first_freeze(order)
+            self.assertEqual((games["1000"]["p1_total"], later), (2.0, 2))
+        self.assertIsNone(FG.first_freeze(r[:1])[0]["1000"]["p1_total"])
+
     def test_run_before_the_sd_commit_cannot_own_a_game(self):
         at = FG.WINDOW_OPEN
         runs = [(at - timedelta(seconds=1), "early", {"1000": game(0, p1_total=1.0)}),

@@ -4,7 +4,8 @@ Reads RUN IT output dirs (frozen `cbb_card.json` + private sidecar `challenger_c
 CBBD final receipts confirmed by ESPN (models/common/second_source.py), and reports the preset
 forward reads. It never changes the frozen model, card or ledger, and never makes a pick.
 
-- Each game keeps its FIRST frozen projection (earliest card freeze); later runs never replace it.
+- Each game keeps its FIRST frozen P1 forecast (earliest card freeze that has one; TEST_PLAN A2);
+  later runs never replace it.
 - A forecast is graded only if the card froze before tip, the CBBD final was captured after tip,
   the team IDs match, and ESPN shows the same score. Anything else stays in the denominator with a
   named reason.
@@ -125,7 +126,8 @@ def in_window(runs):
 
 
 def first_freeze(runs):
-    """runs: [(freeze_dt, card_sha, games)]. Earliest freeze per game wins; later copies are counted."""
+    """runs: [(freeze_dt, card_sha, games)]. The earliest freeze that holds a P1 forecast owns the game
+    (TEST_PLAN amendment A2); with no P1 forecast in any run, the earliest freeze. Later copies are counted."""
     shas = Counter(r[1] for r in runs)
     if any(n > 1 for n in shas.values()):
         raise Hold("DUPLICATE_RUN")
@@ -137,6 +139,8 @@ def first_freeze(runs):
         for gid, rec in g.items():
             if gid in games:
                 later += 1
+                if games[gid]["p1_total"] is None and rec["p1_total"] is not None:
+                    games[gid] = rec
             else:
                 games[gid] = rec
     return games, later

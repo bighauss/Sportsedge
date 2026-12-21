@@ -36,6 +36,17 @@ class Scan(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DUPLICATE_BOARD_ROW"):
             S.scan(BASE + [row("TOTAL", 150)], .5, .5)
 
+    def test_wrong_price_order_or_sport_refused(self):
+        with self.assertRaisesRegex(ValueError, "PRICE_A_MUST_BE_THE_OVER"):
+            S.scan(BASE + [dict(row("TT_HOME", 77), order="under_over")], .5, .5)
+        with self.assertRaisesRegex(ValueError, "NOT_A_CBB_ROW"):
+            S.scan([dict(r, sport="NFL") for r in BASE], .5, .5)
+
+    def test_recentring_removes_a_constant_shift(self):
+        g = [dict(r, home=h) for h in "AB" for r in BASE + [row("TT_HOME", 73)]]
+        r = S.scan(g, .47, .55)["FG team totals from FG lines"]
+        self.assertEqual((r["sides_ev_above"]["0.05"], r["sides_ev_above_recentred"]["0.0"]), (2, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

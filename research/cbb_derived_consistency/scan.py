@@ -4,7 +4,7 @@
 Feasibility scan. Takes a private RUN IT board, turns DK's no-vig full-game spread and total into the
 team-total and first-half numbers they imply, and counts how many DK derived sides would have
 positive EV at the posted price if the main lines were right. Uses no SportsEdge projection and no
-game result. Prints counts and point gaps only, never prices or team names.
+game result. price_a must be the Over (or home). Prints counts and point gaps only, never prices or team names.
 
 FG lines -> team totals: mean (T +/- M) / 2, sd from the card's sd_margin and sd_total.
                          First-half SDs are the C1H fit.
@@ -39,6 +39,10 @@ def center(line, p_over, sd):
 def games(rows):
     g = defaultdict(dict)
     for r in rows:
+        if r.get("sport", "CBB") != "CBB":
+            raise ValueError("NOT_A_CBB_ROW")
+        if any("under_over" in str(v).lower() for v in r.values()):
+            raise ValueError("PRICE_A_MUST_BE_THE_OVER")
         try:
             v = (float(r["line"]), float(r["price_a"]), float(r["price_b"]))
         except ValueError:
@@ -77,15 +81,20 @@ def scan(rows, share_total, share_margin):
             out["1H spread from FG spread"].append((fg[0] * share_margin, H1_SD_MARGIN, (-l, a, b)))
     rep = {}
     for fam, xs in out.items():
-        gaps, evs = [], []
-        for mu, sd, (line, pa, pb) in xs:
-            gaps.append(center(line, novig(pa, pb), sd) - mu)
-            p = 1 - NormalDist(mu, sd).cdf(line)
-            evs += [ev(p, pa), ev(1 - p, pb)]
+        gaps = [center(line, novig(pa, pb), sd) - mu for mu, sd, (line, pa, pb) in xs]
+
+        def evs_at(shift):
+            out = []
+            for mu, sd, (line, pa, pb) in xs:
+                p = 1 - NormalDist(mu + shift, sd).cdf(line)
+                out += [ev(p, pa), ev(1 - p, pb)]
+            return out
+        evs, centred = evs_at(0.0), evs_at(mean(gaps))
         rep[fam] = {"quotes": len(xs), "sides": len(evs), "mean_gap_pts": round(mean(gaps), 2),
                     "mean_abs_gap_pts": round(mean(map(abs, gaps)), 2),
                     "max_abs_gap_pts": round(max(map(abs, gaps)), 2),
-                    "sides_ev_above": {str(b): sum(e > b for e in evs) for b in EV_BARS}}
+                    "sides_ev_above": {str(b): sum(e > b for e in evs) for b in EV_BARS},
+                    "sides_ev_above_recentred": {str(b): sum(e > b for e in centred) for b in EV_BARS}}
     return rep
 
 
