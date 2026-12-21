@@ -41,3 +41,13 @@ Settlement rules:
 - Anything that cannot be settled is `NO_RESULT` with a reason and is never guessed. The reasons are: game missing, duplicated or not final; no 1H scores; unparsed selection; no box score; player not found or ambiguous; stat missing; unsupported prop.
 
 Grade outputs carry prices, so keep them in private storage.
+
+## Pre-run QB check (`qb_check.py`, Dec 21 2026)
+
+```
+python3 models/nfl/qb_check.py --board board.json --history games.csv --asof <UTC> --charts <dir> --fetch
+```
+
+Run this before `runit_nfl.py`. It compares the nflverse listed QB with ESPN depth charts, saving the raw bytes, sha256 and UTC capture time in `<dir>/manifest.json`.
+- It only warns. On a disagreement, set `away_qb_new`/`home_qb_new` on the board after confirming with news.
+- Why it's needed: nflverse listed the wrong QB for 24 of 446 2026 team-games (`research/nfl_qb_source_audit/RESULT.md`).
