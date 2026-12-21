@@ -14,7 +14,8 @@ A rung reaches the card only after:
     market probabilities that move against the line);
   * the rung's no-vig probability is within MAX_OFF_MAIN of what DK's own main line implies at that
     number (ALT_OFF_MAIN_LINE): a dropped decimal such as -105 for -10.5 is a capture error, not an
-    edge. DK is compared with DK here; the model's projection is not used;
+    edge. A small typo (-3 for -8) can still
+    sit inside the bound. DK is compared with DK here; the model's projection is not used;
   * the runner's own quote sanity on the rung's pair (same rule as every main quote);
   * the owner price scope on the rung's pair (OS.refusal, the +250 cap), per rung.
 Rows then go through the runner's unchanged finalize, bowl Over bias, contradiction filter and

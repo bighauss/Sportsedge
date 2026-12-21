@@ -98,7 +98,15 @@ def convert(rows, games, capture_date):
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
-            if capture_utc(capture_date, r["capture_time_ct"]) >= ko:
+            try:
+                late = capture_utc(capture_date, r["capture_time_ct"]) >= ko
+            except (ValueError, AttributeError):
+                if r["market"] in IN_SCOPE:
+                    raise
+                if r["market"] not in alt_bad:
+                    report.append((label, f"ALT_LADDER_DROPPED {r['market']} BAD_CAPTURE_TIME"))
+                alt_bad.add(r["market"]); continue
+            if late:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
             if r["market"] in ALT_SCOPE:

@@ -89,6 +89,12 @@ class Intake(unittest.TestCase):
                 self.assertNotIn("altTotals", lines[0])
                 self.assertEqual({k: v for k, v in lines[0].items() if k != "altSpreads"}, clean[0])
                 self.assertEqual(sum("ALT_LADDER_DROPPED Alt Total" in st for _, st in rep), 1)
+        for when in ("", "8.58", None):
+            with self.subTest(capture_time=when):
+                bad = dict(row("Alpha @ Beta", "Alt Total", "44.5", "-220", "+180"), capture_time_ct=when)
+                lines, rep = C.convert(self.rows() + [bad], GAMES, "2026-12-12")
+                self.assertEqual({k: v for k, v in lines[0].items() if k != "altSpreads"}, clean[0])
+                self.assertIn(("Alpha @ Beta", "ALT_LADDER_DROPPED Alt Total BAD_CAPTURE_TIME"), rep)
         with self.assertRaises(C.IntakeError):      # a bad main price still refuses the capture
             C.convert([row("Alpha @ Beta", "Total", "51.5", "EVEN", "-110")], GAMES, "2026-12-12")
 
