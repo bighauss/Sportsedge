@@ -4,8 +4,8 @@
   "base_commit": "aa96f195c35a5e6847c8568ff8fd4c519fe230f9",
   "protected_paths": [
     "models/cbb/cbb_run_it.py",
-    "models/cbb/test_cbb_card_ev_shrink.py",
-    "models/cbb/test_cbb_c1h_shadow.py"
+    "models/cbb/test_cbb_c1h_shadow.py",
+    "models/cbb/test_cbb_card_ev_shrink.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
   "change_summary": "CBB card presentation: select and rank plays by EV at a 10/90 model/DK no-vig blend (CARD_EV_WEIGHT_MODEL=0.10, evidence: point-in-time model-vs-DK slope ~0, CI upper ~0.10-0.15) instead of raw model EV; raw EV kept as a diagnostic column; blowout-excluded spreads never ranked. Owner request Dec 21 2026. Frozen model code, DEFAULT_CONFIG and card-of-record unchanged.",
