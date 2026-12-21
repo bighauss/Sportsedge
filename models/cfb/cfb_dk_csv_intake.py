@@ -11,6 +11,7 @@ alternate market are skipped. Alt Spread / Alt Total rows follow their main mark
 altSpreads / altTotals ladders; a rung missing either price is one-sided and is left out. Orientation comes from CFBD: a DK game listed the other way round is
 flipped with its prices swapped. Fail closed:
   * a game with no CFBD record is reported NO_CFBD_GAME and left out;
+  * a game whose CFBD kickoff is not confirmed (startTimeTBD) is reported KICKOFF_TIME_TBD and left out;
   * two different quotes for one market/team -> CONFLICTING_DUPLICATE (exit 2);
   * a row captured at or after CFBD kickoff -> the game is left out (CAPTURED_AFTER_KICKOFF).
 Owner team exclusions are applied by cfb_run_it at pricing time, not here.
@@ -93,6 +94,9 @@ def convert(rows, games, capture_date):
             g, flip = pairs[(norm(h), norm(a))], True
         if g is None:
             report.append((label, "NO_CFBD_GAME")); continue
+        if "startTimeTBD" in g and g["startTimeTBD"] is not False:
+            # placeholder startDate: no capture-vs-kickoff check is possible
+            report.append((label, "KICKOFF_TIME_TBD")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
         q, alt_bad = {}, set()
         for r in rs:
