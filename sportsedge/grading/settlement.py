@@ -11,8 +11,10 @@ GradeRecord. It never guesses:
   * event identity (sport + event_id) is required on BOTH selection and event and must match;
   * both final scores must be present, non-negative integers before any grade; period scores
     likewise, and must sum to the final;
-  * TD scorer markets require ALL TD categories (rushing, receiving, return) present --
-    a missing category is UNGRADED, never a silent zero;
+  * TD scorer markets require ALL TD categories (rushing, receiving, return, fumble
+    recovery, defensive) present -- a missing category is UNGRADED, never a silent zero;
+    a fumble-recovery TD that is also a defensive TD may be one score, so a 2+/3+ grade that
+    hinges on counting it twice is UNGRADED;
   * player did not participate (DNP / inactive) -> VOID, never a loss;
   * a player missing from the box score -> UNGRADED (unknown is not zero);
   * player O/U stats must be whole numbers, non-negative except yardage; else raise.
@@ -37,12 +39,17 @@ PLAYER_OU = {"pass_yds": ("passing_yards",), "pass_tds": ("passing_tds",),
              "rush_yds": ("rushing_yards",), "rush_att": ("carries",),
              "rec_yds": ("receiving_yards",), "receptions": ("receptions",),
              "rush_rec_yds": ("rushing_yards", "receiving_yards"),
+             # NFL two-sided props the bridge engine (U1) prices; pass_cmp is U1's name for completions.
+             "pass_cmp": ("completions",), "pass_int": ("passing_interceptions",),
+             "pass_rush_yds": ("passing_yards", "rushing_yards"),
+             "rush_tds": ("rushing_tds",), "rec_tds": ("receiving_tds",),
              "pts": ("points",), "reb": ("rebounds",), "ast": ("assists",),
              "tpm": ("threes",), "pra": ("points", "rebounds", "assists")}
 YARD_FIELDS = ("passing_yards", "rushing_yards", "receiving_yards")
 TD_MARKETS = {"anytime_td": 1, "td_2plus": 2, "td_3plus": 3}
-# TDs that count for scorer markets: rushing, receiving and return TDs; never passing TDs.
-TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds")
+# TDs that count for scorer markets: rushing, receiving, return, fumble-recovery (an offensive
+# player recovering a fumble in the end zone) and defensive TDs; never passing TDs.
+TD_FIELDS = ("rushing_tds", "receiving_tds", "special_teams_tds", "fumble_recovery_tds", "def_tds")
 VOID_STATUSES = {"cancelled", "canceled"}
 # Book rules for these differ by time-to-resume / decided markets; never settle irreversibly.
 REVIEW_STATUSES = {"postponed", "suspended", "abandoned", "forfeit", "no_contest", "delayed"}
@@ -235,11 +242,17 @@ def _player_result(sel, ev, players):
     if m in TD_MARKETS:
         if any(rec.get(k) in (None, "") for k in TD_FIELDS):
             return None, "TD_FIELDS_INCOMPLETE", None
-        tds = sum(_score(rec[k], k) for k in TD_FIELDS)
-        hit = tds >= TD_MARKETS[m]
+        v = {k: _score(rec[k], k) for k in TD_FIELDS}
+        tds = sum(v.values())
+        # nflverse may credit one fumble-return TD as both a fumble-recovery and a defensive TD.
+        low = tds - min(v["fumble_recovery_tds"], v["def_tds"])
+        need = TD_MARKETS[m]
+        if low < need <= tds:
+            return None, "TD_COUNT_AMBIGUOUS", None
+        hit = low >= need
         if side not in ("yes", "no"):
             raise SettlementInputError("SIDE_MUST_BE_YES_OR_NO")
-        return ("W" if hit == (side == "yes") else "L"), None, tds
+        return ("W" if hit == (side == "yes") else "L"), None, (low if hit else tds)
     cols = PLAYER_OU.get(m)
     if cols is None:
         raise SettlementInputError("UNSUPPORTED_MARKET")
@@ -386,8 +399,10 @@ def nflverse_players(rows, season, week, team=None):
         rec = {"participated": True, "team": r.get("recent_team", r.get("team"))}
         for k in ("passing_yards", "passing_tds", "attempts", "completions", "rushing_yards",
                   "carries", "receiving_yards", "receptions", "rushing_tds", "receiving_tds",
-                  "special_teams_tds"):
+                  "special_teams_tds", "fumble_recovery_tds", "def_tds", "passing_interceptions"):
             v = r.get(k)
+            if v is None and k == "passing_interceptions":
+                v = r.get("interceptions")   # older nflverse player-stats column name
             # NA in the CSV stays absent (unknown, not zero)
             if v is not None and str(v).strip().upper() not in ("", "NA", "N/A"):
                 rec[k] = v

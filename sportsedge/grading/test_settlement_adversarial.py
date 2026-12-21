@@ -15,7 +15,7 @@ def sel(**kw):
 
 def full_td(**kw):
     return dict({"participated": True, "rushing_tds": 0, "receiving_tds": 0,
-                 "special_teams_tds": 0}, **kw)
+                 "special_teams_tds": 0, "fumble_recovery_tds": 0, "def_tds": 0}, **kw)
 
 
 class IncompleteTouchdownStats(unittest.TestCase):
