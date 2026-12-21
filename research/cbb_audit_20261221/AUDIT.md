@@ -22,7 +22,7 @@ the board figures are counts and means.
 | D2 | Card selected and ranked plays by raw model EV (+30–52%) although the model shows no signal against DK | Critical | Season-2026 slope ≈ 0 | **Fixed** #805 (card EV at model weight 0.10; raw EV kept as diagnostic) |
 | D3 | Blowout-excluded spreads (\|spread\| > 15) could reach the ranked list | High | Dec 21 board: 2 rows | **Fixed** #805 |
 | D4 | Over bias from league-pace drift: the season-mean pace runs above current pace (72.4 → 69.2 in 2026) | High | Hold-out possession bias −1.38 | **Challenger** P1 in forward window (150 games, harm stop at 75); not promoted |
-| D5 | HCA estimated in-sample from the same games that set the ratings. Buy games (stronger team at home) inflate it. | High (method) | `hca_pit.py`, below | **Open**: needs a pre-registered challenger. On the Dec 21 board the frozen model's home margin is −0.80 vs DK (n = 33), so no live home lean was seen. |
+| D5 | HCA estimated in-sample from the same games that set the ratings. Buy games (stronger team at home) inflate it. | High (method) | `hca_pit.py`, below; `research/cbb_hca_h1/RESULTS_2026.md` | **Closed: rejected.** The preregistered challenger H1 (out-of-sample shrunk HCA, PR #808) was KILLED on the 2026 screen. Home bias moved −3.301 → −1.483, outside the ±0.5 limit, and MAE moved 9.455 → 9.144 vs DK 8.846. Hold-out disagreement slope −0.192 [−0.386, −0.009]. The frozen HCA stays unchanged, and the CBB card is at model weight 0 (PR #813). A new HCA idea needs a new preregistration. |
 | D6 | CBBD adjusted ratings are a current snapshot, not point in time. The frozen model cannot be backtested honestly; every historical read uses a ridge replica. | High (validation) | Provider limit | **Open**: needs ratings archived daily from now on |
 | D7 | Fixed SDs 12.5 / 17.0 (CONFIG_CONSTANT_NOT_FITTED) | Low | Replica out-of-sample error ≈ 12.4 / 17.7 (MAE × 1.2533) | Accept; within about 0.7 pt |
 | D8 | P1 fixes pace only; late-season total bias flips to +2.6 (efficiency rises as pace falls) | Medium | RESULTS_2026.md | **Open**: an efficiency-drift challenger needs its own plan |
@@ -81,7 +81,7 @@ Caveat: this is a replica, not CBBD ratings. The frozen model's live HCA was 4.8
 
 ## Prioritized remaining work
 1. Archive CBBD adjusted ratings daily (fixes D6), so a true point-in-time backtest becomes possible. $0 (same API).
-2. Pre-register an HCA challenger (D5): an out-of-sample-fitted or shrunk HCA, screened on 2026 with the same rules as P1.
+2. Pre-register an HCA challenger (D5): an out-of-sample-fitted or shrunk HCA, screened on 2026 with the same rules as P1. Done: H1 (#808), KILLED.
 3. Let P1's forward window run (D4). Promote or reject by its preset rule only.
 4. Efficiency-drift challenger (D8), with its own test plan.
 5. Audit 2H, player props and SGP correlation on a board that has them.
