@@ -16,17 +16,22 @@ UTC = dt.timezone.utc
 PRED = dt.datetime(2026, 12, 19, 17, 0, tzinfo=UTC)
 
 
-def hist(n, season=2026, start=dt.datetime(2026, 9, 1, tzinfo=UTC), err=2.0, cls=("fbs", "fbs")):
-    return [{"season": season, "kickoff_utc": (start + dt.timedelta(hours=i)).isoformat(),
-             "home_classification": cls[0], "away_classification": cls[1],
-             "c1_total": 50.0 + err, "final_total": 50.0} for i in range(n)]
+def games(n, season=2026, start=dt.datetime(2026, 9, 1, tzinfo=UTC), first_id=1, cls=("fbs", "fbs"),
+          season_type="regular"):
+    return [{"id": first_id + i, "season": season, "seasonType": season_type, "completed": True,
+             "startDate": (start + dt.timedelta(hours=i)).isoformat(), "homePoints": 30, "awayPoints": 20,
+             "homeClassification": cls[0], "awayClassification": cls[1]} for i in range(n)]
+
+
+def c1(gs, err=2.0):
+    return [{"game_id": g["id"], "c1_total": 50.0 + err} for g in gs]
 
 
 class PitPpg(unittest.TestCase):
     def test_strictly_before_prediction_and_completed_only(self):
         games = [
             {"startDate": "2026-12-01T00:00:00Z", "completed": True, "homePoints": 30, "awayPoints": 20},
-            {"startDate": "2026-12-19T17:00:00Z", "completed": True, "homePoints": 90, "awayPoints": 90},  # at cutoff
+            {"startDate": "2026-12-19T06:00:00Z", "completed": True, "homePoints": 90, "awayPoints": 90},  # same CT date
             {"startDate": "2026-12-20T00:00:00Z", "completed": True, "homePoints": 99, "awayPoints": 99},  # future
             {"startDate": "2026-12-02T00:00:00Z", "completed": False, "homePoints": None, "awayPoints": None},
         ]
@@ -43,26 +48,43 @@ class PitPpg(unittest.TestCase):
 
 
 class RecentreOffset(unittest.TestCase):
+    def refuses(self, code, rows, gs, season=2026):
+        with self.assertRaisesRegex(C.C431ARefused, code):
+            C.recentre_offset(rows, gs, PRED, season)
+
     def test_uses_most_recent_150_same_season(self):
-        rows = hist(50, err=100.0) + hist(150, start=dt.datetime(2026, 10, 1, tzinfo=UTC), err=4.0)
-        off = C.recentre_offset(rows, PRED, 2026)
+        old, new = games(50), games(150, start=dt.datetime(2026, 10, 1, tzinfo=UTC), first_id=500)
+        off = C.recentre_offset(c1(old, 100.0) + c1(new, 4.0), old + new, PRED, 2026)
         self.assertEqual((off["b"], off["n"], off["season_used"]), (4.0, 150, 2026))
 
-    def test_future_and_fcs_rows_never_count(self):
-        rows = (hist(150, err=3.0)
-                + hist(40, start=dt.datetime(2026, 12, 20, tzinfo=UTC), err=-50.0)       # after prediction
-                + hist(40, start=dt.datetime(2026, 11, 30, tzinfo=UTC), err=-50.0, cls=("fbs", "fcs")))
-        self.assertEqual(C.recentre_offset(rows, PRED, 2026)["b"], 3.0)
+    def test_future_fcs_and_unfinished_games_never_count(self):
+        ok = games(150)
+        late = games(40, start=dt.datetime(2026, 12, 20, tzinfo=UTC), first_id=500)
+        fcs = games(40, start=dt.datetime(2026, 11, 30, tzinfo=UTC), first_id=600, cls=("fbs", "fcs"))
+        live = [dict(g, completed=False) for g in games(5, start=dt.datetime(2026, 12, 1, tzinfo=UTC), first_id=700)]
+        rows = c1(ok, 3.0) + c1(late + fcs + live, -50.0)
+        self.assertEqual(C.recentre_offset(rows, ok + late + fcs + live, PRED, 2026)["b"], 3.0)
+
+    def test_duplicate_stale_and_partial_histories_refuse_by_name(self):
+        gs = games(150)
+        self.refuses("C431A_HISTORY_DUPLICATE_GAME", c1(gs[:1]) * 150, gs)
+        newer = games(1, start=dt.datetime(2026, 12, 18, tzinfo=UTC), first_id=900)
+        self.refuses("C431A_HISTORY_MISSING_GAMES: 1 of", c1(gs), gs + newer)
+        self.refuses("C431A_HISTORY_MISSING_GAMES: 1 of", c1(gs[1:]), gs)
+        self.refuses("C431A_HISTORY_ROW_INVALID", [{"game_id": 1, "c1_total": None}], gs)
+        self.refuses("C431A_GAME_ID_MISSING_OR_DUPLICATE", c1(gs), gs + gs[:1])
+        self.refuses("C431A_COMPLETED_GAME_WITHOUT_SCORE", c1(gs), [dict(gs[0], homePoints=None)] + gs[1:])
 
     def test_previous_season_when_current_is_short(self):
-        rows = hist(149, err=9.0) + hist(150, season=2025, start=dt.datetime(2025, 9, 1, tzinfo=UTC), err=1.5)
-        off = C.recentre_offset(rows, PRED, 2026)
+        cur = games(149)
+        old = games(150, season=2025, start=dt.datetime(2025, 9, 1, tzinfo=UTC), first_id=2000)
+        self.refuses("C431A_PREVIOUS_SEASON_INCOMPLETE", c1(old), cur + old)
+        old[-1]["seasonType"] = "postseason"
+        off = C.recentre_offset(c1(cur, 9.0) + c1(old, 1.5), cur + old, PRED, 2026)
         self.assertEqual((off["b"], off["season_used"]), (1.5, 2025))
 
     def test_both_seasons_short_refuses(self):
-        rows = hist(149) + hist(149, season=2025, start=dt.datetime(2025, 9, 1, tzinfo=UTC))
-        with self.assertRaisesRegex(C.C431ARefused, "C431A_HISTORY_SHORT"):
-            C.recentre_offset(rows, PRED, 2026)
+        self.refuses("C431A_HISTORY_SHORT", [], games(149))
 
 
 class Apply(unittest.TestCase):
@@ -116,15 +138,30 @@ class C1Projection(unittest.TestCase):
         self.assertEqual(M.LG_PPG, 28.0)
 
 
-class BacktestRows(unittest.TestCase):
-    def test_rows_without_time_or_classification_are_unusable(self):
-        full = {"season": 2026, "kickoff_utc": "2026-11-01T17:00:00Z", "home_classification": "fbs",
-                "away_classification": "fbs", "cand_total": 55.0, "act_h": 30, "act_a": 21}
-        old = {k: v for k, v in full.items() if k != "kickoff_utc"}
-        out = C.history_rows_from_backtest([full, old])
-        self.assertEqual(out, [{"season": 2026, "kickoff_utc": "2026-11-01T17:00:00Z",
-                                "home_classification": "fbs", "away_classification": "fbs",
-                                "c1_total": 55.0, "final_total": 51}])
+class HistoryBuild(unittest.TestCase):
+    def setUp(self):
+        import c431a_history as H
+        import test_cfb_run_it as T
+        self.H = H
+        self.adv = T.fixture()["advanced"]
+        a, h = self.adv[0]["team"], self.adv[1]["team"]
+        self.games = [dict(g, homeTeam=h, awayTeam=a, week=(4 if i < 5 else 5 + i // 100), neutralSite=False)
+                      for i, g in enumerate(games(160))]
+
+    def test_every_window_game_is_projected_from_earlier_weeks_only(self):
+        asked = []
+
+        def advanced(week):
+            asked.append(week)
+            return self.adv
+        doc = self.H.build(self.games, 2026, PRED, advanced)
+        self.assertEqual(asked, [4, 5])
+        self.assertEqual([r["game_id"] for r in doc["rows"]], list(range(11, 161)))
+        self.assertEqual(C.recentre_offset(doc["rows"], doc["games"], PRED, 2026)["n"], 150)
+
+    def test_a_game_that_cannot_be_projected_stops_the_build(self):
+        with self.assertRaisesRegex(C.C431ARefused, "C431A_HISTORY_INPUT_MISSING"):
+            self.H.build(self.games, 2026, PRED, lambda week: self.adv[1:])
 
 
 if __name__ == "__main__":
