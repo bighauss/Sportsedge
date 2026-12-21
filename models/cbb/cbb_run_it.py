@@ -783,6 +783,11 @@ def _best(m):
 # Nov 29 2026: moneyline win % is anchored to the book's no-vig price (cbb_pricing.
 # market_anchored_ml), so its EV is NOT an independent model estimate. Label it.
 EV_BASIS = {"moneyline": "MARKET_ANCHORED"}
+# Dec 21 2026 owner request (#687): raw model EV ran 30-52% on ranked plays and over-weighted the
+# model's totals disagreement with DK. Point-in-time season-2026 screen: model-vs-DK signal slope ~0,
+# CI upper ~0.10-0.15 (research/cbb_pace_p1/RESULTS_2026.md). Plays are selected and ranked by EV at
+# this model weight; raw independent EV stays on every row as a diagnostic. PAPER / 0u.
+CARD_EV_WEIGHT_MODEL = 0.10
 C1H_MARKETS = {"SPREAD": "1h_spread", "TOTAL": "1h_total", "TT_HOME": "1h_team_total_home",
                "TT_AWAY": "1h_team_total_away", "ML": "1h_ml"}
 
@@ -801,8 +806,9 @@ def ev_report_rows(card, extra):
                 for w in PR.CANDIDATE_BLEND_WEIGHTS]
         if not math.isclose(grid[-1], ev, rel_tol=1e-10, abs_tol=1e-12):
             raise ValueError("REPORT_INDEPENDENT_EV_PARITY_FAILED")
+        card_ev = ev_per_unit(PR.blend(pm, mk, CARD_EV_WEIGHT_MODEL, push=push), push, price)
         rows.append(dict(game_id=gid, market=market, line=line, side=side, price=price,
-                         captured_utc=captured, book=book, independent_ev=ev, grid=grid,
+                         captured_utc=captured, book=book, independent_ev=ev, grid=grid, card_ev=card_ev,
                          model_prob=pm, push=push, market_novig=mk,
                          ev_basis=EV_BASIS.get(market, "MODEL_INDEPENDENT"),
                          state="ESTIMATED_POSITIVE_WITHHELD" if ev > 0 else "NO_POSITIVE_INDEPENDENT_EV",
@@ -852,12 +858,14 @@ def cbb_cluster(row):
     return row["game_id"], "PTS|UP" if side == "over" else "PTS|DOWN"
 
 
-def cbb_lane_caps(rows):
-    """rows best-first (ev_report_rows order). Returns (ranked positive plays, [(row, reason)])."""
+def cbb_lane_caps(rows, key="independent_ev"):
+    """rows best-first by key. Returns (ranked positive plays, [(row, reason)])."""
     ranked, capped, seen, per_game = [], [], set(), {}
     for x in rows:
-        if x["independent_ev"] <= 0:
+        if x[key] <= 0:
             continue
+        if x.get("guard") == "BLOWOUT_EXCLUDED":  # owner blowout rule: |spread| > 15 never ranked
+            capped.append((x, "BLOWOUT_EXCLUDED: |spread| above owner blowout limit")); continue
         c = cbb_cluster(x)
         if c in seen:
             capped.append((x, "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play")); continue
@@ -887,18 +895,26 @@ def render_ev_report(card, names, extra):
         return "—" if r["line"] is None else f"{r['line']:g}"
     def pct(v):
         return f"{100*v:+.2f}%"
-    o += [f"### Ranked positive model-EV estimates ({positive} positive, owner lane caps applied; ranked by EV; not recommendations)", "",
-          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | Validation |",
-          "|---|---|---|---|---:|---|---:|---|---:|---|---|"]
-    ranked, capped = cbb_lane_caps(rows)
+    w = CARD_EV_WEIGHT_MODEL
+    ranked, capped = cbb_lane_caps(sorted(rows, key=lambda r: (-r["card_ev"], r["game_id"], r["market"], r["side"])),
+                                   key="card_ev")
+    o += [f"### Ranked plays by card EV at model weight {w:g} ({len(ranked)} positive after owner lane caps; "
+          "not recommendations)", "",
+          f"Card EV = EV at {round(100*w)}/{round(100*(1-w))} model/DK no-vig blend (point-in-time model-vs-DK slope ~0). "
+          "Raw model EV is diagnostic only and does not select or rank plays.", "",
+          "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Card EV | Raw model EV | EV basis | Validation |",
+          "|---|---|---|---|---:|---|---:|---|---:|---:|---|---|"]
     for r in ranked:
         g,t=name(r)
         o.append(f"| {g} | {t} | {r['market']} | {r['side']} | {line(r)} | {r['book']} | {r['price']:+d} | "
-                 f"{r['captured_utc']} | {pct(r['independent_ev'])} | {r['ev_basis']} | {r['state']} / {r['guard']} |")
+                 f"{r['captured_utc']} | {pct(r['card_ev'])} | {pct(r['independent_ev'])} | {r['ev_basis']} | "
+                 f"{r['state']} / {r['guard']} |")
+    if not ranked:
+        o.append("No positive card EV among priced sides.")
     if not positive:
         o.append("No positive independent EV among priced sides. Unpriced markets are not evaluated.")
     if capped:
-        o += ["", f"Capped by owner lane rules ({len(capped)}; max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
+        o += ["", f"Capped by owner lane rules ({len(capped)}; blowout limit, max {MAX_PLAYS_PER_GAME} per game, one per game and cluster):", ""]
         o += [f"- {name(r)[0]} {r['market']} {r['side']} {line(r)}: {why}" for r, why in capped]
     o += ["", "### All priced sides — nine same-book model/market weights", "",
           "| Game | Tip CT | Market | Side | Line | Book | Price | Captured UTC | Model EV | EV basis | "
