@@ -16,10 +16,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import math
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -255,7 +258,30 @@ def _id(r):
     return {k: r.get(k) for k in keys}
 
 
-def engine_sims(wh, freeze_utc, season, n, seed, params):
+def schedule_venues(wh, freeze_utc, season):
+    """{(home, away): neutral} for each pairing's next game on or after the freeze date, from the last
+    schedule capture before the freeze. The same teams can meet twice with the same home side (a
+    neutral October game, then a true home playoff game), so an earlier game never sets the flag.
+    CHALLENGER input only: neutral = nflverse location == "Neutral"."""
+    sch = D.WH.as_of(wh, "schedules", freeze_utc)
+    if sch is None:
+        raise D.NoData("NO_DATA: schedules")
+    rows = csv.DictReader(io.StringIO(sch[1].decode()))
+    missing = {"season", "gameday", "home_team", "away_team", "location"} - set(rows.fieldnames or ())
+    if missing:
+        raise D.NoData("NO_DATA: schedules missing columns " + ",".join(sorted(missing)))
+    # gameday is a US Eastern date; a UTC date would already be tomorrow during a night game's build-up
+    today = datetime.fromisoformat(freeze_utc.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    out = {}
+    for r in sorted(rows, key=lambda r: r["gameday"] or ""):
+        if str(r["season"]) == str(season) and (r["gameday"] or "") >= today:
+            if r["location"] not in ("Home", "Neutral"):
+                continue        # unknown venue: the game stays off the map, so it prices as NO_DATA
+            out.setdefault((r["home_team"], r["away_team"]), r["location"] == "Neutral")
+    return out
+
+
+def engine_sims(wh, freeze_utc, season, n, seed, params, venues=None):
     """Real path: fit the engine on every warehouse game finished before freeze, then simulate."""
     games = [g for g in D.load_games(wh, freeze_utc, range(2019, season + 1))
              if g.get("final") and g["date"] < freeze_utc[:10]]
@@ -269,7 +295,15 @@ def engine_sims(wh, freeze_utc, season, n, seed, params):
         missing = [t for t in (home, away) if not any(t in eng.off[s] for s in eng.off)]
         if missing:
             raise D.NoData(f"NO_DATA: no prior drives for team {','.join(missing)}")
-        ctx = eng.context(home, away, False, season)
+        # Production default (venues=None) keeps the original neutral=False. The challenger looks the
+        # game up on the schedule and fails closed when it is not there.
+        if venues is None:
+            neutral = False
+        elif (home, away) in venues:
+            neutral = venues[(home, away)]
+        else:
+            raise D.NoData(f"NO_DATA: {away}@{home} not on the {season} schedule for venue lookup")
+        ctx = eng.context(home, away, neutral, season)
         return D.simulate(ctx, n, D.game_seed(f"{season}_{away}@{home}", seed), D.ot_rule(season))
     return f
 
@@ -283,13 +317,19 @@ def main(argv=None):
     ap.add_argument("--sims", type=int, default=20000)
     ap.add_argument("--seed", type=int, default=20261213)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--neutral-from-schedule", action="store_true",
+                    help="CHALLENGER: use the schedule's neutral-site flag instead of neutral=False")
     a = ap.parse_args(argv)
     params = json.loads((HERE / "params.json").read_text())["params"]
     rows = list(csv.DictReader(open(a.board)))
-    priced, skipped = price_board(rows, engine_sims(a.wh, a.freeze_utc, a.season, a.sims, a.seed, params))
-    Path(a.out).write_text(json.dumps({"label": "PAPER_0U_D2_EXPERIMENTAL", "status": STATUS,
-                                       "freeze_utc": a.freeze_utc, "rows": priced,
-                                       "skipped": skipped}, indent=1))
+    priced, skipped = price_board(rows, engine_sims(a.wh, a.freeze_utc, a.season, a.sims, a.seed, params,
+                                                     schedule_venues(a.wh, a.freeze_utc, a.season)
+                                                     if a.neutral_from_schedule else None))
+    doc = {"label": "PAPER_0U_D2_EXPERIMENTAL", "status": STATUS,
+           "freeze_utc": a.freeze_utc, "rows": priced, "skipped": skipped}
+    if a.neutral_from_schedule:
+        doc["venue_challenger"] = "NEUTRAL_FROM_SCHEDULE_UNPROMOTED"
+    Path(a.out).write_text(json.dumps(doc, indent=1))
     print(f"priced {len(priced)} skipped {len(skipped)} -> {a.out}")
 
 

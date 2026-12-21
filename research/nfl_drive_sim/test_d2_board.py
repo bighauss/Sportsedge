@@ -169,3 +169,67 @@ def test_special_market_valid_stat_push_and_multiway_single_selection():
     assert (p[0]["p_a"], p[0]["p_b"], p[0]["p_push"]) == (0.0, 0.0, 1.0)
     assert p[1]["ev_b"] is None and p[1]["p_a"] == 0.0
     assert p[2]["p_a"] == 1.0
+
+
+# Neutral-site challenger: off by default (production unchanged), schedule-driven when on.
+def _engine_f_venues(monkeypatch, venues):
+    seen = []
+    real = D.Engine.context
+
+    def spy(self, home, away, neutral, season):
+        seen.append(neutral)
+        return real(self, home, away, neutral, season)
+    monkeypatch.setattr(D.Engine, "context", spy)
+    _engine_f(monkeypatch)  # installs the toy warehouse games
+    f = B.engine_sims(None, "2026-12-13T17:00:00Z", 2026, 50, 1,
+                      json.loads((Path(B.HERE) / "params.json").read_text())["params"], venues)
+    return f, seen
+
+
+def test_production_default_keeps_neutral_false(monkeypatch):
+    f, seen = _engine_f_venues(monkeypatch, None)
+    f("LA", "BBB")
+    assert seen[-1] is False
+
+
+def test_challenger_uses_schedule_neutral_flag_and_changes_sims(monkeypatch):
+    f_neutral, seen = _engine_f_venues(monkeypatch, {("LA", "BBB"): True})
+    neutral_sims = f_neutral("LA", "BBB")
+    assert seen[-1] is True
+    f_home, _ = _engine_f_venues(monkeypatch, {("LA", "BBB"): False})
+    assert f_home("LA", "BBB") == _engine_f(monkeypatch)("LA", "BBB")  # False == production
+    assert neutral_sims != f_home("LA", "BBB")
+
+
+def test_challenger_fails_closed_when_game_not_on_schedule(monkeypatch):
+    f, _ = _engine_f_venues(monkeypatch, {("BBB", "LA"): False})  # reversed orientation only
+    p, s = run([row(home="LA", away="BBB", market="spread", line="-3")], f)
+    assert p == [] and s[0]["reason"].startswith("NO_DATA") and "not on the 2026 schedule" in s[0]["reason"]
+
+
+def test_schedule_venues_reads_season_and_location(monkeypatch):
+    csv_text = ("game_id,season,gameday,home_team,away_team,location\n"
+                "2026_22_SEA_NE,2026,2027-02-14,NE,SEA,Neutral\n2026_16_HOU_PHI,2026,2026-12-20,PHI,HOU,Home\n"
+                "2025_22_KC_PHI,2025,2026-02-08,PHI,KC,Neutral\n"
+                "2026_05_LA_JAX,2026,2026-10-11,JAX,LA,Neutral\n2026_19_LA_JAX,2026,2027-01-16,JAX,LA,Home\n")
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, csv_text.encode()))
+    assert B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026) == {
+        ("NE", "SEA"): True, ("PHI", "HOU"): False, ("JAX", "LA"): False}   # October's neutral game is over
+    assert B.schedule_venues(None, "2026-10-10T17:00:00Z", 2026)[("JAX", "LA")] is True
+    # 00:30Z on Dec 21 is still Dec 20 in the US: that night's game is found
+    assert B.schedule_venues(None, "2026-12-21T00:30:00Z", 2026)[("PHI", "HOU")] is False
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, csv_text.replace("PHI,HOU,Home", "PHI,HOU,").encode()))
+    assert ("PHI", "HOU") not in B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
+    no_col = csv_text.replace(",location", ",stadium")
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: (None, no_col.encode()))
+    try:
+        B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
+        assert False, "a missing location column must not read as non-neutral"
+    except D.NoData as e:
+        assert "location" in str(e)
+    monkeypatch.setattr(D.WH, "as_of", lambda wh, table, t: None)
+    try:
+        B.schedule_venues(None, "2026-12-13T17:00:00Z", 2026)
+        assert False, "missing schedule must fail closed"
+    except D.NoData as e:
+        assert "schedules" in str(e)

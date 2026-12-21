@@ -29,6 +29,11 @@ def test_game_both_sides_and_ranked_output():
     assert "'NO_MODEL': 1" in md
 
 
+def test_challenger_board_is_labelled_and_default_card_is_not():
+    assert "Challenger run" not in R.render(U1, D2)
+    assert "not production D2:** NEUTRAL_X" in R.render(U1, {**D2, "venue_challenger": "NEUTRAL_X"})
+
+
 def test_one_sided_is_k_plus_ladder():
     # DK one-sided rung "250+" = at least 250: P = P(>250) + P(=250); vig basis as runit_ledger (1.045)
     rows, sk = R.prop_rows([{"player": "Q", "market": "pass_yds", "line": "250", "status": "PROJECTED",
