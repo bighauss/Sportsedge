@@ -17,7 +17,6 @@ import socket
 import sys
 import unittest
 from unittest import mock
-from unittest import mock
 
 from models.cfb import cfb_baselines as baselines
 from models.cfb import cfb_paper_card as card_mod
