@@ -578,7 +578,11 @@ class EVBasisAndFullList(unittest.TestCase):
                 paper_ev=(ev_per_unit(.6,0,150),ev_per_unit(.4,0,-190)),captured_utc=OBS,blowout_excluded=False))
         md=R.render_ev_report({"rows":[]},{},{"ladders":ladders})
         sec="\n".join(md).split("### All priced sides")[0]
-        self.assertEqual(sum(1 for l in sec.splitlines() if l.startswith("| ?")),15)
+        # Dec 21 2026: card weight 0.0 (RESEARCH) -> no ranked rows; every positive estimate is
+        # still listed, under the research hold.
+        self.assertEqual(sum(1 for l in sec.splitlines() if l.startswith("| ?")),0)
+        self.assertEqual(sum(1 for l in sec.splitlines()
+                             if l.startswith("- ?") and "RESEARCH_HOLD_MODEL_WEIGHT_0" in l),15)
 
 
 class PricingConfigValidation(unittest.TestCase):
