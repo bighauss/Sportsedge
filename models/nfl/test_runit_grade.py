@@ -135,5 +135,22 @@ class RunitGrade(unittest.TestCase):
         self.assertFalse(plan["games"]["DEN@NYJ"]["ids_reviewed"])
 
 
+    def test_within_days_uses_eastern_date_for_primetime_utc_rollover(self):
+        # Sunday Nov 22, 2026 7:30 PM EST = Monday Nov 23, 2026 00:30:00Z (45 min before SNF kickoff).
+        # nflverse gameday is local US Eastern date 2026-11-22; UTC date rollover must NOT drop the game.
+        self.assertTrue(G._within_days("2026-11-22", "2026-11-23T00:30:00Z", 7))
+        # Thursday Nov 26, 2026 8:00 PM EST = Friday Nov 27, 2026 01:00:00Z (TNF pregame).
+        self.assertTrue(G._within_days("2026-11-26", "2026-11-27T01:00:00Z", 7))
+        # Previous day's game in ET is still excluded.
+        self.assertFalse(G._within_days("2026-11-21", "2026-11-23T00:30:00Z", 7))
+        # Invalid/missing gameday or asof fails closed (False).
+        self.assertFalse(G._within_days(None, "2026-11-23T00:30:00Z", 7))
+        self.assertFalse(G._within_days("2026-11-22", "not-a-timestamp", 7))
+
+    def test_within_days_deterministic(self):
+        a = G._within_days("2026-11-22", "2026-11-23T00:30:00Z", 7)
+        b = G._within_days("2026-11-22", "2026-11-23T00:30:00Z", 7)
+        self.assertEqual(a, b)
+
 if __name__ == "__main__":
     unittest.main()
