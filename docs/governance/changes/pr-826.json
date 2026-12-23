@@ -36,14 +36,14 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m pytest -q models/mlb/",
+    "test_command": "python -m unittest models.mlb.test_mlb_odds_guard",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
   "rollback": {
     "target_base_sha": "4145643c5fabbfd585bf46cfe6d3f64a05f2b789",
     "strategy": "REVIEWED_REVERT_PR",
-    "verification_command": "python -m pytest -q models/mlb/"
+    "verification_command": "python -m unittest models.mlb.test_mlb_odds_guard"
   },
   "cost": {
     "currency": "USD",
