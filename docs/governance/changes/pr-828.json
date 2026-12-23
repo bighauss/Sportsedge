@@ -1,6 +1,6 @@
 {
   "schema": "sportsedge-high-risk-agent-change-v1",
-  "pr_number": 0,
+  "pr_number": 828,
   "base_commit": "4145643c5fabbfd585bf46cfe6d3f64a05f2b789",
   "protected_paths": [
     "models/cbb/cbb_reciprocal_quote_guard.py",
