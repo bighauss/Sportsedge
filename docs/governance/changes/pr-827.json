@@ -3,8 +3,9 @@
   "pr_number": 827,
   "base_commit": "4145643c5fabbfd585bf46cfe6d3f64a05f2b789",
   "protected_paths": [
-    "models/pga/tournament_sim_wrapper.py",
-    "models/pga/test_tournament_sim_wrapper.py"
+    "docs/research/PGA_TOPK_TIE_SYMMETRY_DESIGN_20261223.md",
+    "models/pga/test_tournament_sim_wrapper.py",
+    "models/pga/tournament_sim_wrapper.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
   "change_summary": "PGA versioned tournament_sim determinism wrapper (canonical player_id sort before calling untouched frozen models/pga/tournament_sim.py) plus slow-track preregistered validation design doc for Top-K tie symmetry.",
