@@ -50,7 +50,6 @@ def simulate(players, n=10000, seed=17, rounds=4, cut_after=2, cut_size=65,
         raise ValueError("INVALID_CUT_ROUND")
     if not isinstance(cut_size, int) or cut_size < 1:
         raise ValueError("INVALID_CUT_SIZE")
-    ordered_players = sorted(players, key=lambda p: p["player_id"])
     rng = random.Random(seed)
     counts = {i: defaultdict(int) for i in ids}
     totals = {i: 0.0 for i in ids}
@@ -59,7 +58,7 @@ def simulate(players, n=10000, seed=17, rounds=4, cut_after=2, cut_size=65,
         made_cut = set(ids)
         for r in range(rounds):
             common = rng.gauss(0, common_sd)
-            for p in ordered_players:
+            for p in players:
                 pid = p["player_id"]
                 if pid not in made_cut:
                     continue
@@ -78,25 +77,12 @@ def simulate(players, n=10000, seed=17, rounds=4, cut_after=2, cut_size=65,
             winners = [pid for pid in ranked if abs(score[pid] - best) < 1e-10]
             for pid in winners:
                 counts[pid]["win_tie_fraction"] += 1 / len(winners)
-            # Tie-symmetric top-K shares (matches win_tie_fraction; avoids alphabetical player_id bias).
-            i = 0
-            n_ranked = len(ranked)
-            while i < n_ranked:
-                j = i + 1
-                base_s = score[ranked[i]]
-                while j < n_ranked and abs(score[ranked[j]] - base_s) < 1e-10:
-                    j += 1
-                tied_count = j - i
+            for pos, pid in enumerate(ranked, 1):
                 for top in (5, 10, 20):
-                    if i < top:
-                        share = 1.0 if j <= top else (top - i) / tied_count
-                        for k_idx in range(i, j):
-                            counts[ranked[k_idx]]["top" + str(top)] += share
-                for k_idx in range(i, j):
-                    pid = ranked[k_idx]
-                    totals[pid] += score[pid]
-                    counts[pid]["finished"] += 1
-                i = j
+                    if pos <= top:
+                        counts[pid]["top" + str(top)] += 1
+                totals[pid] += score[pid]
+                counts[pid]["finished"] += 1
     return {"status": "UNCALIBRATED_PAPER_0U", "simulations": n, "seed": seed,
             "limitations": ["NO_LIVE_FEED", "NO_VALIDATED_WEIGHTS", "SIMPLIFIED_CUT",
                             "NO_WITHDRAWAL_MODEL", "NO_DEAD_HEAT_SETTLEMENT"],
