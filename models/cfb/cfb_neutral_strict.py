@@ -39,6 +39,8 @@ BASE_MODEL_BLOB_SHA = "a07f4cd429e344e8ee0d131bdfa8e1ef7a91da20"
 WITHHOLD_REASON = "CFBD neutralSite missing or not boolean"
 HFA_ZERO_REASON = "VENUE_HFA_ZERO_UNSUPPORTED_BY_PINNED_MODEL"
 HFA_INVALID_REASON = "VENUE_HFA_INVALID"
+WEEK_REASON = "CFBD_WEEK_MISSING_OR_INVALID"
+INJURY_STATUS_REASON = "CFB_INJURY_STATUS_MISSING"
 
 
 class NeutralSiteError(ValueError):
@@ -46,6 +48,14 @@ class NeutralSiteError(ValueError):
 
 
 class VenueHfaError(ValueError):
+    pass
+
+
+class WeekError(ValueError):
+    pass
+
+
+class InjuryStatusError(ValueError):
     pass
 
 
@@ -71,11 +81,36 @@ def check_venue_hfa(game, ctx, neutral):
         raise VenueHfaError(f"{HFA_ZERO_REASON} (game {game.get('id')!r})")
 
 
+def require_week(game):
+    """Fail closed on missing/invalid week (issue #334); pinned model defaults missing week to 10."""
+    w = game.get("week") if isinstance(game, dict) else None
+    if isinstance(w, bool) or type(w) is not int or not (1 <= w <= 25):
+        gid = game.get("id") if isinstance(game, dict) else None
+        raise WeekError(f"{WEEK_REASON} (game {gid!r}: {w!r})")
+    return w
+
+
+def check_injury_statuses(game, ctx):
+    """Fail closed on missing/blank injury status for either team (issue #334); pinned model defaults missing status to OUT."""
+    teams = {game.get("homeTeam"), game.get("awayTeam")}
+    for i in (ctx.get("injuries") or []):
+        if not isinstance(i, dict) or i.get("team") not in teams:
+            continue
+        s = i.get("status")
+        if not isinstance(s, str) or not s.strip():
+            raise InjuryStatusError(
+                f"{INJURY_STATUS_REASON} (game {game.get('id')!r}, team {i.get('team')!r}, player {i.get('player')!r}: {s!r})"
+            )
+
+
 def run_game_strict(game, ctx):
     neutral = require_neutral_flag(game)
+    week = require_week(game)
     check_venue_hfa(game, ctx, neutral)
+    check_injury_statuses(game, ctx)
     admitted = dict(game)
     admitted["neutralSite"] = neutral
+    admitted["week"] = week
     proj = M.run_game(admitted, ctx)
     if neutral and proj["hfa"] != 0.0:
         raise AssertionError("neutral game produced nonzero home-field advantage")
@@ -102,7 +137,7 @@ def run_card_strict(inputs, out_dir="."):
     for game in M.load(inputs.get("games")):
         try:
             pj = run_game_strict(game, ctx)
-        except (NeutralSiteError, VenueHfaError) as e:
+        except (NeutralSiteError, VenueHfaError, WeekError, InjuryStatusError) as e:
             withheld.append((game.get("id"), str(e)))
             continue
         projs.append(pj)
