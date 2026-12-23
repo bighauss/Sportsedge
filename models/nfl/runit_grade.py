@@ -121,12 +121,15 @@ def _kickoff_nflverse(row):
 
 
 def _within_days(gameday, asof, days):
-    """The card's game is played on its card date or within `days` after it."""
+    """The card's game is played on its US Eastern card date or within `days` after it."""
     try:
         d = datetime.fromisoformat(gameday).date()
-    except (TypeError, ValueError):
+        dt = datetime.fromisoformat(asof.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
         return False
-    a = datetime.fromisoformat(asof.replace("Z", "+00:00")).date()
+    if dt.tzinfo is None:
+        return False
+    a = dt.astimezone(ET).date()
     return 0 <= (d - a).days <= days
 
 
