@@ -8,6 +8,11 @@ on:
     paths:
       - 'moonshot/**'
       - '.github/workflows/moonshot-lab.yml'
+# Least privilege (audit SE-AUD-SEC-WF, owner-approved Dec 2026): every job only checks out
+# the repo and runs offline tests. Nothing here comments, pushes, uploads artifacts or reads
+# secrets, so contents: read is the only scope needed.
+permissions:
+  contents: read
 jobs:
   offline-rules-tests:
     runs-on: ubuntu-latest
