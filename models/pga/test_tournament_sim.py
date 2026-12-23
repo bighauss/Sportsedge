@@ -40,5 +40,21 @@ class TournamentTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):
                 simulate(a,**kwargs)
 
+    def test_input_order_invariance(self):
+        a = [golfer("a", 2), golfer("b", -1), golfer("c", 0.5), golfer("d", -0.5)]
+        b = [golfer("d", -0.5), golfer("b", -1), golfer("a", 2), golfer("c", 0.5)]
+        self.assertEqual(simulate(a, n=200, seed=42), simulate(b, n=200, seed=42))
+
+    def test_top_k_tie_symmetry_no_alphabetical_bias(self):
+        # 6 identical players with zero variance -> exact 6-way tie for 1st; top5 share must be 5/6 for every player
+        field = [dict(player_id=pid, source_status="PREGAME_VERIFIED", sg_ott=0.0,
+                      sg_app=0.0, sg_arg=0.0, sg_putt=0.0, round_sd=1e-12)
+                 for pid in ("z", "y", "x", "c", "b", "a")]
+        r = simulate(field, n=20, seed=7, rounds=2, cut_after=None, common_sd=0.0)
+        for pid in ("a", "b", "c", "x", "y", "z"):
+            self.assertAlmostEqual(r["players"][pid]["win_tie_fraction"], 1.0 / 6.0, places=9)
+            self.assertAlmostEqual(r["players"][pid]["top5"], 5.0 / 6.0, places=9)
+            self.assertAlmostEqual(r["players"][pid]["top10"], 1.0, places=9)
+
 if __name__=="__main__":
     unittest.main()
