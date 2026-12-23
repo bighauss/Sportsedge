@@ -694,14 +694,36 @@ def _pair_game_odds(odds_rows, gid):
     rows = [r for r in odds_rows if r["game_id"] == gid]
     pairs = {}
     for r in rows:
-        # Opposing prices MUST originate from the same book as well as line.
-        key = (r["market"], abs(_num(r.get("line"), 0) or 0),
-               str(r.get("book") or "").strip().upper())
+        # Opposing prices MUST originate from the same explicit non-blank book as well as line.
+        book = str(r.get("book") or "").strip().upper()
+        if not book:
+            continue
+        market = r["market"]
+        sel = str(r.get("selection") or "").strip().lower()
+        raw_line = _num(r.get("line"))
+        if market in ("RL", "TOTAL", "TT_AWAY", "TT_HOME", "F5_TOTAL"):
+            if raw_line is None or not math.isfinite(raw_line):
+                continue
+            if market == "RL":
+                if sel not in ("home", "away"):
+                    continue
+                # Canonicalize run-line key to home perspective so -1.5/+1.5 and +1.5/-1.5 stay distinct.
+                line_key = float(raw_line if sel == "home" else -raw_line)
+                if line_key == 0.0:
+                    line_key = 0.0
+            else:
+                if raw_line <= 0:
+                    continue
+                line_key = float(raw_line)
+        else:
+            line_key = abs(float(raw_line or 0.0))
+        key = (market, line_key, book)
         pairs.setdefault(key, []).append(r)
     # A pair must be complementary and have one captured price per selection.
     # Equal prices or equal row counts do not establish a valid two-sided book.
     valid = {}
-    for key, pair in pairs.items():
+    for key in sorted(pairs):
+        pair = pairs[key]
         if len(pair) != 2:
             continue
         a, b = pair
@@ -710,10 +732,10 @@ def _pair_game_odds(odds_rows, gid):
         if market in ("ML", "RL", "F5_ML"):
             if {sa, sb} != {"home", "away"}:
                 continue
-            if market == "RL" and abs(_num(a.get("line"),0) + _num(b.get("line"),0)) > 1e-9:
+            if market == "RL" and abs(_num(a.get("line"), 0) + _num(b.get("line"), 0)) > 1e-9:
                 continue
         elif market in ("TOTAL", "TT_AWAY", "TT_HOME", "F5_TOTAL"):
-            if {sa, sb} != {"over", "under"} or abs(_num(a.get("line"),0) - _num(b.get("line"),0)) > 1e-9:
+            if {sa, sb} != {"over", "under"} or abs(_num(a.get("line"), 0) - _num(b.get("line"), 0)) > 1e-9:
                 continue
         elif market == "NRFI":
             if {sa, sb} != {"nrfi", "yrfi"}:
@@ -726,7 +748,7 @@ def _pair_game_odds(odds_rows, gid):
                 continue
         except (ValueError, TypeError, OverflowError):
             continue
-        valid[key] = pair
+        valid[key] = sorted(pair, key=lambda x: str(x.get("selection") or "").lower())
     return valid
 
 

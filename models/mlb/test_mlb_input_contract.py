@@ -96,5 +96,37 @@ class MLBSourceInputTest(unittest.TestCase):
             [quote("over", "DK"), quote("under", "DK", line="9.5")], "G"), {})
 
 
+    def test_missing_or_blank_book_never_paired(self):
+        self.assertEqual(m._pair_game_odds(
+            [quote("over", ""), quote("under", None)], "G"), {})
+        self.assertEqual(m._pair_game_odds(
+            [quote("over", "   "), quote("under", "   ")], "G"), {})
+
+    def test_alternate_run_lines_opposite_signs_do_not_collide(self):
+        rows = [
+            {"game_id": "G", "market": "RL", "selection": "home", "line": "-1.5", "price": "+140", "book": "DK"},
+            {"game_id": "G", "market": "RL", "selection": "away", "line": "+1.5", "price": "-165", "book": "DK"},
+            {"game_id": "G", "market": "RL", "selection": "home", "line": "+1.5", "price": "-180", "book": "DK"},
+            {"game_id": "G", "market": "RL", "selection": "away", "line": "-1.5", "price": "+150", "book": "DK"},
+        ]
+        pairs = m._pair_game_odds(rows, "G")
+        self.assertEqual(len(pairs), 2)
+        self.assertIn(("RL", -1.5, "DK"), pairs)
+        self.assertIn(("RL", 1.5, "DK"), pairs)
+
+    def test_missing_line_on_total_or_rl_rejected(self):
+        self.assertEqual(m._pair_game_odds(
+            [quote("over", "DK", line=""), quote("under", "DK", line="")], "G"), {})
+        self.assertEqual(m._pair_game_odds(
+            [{"game_id": "G", "market": "RL", "selection": "home", "line": "", "price": "-110", "book": "DK"},
+             {"game_id": "G", "market": "RL", "selection": "away", "line": "", "price": "-110", "book": "DK"}], "G"), {})
+
+    def test_pair_game_odds_order_deterministic(self):
+        r1 = [quote("over", "FD", line="9.5"), quote("under", "FD", line="9.5"),
+              quote("over", "DK", line="8.5"), quote("under", "DK", line="8.5")]
+        r2 = list(reversed(r1))
+        self.assertEqual(list(m._pair_game_odds(r1, "G").keys()),
+                         list(m._pair_game_odds(r2, "G").keys()))
+
 if __name__ == "__main__":
     unittest.main()
