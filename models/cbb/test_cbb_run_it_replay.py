@@ -53,5 +53,52 @@ class Replay(unittest.TestCase):
             with self.assertRaises(R.Hold):
                 R.replay(ev, S.SEASON, Path(d) / "o2")
 
+    def test_replay_fails_nonzero_on_frozen_card_row_mismatch(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as d:
+            ev = make_evidence(d)
+            card_path = ev / "card" / "cbb_card.json"
+            doc = json.loads(card_path.read_text())
+            self.assertTrue(doc["rows"], "synthetic fixture must contain rows")
+            doc["rows"][0]["status"] = "TAMPERED_SYNTHETIC"
+            tampered_bytes = json.dumps(doc).encode()
+            card_path.write_bytes(tampered_bytes)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc = R.main(["--replay-evidence", str(ev), "--season", str(S.SEASON), "--out", str(Path(d) / "out")])
+            self.assertNotEqual(rc, 0)
+            self.assertIn("REPLAY_CARD_MISMATCH", err.getvalue())
+            out_json = json.loads((Path(d) / "out" / "cbb_replay.json").read_text())
+            self.assertFalse(out_json["matches_frozen"])
+            self.assertEqual(card_path.read_bytes(), tampered_bytes)          # original immutable
+            self.assertEqual(list(Path(d).rglob("*.jsonl")), [])              # no ledger anywhere
+
+    def test_replay_fails_nonzero_on_deleted_or_extra_frozen_row(self):
+        import contextlib, io
+        for mode in ("deleted", "extra"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as d:
+                ev = make_evidence(d)
+                card_path = ev / "card" / "cbb_card.json"
+                doc = json.loads(card_path.read_text())
+                if mode == "deleted":
+                    doc["rows"] = doc["rows"][1:]
+                else:
+                    doc["rows"].append(dict(doc["rows"][0]))
+                card_path.write_text(json.dumps(doc))
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = R.main(["--replay-evidence", str(ev), "--season", str(S.SEASON), "--out", str(Path(d) / "out")])
+                self.assertNotEqual(rc, 0)
+                self.assertIn("REPLAY_CARD_MISMATCH", err.getvalue())
+
+    def test_replay_is_byte_deterministic(self):
+        with tempfile.TemporaryDirectory() as d:
+            ev = make_evidence(d)
+            o1, o2 = Path(d) / "o1", Path(d) / "o2"
+            self.assertEqual(R.main(["--replay-evidence", str(ev), "--season", str(S.SEASON), "--out", str(o1)]), 0)
+            self.assertEqual(R.main(["--replay-evidence", str(ev), "--season", str(S.SEASON), "--out", str(o2)]), 0)
+            self.assertEqual((o1 / "cbb_replay.json").read_bytes(), (o2 / "cbb_replay.json").read_bytes())
+            self.assertEqual((o1 / "cbb_replay.md").read_bytes(), (o2 / "cbb_replay.md").read_bytes())
+
 if __name__ == "__main__":
     unittest.main()
