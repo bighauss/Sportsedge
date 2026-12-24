@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from .shared_joint_ledger import build,joint_price
+from research.nfl_usage_props.shared_joint_ledger import build, joint_price
 
 class Joint(unittest.TestCase):
     def test_integrated(self):
@@ -24,7 +24,7 @@ class Joint(unittest.TestCase):
             joint_price(c,[(("GB",None,"points"),"ge",1),(("GB",None,"points"),"ge",2),(("GB",None,"points"),"ge",3)],4)
     def test_actual_d2_trace_wires_joint(self):
         from research.nfl_drive_sim.test_gross_trace import GrossTrace
-        from .shared_joint_ledger import simulate_joint
+        from research.nfl_usage_props.shared_joint_ledger import simulate_joint
         fixture=dict(home="AAA",away="BBB",game_id="g")
         inputs={}
         for t,p,q in (("AAA","00-0000001","00-0000002"),("BBB","00-0000003","00-0000004")):
@@ -36,7 +36,7 @@ class Joint(unittest.TestCase):
         np.testing.assert_array_equal(c[("AAA","00-0000001","touchdowns")],c[("AAA","00-0000002","pass_tds")])
     def test_unknown_receivers_hold(self):
         from research.nfl_drive_sim.test_gross_trace import GrossTrace
-        from .shared_joint_ledger import simulate_joint
+        from research.nfl_usage_props.shared_joint_ledger import simulate_joint
         fixture=dict(home="AAA",away="BBB",game_id="g")
         inputs={}
         for t,p,q in (("AAA","00-0000001","00-0000002"),("BBB","00-0000003","00-0000004")):
