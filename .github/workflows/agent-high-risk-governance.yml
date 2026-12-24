@@ -57,20 +57,15 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          actual=""
-          for attempt in 1 2 3 4; do
-            git -c protocol.file.allow=never fetch --no-tags origin "refs/pull/${PR_NUM}/head"
-            actual="$(git rev-parse FETCH_HEAD)"
-            if [[ "$actual" == "$EXPECTED_HEAD" ]]; then
-              break
-            fi
-            if [[ "$attempt" -lt 4 ]]; then
-              echo "Attempt ${attempt}: refs/pull/${PR_NUM}/head=${actual} != expected ${EXPECTED_HEAD}; retrying after 3s"
-              sleep 3
-            fi
-          done
+          git -c protocol.file.allow=never fetch --no-tags origin "refs/pull/${PR_NUM}/head"
+          actual="$(git rev-parse FETCH_HEAD)"
           if [[ "$actual" != "$EXPECTED_HEAD" ]]; then
-            echo "::error::PR head mismatch after retries (expected=${EXPECTED_HEAD}, fetched=${actual}); rerun on current head"
+            echo "refs/pull/${PR_NUM}/head=${actual} != expected ${EXPECTED_HEAD}; fetching exact commit object"
+            git -c protocol.file.allow=never fetch --no-tags origin "${EXPECTED_HEAD}"
+            actual="$(git rev-parse FETCH_HEAD)"
+          fi
+          if [[ "$actual" != "$EXPECTED_HEAD" ]]; then
+            echo "::error::PR head mismatch after exact-SHA fetch (expected=${EXPECTED_HEAD}, fetched=${actual}); rerun on current head"
             exit 2
           fi
       - name: Enforce open PR count limit (<= 40)
