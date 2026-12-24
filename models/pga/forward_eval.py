@@ -38,12 +38,17 @@ def evaluate(rows):
             reasons.append("INVALID_OUTCOME")
         if not isinstance(r.get("event_id"),str) or not r.get("event_id","").strip():
             reasons.append("INVALID_EVENT")
+        if not isinstance(r.get("market"),str) or not r.get("market","").strip():
+            reasons.append("INVALID_MARKET")
+        if not isinstance(r.get("player_id"),str) or not r.get("player_id","").strip():
+            reasons.append("INVALID_PLAYER_ID")
         if reasons:blocked.append({"index":i,"reasons":sorted(set(reasons))})
         else:good.append(r)
     metrics={}
     groups=defaultdict(list)
     for r in good:groups[r["market"]].append(r)
-    for market,records in groups.items():
+    for market in sorted(groups):
+        records=groups[market]
         brier=sum((r["probability"]-r["outcome"])**2 for r in records)/len(records)
         logloss=-sum(r["outcome"]*math.log(max(1e-12,r["probability"]))+
                      (1-r["outcome"])*math.log(max(1e-12,1-r["probability"])) for r in records)/len(records)
