@@ -55,6 +55,29 @@ class PointInTime(unittest.TestCase):
         self.assertEqual(W.as_of(d, "t", "2026-12-13T02:59:59Z")[1], A)
         self.assertEqual(W.as_of(d, "t", "2026-12-13T05:00:00Z")[1], B)
 
+    def test_as_of_cannot_see_subsecond_capture_early(self):
+        with tempfile.TemporaryDirectory() as d:
+            url = "https://example.invalid/x.csv"
+            r = W.capture("t", A, "2026-12-13T01:00:00.700Z", url, d)
+            self.assertIsNone(W.as_of(d, "t", "2026-12-13T01:00:00.500Z"))
+            self.assertIsNone(W.as_of(d, "t", "2026-12-13T01:00:00.700Z"))
+            self.assertEqual(W.as_of(d, "t", "2026-12-13T01:00:00.701Z")[1], A)
+            self.assertEqual(W._utc(r["observed_utc"]).microsecond, 700000)
+
+    def test_mixed_precision_receipts_sort_by_instant_and_reuse_latest(self):
+        with tempfile.TemporaryDirectory() as d:
+            url = "https://example.invalid/x.csv"
+            first = W.capture("t", A, "2026-12-13T01:00:00Z", url, d)
+            second = W.capture("t", B, "2026-12-12T19:00:00.700-06:00", url, d)
+            self.assertEqual(W.as_of(d, "t", "2026-12-13T01:00:00.700Z")[1], A)
+            self.assertEqual(W.as_of(d, "t", "2026-12-13T01:00:00.800Z")[1], B)
+            unchanged = W.capture("t", B, "2026-12-13T01:00:00.900Z", url, d)
+            self.assertEqual(unchanged["status"], "UNCHANGED")
+            self.assertEqual(unchanged["file"], second["file"])
+            self.assertNotEqual(first["file"], second["file"])
+            with self.assertRaisesRegex(W.Reject, "DUPLICATE_CAPTURE_TIME"):
+                W.capture("t", C, "2026-12-13T01:00:00.700000Z", url, d)
+
     def test_as_of_detects_tampered_file(self):
         d = tempfile.mkdtemp(); r = W.capture("t", A, "2026-12-13T01:00:00Z", "https://example.invalid/x.csv", d)
         p = Path(d) / r["file"]; os.chmod(p, 0o600); p.write_bytes(B)
