@@ -1,0 +1,78 @@
+{
+  "attempted": 1260,
+  "coverage": {
+    "1H moneyline": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "1H spread": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "1H total": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "2+ TD": {
+      "NO_PRICE": 241
+    },
+    "2H": {
+      "NO_DATA": 1
+    },
+    "Alternate lines": {
+      "NO_DATA": 1
+    },
+    "Anytime TD": {
+      "NO_PRICE": 244
+    },
+    "FG moneyline": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "FG spread": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "FG total": {
+      "NO_LINKED_EVIDENCE": 12
+    },
+    "First TD": {
+      "NO_PRICE": 252
+    },
+    "Pass TDs": {
+      "NO_PRICE": 24
+    },
+    "Pass yards": {
+      "NO_PRICE": 24
+    },
+    "Q1": {
+      "NO_DATA": 1
+    },
+    "Q2": {
+      "NO_DATA": 1
+    },
+    "Q3": {
+      "NO_DATA": 1
+    },
+    "Q4": {
+      "NO_DATA": 1
+    },
+    "Receiving yards": {
+      "NO_PRICE": 148
+    },
+    "Receptions": {
+      "NO_PRICE": 148
+    },
+    "Rush + receiving yards": {
+      "NO_PRICE": 35
+    },
+    "Rush yards": {
+      "NO_PRICE": 72
+    },
+    "SGP": {
+      "NO_DATA": 1
+    },
+    "Team totals": {
+      "NO_DATA": 1
+    }
+  },
+  "games": 12,
+  "metrics": {},
+  "policy": "PAPER / 0u. No source authentication or promotion.",
+  "validations": 0
+}

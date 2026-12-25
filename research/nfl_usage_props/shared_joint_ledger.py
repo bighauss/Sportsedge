@@ -1,18 +1,42 @@
 """Optional shared-draw ledger: QB, receiving and TD allocations, no live clearance."""
 from random import Random
+from numbers import Integral
+from research.nfl_drive_sim.drive_sim import game_seed
 import numpy as np
 from .qb_workload_ledger import allocate as qb_allocate
 from .shared_receiving_yards import allocate_receiving_yards
+from .opportunity_pool import GSIS, ROLES
 
 def build(draws, fixture, inputs, seed):
     if not draws:
         raise ValueError("EMPTY_DRAWS")
-    rng = Random(seed)
+    # Keep starter, receiving and scoring draws independent of D2's random
+    # stream. Changing one team's allocation must not redraw the other team.
+    def stream(team, purpose):
+        return game_seed((fixture["game_id"], team, purpose), seed)
+
     for d in draws:
+        if (len(d["pts"]) != 2 or len(d["tds"]) != 2 or len(d["opp_tds"]) != 2
+                or any(len(points) != 5 for points in d["pts"])
+                or any(not isinstance(v, Integral) or isinstance(v, bool) or v < 0
+                       for field in (*d["pts"], d["tds"], d["opp_tds"]) for v in field)
+                or any(d["opp_tds"][i] > d["tds"][i] or 6 * int(d["tds"][i]) > sum(d["pts"][i])
+                       for i in (0,1))):
+            raise ValueError("JOINT_SCORE_INVALID")
         if any(d["gross_pass"]["pass_tds"][i] > d["tds"][i]-d["opp_tds"][i] for i in (0,1)):
             raise ValueError("PASS_TDS_EXCEED_OFFENSIVE_BUDGET")
     if set(inputs) != {fixture["home"], fixture["away"]} or fixture["home"] == fixture["away"]:
         raise ValueError("FIXTURE_INPUT_MISMATCH")
+    roster_ids=[]
+    for team in (fixture["home"],fixture["away"]):
+        roles=inputs[team]["qb"]["roster_roles"]
+        if (not isinstance(roles,dict) or not roles or
+                any(not isinstance(pid,str) or not GSIS.fullmatch(pid) or role not in ROLES
+                    for pid,role in roles.items())):
+            raise ValueError("JOINT_ROSTER_IDENTITY_INVALID")
+        roster_ids.append(set(roles))
+    if roster_ids[0] & roster_ids[1]:
+        raise ValueError("JOINT_PLAYER_ON_BOTH_TEAMS")
     columns = {}
     for period in ("FG","1H","2H","Q1","Q2","Q3","Q4"):
         from research.nfl_drive_sim.drive_sim import period_points
@@ -25,6 +49,10 @@ def build(draws, fixture, inputs, seed):
     receiving_counts = {}
     for i, team in enumerate((fixture["home"], fixture["away"])):
         cfg = inputs[team]
+        rng = Random(stream(team, "receptions"))
+        if ("reception_weights" in cfg) == ("reception_counts" in cfg) or (
+                "reception_counts" in cfg and len(cfg["reception_counts"]) != len(draws)):
+            raise ValueError("JOINT_RECEIVER_ALIGNMENT")
         roles = cfg["qb"]["roster_roles"]
         inactive = set(cfg["qb"]["inactive_ids"])
         names = set(cfg["yards_per_reception"]) | set(cfg["td_weights"])
@@ -38,9 +66,13 @@ def build(draws, fixture, inputs, seed):
         pass_totals = {k: [d["gross_pass"][k][i] for d in draws]
                        for k in ("attempts", "completions", "pass_tds")}
         qb = qb_allocate(pass_totals, game_id=fixture["game_id"], team=team,
-                         seed=rng.randrange(2**32), **cfg["qb"])
+                         seed=stream(team,"quarterback"), **cfg["qb"])
         for k, v in qb["starter"].items():
             columns[(team,qb["gsis_id"],k)] = v
+            columns[(team,None,"unassigned_qb_"+k)] = qb["unpriced_residual"][k]
+            columns[(team,None,"team_"+k)] = pass_totals[k]
+        columns[(team,None,"team_receiving_yards")] = [d["gross_pass"]["yards"][i] for d in draws]
+        columns[(team,None,"team_offensive_tds")] = [d["tds"][i]-d["opp_tds"][i] for d in draws]
         for j, d in enumerate(draws):
             if "reception_weights" in cfg:
                 weights = cfg["reception_weights"]
@@ -55,14 +87,20 @@ def build(draws, fixture, inputs, seed):
             receiving_counts[i,j] = catches
             yards = allocate_receiving_yards(d["gross_pass"]["yards"][i],
                     pass_totals["completions"][j], catches, cfg["yards_per_reception"])
+            # Keep residual columns separate from named players and reconcile
+            # gross receiving totals; they document coverage, not player prices.
+            columns.setdefault((team,None,"unassigned_receptions"),[]).append(catches.get(None,0))
+            columns.setdefault((team,None,"unassigned_receiving_yards"),[]).append(yards.get(None,0))
             for pid in cfg["yards_per_reception"]:
                 if pid is not None:
                     for stat, value in (("receiving_yards",yards.get(pid,0)),("receptions",catches.get(pid,0))):
                         columns.setdefault((team,pid,stat), []).append(value)
         columns[(team,None,"points")] = [sum(d["pts"][i]) for d in draws]
+    scoring = {team: Random(stream(team, "scoring")) for team in inputs}
     for j,d in enumerate(draws):
         # Assign receiving TDs to distinct completed passes; residual remains explicit.
         for i,team in enumerate((fixture["home"],fixture["away"])):
+            rng=scoring[team]
             cfg=inputs[team]
             catches=receiving_counts[i,j]
             tickets=[p for p in sorted(catches,key=lambda p:(p is None,str(p))) for _ in range(catches[p])]
@@ -99,6 +137,8 @@ def joint_price(columns, legs, decimal_quote=None):
         raise ValueError("INVALID_LEGS")
     masks=[]
     for key, op, threshold in legs:
+        if isinstance(key, tuple) and len(key)==3 and str(key[2]).startswith("unassigned_"):
+            raise ValueError("UNPRICED_RESIDUAL")
         v=columns[key]
         if op not in ("ge","le") or not np.isfinite(threshold):
             raise ValueError("INVALID_THRESHOLD")
