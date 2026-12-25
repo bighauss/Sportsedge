@@ -123,3 +123,20 @@ were fit on **train seasons 2021-2024 only**; no DK line was used:
 Holdout 2025-26 (464 games): win log loss .6548 → .6452, margin slope 1.42 → 1.13, MAE 10.31 → 10.19.
 Total bias went from +1.39 to −1.37. QB and injury information is still not modelled. The experimental card
 withholds rows whose model and DK probabilities differ by more than 0.12 (RISK_POLICY.md; it was 0.15 until Dec 21 2026).
+
+### Consensus audit correction (research only)
+
+`edge_audit.py` now reads the same hash-verified schedule capture as the
+walk-forward game loader at the requested archive freeze, not the newest
+schedule file. Spread and total use D2's actual market probability function.
+For the binary no-vig comparison, model probabilities are conditional on
+non-push outcomes; realised pushes are excluded and all-push simulations are
+counted rather than scored. ROI buckets are per decisive outcome only.
+The report additionally includes paired Brier/log-loss differences, weighting
+each game equally and bootstrapping games (rather than complementary sides),
+with descriptive intervals suppressed below 30 games. The schedule consensus
+is still **not DraftKings or historical point-in-time odds**; a recent archive
+can contain revised prior-season records. The checked-in original
+`edge_audit_report.json` is unchanged and predates these corrections. Rerun to
+a new output path with a retained verification-ready archive. No model
+parameters, live pricing, admission, or betting approval are changed.
