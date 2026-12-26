@@ -3,10 +3,12 @@
   "pr_number": 840,
   "base_commit": "d44f1ca6c08fed02f07e704c8ef5538b74d43ec4",
   "protected_paths": [
-    ".github/workflows/agent-high-risk-governance.yml"
+    ".github/workflows/agent-high-risk-governance.yml",
+    "models/nfl/runit_nfl.py",
+    "models/nfl/test_runit_nfl.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "Repair invalid YAML in .github/workflows/agent-high-risk-governance.yml introduced by #782 via #839 (column-0 Python inside a run block made GitHub reject the file, so contract-tests and the trusted manifest gate stopped running); plus data-sources inventory and a point-in-time public snapshot archiver with Torvik/Haslametrics manual-only per owner ruling.",
+  "change_summary": "Repair invalid YAML in .github/workflows/agent-high-risk-governance.yml introduced by #782 via #839 (column-0 Python inside a run block made GitHub reject the file, so contract-tests and the trusted manifest gate stopped running); plus data-sources inventory and a point-in-time public snapshot archiver with Torvik/Haslametrics manual-only per owner ruling. Also: R2 training cutoff on the Eastern date (evening-run leakage fix, failing test first) and the Dec 26 line-replay research (12 challengers, 0 beat DK, PAPER).",
   "assumptions": [
     "Workflow behaviour is unchanged except the open-PR count is fetched with curl instead of inline Python.",
     "No frozen file, model weight, risk cap or schedule changed; v5 sha256 72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f.",
