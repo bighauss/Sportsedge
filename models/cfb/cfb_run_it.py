@@ -1247,16 +1247,34 @@ def weather_bytes(url, fetch=None, sleep=None, clock=None):
         sleep(WEATHER_RETRY_SLEEP_S)
         return call()
 
+def _nonneg_finite(v, label):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        raise Fail(f"WEATHER_VALUE_INVALID:{label}")
+    return float(v)
+
+
 def weather_values(d, kickoff_utc):
     """Translate only captured forecast fields; original response bytes are archived by main."""
-    hrs = d["hourly"]["time"]; tgt = kickoff_utc.strftime("%Y-%m-%dT%H:00")
+    if not isinstance(d, dict) or not isinstance(d.get("hourly"), dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
+    hourly = d["hourly"]
+    hrs = hourly.get("time")
+    if not isinstance(hrs, list):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
+    tgt = kickoff_utc.strftime("%Y-%m-%dT%H:00")
     if tgt not in hrs:
         raise Fail("FORECAST_HOUR_MISSING")
     i = hrs.index(tgt)
-    rows = [min(i + k, len(hrs) - 1) for k in range(4)]  # ~game window
-    wind = max(d["hourly"]["wind_speed_10m"][j] for j in rows)
-    rain = sum(d["hourly"]["precipitation"][j] for j in rows)
-    snow = sum(d["hourly"]["snowfall"][j] for j in rows)
+    if i + 3 >= len(hrs):
+        raise Fail("FORECAST_HOUR_MISSING")
+    rows = [i + k for k in range(4)]  # strict 4-hour game window; never duplicate last hour
+    for key in ("wind_speed_10m", "precipitation", "snowfall"):
+        arr = hourly.get(key)
+        if not isinstance(arr, list) or len(arr) <= rows[-1]:
+            raise Fail(f"WEATHER_SERIES_SHORT:{key}")
+    wind = max(_nonneg_finite(hourly["wind_speed_10m"][j], "wind_speed_10m") for j in rows)
+    rain = sum(_nonneg_finite(hourly["precipitation"][j], "precipitation") for j in rows)
+    snow = sum(_nonneg_finite(hourly["snowfall"][j], "snowfall") for j in rows)
     ptype = "snow" if snow >= 0.5 else "heavy_rain" if rain >= 6 else "light" if rain >= 0.5 else "none"
     return {"windSpeed": round(wind, 1), "precipitation_type": ptype, "isForecast": True}
 
@@ -1290,22 +1308,27 @@ def _iso_dur_h(d):
 
 
 def _nws_series(props, key, uom):
+    if not isinstance(props, dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
     s = props.get(key) or {}
-    if s.get("uom") != uom:
-        raise Fail(f"NWS_UNIT_UNEXPECTED:{key}:{s.get('uom')}")
+    if not isinstance(s, dict) or s.get("uom") != uom:
+        raise Fail(f"NWS_UNIT_UNEXPECTED:{key}:{s.get('uom') if isinstance(s, dict) else None}")
     out = []
     for v in s.get("values", []):
         start, dur = v["validTime"].split("/")
         t0 = dt.datetime.fromisoformat(start).astimezone(dt.timezone.utc)
         h = _iso_dur_h(dur)
-        if v.get("value") is None or h <= 0:
+        val = v.get("value")
+        if val is None or h <= 0:
             continue
-        out.append((t0, t0 + dt.timedelta(hours=h), float(v["value"])))
+        out.append((t0, t0 + dt.timedelta(hours=h), _nonneg_finite(val, f"nws.{key}")))
     return out
 
 
 def nws_values(d, kickoff_utc):
     """NWS gridpoint JSON -> {windSpeed, precipitation_type, isForecast}, as weather_values."""
+    if not isinstance(d, dict) or not isinstance(d.get("properties"), dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
     p = d["properties"]
     k0 = kickoff_utc.astimezone(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
     H = dt.timedelta(hours=1)
@@ -1320,11 +1343,26 @@ def nws_values(d, kickoff_utc):
     lo, hi = k0 - H, k0 + 3 * H
 
     def window_sum(key):
-        series, covered, total = _nws_series(p, key, "wmoUnit:mm"), dt.timedelta(0), 0.0
+        series, total, intervals = _nws_series(p, key, "wmoUnit:mm"), 0.0, []
         for a, b, v in series:
-            ov = min(b, hi) - max(a, lo)
-            if ov > dt.timedelta(0):
-                covered += ov; total += v * (ov / (b - a))
+            ca, cb = max(a, lo), min(b, hi)
+            if cb > ca:
+                intervals.append((ca, cb))
+                total += v * ((cb - ca) / (b - a))
+        # Merge intervals so overlapping blocks cannot mask an uncovered gap in [lo, hi]
+        intervals.sort()
+        covered = dt.timedelta(0)
+        cur_a, cur_b = None, None
+        for a, b in intervals:
+            if cur_a is None:
+                cur_a, cur_b = a, b
+            elif a <= cur_b:
+                cur_b = max(cur_b, b)
+            else:
+                covered += cur_b - cur_a
+                cur_a, cur_b = a, b
+        if cur_a is not None:
+            covered += cur_b - cur_a
         if covered < hi - lo:
             raise Fail("FORECAST_HOUR_MISSING")
         return total

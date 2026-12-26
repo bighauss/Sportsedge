@@ -70,11 +70,22 @@ def parse_finals(raw, receipt):
     return out, captured
 
 
+NON_FINAL_STATUSES = frozenset({"postponed", "cancelled", "canceled", "suspended", "abandoned"})
+
+
 def side_results(q, margin, total):
-    if q["market"] == "ML":
+    mkt = q.get("market")
+    if mkt == "ML":
+        if margin == 0:
+            raise GradeRefused("FINAL_TIED_OR_INVALID")
         a = "WIN" if margin > 0 else "LOSS"
         return a, ("LOSS" if a == "WIN" else "WIN")
-    x = margin + q["line"] if q["market"] == "SPREAD" else total - q["line"]
+    if mkt == "SPREAD":
+        x = margin + q["line"]
+    elif mkt == "TOTAL":
+        x = total - q["line"]
+    else:
+        raise GradeRefused(f"MARKET_UNSUPPORTED:{mkt}")
     if x == 0:
         return "PUSH", "PUSH"
     return ("WIN", "LOSS") if x > 0 else ("LOSS", "WIN")
@@ -112,9 +123,14 @@ def grade(ledger_path, cards_dir, finals_raw: bytes, finals_receipt: dict, *, cl
             f = finals.get(gid)
             if f is None or f.get("completed") is not True:
                 continue
+            status = str(f.get("status") or "").strip().lower()
+            if status in NON_FINAL_STATUSES:
+                raise GradeRefused(f"FINAL_POSTPONED_OR_CANCELLED:{status}")
             hp, ap = f.get("homePoints"), f.get("awayPoints")
             if type(hp) is not int or type(ap) is not int or hp < 0 or ap < 0:
                 raise GradeRefused("FINAL_SCORE_INVALID")
+            if hp == ap:
+                raise GradeRefused("FINAL_TIED_OR_INVALID")
             if f.get("homeId") != g["home_team_id"] or f.get("awayId") != g["away_team_id"]:
                 raise GradeRefused("FINAL_TEAM_ID_MISMATCH_BORROWED_OR_SWAPPED")
             kickoff = utc(g["kickoff_utc"])
