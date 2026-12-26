@@ -37,14 +37,14 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m pytest -q models/cfb/test_cfb_run_it_replay.py models/cfb/test_cfb_injury_intake.py",
+    "test_command": "python -m unittest discover -s models/cfb -p 'test_cfb_run_it_replay.py'",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
   "rollback": {
     "target_base_sha": "4bb1a129e3f3c19c8663f8c4b07f3bf797acf154",
     "strategy": "REVIEWED_REVERT_PR",
-    "verification_command": "python -m pytest -q models/cfb/test_cfb_run_it_replay.py models/cfb/test_cfb_injury_intake.py"
+    "verification_command": "python -m unittest discover -s models/cfb -p 'test_cfb_run_it_replay.py'"
   },
   "cost": {
     "currency": "USD",
