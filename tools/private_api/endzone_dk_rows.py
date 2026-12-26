@@ -73,9 +73,13 @@ def endzone_rows(props, asof_utc):
     asof = _t(asof_utc)
     rows, refused = [], []
     for p in props:
-        who = p.get("player_name")
+        who = p.get("player_name") if isinstance(p, dict) else None
         try:
+            if not isinstance(p, dict):
+                raise ValueError("prop is not an object")
             gid = p.get("game_id")
+            if p.get("gsis_id") is not None and not isinstance(p.get("gsis_id"), str):
+                raise ValueError("bad player id")
             if not isinstance(who, str) or not who.strip() or not isinstance(gid, str) or not gid.strip():
                 raise ValueError("missing identity")
             if p.get("bookmaker") != "draftkings":
@@ -95,7 +99,8 @@ def endzone_rows(props, asof_utc):
                 raise ValueError("bad line")
             o, u = _price(p["over_odds"]), _price(p["under_odds"])
         except (KeyError, TypeError, ValueError, OverflowError) as e:
-            refused.append({"player": who, "market": p.get("market"), "reason": str(e)}); continue
+            refused.append({"player": who, "market": p.get("market") if isinstance(p, dict) else None,
+                            "reason": str(e)}); continue
         rows.append({"player": who, "gsis_id": p.get("gsis_id"), "game_id": p.get("game_id"), "market": mk,
                      "line": line, "over": o, "under": u, "source": "endzoneapi_draftkings",
                      "captured_at": p["captured_at"], "scheduled_start": p["scheduled_start"]})
@@ -160,11 +165,21 @@ def endzone_game_rows(odds_payloads, asof_utc):
     asof = _t(asof_utc)
     rows, refused = [], []
     for d in odds_payloads:
-        g = d.get("data", d)
-        key = f"{g.get('away_team')}@{g.get('home_team')}"
-        dk = [b for b in g.get("books", []) if b.get("bookmaker") == "draftkings"]
-        snap = dk[0].get("latest") if dk else None
-        try:
+        key = "?"
+        try:   # payload shape is checked per event, so one malformed event cannot abort the batch
+            if not isinstance(d, dict):
+                raise ValueError("payload is not an object")
+            g = d.get("data", d)
+            if not isinstance(g, dict):
+                raise ValueError("event is not an object")
+            key = f"{g.get('away_team')}@{g.get('home_team')}"
+            books = g.get("books")
+            if not isinstance(books, list) or not all(isinstance(x, dict) for x in books):
+                raise ValueError("books is not a list of objects")
+            dk = [x for x in books if x.get("bookmaker") == "draftkings"]
+            snap = dk[0].get("latest") if dk else None
+            if snap is not None and not isinstance(snap, dict):
+                raise ValueError("snapshot is not an object")
             if len(dk) > 1:
                 raise ValueError("duplicate DraftKings books")
             if not snap:

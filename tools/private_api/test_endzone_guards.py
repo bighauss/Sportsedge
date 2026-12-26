@@ -106,6 +106,18 @@ class FollowUps(unittest.TestCase):
         rows, refused = E.endzone_rows([p(), dict(p(), line=40.5, captured_at="2026-12-26T09:00:00Z")], ASOF)
         self.assertEqual(([r["line"] for r in rows], refused), ([50.5], []))
 
+    def test_malformed_event_is_refused_and_the_next_valid_one_survives(self):
+        for bad in (None, 7, {"data": None}, {"data": {"books": None}}, {"data": {"books": [None]}},
+                    {"data": {"books": "dk"}}, {"data": {"away_team": "A", "home_team": "B",
+                                                        "books": [{"bookmaker": "draftkings", "latest": 3}]}}):
+            rows, refused = E.endzone_game_rows([bad, odds()], ASOF)
+            self.assertEqual((len(rows), len(refused)), (1, 1), bad)
+
+    def test_malformed_prop_is_refused_and_the_next_valid_one_survives(self):
+        for bad in (None, "x", dict(p(), game_id=["a"]), dict(p(), gsis_id={"x": 1})):
+            rows, refused = E.endzone_rows([bad, p()], ASOF)
+            self.assertEqual((len(rows), len(refused)), (1, 1), bad)
+
 
 if __name__ == "__main__":
     unittest.main()
