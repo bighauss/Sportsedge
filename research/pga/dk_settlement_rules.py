@@ -83,6 +83,8 @@ def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slot
                  inc_ties: bool = False) -> Settlement:
     """Top-5/10/20 on a golfer. tied_at_cutoff = golfers sharing the last paid position;
     paid_slots_left = paid places left for that group."""
+    if _count(tied_at_cutoff, "TIED") < 1 or _count(paid_slots_left, "SLOTS") < 1:
+        raise ValueError("TIED_OR_SLOTS_INVALID")      # checked on every path, not only the dead-heat one
     if not inside_paid_places:
         return Settlement(Outcome.LOST, reason="finished outside the paid places")
     if inc_ties or tied_at_cutoff == 1:
