@@ -54,15 +54,27 @@ class EveryMarket(unittest.TestCase):
         self.assertEqual(g["A@B"][0]["call"], "NO BET: too close to DK")
         self.assertEqual(g["C@D"][0]["call"], "BET (paper 0.25u)")
 
+    def test_runner_rule_blend_and_outlier(self):
+        # NFL/CFB runners: bet only if 2% <= model-only EV <= 25% AND 30/70 blended EV > 0
+        rows = [r("A@B", "Spread", "B -3", .60, .50, odds=100),     # raw 20%, blend +6% -> BET
+                r("C@D", "Spread", "C +3", .54, .47, odds=-110),    # raw 3%, blend -6% -> NO BET
+                r("E@F", "Spread", "E +9", .75, .50, odds=100)]     # raw 50% -> outlier
+        g = build({"NFL": rows})["games"]["NFL"]
+        self.assertAlmostEqual(g["A@B"][0]["ev_blend"], (.3 * .60 + .7 * .50) * 2 - 1)
+        self.assertEqual(g["A@B"][0]["call"], "BET (paper 0.25u)")
+        self.assertEqual(g["C@D"][0]["call"], "NO BET: too close to DK")
+        self.assertEqual(g["E@F"][0]["call"], "NO BET: model too far from DK (outlier)")
+
     def test_simple_grade_and_icon(self):
-        self.assertEqual(grade(0.02), (60, "🟡"))
-        self.assertEqual(grade(0.05), (75, "🟢"))
-        self.assertEqual(grade(0.09), (95, "🔥"))
+        # grade from the runners' 30/70 blended EV: 1% -> 60, 2% -> 70, 4% -> 90
+        self.assertEqual(grade(0.01), (60, "🟡"))
+        self.assertEqual(grade(0.025), (75, "🟢"))
+        self.assertEqual(grade(0.045), (95, "🔥"))
         self.assertEqual(grade(0.30), (99, "🔥"))
-        rows = [r("A@B", "Spread", "B -3", .571, .50), r("A@B", "Total", "Over 8", .52, .50),
+        rows = [r("A@B", "Spread", "B -3", .60, .50, odds=100), r("A@B", "Total", "Over 8", .52, .50),
                 r("C@D", "Spread", "C +9", .75, .50, held="policy_hold")]
         text = simple(build({"NFL": rows}))
-        self.assertIn("🔥 95  B -3", text)
+        self.assertIn("🔥 99  B -3", text)
         self.assertNotIn("Over 8", text)          # too close: not shown
         self.assertNotIn("C +9", text)            # held: not shown
         self.assertNotIn("%", text)               # no model-vs-DK numbers in the owner view

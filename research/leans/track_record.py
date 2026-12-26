@@ -21,7 +21,6 @@ FACTOR_NEUTRAL = 1.0    # "new" and "unproven"
 BOOT_SEED = 20261226
 BOOT_RESAMPLES = 2000
 CI_LEVEL = 0.95
-from every_market import EV_FLOOR  # BET only if EV >= 2%
 RETIRED_CALL = "NO BET: market retired by track record"
 
 
@@ -95,25 +94,19 @@ def table_asof(history, asof_utc):
     return build_table([b for b in history if _utc(b["placed_utc"]) < asof])
 
 
-def grade(ev):
-    """Same formula as every_market.grade."""
-    g = min(99, round(50 + ev * 500))
-    return g, ("🔥" if g >= 90 else "🟢" if g >= 70 else "🟡")
+from every_market import grade  # same grade as the card (30/70 blended EV)
 
 
 def adjust(card_line, table):
-    """card_line needs sport, ev, and market_family (falls back to market). Returns a new dict.
-    A family absent from the table is "new" (factor 1.0)."""
+    """card_line needs sport, ev_blend (the card's 30/70 blended EV) and market_family (falls back to market).
+    Returns a new dict. The factor scales the GRADE only; BET/NO BET stays the runners' rule, except that
+    a retired family is no bet. A family absent from the table is "new" (factor 1.0)."""
     fam = card_line.get("market_family") or card_line["market"]
     row = table.get((card_line["sport"], fam))
     factor, tag = (row["factor"], row["tag"]) if row else (FACTOR_NEUTRAL, "new")
-    out = dict(card_line, track_tag=tag, track_factor=factor, ev_adj=card_line["ev"] * factor)
-    call = card_line.get("call", "")
+    out = dict(card_line, track_tag=tag, track_factor=factor, ev_adj=card_line["ev_blend"] * factor)
     if tag == "retired":
         out.update(call=RETIRED_CALL, grade=None, icon=None)
         return out
     out["grade"], out["icon"] = grade(out["ev_adj"])
-    # Only EV-based calls are recomputed; guard / backtest / price-range NO BETs are kept as they were.
-    if call.startswith("BET") or call == "NO BET: too close to DK":
-        out["call"] = "BET (paper 0.25u)" if out["ev_adj"] >= EV_FLOOR else "NO BET: too close to DK"
     return out

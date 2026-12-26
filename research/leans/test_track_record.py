@@ -13,7 +13,7 @@ def hist(n, placed, close, sport="NFL", fam="Spread", result="W", start=T0):
 
 
 def line(ev, sport="NFL", fam="Spread", call="BET (paper 0.25u)"):
-    return dict(sport=sport, market="Spread", market_family=fam, ev=ev, call=call, odds="-110")
+    return dict(sport=sport, market="Spread", market_family=fam, ev_blend=ev, call=call, odds="-110")
 
 
 def test_clv_sign():
@@ -25,7 +25,7 @@ def test_under_50_stays_new_and_unadjusted():
     r = t[("NFL", "Spread")]
     assert r["tag"] == "new" and r["factor"] == 1.0
     a = tr.adjust(line(0.04), t)
-    assert a["ev_adj"] == 0.04 and a["grade"] == 70 and a["track_tag"] == "new"
+    assert a["ev_adj"] == 0.04 and a["grade"] == 90 and a["track_tag"] == "new"
 
 
 def test_gate_counts_only_bets_with_a_close():
@@ -38,9 +38,9 @@ def test_positive_clv_n60_proven_and_boosted():
     r = t[("NFL", "Spread")]
     assert r["n"] == 60 and r["ci"][0] > 0 and r["tag"] == "proven"
     a = tr.adjust(line(0.04), t)
-    assert a["ev_adj"] == pytest.approx(0.05) and a["grade"] == 75 and a["icon"] == "🟢"
-    # boost can lift a too-close line over the 2% floor, but never overrides a guard NO BET
-    assert tr.adjust(line(0.018, call="NO BET: too close to DK"), t)["call"].startswith("BET")
+    assert a["ev_adj"] == pytest.approx(0.05) and a["grade"] == 99 and a["icon"] == "🔥"
+    # the factor moves the grade only; it never turns a NO BET into a BET
+    assert tr.adjust(line(0.018, call="NO BET: too close to DK"), t)["call"] == "NO BET: too close to DK"
     assert tr.adjust(line(0.05, call="NO BET: held by guard"), t)["call"] == "NO BET: held by guard"
 
 
@@ -88,7 +88,7 @@ def test_families_and_sports_separate_unknown_is_new():
     assert t[("NFL", "Spread")]["tag"] == "proven" and t[("NFL", "1H Total")]["tag"] == "retired"
     assert t[("CBB", "Spread")]["tag"] == "proven"
     assert tr.adjust(line(0.04, fam="Player props"), t)["track_tag"] == "new"
-    assert tr.adjust(dict(sport="NFL", market="1H Total", ev=0.05, call="BET"), t)["call"] == tr.RETIRED_CALL
+    assert tr.adjust(dict(sport="NFL", market="1H Total", ev_blend=0.05, call="BET"), t)["call"] == tr.RETIRED_CALL
 
 
 def test_table_asof_no_lookahead():

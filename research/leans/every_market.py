@@ -13,6 +13,8 @@ PRICED = "PRICED"
 # cfb_run_it.bowl_over_bias: every Over lean in a postseason CFB game is held (#431 totals bias, +5.5 pts on 2026 wk 4-12)
 BIAS_431 = "BIAS_SUSPECT_431 (bowl Over)"
 PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
+BLEND_MODEL = 0.30   # NFL runit_ledger.BLEND_MODEL and CFB P_BLEND_MODEL (owner "Keep 30", 2026-12-26)
+EV_MAX = 0.25        # NFL runner: model-only EV above 25% is held as an outlier (held_outlier_ev_gt_25pct)
 EV_FLOOR = 0.02   # the NFL/CFB runners' existing minimum EV ("below_2pct"); not a new threshold
 INVENTORY = {
     "NFL": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
@@ -68,16 +70,18 @@ def build(rows_by_sport):
             held = r.get("held") or (BIAS_431 if sport == "CFB" and r.get("postseason") and "Over" in r["pick"] else None)
             flag = "HELD" if held else ("C" if r.get("evidence") == "NEGATIVE" else "")
             ev = float(r["p_model"]) * _dec(r["odds"]) - 1
+            ev_blend = (BLEND_MODEL * float(r["p_model"]) + (1 - BLEND_MODEL) * float(r["p_market"])) * _dec(r["odds"]) - 1
             odds = float(r["odds"])
             if not PRICE_MIN <= odds <= PRICE_MAX:
                 call = "NO BET: outside owner price range"
             elif flag:
                 call = "NO BET: " + ((BIAS_431 if held == BIAS_431 else "held by guard") if flag == "HELD" else "lost in backtest")
             else:
-                call = "BET (paper 0.25u)" if ev >= EV_FLOOR else "NO BET: too close to DK"
+                call = ("NO BET: model too far from DK (outlier)" if ev > EV_MAX else
+                        "BET (paper 0.25u)" if ev >= EV_FLOOR and ev_blend > 0 else "NO BET: too close to DK")
             g.setdefault(game, []).append(dict(market=market, pick=r["pick"], label=label(market, r["pick"]), odds=r["odds"],
                                                p_model=float(r["p_model"]), p_market=float(r["p_market"]),
-                                               gap_pts=gap * 100, ev=ev, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
+                                               gap_pts=gap * 100, ev=ev, ev_blend=ev_blend, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
         for lines in g.values():
             lines.sort(key=lambda x: -x["gap_pts"])
     inv = {s: dict(m) for s, m in INVENTORY.items()}
@@ -91,23 +95,23 @@ def build(rows_by_sport):
             "inventory": inv}
 
 
-def grade(ev):
-    """Owner view: one 0-99 grade and an icon from EV at the DK price. 2% (the floor) = 60, 10% = 99 cap.
-    The grade is the size of the model's edge, not proof it wins."""
-    g = min(99, round(50 + ev * 500))
+def grade(ev_blend):
+    """Owner view: one 0-99 grade and an icon from the runners' 30/70 blended EV at the DK price.
+    1% = 60, 2% = 70, 4% = 90, capped at 99. The grade is the size of the edge, not proof it wins."""
+    g = min(99, round(50 + ev_blend * 1000))
     return g, ("🔥" if g >= 90 else "🟢" if g >= 70 else "🟡")
 
 
 def simple(card):
     """Owner view: only BET lines, each as icon, grade, pick, DK price. Details stay in markdown()."""
-    out = ["SportsEdge bets (paper 0.25u, not proven): 🔥 90+  🟢 70-89  🟡 60-69", ""]
+    out = ["SportsEdge bets (paper 0.25u, not proven): 🔥 90+  🟢 70-89  🟡 under 70", ""]
     for sport, games in card["games"].items():
         bets = [(g, x) for g, lines in games.items() for x in lines if x["call"].startswith("BET")]
         if not bets:
             continue
         out.append(f"{sport}")
-        for g, x in sorted(bets, key=lambda b: -b[1]["ev"]):
-            gr, icon = grade(x["ev"])
+        for g, x in sorted(bets, key=lambda b: -b[1]["ev_blend"]):
+            gr, icon = grade(x["ev_blend"])
             out.append(f"{icon} {gr}  {x['label']}  ({int(float(x['odds'])):+})  {g}")
         out.append("")
     no = [s for s, f in card["inventory"].items() if not any(
