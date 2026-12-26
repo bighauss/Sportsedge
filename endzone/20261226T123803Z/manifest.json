@@ -1,0 +1,15 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261226T123803Z",
+ "calls": [
+  {
+   "file": "00_get_data_status.sealed",
+   "tool": "get_data_status",
+   "http_status": 400,
+   "body_bytes": 335,
+   "plaintext_sha256": "504109c6b14cc3dcd2f1c09f3ed2d8caabbf04c3c72354700e31728ca8570fa6"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
