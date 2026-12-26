@@ -131,7 +131,7 @@ def main(argv=None):
     o.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "seal":
-        raw = Path(a.calls).read_text() if Path(a.calls).is_file() else a.calls
+        raw = a.calls if a.calls.lstrip().startswith("[") else Path(a.calls).read_text()
         pub = (Path(__file__).with_name("vault_public_key.txt")).read_bytes().strip()
         m = run_seal(a.service, json.loads(raw), a.out, pub, os.environ.get(SERVICES[a.service]["secret"], ""))
         print(json.dumps({"calls": [(r["tool"], r["http_status"], r["body_bytes"]) for r in m["calls"]]}))
