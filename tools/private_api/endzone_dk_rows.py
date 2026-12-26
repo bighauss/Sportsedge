@@ -44,6 +44,14 @@ def _line(x):
     return value
 
 
+TIME_FIELDS = ("captured_at", "scheduled_start", "kickoff")
+
+
+def _semantic(r):
+    """Row with its time fields as instants, so equal times written with different offsets compare equal."""
+    return {k: (_t(v) if k in TIME_FIELDS and v else v) for k, v in r.items()}
+
+
 def _latest(rows, identity, refused):
     groups = {}
     for row in rows:
@@ -52,7 +60,7 @@ def _latest(rows, identity, refused):
     for key, group in groups.items():
         newest = max(_t(r["captured_at"]) for r in group)
         candidates = [r for r in group if _t(r["captured_at"]) == newest]
-        if any(r != candidates[0] for r in candidates[1:]):
+        if any(_semantic(r) != _semantic(candidates[0]) for r in candidates[1:]):
             refused.append({"identity": key, "reason": "conflicting latest quotes",
                             "count": len(candidates)})
             continue
@@ -65,9 +73,14 @@ def endzone_rows(props, asof_utc):
     asof = _t(asof_utc)
     rows, refused = [], []
     for p in props:
-        who = p.get("player_name")
+        who = p.get("player_name") if isinstance(p, dict) else None
         try:
-            if not isinstance(who, str) or not who.strip() or not p.get("game_id"):
+            if not isinstance(p, dict):
+                raise ValueError("prop is not an object")
+            gid = p.get("game_id")
+            if p.get("gsis_id") is not None and not isinstance(p.get("gsis_id"), str):
+                raise ValueError("bad player id")
+            if not isinstance(who, str) or not who.strip() or not isinstance(gid, str) or not gid.strip():
                 raise ValueError("missing identity")
             if p.get("bookmaker") != "draftkings":
                 raise ValueError("not DraftKings")
@@ -82,14 +95,29 @@ def endzone_rows(props, asof_utc):
             if cap > asof:
                 raise ValueError("captured after the run's as-of time")
             line = _line(p["line"])
-            if not math.isfinite(line):
+            if not math.isfinite(line) or line <= 0:   # every mapped prop is an over/under on a count or yardage
                 raise ValueError("bad line")
             o, u = _price(p["over_odds"]), _price(p["under_odds"])
-        except (KeyError, TypeError, ValueError) as e:
-            refused.append({"player": who, "market": p.get("market"), "reason": str(e)}); continue
+        except (KeyError, TypeError, ValueError, OverflowError) as e:
+            refused.append({"player": who, "market": p.get("market") if isinstance(p, dict) else None,
+                            "reason": str(e)}); continue
         rows.append({"player": who, "gsis_id": p.get("gsis_id"), "game_id": p.get("game_id"), "market": mk,
                      "line": line, "over": o, "under": u, "source": "endzoneapi_draftkings",
                      "captured_at": p["captured_at"], "scheduled_start": p["scheduled_start"]})
+    # a provider player id must name one player, and one name must not cover two ids, per game and market
+    by_name, by_id = {}, {}
+    for r in rows:
+        k = (r["game_id"], r["market"])
+        if r.get("gsis_id"):
+            by_name.setdefault(k + (r["player"].strip().casefold(),), set()).add(r["gsis_id"])
+            by_id.setdefault(k + (r["gsis_id"],), set()).add(r["player"].strip().casefold())
+    bad = {k for k, v in by_name.items() if len(v) > 1}
+    bad_ids = {k for k, v in by_id.items() if len(v) > 1}
+    held = [r for r in rows if (r["game_id"], r["market"], r["player"].strip().casefold()) in bad
+            or (r["game_id"], r["market"], r.get("gsis_id")) in bad_ids]
+    refused += [{"player": r["player"], "market": r["market"], "reason": "ambiguous player identity (name vs id)"}
+                for r in held]
+    rows = [r for r in rows if r not in held]
     # one row per player and market: the latest capture before start
     selected = _latest(rows, lambda r: (r["game_id"], r["player"].strip().casefold(),
                                          r["market"]), refused)
@@ -137,11 +165,21 @@ def endzone_game_rows(odds_payloads, asof_utc):
     asof = _t(asof_utc)
     rows, refused = [], []
     for d in odds_payloads:
-        g = d.get("data", d)
-        key = f"{g.get('away_team')}@{g.get('home_team')}"
-        dk = [b for b in g.get("books", []) if b.get("bookmaker") == "draftkings"]
-        snap = dk[0].get("latest") if dk else None
-        try:
+        key = "?"
+        try:   # payload shape is checked per event, so one malformed event cannot abort the batch
+            if not isinstance(d, dict):
+                raise ValueError("payload is not an object")
+            g = d.get("data", d)
+            if not isinstance(g, dict):
+                raise ValueError("event is not an object")
+            key = f"{g.get('away_team')}@{g.get('home_team')}"
+            books = g.get("books")
+            if not isinstance(books, list) or not all(isinstance(x, dict) for x in books):
+                raise ValueError("books is not a list of objects")
+            dk = [x for x in books if x.get("bookmaker") == "draftkings"]
+            snap = dk[0].get("latest") if dk else None
+            if snap is not None and not isinstance(snap, dict):
+                raise ValueError("snapshot is not an object")
             if len(dk) > 1:
                 raise ValueError("duplicate DraftKings books")
             if not snap:
@@ -149,8 +187,11 @@ def endzone_game_rows(odds_payloads, asof_utc):
             if snap.get("is_pregame") is False:
                 raise ValueError("provider marks the snapshot not pregame")
             teams = (g.get("away_team"), g.get("home_team"))
-            if not all(isinstance(t, str) and t.strip() for t in teams) or teams[0].strip() == teams[1].strip():
+            if not all(isinstance(t, str) and t.strip() for t in teams) or \
+                    teams[0].strip().casefold() == teams[1].strip().casefold():
                 raise ValueError("missing or self-matched team identity")
+            if not isinstance(g.get("game_id"), str) or not g["game_id"].strip():
+                raise ValueError("missing game id")
             cap, start = _t(snap["captured_at"]), _t(g["kickoff"])
             if asof >= start or not cap < start:
                 raise ValueError("captured at or after kickoff")
@@ -167,7 +208,7 @@ def endzone_game_rows(odds_payloads, asof_utc):
                    "game_id": g.get("game_id")}
             if not all(math.isfinite(row[k]) for k in ("spread", "total")) or row["total"] <= 0:
                 raise ValueError("bad line")
-        except (KeyError, TypeError, ValueError) as e:
+        except (KeyError, TypeError, ValueError, OverflowError) as e:
             refused.append({"game": key, "reason": str(e)}); continue
         rows.append(row)
     # one provider game id must name one event in every vintage; otherwise refuse all of its rows
@@ -298,7 +339,7 @@ def build_board(cb, games, rows, asof):
             teams = [game["away"], game["home"]]
             k = int(line) + 1
             if any(x["game"] == teams and x["file"] == code and x["line"] == k
-                   and x["player"].casefold() == r["player"].casefold() for x in result["props"]):
+                   and x["player"].strip().casefold() == r["player"].strip().casefold() for x in result["props"]):
                 reason = "existing board offer"
             else:
                 result["props"].append(dict(r, book="DK", game=teams, file=code,

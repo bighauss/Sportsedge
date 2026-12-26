@@ -63,9 +63,11 @@ for d in DATES:
     mf = glob.glob(f"{S}/receipts/files/*/{name}")
     if not mf:
         cen["NO_MORNING_CAPTURE"] += 1; continue
+    if len(mf) > 1:   # two receipts carry this file name: never let directory order pick one
+        cen["AMBIGUOUS_MORNING_CAPTURE"] += 1; continue
     if OK is not None and name not in OK:
         cen["NO_COMMENT_RECEIPT_BEFORE_CUTOFF"] += 1; continue
-    g = defaultdict(dict)
+    g = defaultdict(dict); clash = set()
     for r in csv.DictReader(open(mf[0], encoding="utf-8-sig")):
         if (r.get("player") or "").strip() or " @ " not in r["game"]:
             continue
@@ -78,10 +80,10 @@ for d in DATES:
         k = (hm, aw); team = F.norm(r.get("team") or "")
         if not team and m in ("Spread", "1H Spread"):   # A2: blank team = HOME line (DK capture convention)
             team = hm
-        if m == "Spread" and team == hm:
-            g[k].setdefault("fg_sp", line)
-        elif m == "Total":
-            g[k].setdefault("fg_t", line)
+        if (m == "Spread" and team == hm) or m == "Total":
+            a = "fg_sp" if m == "Spread" else "fg_t"
+            if g[k].setdefault(a, line) != line:   # two different full-game anchors: hold the game
+                clash.add(k)
         elif m in ("1H Spread", "1H Total", "1H Team Total"):
             g[k].setdefault(m, []).append((team, line, r["over_price"], r["under_price"]))
     espn = f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"
@@ -96,6 +98,8 @@ for d in DATES:
         q = g[ks[0]]; hm, aw = ks[0]
         if (e["hn"] | e["an"]) & EXCLUDED:
             cen["OWNER_PRICING_EXCLUSION"] += 1; continue
+        if ks[0] in clash:
+            cen["CONFLICTING_FG_ANCHOR"] += 1; continue
         if "fg_sp" not in q or "fg_t" not in q:
             cen["NO_FG_ANCHOR"] += 1; continue
         mu_m = SM * (-q["fg_sp"]); mu_t = STT * q["fg_t"]

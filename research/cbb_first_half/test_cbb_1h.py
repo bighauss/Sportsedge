@@ -58,3 +58,26 @@ def test_blank_team_spread_is_home_line(tmp_path):
     o = run(tmp_path, rows, 40, 33)
     assert o["census"].get("NO_FG_ANCHOR", 0) == 0 and o["census"]["GRADED"] == 1
     assert o["by_market"]["1H Spread"]["ll_model"] < o["by_market"]["1H Spread"]["ll_market"]  # home -4.5 cover favoured
+
+
+def test_two_captures_with_one_name_are_held_not_first_wins(tmp_path):
+    """Rocky's Dec 26 audit: glob()[0] picked whichever copy the filesystem listed first."""
+    other = tmp_path / "receipts" / "files" / "y"; other.mkdir(parents=True)
+    with open(other / "cbb_lines_20990101_morning.csv", "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"])
+        w.writerows([["", "Alpha", "Beta @ Alpha", "Spread", "-3", "-110", "-110", "09:00 AM"]])
+    o = run(tmp_path, MAIN + [["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]], 40, 33)
+    assert o["census"] == {"AMBIGUOUS_MORNING_CAPTURE": 1}
+
+
+def test_conflicting_full_game_anchor_is_held(tmp_path):
+    rows = MAIN + [["", "Alpha", "Beta @ Alpha", "Spread", "-7", "-110", "-110", "09:05 AM"],
+                   ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+    o = run(tmp_path, rows, 40, 33)
+    assert o["census"].get("GRADED", 0) == 0 and o["census"]["CONFLICTING_FG_ANCHOR"] == 1
+
+
+def test_identical_duplicate_anchor_still_grades(tmp_path):
+    rows = MAIN + [MAIN[1], ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+    o = run(tmp_path, rows, 40, 33)
+    assert o["census"]["GRADED"] == 1 and "CONFLICTING_FG_ANCHOR" not in o["census"]

@@ -32,7 +32,7 @@ The output holds DK prices: write it to a private directory, never commit it. A 
   python tools/private_api/oddspapi_dk_csv.py --markets M.json --fixtures F.json \\
       --odds O1.json [O2.json ...] --out PRIVATE/dk.csv
 """
-import argparse, csv, datetime as dt, hashlib, io, json, os, sys
+import argparse, csv, datetime as dt, hashlib, io, json, math, os, sys
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
@@ -48,11 +48,31 @@ class ConvertError(Exception):
     pass
 
 
-def body(env):
+def body(env, role=None):
     if env.get("service") != "oddspapi" or env.get("http_status") != 200:
         raise ConvertError(f"NOT_AN_OK_ODDSPAPI_RESPONSE {env.get('tool')} {env.get('http_status')}")
+    if role is not None and env.get("tool") != role:
+        raise ConvertError(f"UNEXPECTED_RESPONSE_ROLE want {role} got {env.get('tool')}")
     b = env["body"]
     return json.loads(b) if isinstance(b, str) else b
+
+
+class MarketHold(Exception):
+    pass
+
+
+def _american(x):
+    v = int(str(x).strip().replace("+", ""))
+    if abs(v) < 100:
+        raise MarketHold(f"BAD_AMERICAN_PRICE {x}")
+    return v
+
+
+def _handicap(x):
+    v = float(x)
+    if not math.isfinite(v) or (v * 2) != int(v * 2):
+        raise MarketHold(f"BAD_HANDICAP {x}")
+    return v
 
 
 def _line(x):
@@ -89,7 +109,10 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
     if len(fx) != 1:
         raise ConvertError(f"FIXTURE_NOT_UNIQUE {fid}")
     fx = fx[0]
-    home, away = fx["participant1ShortName"], fx["participant2ShortName"]
+    home, away = fx.get("participant1ShortName"), fx.get("participant2ShortName")
+    if not all(isinstance(x, str) and x.strip() for x in (home, away)) or \
+            home.strip().casefold() == away.strip().casefold():
+        raise ConvertError(f"BAD_FIXTURE_IDENTITY {fid}")
     game = f"{away} @ {home}"
     dk = (odds.get("bookmakerOdds") or {}).get("draftkings")
     if not dk:
@@ -106,14 +129,29 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
         name = SCOPE.get((c["marketType"], c["period"]))
         if not name or c.get("playerProp") or not mk.get("marketActive", True):
             continue
-        names = {str(o["outcomeId"]): o["outcomeName"] for o in c["outcomes"]}
-        q, is_main = {}, set()
-        for oid, o in mk.get("outcomes", {}).items():
-            for p in o.get("players", {}).values():
-                if p.get("playerName") or not p.get("active"):
-                    continue
-                q[names.get(oid)] = int(str(p["priceAmerican"]).replace("+", ""))
-                is_main.add(bool(p.get("mainLine")))
+        try:
+            names = {}
+            for o in c["outcomes"]:
+                if names.setdefault(str(o["outcomeId"]), o["outcomeName"]) != o["outcomeName"]:
+                    raise MarketHold(f"CATALOG_OUTCOME_ID_CONFLICT {o['outcomeId']}")
+            if len(set(names.values())) != len(names):
+                raise MarketHold("CATALOG_OUTCOME_NAME_REPEATED")
+            q, is_main = {}, set()
+            for oid, o in mk.get("outcomes", {}).items():
+                if oid not in names:
+                    raise MarketHold(f"UNKNOWN_OUTCOME_ID {oid}")
+                for p in o.get("players", {}).values():
+                    if p.get("active") not in (True, False, None) or p.get("mainLine") not in (True, False, None):
+                        raise MarketHold("NON_BOOLEAN_FLAG")
+                    if p.get("playerName") or p.get("active") is not True:   # missing = inactive, as before
+                        continue
+                    price = _american(p["priceAmerican"])
+                    if q.setdefault(names[oid], price) != price:
+                        raise MarketHold(f"CONFLICTING_ACTIVE_QUOTES {names[oid]}")
+                    is_main.add(p.get("mainLine") is True)
+            hcap = None if name == "Moneyline" else _handicap(c["handicap"])
+        except (MarketHold, ValueError, KeyError, TypeError) as e:
+            report.append((game, f"MARKET_HELD {mid} {name}: {e}")); continue
         team = ""
         if name == "Team Total":
             team = home if c["marketType"].endswith("team1") else away
@@ -123,7 +161,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
             pair = (q.get("Over"), q.get("Under"))
         if None in pair:
             continue  # one-sided or inactive: left out
-        line = "" if name == "Moneyline" else _line(c["handicap"])
+        line = "" if name == "Moneyline" else _line(hcap)
         row = {"player": "", "team": team, "game": game, "line": line,
                "over_price": str(pair[0]), "under_price": str(pair[1]), "capture_time_ct": t, "observed_utc": exact}
         if is_main == {True}:
@@ -159,13 +197,20 @@ def main(argv=None):
         raise ConvertError("DUPLICATE_INPUT_FILE")
     raw = {p: open(p, "rb").read() for p in paths}
     env = {p: json.loads(b) for p, b in raw.items()}
-    catalog = {m["marketId"]: m for m in body(env[a.markets])}
-    fixtures = body(env[a.fixtures])
+    catalog = {}
+    for m in body(env[a.markets], "markets"):
+        if catalog.setdefault(m["marketId"], m) != m:
+            raise ConvertError(f"CATALOG_MARKET_ID_CONFLICT {m['marketId']}")
+    fixtures = body(env[a.fixtures], "fixtures")
     out_rows, report, labels = [], [], {}
     for p in a.odds:
         e = env[p]
         observed = observation(e)
-        rows, rep = fixture_rows(body(e), catalog, fixtures, observed)
+        b = body(e, "odds")
+        asked = (e.get("params") or {}).get("fixtureId")
+        if not asked or asked != b.get("fixtureId"):
+            raise ConvertError(f"ODDS_REQUEST_FIXTURE_MISMATCH asked {asked} got {b.get('fixtureId')}")
+        rows, rep = fixture_rows(b, catalog, fixtures, observed)
         for r in rows:
             if labels.setdefault(r["game"], p) != p:
                 raise ConvertError(f"GAME_IN_TWO_RESPONSES {r['game']}")
@@ -180,9 +225,10 @@ def main(argv=None):
         f.write(buf.getvalue())
     prov = {"schema": "sportsedge-oddspapi-dk-csv-v1", "source": "oddspapi v4, bookmaker draftkings",
             "price_role": "gap fill after the owner/Muse capture (owner ruling 2026-12-26)",
-            "inputs": {os.path.basename(p): {"sha256": hashlib.sha256(b).hexdigest(),
-                                             "request_utc": env[p].get("request_utc"),
-                                             "response_utc": env[p].get("response_utc")} for p, b in raw.items()},
+            "inputs": {role: {"file": os.path.basename(p), "sha256": hashlib.sha256(raw[p]).hexdigest(),
+                              "request_utc": env[p].get("request_utc"), "response_utc": env[p].get("response_utc")}
+                       for role, p in [("markets", a.markets), ("fixtures", a.fixtures)] +
+                       [(f"odds[{i}]", p) for i, p in enumerate(a.odds)]},
             "csv_sha256": hashlib.sha256(buf.getvalue().encode()).hexdigest(), "report": report}
     fd = os.open(a.out + ".provenance.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:

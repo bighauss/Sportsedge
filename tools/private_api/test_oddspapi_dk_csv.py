@@ -100,6 +100,7 @@ class Cli(unittest.TestCase):
             def env(name, tool, body):
                 p = os.path.join(d, name)
                 Path(p).write_text(json.dumps({"service": "oddspapi", "tool": tool, "http_status": 200,
+                                               "params": {"fixtureId": "F1"} if tool == "odds" else {},
                                                "request_utc": "2026-12-26T14:15:19Z", "response_utc": "2026-12-26T14:15:20Z",
                                                "body": json.dumps(body)}))
                 return p
@@ -110,9 +111,9 @@ class Cli(unittest.TestCase):
             self.assertEqual(list(rows[0]), C.COLS)
             self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
             prov = json.loads(Path(out + ".provenance.json").read_text())
-            self.assertEqual(set(prov["inputs"]), {"m.json", "f.json", "o.json"})
+            self.assertEqual(set(prov["inputs"]), {"markets", "fixtures", "odds[0]"})
             self.assertEqual(rows[0]["observed_utc"], "2026-12-26T14:15:20Z")
-            self.assertEqual(prov["inputs"]["o.json"]["response_utc"], "2026-12-26T14:15:20Z")
+            self.assertEqual(prov["inputs"]["odds[0]"]["response_utc"], "2026-12-26T14:15:20Z")
             with self.assertRaises(FileExistsError):
                 C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", out])
             o2 = env("o2.json", "odds", odds(BASE))
