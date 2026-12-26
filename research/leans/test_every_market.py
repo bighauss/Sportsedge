@@ -24,6 +24,17 @@ class EveryMarket(unittest.TestCase):
         lines = build({"NFL": rows})["games"]["NFL"]["A@B"]
         self.assertEqual({x["pick"]: x["flag"] for x in lines}, {"A +9": "HELD", "Over 50": "C"})
 
+    def test_cfb_bowl_overs_are_held_431(self):
+        # runner rule (cfb_run_it.bowl_over_bias): every Over lean in a postseason CFB game is BIAS_SUSPECT_431
+        rows = [dict(r("A@B", "A TT", "Over 24.5", .60, .50), sport="CFB", postseason=True),
+                dict(r("A@B", "1H Total", "Under 20.5", .60, .50), sport="CFB", postseason=True),
+                dict(r("C@D", "Total", "Over 40.5", .60, .50), sport="CFB")]
+        lines = {x["pick"]: x for g in build({"CFB": rows})["games"]["CFB"].values() for x in g}
+        self.assertEqual(lines["Over 24.5"]["flag"], "HELD")
+        self.assertIn("BIAS_SUSPECT_431", lines["Over 24.5"]["call"])
+        self.assertTrue(lines["Under 20.5"]["call"].startswith("BET"))
+        self.assertTrue(lines["Over 40.5"]["call"].startswith("BET"))
+
     def test_inventory_lists_every_sport_and_unpriced_market(self):
         card = build({"NFL": [r("A@B", "Spread", "A +3", .5, .5)]})
         inv = card["inventory"]
