@@ -97,7 +97,10 @@ def run(snapshot, receipt, morning, espn, receipt_log=None):
         bump("SCORED")
     ll = lambda p, y: -(y * math.log(min(max(p, 1e-6), 1 - 1e-6)) + (1 - y) * math.log(min(max(1 - p, 1e-6), 1 - 1e-6)))
     agg = {k: round(sum(ll(r[f"p_{k}"], r["y"]) for r in rows) / len(rows), 5) for k in ("raw", "bo1", "dk")} if rows else None
-    return dict(status=("FORWARD_SHADOW_PAPER_0U" if counted else "EXPLORATORY_NOT_COUNTED_PAPER_0U"),
+    # 2026-12-26 audit: DELTA 6.294 was fit on Torvik super_sked cols 13/19/20 (current ratings, tempo) with
+    # swapped scores (tvk_pregame.py). On the true pre-game list DELTA ~1.4 and BO1 worsens the holdout, so no
+    # BO1 forward row may count until the owner re-preregisters a refit.
+    return dict(status="INVALIDATED_TRAINING_LEAK_NOT_COUNTED_PAPER_0U", receipt_before_cutoff=counted,
                 slate_date_ct=rec["slate_date_ct"], torvik_sha256=rec["sha256"],
                 morning_sha256=hashlib.sha256(Path(morning).read_bytes()).hexdigest(),
                 espn_sha256=hashlib.sha256(Path(espn).read_bytes()).hexdigest(),

@@ -55,3 +55,10 @@ def test_fit_file_matches_constant():
 def test_public_output_has_no_market_probabilities():
     src = (HERE / "bo1_forward.py").read_text()
     assert 'k != "p_dk"' in src and 'out.pop("_rows_local")' in src and "LOCAL_with_market" in src
+
+
+def test_bo1_forward_is_invalidated_after_leak_audit():
+    # 2026-12-26: DELTA was fit on current-rating Torvik columns; BO1 rows must never count.
+    src = (HERE / "bo1_forward.py").read_text()
+    assert 'status="INVALIDATED_TRAINING_LEAK_NOT_COUNTED_PAPER_0U"' in src
+    assert '"FORWARD_SHADOW_PAPER_0U" if counted' not in src
