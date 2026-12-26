@@ -201,5 +201,7 @@ class PropRouting(unittest.TestCase):
         self.assertTrue(all(not l["call"].startswith("BET") for l in lines))
 
     def test_cfb_props_stay_out_of_scope(self):
-        line = build({"CFB": [r("A@B", "Prop Receptions: X", "X Over 4.5", .60, .50, sport="CFB")]})["games"]["CFB"]["A@B"][0]
+        row = r("A@B", "Prop Receptions: X", "X Over 4.5", .60, .50)
+        row["sport"] = "CFB"
+        line = build({"CFB": [row]})["games"]["CFB"]["A@B"][0]
         self.assertTrue(line["call"].startswith("NO BET: OUT_OF_SCOPE"))
