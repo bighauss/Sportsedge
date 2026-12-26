@@ -252,14 +252,26 @@ def _conditional_model_probability(row, p):
     Preserve realized settlement when historical push mass is unavailable,
     but do not score a potentially pushing market as a binary model.
     """
+    # Same p_model_basis contract as quant_walkforward_baseline._model_probability:
+    # push mass alone does not say whether p_model already conditions on a decision.
+    basis = str(row.get('p_model_basis') or '').strip().casefold()
+    if basis not in ('', 'unconditional_win', 'conditional_on_decision'):
+        raise ValueError('INVALID_MODEL_PROBABILITY_BASIS')
     raw = row.get('p_push')
     if raw not in (None, ''):
         if isinstance(raw, bool):
             raise ValueError('INVALID_MODEL_PUSH_PROBABILITY')
         push = float(raw)
-        if not math.isfinite(push) or not 0 <= push < 1 or p+push > 1:
+        if not math.isfinite(push) or not 0 <= push < 1:
+            raise ValueError('INVALID_MODEL_PUSH_PROBABILITY')
+        if basis == 'conditional_on_decision':
+            return p
+        # Declared unconditional, or undeclared (Dot's legacy default): condition once.
+        if p+push > 1:
             raise ValueError('INVALID_MODEL_PUSH_PROBABILITY')
         return min(1.0, p/(1-push))
+    if basis == 'conditional_on_decision':
+        return p
     market = _market_id(row['market'])
     line = _canonical_line(row.get('line'))
     potential_push = ((market == 'ml' and (row['sport'] == 'NFL' or
