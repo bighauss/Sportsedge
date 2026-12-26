@@ -12,6 +12,8 @@ python research/nfl_drive_sim/edge_audit.py --wh WAREHOUSE --freeze-utc 2026-12-
 import argparse
 import csv
 import json
+import io
+import math
 import statistics as S
 import sys
 from pathlib import Path
@@ -26,6 +28,8 @@ BUCKETS = [(0.0, 0.03), (0.03, 0.06), (0.06, 0.10), (0.10, 0.15), (0.15, 1.0)]
 
 def dec(a):
     a = float(a)
+    if not math.isfinite(a) or not a.is_integer() or abs(a) < 100:
+        raise ValueError("INVALID_AMERICAN_PRICE")
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
 
@@ -36,12 +40,14 @@ def novig(a, b):
 
 def side_rows(g, sims, mk):
     """Both sides of one market for one game: (side, model_p, market_p, price, won|None for push)."""
+    if not sims:
+        raise D.NoData("NO_DATA: no simulations")
     hs, as_ = g["final"]
     if mk["market"] == "spread":
         line = mk["line"]  # nflverse: expected home margin (home favoured when positive)
-        marg = [sum(o["pts"][0]) - sum(o["pts"][1]) for o in sims]
-        p_home = sum(m > line for m in marg) / len(marg)
-        p_push = sum(m == line for m in marg) / len(marg)
+        # nflverse expected margin has the opposite sign from a home handicap.
+        prob = D.price(sims, "spread", side="home", period="FG", line=-line)
+        p_home, p_push = prob["cover"], prob["push"]
         res = hs - as_
         won_home = None if res == line else res > line
         q_home = novig(mk["price_home"], mk["price_away"])
@@ -49,9 +55,8 @@ def side_rows(g, sims, mk):
                 ("away", 1 - p_home - p_push, 1 - q_home, mk["price_away"],
                  None if won_home is None else not won_home, p_push)]
     line = mk["line"]
-    tot = [sum(o["pts"][0]) + sum(o["pts"][1]) for o in sims]
-    p_over = sum(t > line for t in tot) / len(tot)
-    p_push = sum(t == line for t in tot) / len(tot)
+    prob = D.price(sims, "total", period="FG", line=line)
+    p_over, p_push = prob["over"], prob["push"]
     res = hs + as_
     won_over = None if res == line else res > line
     q_over = novig(mk["price_over"], mk["price_under"])
@@ -60,17 +65,40 @@ def side_rows(g, sims, mk):
              None if won_over is None else not won_over, p_push)]
 
 
-def load_market(wh):
-    f = sorted((Path(wh) / "schedules").glob("*.csv"))[-1]
+def binary_rows(g, sims, mk):
+    """Condition on non-push outcomes when comparing to two-way no-vig odds."""
+    out = []
+    for side, p, q, price, won, push in side_rows(g, sims, mk):
+        if push == 1:
+            return []
+        out.append((side, min(1.0, max(0.0, p / (1 - push))), q, price, won, push))
+    return out
+
+
+def load_market(wh, freeze_utc):
+    got = D.WH.as_of(wh, "schedules", freeze_utc)
+    if got is None:
+        raise D.NoData("NO_DATA: schedules consensus")
     out = {}
-    for r in csv.DictReader(open(f)):
+    seen = set()
+    for r in csv.DictReader(io.StringIO(got[1].decode("utf-8-sig"))):
+        if r["game_id"] in seen:
+            raise D.NoData("DUPLICATE_SCHEDULE_GAME_ID")
+        seen.add(r["game_id"])
         try:
-            out[r["game_id"]] = [
+            pairs = [
                 {"market": "spread", "line": float(r["spread_line"]),
-                 "price_home": int(float(r["home_spread_odds"])), "price_away": int(float(r["away_spread_odds"]))},
+                 "price_home": float(r["home_spread_odds"]), "price_away": float(r["away_spread_odds"])},
                 {"market": "total", "line": float(r["total_line"]),
-                 "price_over": int(float(r["over_odds"])), "price_under": int(float(r["under_odds"]))}]
-        except (ValueError, KeyError):
+                 "price_over": float(r["over_odds"]), "price_under": float(r["under_odds"])}]
+            for pair in pairs:
+                if not math.isfinite(pair["line"]):
+                    raise ValueError("INVALID_LINE")
+                for k, v in pair.items():
+                    if k.startswith("price_"):
+                        dec(v)
+            out[r["game_id"]] = pairs
+        except (ValueError, KeyError, TypeError):
             continue
     return out
 
@@ -106,23 +134,63 @@ def calibration(rows):
 
 def brier(rows, key):
     b = [r for r in rows if r["won"] is not None]
-    return round(S.mean((r[key] - r["won"]) ** 2 for r in b), 5)
+    return round(S.mean((r[key] - r["won"]) ** 2 for r in b), 5) if b else None
 
 
 def slope(xs, ys):
+    if not xs or len(set(xs)) < 2:
+        return None
     mx, my = S.mean(xs), S.mean(ys)
     return round(sum((a - mx) * (b - my) for a, b in zip(xs, ys)) / sum((a - mx) ** 2 for a in xs), 4)
+
+
+def paired_binary_scores(rows, seed, reps=2000):
+    """One canonical side per market, equal weight per game; descriptive only."""
+    by_game = {}
+    seen = set()
+    for r in rows:
+        if r["side"] not in ("home", "over"):
+            continue
+        key = (r["game_id"], r["market"])
+        if key in seen:
+            raise ValueError("DUPLICATE_GAME_MARKET")
+        seen.add(key)
+        if r["won"] is None:
+            continue
+        p, q, y = r["model_p"], r["market_p"], r["won"]
+        def loss(prob):
+            return -math.log(max(1e-6, prob if y else 1 - prob))
+        by_game.setdefault(r["game_id"], []).append(
+            ((p-y)**2, (q-y)**2, loss(p), loss(q)))
+    # Average markets within each game before bootstrapping independent game units.
+    per_game = [tuple(S.mean(col) for col in zip(*by_game[g])) for g in sorted(by_game)]
+    result = {"games": len(per_game), "n": sum(map(len, by_game.values())),
+              "weighting": "equal_game", "brier_diff_ci95": None, "logloss_diff_ci95": None}
+    if not per_game:
+        return result
+    bm, bq, lm, lq = map(S.mean, zip(*per_game))
+    result.update(brier_model=bm, brier_market=bq, brier_diff=bm-bq,
+                  logloss_model=lm, logloss_market=lq, logloss_diff=lm-lq)
+    if len(per_game) >= 30:
+        result["brier_diff_ci95"] = F.boot_ci([a-b for a,b,_,_ in per_game], seed, reps)
+        result["logloss_diff_ci95"] = F.boot_ci([a-b for _,_,a,b in per_game], seed, reps)
+    return result
 
 
 def run(wh, freeze_utc, sims, seed):
     params = json.loads((HERE / "params.json").read_text())["params"]
     games = [g for g in D.load_games(wh, freeze_utc, range(2019, 2027)) if g.get("final")]
     games.sort(key=lambda g: g["date"])
-    market = load_market(wh)
+    market = load_market(wh, freeze_utc)
     rows, proj = [], []
+    attempted = {"games": 0, "missing_consensus_games": 0, "all_push_sim_pairs": 0}
 
     def f(eng, g):
-        if g["season"] <= F.TRAIN[1] or g["date"] >= F.HOLDOUT_END or g["game_id"] not in market:
+        if g["season"] <= F.TRAIN[1] or g["date"] >= F.HOLDOUT_END:
+            return
+        attempted["games"] += 1
+        if g["game_id"] not in market:
+            attempted["missing_consensus_games"] += 1
             return
         ctx = eng.context(g["home"], g["away"], g["neutral"], g["season"])
         sm = D.simulate(ctx, sims, D.game_seed(g["game_id"], seed), D.ot_rule(g["season"]))
@@ -132,19 +200,28 @@ def run(wh, freeze_utc, sims, seed):
                      "model_total": S.mean(sum(o["pts"][0]) + sum(o["pts"][1]) for o in sm),
                      "actual_margin": g["final"][0] - g["final"][1], "actual_total": sum(g["final"])})
         for mk in mt:
-            for side, p, q, price, won, _ in side_rows(g, sm, mk):
+            binary = binary_rows(g, sm, mk)
+            if not binary:
+                attempted["all_push_sim_pairs"] += 1
+            for side, p, q, price, won, push in binary:
                 rows.append({"game_id": g["game_id"], "season": g["season"], "market": mk["market"],
-                             "line": mk["line"], "side": side, "model_p": round(p, 4), "market_p": round(q, 4),
-                             "edge": round(p - q, 4), "price": price, "won": won})
+                             "line": mk["line"], "side": side, "model_p": p, "market_p": q, "model_push": push,
+                             "edge": p - q, "price": price, "won": won})
     F.walk(games, params, f)
 
     rep = {"status": "PAPER_0U_RESEARCH_AUDIT", "market": "nflverse schedule consensus line (not DK, not timestamped)",
            "holdout": f"{F.TRAIN[1] + 1} REG + 2026 REG before {F.HOLDOUT_END}", "games": len(proj),
-           "sims_per_game": sims}
+           "sims_per_game": sims, "schedule_freeze_utc": freeze_utc,
+           "binary_probability_basis": "conditional_on_no_push",
+           "roi_basis": "decisive_outcomes_only",
+           "historical_source_basis": "revised_archive_not_historical_pit",
+           "source_authenticated": False, "approved_stake_u": 0,
+           "attempted": attempted, "paired_binary_pooled": paired_binary_scores(rows, seed)}
     for mkt in ("spread", "total"):
         r = [x for x in rows if x["market"] == mkt]
         rep[mkt] = {"edge_buckets": summarize(r), "calibration": calibration(r),
                     "brier_model": brier(r, "model_p"), "brier_market": brier(r, "market_p"),
+                    "paired_binary": paired_binary_scores(r, seed),
                     "largest_edges": sorted(r, key=lambda x: -x["edge"])[:10]}
         for season in sorted({x["season"] for x in r}):
             rep[mkt][f"edge_buckets_{season}"] = summarize([x for x in r if x["season"] == season])
