@@ -104,17 +104,25 @@ def endzone_rows(props, asof_utc):
         rows.append({"player": who, "gsis_id": p.get("gsis_id"), "game_id": p.get("game_id"), "market": mk,
                      "line": line, "over": o, "under": u, "source": "endzoneapi_draftkings",
                      "captured_at": p["captured_at"], "scheduled_start": p["scheduled_start"]})
-    # a provider player id must name one player, and one name must not cover two ids, per game and market
+    # one game id must carry one scheduled start in every prop and vintage (equal instants in any offset agree)
+    starts = {}
+    for r in rows:
+        starts.setdefault(r["game_id"], set()).add(_t(r["scheduled_start"]))
+    bad_games = {g for g, v in starts.items() if len(v) > 1}
+    refused += [{"player": r["player"], "market": r["market"], "reason": "conflicting scheduled start for the game"}
+                for r in rows if r["game_id"] in bad_games]
+    rows = [r for r in rows if r["game_id"] not in bad_games]
+    # a provider player id must name one player, and one name must not cover two ids, across the whole game
     by_name, by_id = {}, {}
     for r in rows:
-        k = (r["game_id"], r["market"])
+        k = (r["game_id"],)
         if r.get("gsis_id"):
             by_name.setdefault(k + (r["player"].strip().casefold(),), set()).add(r["gsis_id"])
             by_id.setdefault(k + (r["gsis_id"],), set()).add(r["player"].strip().casefold())
     bad = {k for k, v in by_name.items() if len(v) > 1}
     bad_ids = {k for k, v in by_id.items() if len(v) > 1}
-    held = [r for r in rows if (r["game_id"], r["market"], r["player"].strip().casefold()) in bad
-            or (r["game_id"], r["market"], r.get("gsis_id")) in bad_ids]
+    held = [r for r in rows if (r["game_id"], r["player"].strip().casefold()) in bad
+            or (r["game_id"], r.get("gsis_id")) in bad_ids]
     refused += [{"player": r["player"], "market": r["market"], "reason": "ambiguous player identity (name vs id)"}
                 for r in held]
     rows = [r for r in rows if r not in held]

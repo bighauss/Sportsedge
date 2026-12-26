@@ -32,7 +32,7 @@ The output holds DK prices: write it to a private directory, never commit it. A 
   python tools/private_api/oddspapi_dk_csv.py --markets M.json --fixtures F.json \\
       --odds O1.json [O2.json ...] --out PRIVATE/dk.csv
 """
-import argparse, csv, datetime as dt, hashlib, io, json, math, os, sys
+import argparse, csv, datetime as dt, hashlib, io, json, math, os, re, sys
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
@@ -62,13 +62,17 @@ class MarketHold(Exception):
 
 
 def _american(x):
-    v = int(str(x).strip().replace("+", ""))
+    if isinstance(x, bool) or not re.fullmatch(r"[+-]?\d+", str(x).strip()):
+        raise MarketHold(f"BAD_AMERICAN_PRICE {x}")
+    v = int(str(x).strip())
     if abs(v) < 100:
         raise MarketHold(f"BAD_AMERICAN_PRICE {x}")
     return v
 
 
 def _handicap(x):
+    if isinstance(x, bool):
+        raise MarketHold(f"BAD_HANDICAP {x}")
     v = float(x)
     if not math.isfinite(v) or (v * 2) != int(v * 2):
         raise MarketHold(f"BAD_HANDICAP {x}")
@@ -105,6 +109,8 @@ def observation(e):
 def fixture_rows(odds, catalog, fixtures, observed_utc):
     """-> (csv rows, report). observed_utc: the pull's request time (aware datetime)."""
     fid = odds.get("fixtureId")
+    if not isinstance(fid, str) or not fid.strip():
+        raise ConvertError("ODDS_BODY_WITHOUT_FIXTURE_ID")
     fx = [f for f in fixtures if f.get("fixtureId") == fid]
     if len(fx) != 1:
         raise ConvertError(f"FIXTURE_NOT_UNIQUE {fid}")
@@ -117,7 +123,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
     dk = (odds.get("bookmakerOdds") or {}).get("draftkings")
     if not dk:
         return [], [(game, "NO_DRAFTKINGS")]
-    if not dk.get("bookmakerIsActive") or dk.get("suspended"):
+    if dk.get("bookmakerIsActive") is not True or dk.get("suspended") not in (False, None):
         return [], [(game, "DRAFTKINGS_INACTIVE_OR_SUSPENDED")]
     t = ct_minute_up(observed_utc)
     exact = observed_utc.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -127,7 +133,11 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
         if c is None:
             raise ConvertError(f"UNKNOWN_MARKET_ID {mid}")
         name = SCOPE.get((c["marketType"], c["period"]))
-        if not name or c.get("playerProp") or not mk.get("marketActive", True):
+        if not name or c.get("playerProp") is True:
+            continue
+        if mk.get("marketActive", True) is not True:
+            if mk.get("marketActive") is not False:
+                report.append((game, f"MARKET_HELD {mid} {name}: NON_BOOLEAN_FLAG marketActive"))
             continue
         try:
             names = {}
@@ -136,21 +146,29 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
                     raise MarketHold(f"CATALOG_OUTCOME_ID_CONFLICT {o['outcomeId']}")
             if len(set(names.values())) != len(names):
                 raise MarketHold("CATALOG_OUTCOME_NAME_REPEATED")
+            want = {"1", "2"} if name in ("Spread", "1H Spread", "Moneyline") else {"Over", "Under"}
+            if set(names.values()) != want:   # e.g. a Draw side on a two-way market
+                raise MarketHold(f"CATALOG_SIDES {sorted(map(str, names.values()))}")
             q, is_main = {}, set()
             for oid, o in mk.get("outcomes", {}).items():
                 if oid not in names:
                     raise MarketHold(f"UNKNOWN_OUTCOME_ID {oid}")
                 for p in o.get("players", {}).values():
-                    if p.get("active") not in (True, False, None) or p.get("mainLine") not in (True, False, None):
+                    flags = (p.get("active"), p.get("mainLine"))
+                    if not all(f is True or f is False or f is None for f in flags):   # 1 == True, so test identity
                         raise MarketHold("NON_BOOLEAN_FLAG")
                     if p.get("playerName") or p.get("active") is not True:   # missing = inactive, as before
                         continue
                     price = _american(p["priceAmerican"])
                     if q.setdefault(names[oid], price) != price:
                         raise MarketHold(f"CONFLICTING_ACTIVE_QUOTES {names[oid]}")
-                    is_main.add(p.get("mainLine") is True)
+                    if p.get("mainLine") is None:
+                        raise MarketHold("MAINLINE_FLAG_MISSING")
+                    is_main.add(p["mainLine"])
             hcap = None if name == "Moneyline" else _handicap(c["handicap"])
-        except (MarketHold, ValueError, KeyError, TypeError) as e:
+            if name in ("Total", "1H Total", "Team Total") and hcap <= 0:
+                raise MarketHold(f"BAD_HANDICAP {c['handicap']}")
+        except (MarketHold, ValueError, KeyError, TypeError, OverflowError) as e:
             report.append((game, f"MARKET_HELD {mid} {name}: {e}")); continue
         team = ""
         if name == "Team Total":
