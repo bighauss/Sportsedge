@@ -236,7 +236,12 @@ def r2_base_projections(history_csv, slate, asof_utc):
     import nfl_game_model as G
     slate, fill_notes = slate_inputs_from_history(history_csv, slate, asof_utc)
     hist = G.qb_change_flags(G.load(history_csv))
-    cut = dt.date.fromisoformat(asof_utc[:10]).toordinal()
+    # nflverse gameday is the US/Eastern date: cut on asof's Eastern date, so an evening run
+    # (after 00:00Z) never trains on that same day's games, including the game being projected.
+    asof = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if asof.tzinfo is None:
+        raise ValueError("asof_utc must include a timezone")
+    cut = asof.astimezone(ZoneInfo("America/New_York")).date().toordinal()
     for g in hist:
         g["day"] = dt.date.fromisoformat(g["gameday"]).toordinal()
     train = [g for g in hist if g["day"] < cut]
