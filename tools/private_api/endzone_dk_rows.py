@@ -338,6 +338,23 @@ def main(argv=None):
         cb = dict(cb, games=stamp_owner(cb.get("games", []), gm, a.captured_utc, "kickoff", pair),
                   props=[dict(x, captured_at=x.get("captured_at") or a.captured_utc) for x in cb.get("props", [])])
         board = build_board(cb, gm, rows, asof)
+        if "asof_utc" in cb and _t(cb["asof_utc"]) != asof:
+            raise ValueError("capture board cutoff differs from requested run")
+        starts = {g["away"]+"@"+g["home"]: g["kickoff"] for g in board["games"]}
+        extra = []
+        for original in cb.get("extra", []):
+            item = dict(original)
+            kickoff = starts.get(item.get("game"))
+            if not kickoff or item.get("book") != "DK":
+                raise ValueError("unknown extra market game or book")
+            item.setdefault("kickoff", kickoff)
+            item.setdefault("captured_at", a.captured_utc)
+            validate_owner(item, asof, "kickoff")
+            if _t(item["kickoff"]) != _t(kickoff):
+                raise ValueError("extra market kickoff mismatch")
+            extra.append(item)
+        board["extra"] = extra
+        board["asof_utc"] = a.asof_utc
         board["endzone_refused_games"] = grefused
         summary.update(board_props=len(board["props"]), skipped=len(board["skipped_props"]))
         if a.compare_out:

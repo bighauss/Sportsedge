@@ -21,6 +21,21 @@ BASE = {"NYJ@BUF": {"away_pts": 19.0, "home_pts": 24.0, "source": "test", "ratin
 
 
 class Runner(unittest.TestCase):
+    def test_board_timestamps(self):
+        now = "2026-11-29T17:00:00Z"
+        later = "2026-11-29T18:00:00Z"
+        for change in (dict(captured_at=later),dict(kickoff=now),
+                       dict(market_sources={"spread":["owner",later]})):
+            g = dict(BOARD["games"][0],captured_at=now,kickoff=later)
+            g.update(change)
+            with self.assertRaises(ValueError):
+                R.run({"games":[g]}, BASE, asof_utc=now)
+        with self.assertRaises(ValueError):
+            R.run(dict(BOARD,asof_utc=later),BASE,asof_utc=now)
+        with self.assertRaises(ValueError):
+            R.run(dict(BOARD,props=[dict(BOARD["props"][0],captured_at=later,
+                                        scheduled_start=later)]),BASE,asof_utc=now)
+
     def run_it(self, **kw):
         return R.run(copy.deepcopy(BOARD), copy.deepcopy(BASE), **kw)
 

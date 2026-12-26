@@ -52,6 +52,20 @@ class T(unittest.TestCase):
         cap = fixture()
         return R.run(intake, cap, dt.datetime.fromisoformat(now), lambda *_: cap["_weather"], **kw)
 
+    def test_bowl_pricing_weight(self):
+        card = self.go()[0]
+        self.assertTrue(card)
+        for row in card:
+            self.assertEqual(row["pricing_model_weight"], .30)
+            self.assertAlmostEqual(row["p_blend"], .30*row["p_model"] + .70*row["p_market"])
+        with self.assertRaises(R.Fail):
+            R.verify_pricing_blend([dict(card[0], p_blend=card[0]["p_market"])])
+
+    def test_intake_cutoff(self):
+        for bad in ("2026-11-21T17:00:01Z", "unknown"):
+            with self.assertRaises(R.Fail):
+                self.go(intake=dict(INTAKE,asof_utc=bad))
+
     def test_model_file_unchanged_and_used(self):
         card, projs, wh, ctx = self.go()
         self.assertEqual(len(projs), 1)                       # UCLA@Mich only

@@ -487,7 +487,43 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def validate_board_clocks(board, asof_utc):
+    """Enforce supplied clocks, retaining the legacy undated fixture interface."""
+    def stamp(value):
+        t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError("timezone required on NFL board")
+        return t
+
+    now = None
+    if "asof_utc" in board:
+        now = stamp(asof_utc)
+        if stamp(board["asof_utc"]) != now:
+            raise ValueError("board and run cutoffs differ")
+    for group in ("games", "props", "extra"):
+        for row in board.get(group, []):
+            if not isinstance(row, dict) or row.get("book") != "DK":
+                continue
+            if not any(k in row for k in ("captured_at", "market_sources", "scheduled_start", "kickoff")):
+                if "asof_utc" in board:
+                    raise ValueError("dated board lacks row timestamps")
+                continue
+            now = now or stamp(asof_utc)
+            for key in ("kickoff", "scheduled_start"):
+                if key in row and stamp(row[key]) <= now:
+                    raise ValueError("NFL event already started")
+            if "captured_at" in row and stamp(row["captured_at"]) > now:
+                raise ValueError("NFL capture after cutoff")
+            if "asof_utc" in board and ("captured_at" not in row or
+                    not any(k in row for k in ("kickoff", "scheduled_start"))):
+                raise ValueError("incomplete NFL board timestamps")
+            for source in row.get("market_sources", {}).values():
+                if not isinstance(source, (tuple, list)) or len(source) != 2 or stamp(source[1]) > now:
+                    raise ValueError("invalid NFL market source time")
+
+
 def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_utc=None):
+    validate_board_clocks(board, asof_utc)
     cfg = dict(DEFAULT_CONFIG, **(config or {}))
     if cfg.get("game_cap_u") is not None:
         raise ValueError("game_cap_u must be None (owner ruling 2026-11-29)")
@@ -590,6 +626,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     load = lambda p: json.loads(Path(p).read_text()) if p else None
     board = load(a.board)
+    validate_board_clocks(board, a.asof_utc)
     wx_notes = []
     if a.weather:
         board["games"], wx_notes = apply_weather_reports(board.get("games", []), load(a.weather), a.asof_utc)
