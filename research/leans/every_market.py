@@ -1,0 +1,95 @@
+"""Every-market card: for each game and each DK market, the side the model likes more than DK does.
+
+PAPER / 0u / UNVALIDATED. Input rows (any sport): sport, game, market, pick, odds (American), p_model,
+p_market (DK no-vig), reason; optional held (runner guard status) and evidence ("NEGATIVE" = this kind
+of lean lost in a chronological backtest). Output lists, per game and market, the side with the
+largest model-minus-DK chance, its EV at the DK price, and a flag: HELD, C, or blank.
+INVENTORY keeps every sport/market family visible; a family we cannot price says why
+(NO_DATA / NO_PRICE / NO_MODEL / OUT_OF_SCOPE) instead of disappearing."""
+import json
+import sys
+
+PRICED = "PRICED"
+INVENTORY = {
+    "NFL": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
+            "1H ML": PRICED, "Team Total": PRICED, "1H Team Total": PRICED,
+            "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
+            "Player props": "NO_PRICE: needs DK prop capture (models: N3 pass/rush/rec/TD)",
+            "2H / quarters": "NO_MODEL"},
+    "CFB": {"Spread": PRICED, "Total": PRICED, "ML": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
+            "Team Total": PRICED, "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
+            "Player props": "OUT_OF_SCOPE: owner pricing scope (no CFB props)", "2H / quarters": "NO_MODEL"},
+    "CBB": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
+            "1H ML": PRICED, "Team Total": PRICED, "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
+            "Player props": "NO_PRICE: needs DK prop capture (model: CBB props engine)", "2H": "NO_MODEL"},
+    "MLB": {"Run line / total / ML / F5 / props": "NO_DATA: off-season, maintenance only"},
+    "PGA": {"Outrights / matchups / props": "NO_DATA: on hold"},
+}
+
+
+def _dec(a):
+    a = float(a)
+    if -100 < a < 100:
+        raise ValueError("BAD_AMERICAN_ODDS")
+    return 1 + (a / 100 if a > 0 else 100 / -a)
+
+
+def build(rows_by_sport):
+    games, seen = {}, {s: set() for s in INVENTORY}
+    for sport, rows in rows_by_sport.items():
+        if sport not in INVENTORY:
+            raise ValueError(f"UNKNOWN_SPORT {sport}")
+        best = {}
+        for r in rows:
+            pm, pk = float(r["p_model"]), float(r["p_market"])
+            if not (0 <= pm <= 1 and 0 <= pk <= 1):
+                raise ValueError("PROBABILITY_OUT_OF_RANGE")
+            k = (r["game"], r["market"])
+            if k not in best or pm - pk > best[k][0]:
+                best[k] = (pm - pk, r)
+            seen[sport].add(r["market"])
+        g = games.setdefault(sport, {})
+        for (game, market), (gap, r) in best.items():
+            flag = "HELD" if r.get("held") else ("C" if r.get("evidence") == "NEGATIVE" else "")
+            g.setdefault(game, []).append(dict(market=market, pick=r["pick"], odds=r["odds"],
+                                               p_model=float(r["p_model"]), p_market=float(r["p_market"]),
+                                               gap_pts=gap * 100, ev=float(r["p_model"]) * _dec(r["odds"]) - 1,
+                                               flag=flag, reason=str(r.get("reason", "")).split(";")[0]))
+        for lines in g.values():
+            lines.sort(key=lambda x: -x["gap_pts"])
+    inv = {s: dict(m) for s, m in INVENTORY.items()}
+    for s, ms in seen.items():
+        for m in ms:
+            fam = next((f for f in inv[s] if f == m or (f == "Team Total" and "TT" in m and "1H" not in m)
+                        or (f == "1H Team Total" and "1H" in m and "TT" in m)), None)
+            if fam is None:
+                inv[s][m] = PRICED
+    return {"schema": "sportsedge-every-market-v1", "status": "PAPER / 0u / UNVALIDATED", "games": games,
+            "inventory": inv}
+
+
+def markdown(card):
+    out = ["# SportsEdge every-market card (PAPER / 0u / UNVALIDATED)", "",
+           "Per market: the side the model likes more than DK. HELD = runner guard blocked it (model-vs-DK gap "
+           "too large to trust); C = this kind of lean lost in a chronological backtest.", ""]
+    for sport, fams in card["inventory"].items():
+        out += [f"## {sport}", ""]
+        if not card["games"].get(sport):
+            out += ["No games priced on this card.", ""]
+        for game, lines in card["games"].get(sport, {}).items():
+            out += [f"### {game}", "", "| Market | Model likes | DK | Model % | DK % | Gap | EV | Flag | Model number |",
+                    "|---|---|---|---|---|---|---|---|---|"]
+            out += [f"| {x['market']} | {x['pick']} | {int(float(x['odds'])):+} | {x['p_model']:.0%} | {x['p_market']:.0%} | "
+                    f"{x['gap_pts']:+.0f} | {x['ev']:+.1%} | {x['flag']} | {x['reason']} |" for x in lines]
+            out.append("")
+        unpriced = [f"{f}: {s}" for f, s in fams.items() if s != PRICED]
+        if unpriced:
+            out += ["Not priced:"] + [f"- {u}" for u in unpriced] + [""]
+    return "\n".join(out)
+
+
+if __name__ == "__main__":   # every_market.py spec.json out.json ; spec = {sport: rows_path}
+    spec = json.load(open(sys.argv[1]))
+    card = build({s: json.load(open(p)) for s, p in spec.items()})
+    json.dump(card, open(sys.argv[2], "w"), indent=1)
+    print(markdown(card))

@@ -1,0 +1,45 @@
+"""every_market card tests (synthetic rows only; no real prices)."""
+import unittest
+from every_market import build, markdown, INVENTORY
+
+
+def r(game, market, pick, pm, pk, odds=-110, **k):
+    return dict(sport="NFL", game=game, market=market, pick=pick, odds=odds, p_model=pm, p_market=pk, reason="r", **k)
+
+
+class EveryMarket(unittest.TestCase):
+    def test_best_side_per_market_and_ev(self):
+        rows = [r("A@B", "Spread", "A +3", .40, .50), r("A@B", "Spread", "B -3", .60, .50),
+                r("A@B", "Total", "Over 40", .52, .50, odds=100)]
+        card = build({"NFL": rows})
+        lines = card["games"]["NFL"]["A@B"]
+        self.assertEqual([x["pick"] for x in lines], ["B -3", "Over 40"])
+        self.assertAlmostEqual(lines[0]["gap_pts"], 10.0)
+        self.assertAlmostEqual(lines[0]["ev"], .60 * (1 + 100 / 110) - 1)
+        self.assertAlmostEqual(lines[1]["ev"], .52 * 2 - 1)
+
+    def test_flags_held_and_tier_c(self):
+        rows = [r("A@B", "Spread", "A +9", .70, .50, held="policy_hold"),
+                r("A@B", "Total", "Over 50", .60, .50, evidence="NEGATIVE")]
+        lines = build({"NFL": rows})["games"]["NFL"]["A@B"]
+        self.assertEqual({x["pick"]: x["flag"] for x in lines}, {"A +9": "HELD", "Over 50": "C"})
+
+    def test_inventory_lists_every_sport_and_unpriced_market(self):
+        card = build({"NFL": [r("A@B", "Spread", "A +3", .5, .5)]})
+        inv = card["inventory"]
+        self.assertEqual(set(inv), set(INVENTORY))
+        self.assertEqual(inv["NFL"]["Spread"], "PRICED")
+        self.assertTrue(inv["NFL"]["Player props"].startswith("NO_PRICE"))
+        self.assertTrue(all(v.startswith("NO_DATA") for v in inv["MLB"].values()))
+        md = markdown(card)
+        for sport in INVENTORY:
+            self.assertIn(f"## {sport}", md)
+        self.assertIn("## CBB\n\nNo games priced on this card.", md)
+
+    def test_bad_probability_refused(self):
+        with self.assertRaises(ValueError):
+            build({"NFL": [r("A@B", "Spread", "A +3", 1.2, .5)]})
+
+
+if __name__ == "__main__":
+    unittest.main()
