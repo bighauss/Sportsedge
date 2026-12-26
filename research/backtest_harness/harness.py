@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from shared_bootstrap import mean_difference
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 
 EPS = 1e-6
 
@@ -49,44 +50,88 @@ def novig(a, b):
 
 
 class Row:
-    __slots__ = ("event", "date", "market", "sel", "line", "p", "push", "price", "opp", "out",
+    __slots__ = ("event", "sport", "date", "market", "sel", "line", "p", "push", "price", "opp", "out",
                  "close", "close_opp", "close_invalid", "q")
+
+
+def _selection_key(r):
+    def norm(k):
+        return str(r.get(k) or "").strip().casefold()
+    event = str(r.get("event_id") or "").strip()
+    market = norm("market").replace(" ","").replace("_","").replace("-","")
+    market = {"spreads":"spread","totals":"total","moneyline":"ml"}.get(market,market)
+    sel = norm("selection")
+    if not all((event,market,sel)):
+        raise ValueError("MISSING_SELECTION_IDENTITY")
+    raw_line = str(r.get("line") or "").strip()
+    try:
+        value = Decimal(raw_line) if raw_line else None
+        if value is not None and not value.is_finite():
+            raise ValueError("INVALID_MARKET_LINE")
+        line = ("0" if value == 0 else format(value.normalize(),"f")) if value is not None else ""
+    except (InvalidOperation, OverflowError):
+        raise ValueError("INVALID_MARKET_LINE") from None
+    if market == "ml" and line in ("","0"):
+        line = ""
+    if (market in ("spread","total","teamtotal") or "prop" in market) and not line:
+        raise ValueError("MISSING_MARKET_LINE")
+    return (norm("sport"),event,norm("period"),market,sel,line,
+            norm("player_id"),norm("team_id"),norm("stat"),norm("settlement"))
 
 
 def load(path):
     rows, rejected = [], defaultdict(int)
     with open(path, newline="") as f:
-        for r in csv.DictReader(f):
-            try:
-                x = Row()
-                x.event, x.date, x.market, x.sel = r["event_id"], r.get("date", ""), r["market"], r["selection"]
-                if not all(v and v.strip() for v in (x.event, x.market, x.sel)):
-                    raise ValueError("MISSING_SELECTION_IDENTITY")
-                x.line = r.get("line", "")
-                x.p = float(r["model_p"]); x.push = float(r.get("push_p") or 0)
-                if not (0 <= x.p <= 1 and 0 <= x.push < 1 and x.p + x.push <= 1 + 1e-9):
-                    raise ValueError("INVALID_PROBABILITY")
-                x.price, x.opp = parse_odds(r["price"]), parse_odds(r["opp_price"])
-                x.q = novig(x.price, x.opp)
-                x.out = r["outcome"].strip().upper()
-                if x.out not in ("W", "L", "P", "V"):
-                    raise ValueError("INVALID_OUTCOME")
-            except (KeyError, ValueError, TypeError, OverflowError) as e:
-                rejected[str(e).split(":")[0][:40] or "INVALID_ROW"] += 1
-                continue
-            # Optional close fields must not select the entry-time sample.
-            c, co = r.get("close_price"), r.get("close_opp_price")
-            x.close_invalid = False
-            try:
-                x.close = parse_odds(c) if c not in (None, "") else None
-                x.close_opp = parse_odds(co) if co not in (None, "") else None
-            except (ValueError, TypeError, OverflowError):
-                x.close = x.close_opp = None
-                x.close_invalid = True
-            rows.append(x)
-    keys = [(x.event, x.market, x.sel, x.line) for x in rows]
-    if len(keys) != len(set(keys)):
-        raise ValueError("DUPLICATE_SELECTION_ROWS")
+        reader = csv.DictReader(f, strict=True)
+        if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("DUPLICATE_OR_MISSING_CSV_HEADER")
+        source_rows = list(reader)
+    # Check canonical decision identity before probability/return admission:
+    # a bad first copy cannot disappear and leave the next copy to win.
+    keys = set()
+    for r in source_rows:
+        try:
+            key = _selection_key(r)
+        except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+            continue
+        if key in keys:
+            raise ValueError("DUPLICATE_SELECTION_ROWS")
+        keys.add(key)
+    for r in source_rows:
+        try:
+            if None in r:
+                raise ValueError("EXTRA_CSV_FIELDS")
+            key = _selection_key(r)
+            x = Row()
+            x.sport, x.event, period, x.market, x.sel, x.line = key[:6]
+            x.date = str(r.get("date") or "").strip()
+            x.p = float(r["model_p"])
+            raw_push = str(r.get("push_p") or "").strip()
+            potential_push = ((x.market == "ml" and (x.sport == "nfl" or period not in ("fg","fullgame","full game")))
+                              or (x.market != "ml" and x.line and Decimal(x.line)==Decimal(x.line).to_integral_value()))
+            if not raw_push and potential_push:
+                raise ValueError("MISSING_PUSH_PROBABILITY")
+            x.push = float(raw_push or 0)
+            if not (0 <= x.p <= 1 and 0 <= x.push < 1 and x.p + x.push <= 1):
+                raise ValueError("INVALID_PROBABILITY")
+            x.price, x.opp = parse_odds(r["price"]), parse_odds(r["opp_price"])
+            x.q = novig(x.price, x.opp)
+            x.out = r["outcome"].strip().upper()
+            if x.out not in ("W", "L", "P", "V"):
+                raise ValueError("INVALID_OUTCOME")
+        except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as e:
+            rejected[str(e).split(":")[0][:40] or "INVALID_ROW"] += 1
+            continue
+        # Optional close fields must not select the entry-time sample.
+        c, co = r.get("close_price"), r.get("close_opp_price")
+        x.close_invalid = False
+        try:
+            x.close = parse_odds(c) if c not in (None, "") else None
+            x.close_opp = parse_odds(co) if co not in (None, "") else None
+        except (ValueError, TypeError, OverflowError):
+            x.close = x.close_opp = None
+            x.close_invalid = True
+        rows.append(x)
     return rows, dict(rejected)
 
 
@@ -96,7 +141,7 @@ def ev(x):
 
 def cond_p(x):
     d = 1 - x.push
-    return min(max(x.p / d, EPS), 1 - EPS) if d > 0 else 0.5
+    return min(max(x.p / d, 0.0), 1.0) if d > 0 else 0.5
 
 
 def score(pairs):
@@ -179,7 +224,7 @@ def mde(rows, block_key):
     r = returns(rows)
     n = len(r)
     if n < 2:
-        return {"n": n}
+        return {"n": n, "mde_roi": None, "state": "INSUFFICIENT_ROWS"}
     m = sum(r) / n
     sd = math.sqrt(sum((v - m) ** 2 for v in r) / (n - 1))
     groups = defaultdict(list)
@@ -189,15 +234,24 @@ def mde(rows, block_key):
     g = len(groups); mbar = n / g
     if g < 2:
         return {"n": n, "blocks": g, "mde_roi": None, "state": "INSUFFICIENT_BLOCKS"}
+    if sd == 0:
+        return {"n": n, "blocks": g, "mde_roi": None,
+                "state": "INSUFFICIENT_RETURN_VARIATION"}
+    sum_size_sq = sum(len(v)**2 for v in groups.values())
+    # Unequal-size random-effects ANOVA effective group size, and
+    # size-weighted design effect for the row-weighted return mean.
+    m0 = (n - sum_size_sq/n)/(g-1)
+    size_weighted = sum_size_sq/n
     if g > 1 and mbar > 1:
         msb = sum(len(v) * (sum(v) / len(v) - m) ** 2 for v in groups.values()) / (g - 1)
         msw = sum(sum((u - sum(v) / len(v)) ** 2 for u in v) for v in groups.values()) / max(n - g, 1)
-        icc = max(0.0, (msb - msw) / (msb + (mbar - 1) * msw)) if (msb + (mbar - 1) * msw) > 0 else 0.0
+        icc = max(0.0, (msb - msw) / (msb + (m0 - 1) * msw)) if (msb + (m0 - 1) * msw) > 0 else 0.0
     else:
         icc = 0.0
-    deff = 1 + (mbar - 1) * icc
+    deff = 1 + (size_weighted - 1) * icc
     neff = n / deff
     return {"n": n, "blocks": g, "icc": icc, "design_effect": deff, "n_effective": neff,
+            "size_weighted_cluster_size": size_weighted, "icc_anova_effective_cluster_size": m0,
             "state": "EXPLORATORY_FEW_BLOCKS" if g < 30 else "RESEARCH_ONLY",
             "sd_per_bet_u": sd, "mde_roi": (1.96 + 0.8416) * sd / math.sqrt(neff)}
 
@@ -209,10 +263,10 @@ def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
         raise ValueError("INVALID_BACKTEST_PARAMETERS")
     if block == "date" and any(not x.date.strip() for x in rows):
         raise ValueError("MISSING_BLOCK_DATE")
-    key = (lambda x: x.event) if block == "event" else (lambda x: x.date)
+    key = (lambda x: (getattr(x,"sport",""),x.event)) if block == "event" else (lambda x: x.date)
     dec_rows = [x for x in rows if x.out in ("W", "L")]
     mp = [(cond_p(x), 1 if x.out == "W" else 0) for x in dec_rows]
-    qp = [(min(max(x.q, EPS), 1 - EPS), 1 if x.out == "W" else 0) for x in dec_rows]
+    qp = [(x.q, 1 if x.out == "W" else 0) for x in dec_rows]
     dll, dbr = defaultdict(list), defaultdict(list)
     for x, (p, o), (q, _) in zip(dec_rows, mp, qp):
         dll[key(x)].append(_ll(p, o) - _ll(q, o)); dbr[key(x)].append((p - o) ** 2 - (q - o) ** 2)
@@ -230,7 +284,8 @@ def run(rows, k=20, ev_threshold=0.0, block="event", reps=2000):
         "clv_diagnostic": clv(picked),
         "selection_bias": selection_null(rows, min(k, len(rows))) if rows else None,
         "selection_bias_limit": "WITHHELD_UNVERIFIED_EXCHANGEABILITY",
-        "power": mde(picked or rows, key),
+        "power": mde(picked,key) if picked else {"n":0,"mde_roi":None,"state":"NO_QUALIFYING_ROWS"},
+        "power_all_rows_descriptive": mde(rows,key),
         "interpretation": "Negative paired difference = model scores better than no-vig market. "
                           "CLV is a diagnostic, not proof. PAPER / 0u.",
     }

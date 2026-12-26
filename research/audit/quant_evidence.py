@@ -15,7 +15,7 @@ import json
 import math
 import random
 from decimal import Decimal, InvalidOperation
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
@@ -46,7 +46,7 @@ def _asof_check(row: dict) -> None:
     missing = [key for key in required if not str(row.get(key, '')).strip()]
     if missing:
         raise ValueError('MISSING_REQUIRED:' + ','.join(missing))
-    if row['sport'] not in SPORTS or not row['event_id']:
+    if row['sport'] not in SPORTS or not isinstance(row['event_id'],str) or not row['event_id'].strip():
         raise ValueError('INVALID_SPORT_EVENT')
     market_lower = str(row['market']).casefold()
     if (any(word in market_lower for word in
@@ -87,7 +87,7 @@ def _canonical_line(line: object) -> str:
         value = Decimal(str(line).strip())
         if not value.is_finite():
             raise ValueError('INVALID_MARKET_LINE')
-        return format(value.normalize(), 'f')
+        return '0' if value == 0 else format(value.normalize(), 'f')
     except InvalidOperation as exc:
         raise ValueError('INVALID_MARKET_LINE') from exc
 
@@ -111,7 +111,7 @@ def _selection_fingerprint(row: dict) -> tuple:
     line = _canonical_line(row.get('line'))
     if market == 'ml' and line in ('', '0'):
         line = ''
-    return (row['sport'], row['event_id'], when(row['game_start_utc']).isoformat(),
+    return (row['sport'], row['event_id'].strip(), when(row['game_start_utc']).isoformat(),
             _book_id(row['book']), str(row['period']).strip().casefold(),
             market, str(row['side']).strip().casefold(), line,
             str(row.get('player_id', '')).strip(),
@@ -240,31 +240,73 @@ def _cluster_ci(pairs: list[tuple[str, float]], *, reps: int = 400, seed: int = 
     return [round(_percentile(sims, .025), 6), round(_percentile(sims, .975), 6)]
 
 
+def _event_cluster_key(record):
+    # Provider event IDs can coincide between sports. JSON encodes the
+    # namespace without delimiter collisions.
+    return json.dumps((record['sport'], str(record['event_id']).strip()))
+
+
+def _conditional_model_probability(row, p):
+    """Two-way no-vig prices are conditional on a decision.
+
+    Preserve realized settlement when historical push mass is unavailable,
+    but do not score a potentially pushing market as a binary model.
+    """
+    raw = row.get('p_push')
+    if raw not in (None, ''):
+        if isinstance(raw, bool):
+            raise ValueError('INVALID_MODEL_PUSH_PROBABILITY')
+        push = float(raw)
+        if not math.isfinite(push) or not 0 <= push < 1 or p+push > 1:
+            raise ValueError('INVALID_MODEL_PUSH_PROBABILITY')
+        return min(1.0, p/(1-push))
+    market = _market_id(row['market'])
+    line = _canonical_line(row.get('line'))
+    potential_push = ((market == 'ml' and (row['sport'] == 'NFL' or
+                      str(row['period']).strip().casefold() not in ('fg','fullgame','full game')))
+                      or (market != 'ml' and line and Decimal(line) == Decimal(line).to_integral_value()))
+    return None if potential_push else p
+
+
 def _summary(records: list[dict]) -> dict:
     n = len(records)
     if not n:
         return {'n': 0, 'events': 0, 'wins': 0, 'losses': 0, 'pushes': 0, 'roi': None, 'net_units': 0.0,
                 'brier': None, 'log_loss': None, 'market_brier': None,
+                'binary_scored_n': 0, 'missing_push_probability_rows': 0,
+                'market_baseline_matched_n': 0, 'market_baseline_matched_events': 0,
+                'model_brier_on_market_matched': None, 'paired_brier_model_minus_market': None,
+                'paired_brier_model_minus_market_cluster95': None,
                 'win_rate': None, 'win_wilson95': None, 'roi_event_cluster95': None,
                 'small_sample': True}
-    events = len({r['event_id'] for r in records})
+    events = len({_event_cluster_key(r) for r in records})
     decided = [r for r in records if r['outcome'] != 'P']
-    model_brier = mean((r['p']-int(r['outcome'] == 'W'))**2 for r in decided) if decided else None
-    model_logloss = mean(-math.log(r['p'] if r['outcome'] == 'W' else (1-r['p'])) for r in decided) if decided else None
-    market = [r for r in decided if r.get('q') is not None]
+    scored = [r for r in decided if r['p_scoring'] is not None]
+    model_brier = mean((r['p_scoring']-int(r['outcome'] == 'W'))**2 for r in scored) if scored else None
+    model_logloss = mean(-math.log(max(1e-15, r['p_scoring'] if r['outcome'] == 'W'
+                                      else 1-r['p_scoring'])) for r in scored) if scored else None
+    market = [r for r in scored if r.get('q') is not None]
     market_brier = (mean((r['q']-int(r['outcome'] == 'W'))**2 for r in market) if market else None)
+    paired = [(_event_cluster_key(r), (r['p_scoring']-int(r['outcome']=='W'))**2,
+               (r['q']-int(r['outcome']=='W'))**2) for r in market]
+    delta = [(event, model-market_loss) for event, model, market_loss in paired]
     unit_total = sum(r['unit'] for r in records)
     n_w = sum(r['outcome'] == 'W' for r in decided)
-    return {'n': n, 'decided_n': len(decided), 'events': events,
+    return {'n': n, 'decided_n': len(decided), 'binary_scored_n': len(scored),
+            'missing_push_probability_rows': len(decided)-len(scored), 'events': events,
             'wins': n_w, 'losses': len(decided)-n_w, 'pushes': n-len(decided),
             'net_units': round(unit_total, 6), 'roi': round(unit_total/n, 6),
-            'roi_event_cluster95': _cluster_ci([(r['event_id'], r['unit']) for r in records]),
+            'roi_event_cluster95': _cluster_ci([(_event_cluster_key(r), r['unit']) for r in records]),
             'win_rate': round(n_w/len(decided), 6) if decided else None,
             'win_wilson95': _wilson(n_w, len(decided)),
             'brier': round(model_brier, 6) if model_brier is not None else None,
             'log_loss': round(model_logloss, 6) if model_logloss is not None else None,
             'market_brier': round(market_brier, 6) if market_brier is not None else None,
             'market_baseline_matched_n': len(market),
+            'market_baseline_matched_events': len({event for event, _, _ in paired}),
+            'model_brier_on_market_matched': round(mean(b for _,b,_ in paired),6) if paired else None,
+            'paired_brier_model_minus_market': round(mean(v for _,v in delta),6) if delta else None,
+            'paired_brier_model_minus_market_cluster95': _cluster_ci(delta),
             'small_sample': events < 30}
 
 
@@ -274,9 +316,33 @@ def replay(rows: list[dict]) -> dict:
     A hash with correct syntax is NOT proof of source authorship, so outputs
     are never labeled verified sportsbook returns.
     """
+    rows = list(rows)
     rejected = []
     accepted = []
     unqualified = 0
+    # Census source identities before scoring so a malformed first qualified
+    # row cannot disappear and leave another copy as the apparent winner.
+    raw_ids, raw_decisions, raw_clocks = defaultdict(list), defaultdict(list), defaultdict(set)
+    for n, row in enumerate(rows, 2):
+        if not isinstance(row, dict):
+            continue
+        try:
+            if row.get('sport') in SPORTS and isinstance(row.get('event_id'), str) and row['event_id'].strip():
+                raw_clocks[_event_cluster_key(row)].add(when(row['game_start_utc']))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            pass
+        if str(row.get('qualified')).lower() not in ('1', 'true'):
+            continue
+        selection_id = str(row.get('selection_id') or '').strip()
+        if selection_id:
+            raw_ids[selection_id].append(n)
+        try:
+            raw_decisions[_decision_key(_selection_fingerprint(row))].append(n)
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            pass
+    raw_duplicate_rows = {n for group in (*raw_ids.values(), *raw_decisions.values())
+                          if len(group)>1 for n in group}
+    conflicting_events = {event for event, clocks in raw_clocks.items() if len(clocks)>1}
     all_ids: dict[str, list[dict]] = defaultdict(list)
     fingerprints: dict[tuple, list[dict]] = defaultdict(list)
     decisions: dict[tuple, list[dict]] = defaultdict(list)
@@ -296,6 +362,7 @@ def replay(rows: list[dict]) -> dict:
             if not row.get('result_source'):
                 raise ValueError('UNVERIFIED_RESULT_SOURCE')
             p = _valid_probability(row.get('p_model'), 'model_probability')
+            p_scoring = _conditional_model_probability(row,p)
             q = None
             if row.get('market_p_no_vig') not in (None, ''):
                 q = _validate_market_pair(row)
@@ -305,7 +372,8 @@ def replay(rows: list[dict]) -> dict:
             record = {'event_id': row['event_id'], 'sport': row['sport'],
                       'market': row['market'], 'side': row['side'],
                       'selection_id': selection_id, 'game_start_utc': when(row['game_start_utc']),
-                      'outcome': outcome, 'p': p, 'q': q, 'unit': unit,
+                      'settled_utc': when(row['settled_utc']),
+                      'outcome': outcome, 'p': p, 'p_scoring': p_scoring, 'q': q, 'unit': unit,
                       '_original_csv_line': n}
             accepted.append(record)
             all_ids[selection_id].append(record)
@@ -314,8 +382,9 @@ def replay(rows: list[dict]) -> dict:
             mirror_key = _mirror_key(fingerprint)
             if mirror_key is not None:
                 mirror_checks[mirror_key].append(record)
-        except (ValueError, TypeError, KeyError) as exc:
-            rejected.append({'row': n, 'selection_id': row.get('selection_id'), 'reason': str(exc)})
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+            rejected.append({'row': n, 'selection_id': row.get('selection_id') if isinstance(row,dict) else None,
+                             'reason': str(exc)})
 
     # Fail CLOSED. Simultaneous opposite sides are mirrored board offers, not
     # independent wagers. Repeated identical selections across captures are
@@ -337,8 +406,14 @@ def replay(rows: list[dict]) -> dict:
                 duplicate_group_keys.add(frozenset(r['_original_csv_line'] for r in group))
                 for r in group:
                     quarantines.setdefault(r['_original_csv_line'], reason)
+    clock_rows = 0
     for r in accepted:
         n = r['_original_csv_line']
+        if _event_cluster_key(r) in conflicting_events:
+            clock_rows += 1
+            quarantines[n] = 'CONFLICTING_EVENT_KICKOFF_ALL_COPIES_QUARANTINED'
+        elif n in raw_duplicate_rows:
+            quarantines.setdefault(n, 'DUPLICATE_QUALIFIED_SOURCE_ROW_QUARANTINED')
         if n in quarantines:
             rejected.append({'row': n, 'selection_id': r['selection_id'],
                              'reason': quarantines[n]})
@@ -352,12 +427,23 @@ def replay(rows: list[dict]) -> dict:
         max_drawdown = max(max_drawdown, peak-balance)
         ledger.append({'selection_id': r['selection_id'], 'event_id': r['event_id'],
                        'units': round(r['unit'], 6), 'cumulative_units': round(balance, 6)})
+    # Preserve legacy kickoff-order drawdown for old consumers but add the
+    # result-clock interpretation. Simultaneous settlements are netted as a
+    # group; arbitrary selection-ID ordering must not create an intratick dip.
+    settled = defaultdict(list)
+    for r in accepted:
+        settled[r['settled_utc']].append(r['unit'])
+    settlement_balance = settlement_peak = settlement_dd = 0.0
+    for at in sorted(settled):
+        settlement_balance += math.fsum(settled[at])
+        settlement_peak = max(settlement_peak, settlement_balance)
+        settlement_dd = max(settlement_dd, settlement_peak-settlement_balance)
     by_market: dict[tuple[str, str], list[dict]] = defaultdict(list)
     cal: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for r in accepted:
         by_market[(r['sport'], r['market'])].append(r)
-        if r['outcome'] != 'P':
-            bucket = min(19, int(r['p']*20))
+        if r['outcome'] != 'P' and r['p_scoring'] is not None:
+            bucket = min(19, int(r['p_scoring']*20))
             cal[(r['sport'], r['market'], f'{bucket*5:02d}-{(bucket+1)*5:02d}%')].append(r)
     return {
         'status': 'REPLAY_PAPER_0U_NOT_EXECUTION_AUTHENTICATED',
@@ -367,12 +453,18 @@ def replay(rows: list[dict]) -> dict:
         'mirror_quarantined_rows': len({r['_original_csv_line'] for group in mirror_groups for r in group}),
         'duplicate_decision_groups': len(duplicate_group_keys),
         'total_quarantined_rows': len(quarantines),
+        'raw_qualified_duplicate_rows': len(raw_duplicate_rows),
+        'conflicting_event_clock_rows_quarantined': clock_rows,
         'overall': _summary(accepted),
         'max_drawdown_units': round(max_drawdown, 6),
+        'drawdown_order': 'LEGACY_KICKOFF_SELECTION_ORDER_NOT_SETTLEMENT_ORDER',
+        'settlement_time_grouped_max_drawdown_units': round(settlement_dd,6),
+        'settlement_time_basis': 'SUPPLIED_NOT_AUTHENTICATED',
+        'binary_probability_basis': 'CONDITIONAL_ON_DECISION_WHEN_PUSH_MASS_REQUIRED',
         'by_market': [{'sport': sport, 'market': market, **_summary(group)}
                       for (sport, market), group in sorted(by_market.items())],
         'calibration_5pp': [{'sport': sport, 'market': market, 'prob_bucket': bucket,
-                            'predicted_mean': round(mean(r['p'] for r in group), 6),
+                            'predicted_mean': round(mean(r['p_scoring'] for r in group), 6),
                             'observed_win_rate': round(mean(r['outcome'] == 'W' for r in group), 6),
                             **_summary(group)} for (sport, market, bucket), group in sorted(cal.items())],
         'ledger': ledger,
@@ -380,76 +472,251 @@ def replay(rows: list[dict]) -> dict:
     }
 
 
+def _bias_identity(row):
+    """Identify projected numerical quantity, independent of quote/alt line."""
+    sport, event, market = row['sport'], row['event_id'], row['market']
+    if sport not in SPORTS or not all(isinstance(x,str) and x.strip() for x in (event,market)):
+        raise ValueError('INVALID_EVENT_OR_SPORT')
+    market = _market_id(market)
+    period = str(row.get('period') or '').strip().casefold()
+    stat = str(row.get('stat') or '').strip().casefold()
+    player = str(row.get('player_id') or '').strip().casefold()
+    team = str(row.get('team_id') or '').strip().casefold()
+    side = str(row.get('side') or '').strip().casefold()
+    orientation = side if market == 'spread' and side in ('home','away') else ''
+    if market == 'teamtotal' and not team:
+        raise ValueError('UNBOUND_BIAS_TEAM')
+    if 'prop' in market and (not player or not stat):
+        raise ValueError('UNBOUND_BIAS_PLAYER_STAT')
+    model = row.get('model_sha256')
+    if not digest_ok(model):
+        raise ValueError('UNCERTIFIED_MODEL_OR_RESULT')
+    return (sport,event.strip(),market,period,stat,player,team,orientation,model)
+
+
 def bias_analysis(rows: list[dict]) -> dict:
-    """Signed error (actual - projection) in independent scored numeric markets."""
-    valid = []
-    rejected = []
-    for n, r in enumerate(rows, 2):
+    """Research-only numerical errors, by pinned comparable projection cohort."""
+    rows = list(rows)
+    rejected, admitted = [], defaultdict(list)
+    raw_keys, event_clocks = defaultdict(list), defaultdict(set)
+    for n,r in enumerate(rows,2):
         try:
-            event = r['event_id']
-            if not event or r.get('sport') not in SPORTS:
-                raise ValueError('INVALID_EVENT_OR_SPORT')
-            if when(r['model_asof_utc']) >= when(r['game_start_utc']):
+            event = str(r['event_id']).strip()
+            if r['sport'] in SPORTS and event:
+                event_clocks[(r['sport'],event)].add(when(r['game_start_utc']))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            pass
+        try:
+            raw_keys[_bias_identity(r)].append(n)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            pass
+    clock_conflicts = {key for key,times in event_clocks.items() if len(times)>1}
+    clock_rows = 0
+    for n,r in enumerate(rows,2):
+        try:
+            key = _bias_identity(r)
+            if key[:2] in clock_conflicts:
+                clock_rows += 1
+                raise ValueError('CONFLICTING_EVENT_KICKOFF_ALL_COPIES_QUARANTINED')
+            freeze,start,feature = [when(r[k]) for k in ('model_asof_utc','game_start_utc','feature_available_utc')]
+            if freeze >= start:
                 raise ValueError('POST_KICKOFF_PROJECTION')
-            if when(r['feature_available_utc']) > when(r['model_asof_utc']):
+            if feature > freeze:
                 raise ValueError('FUTURE_FEATURE')
-            if not (digest_ok(r.get('model_sha256')) and r.get('result_source')):
+            if r.get('source_published_utc') and when(r['source_published_utc']) > freeze:
+                raise ValueError('FUTURE_FEATURE_PUBLICATION')
+            fitted = when(r['fitted_until_utc']) if r.get('fitted_until_utc') else None
+            final = when(r['settled_utc']) if r.get('settled_utc') else None
+            if fitted is not None and fitted >= freeze:
+                raise ValueError('TRAINING_NOT_EARLIER_THAN_FORECAST')
+            if final is not None and final <= start:
+                raise ValueError('IMPOSSIBLE_FINAL_PUBLICATION_TIME')
+            if not isinstance(r.get('result_source'),str) or not r['result_source'].strip():
                 raise ValueError('UNCERTIFIED_MODEL_OR_RESULT')
-            actual = float(r['actual_value']); predicted = float(r['projected_mean'])
-            if not math.isfinite(actual) or not math.isfinite(predicted):
+            actual, predicted = float(r['actual_value']), float(r['projected_mean'])
+            error = actual-predicted
+            if (isinstance(r['actual_value'],bool) or isinstance(r['projected_mean'],bool)
+                    or not all(math.isfinite(x) for x in (actual,predicted,error))):
                 raise ValueError('NONFINITE_VALUE')
-            valid.append((r, actual-predicted))
-        except (ValueError, TypeError, KeyError) as exc:
-            rejected.append({'row': n, 'reason': str(exc)})
-    groups: dict[tuple[str, str], list[tuple[dict, float]]] = defaultdict(list)
-    dimensions = ('sport', 'market', 'player_id', 'team_id', 'opponent_id', 'side')
-    for r, error in valid:
-        for d in dimensions:
-            if r.get(d):
-                groups[(d, str(r[d]))].append((r, error))
-    report = []
-    for (d, value), group in sorted(groups.items()):
-        event_count = len({r['event_id'] for r, e in group})
-        errors = [e for r, e in group]
-        report.append({'dimension': d, 'value': value, 'n': len(errors),
-                       'distinct_events': event_count, 'mean_error_actual_minus_model': round(mean(errors), 6),
-                       'mae': round(mean(abs(x) for x in errors), 6),
-                       'mean_error_cluster95': _cluster_ci([(r['event_id'], e) for r, e in group]),
-                       'small_sample': event_count < 30})
-    return {'status': 'PAPER_ERROR_DIAGNOSTIC_NO_MODEL_CHANGE', 'rows': len(rows),
-            'accepted': len(valid), 'rejected': rejected, 'groups': report}
+            unit = str(r.get('unit') or '').strip().casefold()
+            opponent = str(r.get('opponent_id') or '').strip().casefold()
+            source = when(r['source_published_utc']) if r.get('source_published_utc') else None
+            signature = (actual,predicted,start,freeze,feature,fitted,final,source,unit,opponent,r['result_source'].strip())
+            cohort = (key[0],key[2],key[3],key[4],unit,key[7],key[8],
+                      'CLOCK_FIELDS_PRESENT' if fitted and final else 'MISSING_CLOCK_FIELDS')
+            admitted[key].append((n,error,signature,cohort,opponent))
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+            rejected.append({'row': n,'reason': str(exc)})
+
+    groups = defaultdict(list)
+    valid, identical, conflicting, missing_clocks = [],0,0,0
+    for key,candidates in sorted(admitted.items()):
+        # Different alternate prices can refer to the same numeric projection.
+        # Count an identical forecast/result/clock once; do not pick a winner
+        # among conflicting copies, including invalid rows with known identity.
+        if len(raw_keys[key]) != len(candidates) or len({r[2] for r in candidates}) != 1:
+            conflicting += len(candidates)
+            rejected.extend({'row':r[0],'reason':'CONFLICTING_PROJECTION_COPIES_QUARANTINED'} for r in candidates)
+            continue
+        first = candidates[0]
+        for r in candidates[1:]:
+            identical += 1
+            rejected.append({'row':r[0],'reason':'IDENTICAL_PROJECTION_COPY_EXCLUDED'})
+        _,error,_,cohort,opponent=first
+        event=key[:2]
+        valid.append((event,error))
+        missing_clocks += int(cohort[-1]=='MISSING_CLOCK_FIELDS')
+        dimensions={'sport':key[0],'market':key[2],'player_id':key[5],
+                    'team_id':key[6],'opponent_id':opponent,'side':key[7]}
+        for dimension,value in dimensions.items():
+            if value:
+                groups[(cohort,dimension,value)].append((event,error))
+    report=[]
+    for (cohort,dimension,value), group in sorted(groups.items()):
+        event_count=len({event for event,_ in group})
+        errors=[error for _,error in group]
+        sport,market,period,stat,unit,orientation,model,clock_scope=cohort
+        report.append({'dimension':dimension,'value':value,'sport':sport,'market':market,'period':period,
+                       'stat':stat,'unit':unit,'orientation':orientation,'model_sha256':model,
+                       'release_clock_scope':clock_scope,'n':len(errors),'distinct_events':event_count,
+                       'mean_error_actual_minus_model':round(mean(errors),6),
+                       'mae':round(mean(abs(x) for x in errors),6),
+                       'mean_error_cluster95':_cluster_ci([(json.dumps(event),e) for event,e in group]),
+                       'small_sample':event_count<30})
+    return {'status':'PAPER_ERROR_DIAGNOSTIC_NO_MODEL_CHANGE','rows':len(rows),'accepted':len(valid),
+            'independent_events':len({event for event,_ in valid}),
+            'identical_projection_copies_excluded':identical,'conflicting_projection_rows':conflicting,
+            'conflicting_event_clock_rows':clock_rows,'missing_fit_or_final_clock_rows':missing_clocks,
+            'rejected':sorted(rejected,key=lambda r:r['row']),'groups':report,
+            'source_authenticated':False,'wager_eligible':False,'stake_u':0}
+
+
+def _ablation_key(row):
+    """Canonical outcome identity; never use model version to split duplicates."""
+    sport = str(row.get('sport') or '').strip()
+    if sport and sport not in SPORTS:
+        raise ValueError('INVALID_ABLATION_SPORT')
+    event = row['event_id']
+    market = row['market']
+    selection = row['selection']
+    if not all(isinstance(x, str) and x.strip() for x in (event, market, selection)):
+        raise ValueError('MISSING_ABLATION_IDENTITY')
+    market = _market_id(market)
+    line = _canonical_line(row.get('line'))
+    if market == 'ml' and line in ('', '0'):
+        line = ''
+    period = str(row.get('period') or '').strip().casefold()
+    player = str(row.get('player_id') or '').strip().casefold()
+    team = str(row.get('team_id') or '').strip().casefold()
+    stat = str(row.get('stat') or '').strip().casefold()
+    settlement = str(row.get('settlement') or '').strip().casefold()
+    is_prop = 'prop' in market or market in ('attd', 'atd', 'firsttd', 'td2plus')
+    modern = bool(sport and period)
+    if modern and ((market == 'teamtotal' and not team) or (is_prop and not player)):
+        raise ValueError('UNBOUND_ABLATION_SUBJECT')
+    if modern and (market in ('spread', 'total', 'teamtotal') or 'prop' in market) and not line:
+        raise ValueError('UNBOUND_ABLATION_LINE')
+    key = (sport, event.strip(), market, selection.strip().casefold(),
+           period, line, player, team, stat, settlement)
+    return key, not modern
+
+
+def _ablation_summary(clean):
+    delta = [(json.dumps(event), baseline-candidate) for event, baseline, candidate in clean]
+    events = len({event for event, _, _ in clean})
+    return {'n': len(clean), 'events': events,
+            'baseline_brier': round(mean(v for _,v,_ in clean),6) if clean else None,
+            'candidate_brier': round(mean(v for _,_,v in clean),6) if clean else None,
+            'delta_brier_positive_is_candidate_better': round(mean(v for _,v in delta),6) if delta else None,
+            'delta_event_cluster95': _cluster_ci(delta),
+            'small_sample': events < 30}
 
 
 def paired_ablation(rows: list[dict]) -> dict:
-    """Score separately frozen baseline vs feature candidate; NEVER fit here."""
-    clean, excluded, seen = [], [], set()
-    for n, row in enumerate(rows, 2):
+    """Score frozen model pairs, never train or select an input-order winner.
+
+    Legacy rows without sport/period remain descriptive, not authenticated.
+    A model-pair comparison is evaluated only within its sport and exact pair.
+    """
+    rows = list(rows)
+    duplicate_counts = Counter()
+    clocks = defaultdict(set)
+    for row in rows:
         try:
-            key = (row['event_id'], row['market'], row['selection'])
-            if key in seen:
-                raise ValueError('DUPLICATE_EVAL_KEY')
-            seen.add(key)
-            if (when(row['feature_available_utc']) > when(row['forecast_asof_utc'])
-                    or when(row['forecast_asof_utc']) >= when(row['game_start_utc'])):
+            key, _ = _ablation_key(row)
+            duplicate_counts[key] += 1
+            clocks[key[:2]].add(when(row['game_start_utc']))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+    clock_conflicts = {event for event, times in clocks.items() if len(times) > 1}
+    excluded, by_pair = [], defaultdict(list)
+    census = defaultdict(lambda: {'input': 0, 'accepted': 0, 'events': set(), 'reasons': Counter()})
+    duplicate_rows = clock_rows = legacy = unverified_release = 0
+    for n, row in enumerate(rows, 2):
+        raw = row if isinstance(row, dict) else {}
+        market_group = (str(raw.get('sport') or 'UNSCOPED_LEGACY'),
+                        _market_id(str(raw.get('market') or 'UNKNOWN')))
+        cell = census[market_group]
+        cell['input'] += 1
+        try:
+            key, is_legacy = _ablation_key(row)
+            event = key[:2]
+            if event in clock_conflicts:
+                clock_rows += 1
+                raise ValueError('CONFLICTING_EVENT_KICKOFF_ALL_COPIES_QUARANTINED')
+            if duplicate_counts[key] > 1:
+                duplicate_rows += 1
+                raise ValueError('DUPLICATE_EVAL_KEY_ALL_COPIES_QUARANTINED')
+            freeze, start = when(row['forecast_asof_utc']), when(row['game_start_utc'])
+            if when(row['feature_available_utc']) > freeze or freeze >= start:
                 raise ValueError('PIT_VIOLATION')
-            if not all(digest_ok(row.get(x)) for x in ('baseline_model_sha256', 'candidate_model_sha256')):
+            # When present, also enforce fit / result publication chronology.
+            clock_fields = ('baseline_fitted_until_utc', 'candidate_fitted_until_utc', 'final_published_utc')
+            for name in clock_fields[:2]:
+                if row.get(name) and when(row[name]) >= freeze:
+                    raise ValueError('TRAINING_NOT_EARLIER_THAN_FORECAST')
+            if row.get(clock_fields[2]) and when(row[clock_fields[2]]) <= start:
+                raise ValueError('IMPOSSIBLE_FINAL_PUBLICATION_TIME')
+            hashes = ('baseline_model_sha256', 'candidate_model_sha256')
+            if not all(digest_ok(row.get(x)) for x in hashes):
                 raise ValueError('UNPINNED_MODELS')
             y = float(row['outcome'])
             if y not in (0., 1.):
                 raise ValueError('BINARY_DECIDED_ONLY')
             pb = _valid_probability(row['baseline_probability'], 'baseline')
             pc = _valid_probability(row['candidate_probability'], 'candidate')
-            clean.append((row['event_id'], (pb-y)**2, (pc-y)**2))
-        except (ValueError, KeyError, TypeError) as exc:
+            cohort = (event[0], *(row[k] for k in hashes),
+                      'LEGACY_UNBOUND' if is_legacy else 'SPORT_PERIOD_BOUND',
+                      'MISSING_CLOCK_FIELDS' if not all(row.get(k) for k in clock_fields) else 'CLOCK_FIELDS_PRESENT')
+            by_pair[cohort].append((event, (pb-y)**2, (pc-y)**2))
+            cell['accepted'] += 1
+            cell['events'].add(event)
+            legacy += int(is_legacy)
+            unverified_release += int(not all(row.get(k) for k in clock_fields))
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
             excluded.append({'row': n, 'reason': str(exc)})
-    delta = [(event, baseline-candidate) for event, baseline, candidate in clean]
-    return {'status': 'ABLATION_SHADOW_ONLY_NO_ADOPTION', 'n': len(clean),
-            'events': len({x[0] for x in clean}), 'excluded': excluded,
-            'baseline_brier': round(mean(v for _,v,_ in clean),6) if clean else None,
-            'candidate_brier': round(mean(v for _,_,v in clean),6) if clean else None,
-            'delta_brier_positive_is_candidate_better': round(mean(v for _,v in delta),6) if delta else None,
-            'delta_event_cluster95': _cluster_ci(delta),
-            'small_sample': len({x[0] for x in clean}) < 30,
+            cell['reasons'][str(exc)] += 1
+    clean = [item for group in by_pair.values() for item in group]
+    summary = _ablation_summary(clean) if len(by_pair) <= 1 else _ablation_summary([])
+    summary['n'] = len(clean)
+    summary['events'] = len({event for event, _, _ in clean})
+    summary['small_sample'] = summary['events'] < 30
+    return {'status': 'ABLATION_SHADOW_ONLY_NO_ADOPTION', **summary, 'excluded': excluded,
+            'input_rows': len(rows), 'duplicate_rows_quarantined': duplicate_rows,
+            'conflicting_event_clock_rows_quarantined': clock_rows,
+            'legacy_unbound_identity_rows': legacy,
+            'missing_fit_or_final_clock_rows': unverified_release,
+            'pooled_comparison_status': ('WITHHELD_MIXED_MODEL_OR_SPORT_COHORTS' if len(by_pair)>1
+                                          else 'SINGLE_COHORT_RESEARCH_ONLY' if by_pair else 'NO_VALID_ROWS'),
+            'by_model_pair': [{'sport': sport or 'UNSCOPED_LEGACY', 'baseline_model_sha256': baseline,
+                               'candidate_model_sha256': candidate, 'identity_scope': identity_scope,
+                               'release_clock_scope': clock_scope, **_ablation_summary(group)}
+                              for (sport, baseline, candidate, identity_scope, clock_scope), group in sorted(by_pair.items())],
+            'market_census': [{'sport': sport, 'market': market, 'input': cell['input'],
+                               'accepted': cell['accepted'], 'excluded': cell['input']-cell['accepted'],
+                               'independent_events': len(cell['events']), 'exclusion_reasons': dict(cell['reasons'])}
+                              for (sport, market), cell in sorted(census.items())],
+            'source_authenticated': False, 'wager_eligible': False, 'stake_u': 0,
             'warning': 'Only compare preregistered feature additions on a genuinely untouched date block; this script cannot establish training or release authenticity.'}
 
 

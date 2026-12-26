@@ -4,6 +4,7 @@ Synthetic fixtures only: no provider data, no prices from any book."""
 import math, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))  # cbbd_paper_card imports the sportsedge package; do not depend on the working directory
 sys.path.insert(0, str(ROOT / "models/cbb"))
 import cbbd_native_score_model as N, cbb_pricing as PR
 def ctx(**kw):
