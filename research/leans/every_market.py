@@ -71,6 +71,32 @@ def build(rows_by_sport):
             "inventory": inv}
 
 
+def grade(ev):
+    """Owner view: one 0-99 grade and an icon from EV at the DK price. 2% (the floor) = 60, 10% = 99 cap.
+    The grade is the size of the model's edge, not proof it wins."""
+    g = min(99, round(50 + ev * 500))
+    return g, ("🔥" if g >= 90 else "🟢" if g >= 70 else "🟡")
+
+
+def simple(card):
+    """Owner view: only BET lines, each as icon, grade, pick, DK price. Details stay in markdown()."""
+    out = ["SportsEdge bets (paper 0.25u, not proven): 🔥 90+  🟢 70-89  🟡 60-69", ""]
+    for sport, games in card["games"].items():
+        bets = [(g, x) for g, lines in games.items() for x in lines if x["call"].startswith("BET")]
+        if not bets:
+            continue
+        out.append(f"{sport}")
+        for g, x in sorted(bets, key=lambda b: -b[1]["ev"]):
+            gr, icon = grade(x["ev"])
+            out.append(f"{icon} {gr}  {x['pick']}  ({int(float(x['odds'])):+})  {g}")
+        out.append("")
+    no = [s for s, f in card["inventory"].items() if not any(
+        x["call"].startswith("BET") for lines in card["games"].get(s, {}).values() for x in lines)]
+    if no:
+        out.append("No bets: " + ", ".join(no))
+    return "\n".join(out)
+
+
 def markdown(card):
     out = ["# SportsEdge every-market card (PAPER / 0u / UNVALIDATED)", "",
            "Per market: the side the model likes more than DK. HELD = runner guard blocked it (model-vs-DK gap "
@@ -95,4 +121,5 @@ if __name__ == "__main__":   # every_market.py spec.json out.json ; spec = {spor
     spec = json.load(open(sys.argv[1]))
     card = build({s: json.load(open(p)) for s, p in spec.items()})
     json.dump(card, open(sys.argv[2], "w"), indent=1)
-    print(markdown(card))
+    open(sys.argv[2].rsplit(".", 1)[0] + ".md", "w").write(markdown(card))
+    print(simple(card))

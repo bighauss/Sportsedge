@@ -1,6 +1,6 @@
 """every_market card tests (synthetic rows only; no real prices)."""
 import unittest
-from every_market import build, markdown, INVENTORY
+from every_market import build, markdown, INVENTORY, simple, grade
 
 
 def r(game, market, pick, pm, pk, odds=-110, **k):
@@ -42,6 +42,19 @@ class EveryMarket(unittest.TestCase):
         g = build({"NFL": rows})["games"]["NFL"]
         self.assertEqual(g["A@B"][0]["call"], "NO BET: too close to DK")
         self.assertEqual(g["C@D"][0]["call"], "BET (paper 0.25u)")
+
+    def test_simple_grade_and_icon(self):
+        self.assertEqual(grade(0.02), (60, "🟡"))
+        self.assertEqual(grade(0.05), (75, "🟢"))
+        self.assertEqual(grade(0.09), (95, "🔥"))
+        self.assertEqual(grade(0.30), (99, "🔥"))
+        rows = [r("A@B", "Spread", "B -3", .571, .50), r("A@B", "Total", "Over 8", .52, .50),
+                r("C@D", "Spread", "C +9", .75, .50, held="policy_hold")]
+        text = simple(build({"NFL": rows}))
+        self.assertIn("🔥 95  B -3", text)
+        self.assertNotIn("Over 8", text)          # too close: not shown
+        self.assertNotIn("C +9", text)            # held: not shown
+        self.assertNotIn("%", text)               # no model-vs-DK numbers in the owner view
 
     def test_bad_probability_refused(self):
         with self.assertRaises(ValueError):
