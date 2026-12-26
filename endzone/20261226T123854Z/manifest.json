@@ -1,0 +1,15 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261226T123854Z",
+ "calls": [
+  {
+   "file": "00_get_odds.sealed",
+   "tool": "get_odds",
+   "http_status": 400,
+   "body_bytes": 321,
+   "plaintext_sha256": "b0688fa918dab3fea2f5b9d5951bcd1ca5c4b2c0f6810e3f9821985612eb86c9"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
