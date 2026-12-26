@@ -1,0 +1,36 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261226T184112Z",
+ "calls": [
+  {
+   "file": "00_get_odds.sealed",
+   "tool": "get_odds",
+   "http_status": 200,
+   "body_bytes": 1163,
+   "plaintext_sha256": "08b9b28bbea413cf477e6d889581e54cc1f060185214dd62498e377ebb799b45"
+  },
+  {
+   "file": "01_get_player_props.sealed",
+   "tool": "get_player_props",
+   "http_status": 200,
+   "body_bytes": 6202,
+   "plaintext_sha256": "a58d00b098ae60944d16757506e89396b1ad57ce1e6bef9177d8c458b0cbd189"
+  },
+  {
+   "file": "02_get_odds.sealed",
+   "tool": "get_odds",
+   "http_status": 200,
+   "body_bytes": 1158,
+   "plaintext_sha256": "074b990547f6360795712293465e79233a8ae761ab93137bde7dca293981933f"
+  },
+  {
+   "file": "03_get_player_props.sealed",
+   "tool": "get_player_props",
+   "http_status": 200,
+   "body_bytes": 5807,
+   "plaintext_sha256": "f8b7c15eaebf687d47c0e15fc1f8b63ca25fd00a7df2d1d40d07403d346fc0c3"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
