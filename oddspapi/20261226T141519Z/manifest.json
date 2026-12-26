@@ -1,0 +1,43 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "oddspapi",
+ "request_utc": "20261226T141519Z",
+ "calls": [
+  {
+   "file": "00_odds.sealed",
+   "tool": "odds",
+   "http_status": 200,
+   "body_bytes": 256542,
+   "plaintext_sha256": "477306e9f8aa1d329f0badfd49f856545578ec9cfcbca436da1cca9f7ef1502c"
+  },
+  {
+   "file": "01_odds.sealed",
+   "tool": "odds",
+   "http_status": 200,
+   "body_bytes": 312762,
+   "plaintext_sha256": "bc2562e9aaee3491422a3f73a64de36c6f0d92abca624d3f2af6d473594bdf42"
+  },
+  {
+   "file": "02_odds.sealed",
+   "tool": "odds",
+   "http_status": 429,
+   "body_bytes": 251,
+   "plaintext_sha256": "f7f253cc009431ea62b980f1f803d9909e78a269fea3e6ddb02c7f771ddefb26"
+  },
+  {
+   "file": "03_odds.sealed",
+   "tool": "odds",
+   "http_status": 200,
+   "body_bytes": 238693,
+   "plaintext_sha256": "f6e781396e42ef047ab50479565e89b10927c9dbca07fd671d80578315aa8b09"
+  },
+  {
+   "file": "04_odds.sealed",
+   "tool": "odds",
+   "http_status": 429,
+   "body_bytes": 252,
+   "plaintext_sha256": "af3b1f996d2fb0c71d8ab469e3df1723d69ccf3d3f7b2cc4b583c8c48f3ed7e7"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
