@@ -1,0 +1,67 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 846,
+  "base_commit": "1affe5480678e6ab53bc26fe62ab88c0519dea4f",
+  "protected_paths": [
+    "models/cfb/cfb_dk_csv_intake.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/test_cfb_dk_csv_intake.py",
+    "models/cfb/test_cfb_run_it.py",
+    "models/nfl/runit_nfl.py",
+    "models/nfl/test_runit_nfl.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "Other agent's after-845 patch, new additions only: NFL dated boards require props/extra markets to match a board game's kickoff and game id, refuse duplicate games and invalid paired prices; CFB intake keeps per-line capture time and cfb_run_it withholds lines after the intake cutoff.",
+  "assumptions": [
+    "No frozen file, model weight, risk cap, workflow or schedule changed; v5 sha256 72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f.",
+    "Guards only refuse or withhold inputs; no pricing formula or weight changed (CFB P_BLEND_MODEL 0.30 per owner ruling).",
+    "--asof-utc is optional for legacy intake; the RUNBOOK passes it on every live run."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "local per-directory pass count (tools 399 + models 1792)",
+    "before": "2191",
+    "unit": "pass_count",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "1affe5480678e6ab53bc26fe62ab88c0519dea4f",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "SELF_REPORTED",
+    "usd": "0",
+    "receipt_sha256": "sha256:dcce92d797f482e6f2a99df18a1ce6aeeb17758f838c9817414c0bae3c881165",
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

@@ -118,6 +118,7 @@ def convert(rows, games, capture_date, asof_utc=None):
             report.append((label, "ASOF_AT_OR_AFTER_KICKOFF"))
             continue
         refusal = "CAPTURED_AFTER_KICKOFF"
+        latest = None
         q, alt_bad = {}, set()
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
@@ -136,6 +137,7 @@ def convert(rows, games, capture_date, asof_utc=None):
                 break
             if observed >= ko:
                 q = None; break
+            latest = max(latest, observed) if latest else observed
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
             if r["market"] in ALT_SCOPE:
                 # A bad rung drops that ladder with a report entry; it never costs the main lines.
@@ -158,6 +160,9 @@ def convert(rows, games, capture_date, asof_utc=None):
         if q is None:
             report.append((label, refusal)); continue
         L = {"awayTeam": g["awayTeam"], "homeTeam": g["homeTeam"], "cfbd_game_id": g["id"]}
+
+        if cutoff and latest:
+            L["captured_at"] = latest.isoformat()
 
         def two(market, keys, sign_line):
             v = q.get((market, ""))

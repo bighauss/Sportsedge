@@ -1749,7 +1749,10 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
                 affected = [t for t in (A, H) if t in inj_teams]
                 withheld.append((label, "INJURY_VINTAGE_UNVERIFIABLE -> "
                                  + "; ".join(f"{t}: {inj_review_block}" for t in affected))); continue
-            lstate, _, lwhy = _row_vintage_state(L, now_utc)
+            lstate, line_time, lwhy = _row_vintage_state(L, now_utc)
+            if "asof_utc" in intake and (line_time is None or line_time > _parse_vintage_ts(intake["asof_utc"])):
+                withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE: missing or after intake cutoff"))
+                continue
             if lstate == "BAD":
                 withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE -> " + lwhy)); continue
         g = games_by_pair.get((A, H))
