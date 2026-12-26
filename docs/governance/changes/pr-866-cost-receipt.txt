@@ -1,0 +1,1 @@
+PR 866 cost receipt (2026-12-26 UTC). Public repository. Research card code (every_market, track_record) and a CBB capture spread-sign guard, with synthetic tests only. No provider call, workflow, schedule, runner, paid API, Codespaces or storage change. USD 0.
