@@ -1,0 +1,22 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261226T120004Z",
+ "calls": [
+  {
+   "file": "00_get_data_status.sealed",
+   "tool": "get_data_status",
+   "http_status": 200,
+   "body_bytes": 1650,
+   "plaintext_sha256": "d9cd40509ddd1d09bbe7d9b0def4d8c8c602be07d81fdf9f0460c6e99026362f"
+  },
+  {
+   "file": "01_get_schedule.sealed",
+   "tool": "get_schedule",
+   "http_status": 200,
+   "body_bytes": 11666,
+   "plaintext_sha256": "dcebad66911e02d51a890c04ef4e6bd42b196cca195553b525a902dd4c362d58"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
