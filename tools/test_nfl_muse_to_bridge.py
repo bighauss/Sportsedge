@@ -137,7 +137,7 @@ class Convert(unittest.TestCase):
         class Projection:
             meta = {str(i): {"name": f"Example Player {i}", "team": "BAL"} for i in range(len(labels))}
             def project(self, pid, team):
-                return {"rtd": .4, "ctd": .25, "pyd": 120., "ryd": 30.}, {}
+                return {"rtd": .4, "ctd": .25, "pyd": 120., "ryd": 30., "att": 30.}, {}
         priced = U1.price_rows(Projection(), board, U1.U.DEFAULT)
         self.assertEqual([r["status"] for r in priced], ["PROJECTED"] * len(labels))
         self.assertEqual({r["original_market"]: r["u1_market"] for r in priced}, labels)
