@@ -21,6 +21,20 @@ BASE = {"NYJ@BUF": {"away_pts": 19.0, "home_pts": 24.0, "source": "test", "ratin
 
 
 class Runner(unittest.TestCase):
+    def test_direct_dated_board_identity(self):
+        t = "2026-11-29T17:00:00Z"
+        ko = "2026-11-29T18:00:00Z"
+        g = dict(BOARD["games"][0],game_id="one",kickoff=ko,captured_at=t)
+        p = dict(BOARD["props"][0],game_id="one",scheduled_start=ko,captured_at=t)
+        b = dict(BOARD,games=[g],props=[p],asof_utc=t)
+        R.run(b,BASE,asof_utc=t)
+        for update in [dict(game_id="two"),dict(game=["BUF","NYJ"]),
+                       dict(scheduled_start="2026-11-29T18:30:00Z"),dict(under=-99)]:
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                R.run(dict(b,props=[dict(p,**update)]),BASE,asof_utc=t)
+        with self.assertRaises(ValueError):
+            R.run(dict(b, games=[g,g]),BASE,asof_utc=t)
+
     def test_board_timestamps(self):
         now = "2026-11-29T17:00:00Z"
         later = "2026-11-29T18:00:00Z"

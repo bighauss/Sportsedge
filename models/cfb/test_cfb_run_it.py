@@ -61,6 +61,15 @@ class T(unittest.TestCase):
         with self.assertRaises(R.Fail):
             R.verify_pricing_blend([dict(card[0], p_blend=card[0]["p_market"])])
 
+    def test_line_time_vs_earlier_intake_cutoff(self):
+        for stamp, expected in ((None, False), ("2026-11-21T16:01:00Z", False),
+                                ("2026-11-21T15:59:00Z", True)):
+            line = dict(INTAKE["lines"][0])
+            if stamp:
+                line["captured_at"] = stamp
+            _, projections, _, _ = self.go(intake=dict(INTAKE,lines=[line],asof_utc="2026-11-21T16:00:00Z"))
+            self.assertEqual(bool(projections),expected)
+
     def test_intake_cutoff(self):
         for bad in ("2026-11-21T17:00:01Z", "unknown"):
             with self.assertRaises(R.Fail):

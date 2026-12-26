@@ -109,6 +109,11 @@ class BowlSafety(unittest.TestCase):
         for game in (dict(GAMES[0],id=3), dict(GAMES[0],id=4,homeTeam="Alpha",awayTeam="Beta")):
             self.assertEqual(C.convert(BASE,GAMES+[game],"2026-12-19")[0], [])
 
+    def test_preserve_latest_capture(self):
+        rows = [BASE[0], dict(BASE[2],capture_time_ct="09:01 AM")]
+        lines, _ = C.convert(rows,GAMES,"2026-12-19","2026-12-19T15:02:00Z")
+        self.assertEqual(lines[0]["captured_at"],"2026-12-19T15:01:00+00:00")
+
     def test_pregame_cutoff(self):
         for cutoff in ("2026-12-19T14:57:59Z","2026-12-19T20:00:00Z"):
             self.assertFalse(C.convert(BASE,GAMES,"2026-12-19",cutoff)[0])

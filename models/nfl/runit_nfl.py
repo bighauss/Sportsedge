@@ -487,7 +487,7 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def validate_board_clocks(board, asof_utc):
+def validate_board_clocks(board, asof_utc, abbr=None):
     """Enforce supplied clocks, retaining the legacy undated fixture interface."""
     def stamp(value):
         t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
@@ -500,6 +500,9 @@ def validate_board_clocks(board, asof_utc):
         now = stamp(asof_utc)
         if stamp(board["asof_utc"]) != now:
             raise ValueError("board and run cutoffs differ")
+    events = {}
+    ids = set()
+    aliases = abbr or board.get("abbr", {})
     for group in ("games", "props", "extra"):
         for row in board.get(group, []):
             if not isinstance(row, dict) or row.get("book") != "DK":
@@ -517,13 +520,38 @@ def validate_board_clocks(board, asof_utc):
             if "asof_utc" in board and ("captured_at" not in row or
                     not any(k in row for k in ("kickoff", "scheduled_start"))):
                 raise ValueError("incomplete NFL board timestamps")
+            if "asof_utc" in board:
+                start = stamp(row.get("kickoff", row.get("scheduled_start")))
+                if "scheduled_start" in row and stamp(row["scheduled_start"]) != start:
+                    raise ValueError("conflicting NFL event clocks")
+                gid = row.get("game_id")
+                if group == "games":
+                    key = f"{row.get('away')}@{row.get('home')}"
+                    if key in events or (gid is not None and gid in ids):
+                        raise ValueError("duplicate NFL event")
+                    events[key] = (start, gid)
+                    if gid is not None:
+                        ids.add(gid)
+                else:
+                    key = row.get("game")
+                    if group == "props":
+                        if not isinstance(key, (tuple, list)) or len(key) != 2:
+                            raise ValueError("invalid NFL prop matchup")
+                        key = "@".join(L.team_abbr(t, aliases) or t for t in key)
+                        if row.get("under") is not None and not L._american(row["under"]):
+                            raise ValueError("invalid NFL paired price")
+                    if not isinstance(key, str) or key not in events:
+                        raise ValueError("NFL market has no matching event")
+                    kickoff, expected_id = events[key]
+                    if kickoff != start or (gid is not None and gid != expected_id):
+                        raise ValueError("NFL market event mismatch")
             for source in row.get("market_sources", {}).values():
                 if not isinstance(source, (tuple, list)) or len(source) != 2 or stamp(source[1]) > now:
                     raise ValueError("invalid NFL market source time")
 
 
 def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_utc=None):
-    validate_board_clocks(board, asof_utc)
+    validate_board_clocks(board, asof_utc, abbr)
     cfg = dict(DEFAULT_CONFIG, **(config or {}))
     if cfg.get("game_cap_u") is not None:
         raise ValueError("game_cap_u must be None (owner ruling 2026-11-29)")
