@@ -2268,8 +2268,8 @@ def main(argv=None):
             receipts = [{"source": "fixture", "bytes": len(raw["fixture"]), "sha256": sha256(raw["fixture"]),
                          "observed_utc": now.isoformat()}]
         else:
-            if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
             if x.cfbd_replay:
+                if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
                 if not x.cfbd_replay_receipts: raise Fail("CFBD_REPLAY_RECEIPTS_REQUIRED")
                 post = x.cfbd_postseason
                 if post:  # receipts store bare hex digests
@@ -2281,6 +2281,7 @@ def main(argv=None):
             else:
                 key = os.environ.get("CFBD_API_KEY")
                 if not key: raise Fail("CFBD_API_KEY_ABSENT")
+                if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
                 cap, raw, receipts = capture_cfbd(x.season, key, include_postseason=x.include_postseason)
             # The advanced aggregate's own fetch time is the capture-level
             # vintage evidence for its (timestamp-less) rows.
