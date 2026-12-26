@@ -14,7 +14,8 @@ import bowl_forward_logger as BFL  # noqa: E402
 
 SHA_A = "sha256:" + hashlib.sha256(b"real-capture-a").hexdigest()
 SHA_B = "sha256:" + hashlib.sha256(b"real-final-b").hexdigest()
-REG = "2026-12-23T19:00:00Z"
+REG = BFL.REGISTRATION_UTC
+NOW = "2026-12-25T12:00:00Z"  # injected clock: before every kickoff used below
 
 
 class BowlForwardLoggerTests(unittest.TestCase):
@@ -38,6 +39,8 @@ class BowlForwardLoggerTests(unittest.TestCase):
                     source_receipt_sha256=SHA_A,
                     source_url="https://api.collegefootballdata.com/games",
                     line=-3.5,
+                    side="HOME",
+                    now_utc=NOW,
                 )
             # Kickoff before preregistration refused
             with self.assertRaisesRegex(BFL.ForwardValidationError, "GAME_BEFORE_PREREGISTRATION"):
@@ -55,6 +58,9 @@ class BowlForwardLoggerTests(unittest.TestCase):
                     dk_odds=-110,
                     source_receipt_sha256=SHA_A,
                     source_url="https://api.collegefootballdata.com/games",
+                    side="HOME",
+                    line=-3.5,
+                    now_utc="2026-12-23T16:00:00Z",
                 )
 
     def test_invalid_inputs_and_tampered_chain_fail_closed(self):
@@ -75,6 +81,8 @@ class BowlForwardLoggerTests(unittest.TestCase):
                     dk_odds=-120,
                     source_receipt_sha256="not-a-sha",
                     source_url="https://example.com",
+                    side="HOME",
+                    now_utc="2026-12-26T18:05:00Z",
                 )
             BFL.record_prediction(
                 lp,
@@ -90,6 +98,8 @@ class BowlForwardLoggerTests(unittest.TestCase):
                 dk_odds=-120,
                 source_receipt_sha256=SHA_A,
                 source_url="https://example.com",
+                side="HOME",
+                now_utc="2026-12-26T18:05:00Z",
             )
             # Tamper with file -> chain verification fails closed
             raw = lp.read_text(encoding="utf-8").replace('"p_model": 0.6', '"p_model": 0.9')
@@ -117,6 +127,8 @@ class BowlForwardLoggerTests(unittest.TestCase):
                     source_receipt_sha256=SHA_A,
                     source_url="https://api.collegefootballdata.com/games",
                     line=-3.5,
+                    side="HOME",
+                    now_utc=f"2026-12-2{6 + i % 3}T18:05:00Z",
                 )
                 BFL.record_outcome(
                     lp,
@@ -126,6 +138,7 @@ class BowlForwardLoggerTests(unittest.TestCase):
                     settled_utc=f"2026-12-2{6 + i % 3}T23:59:00Z",
                     final_receipt_sha256=SHA_B,
                     second_source_confirmed=True,
+                    now_utc="2026-12-29T12:00:00Z",
                 )
             ev = BFL.evaluate_chronological(lp, min_n=35)
             self.assertEqual(ev["mode"], "PAPER")
