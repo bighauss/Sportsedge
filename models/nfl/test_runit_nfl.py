@@ -335,3 +335,46 @@ class HostileBoardInputs(unittest.TestCase):
                 _, rr = self.rows_for(b)
                 self.assertTrue(rr)
                 self.assertTrue(all(r["status"] == "rejected_input" for r in rr))
+
+
+class WeatherReceipts(unittest.TestCase):
+    """Pregame Open-Meteo receipts feed R2's wind/temp terms (point-in-time, board wins, roof-gated)."""
+
+    def rep(self, cap="2026-12-27T15:00:00Z", start="2026-12-27T18:00:00Z", wind=18.0, temp=28.0, roof="OPEN"):
+        return {"source_local_capture_utc": cap, "event_start_utc": start, "roof_status_owner_claim": roof,
+                "source_raw_sha256": "sha256:" + "0" * 64,
+                "event_hour_forecast": {"wind_speed_10m": wind, "temperature_2m": temp}}
+
+    def run_one(self, game, rep, asof="2026-12-27T16:00:00Z"):
+        return R.apply_weather_reports([game], {"BUF@NE": rep}, asof)
+
+    def test_fills_outdoor_game(self):
+        (g,), notes = self.run_one({"away": "BUF", "home": "NE", "roof": "outdoors"}, self.rep())
+        self.assertEqual((g["wind"], g["temp"]), (18.0, 28.0))
+        self.assertIn("Open-Meteo", notes[0])
+
+    def test_board_values_win(self):
+        (g,), _ = self.run_one({"away": "BUF", "home": "NE", "wind": 5, "temp": 50}, self.rep())
+        self.assertEqual((g["wind"], g["temp"]), (5, 50))
+
+    def test_refuses_capture_after_asof_or_kickoff(self):
+        for rep in (self.rep(cap="2026-12-27T16:30:00Z"), self.rep(cap="2026-12-27T18:00:00Z")):
+            (g,), notes = self.run_one({"away": "BUF", "home": "NE"}, rep, asof="2026-12-27T19:00:00Z"
+                                       if rep["source_local_capture_utc"].endswith("18:00:00Z") else "2026-12-27T16:00:00Z")
+            self.assertNotIn("wind", g)
+            self.assertIn("not used", notes[0])
+
+    def test_roof_gate_and_bad_values(self):
+        for game, rep in (({"away": "BUF", "home": "NE"}, self.rep(roof="RETRACTABLE_UNCONFIRMED")),
+                          ({"away": "BUF", "home": "NE", "roof": "dome"}, self.rep()),
+                          ({"away": "BUF", "home": "NE"}, self.rep(wind=float("nan"))),
+                          ({"away": "BUF", "home": "NE"}, self.rep(temp=500)),
+                          ({"away": "BUF", "home": "NE"}, {"event_hour_forecast": {}})):
+            (g,), notes = self.run_one(game, rep)
+            self.assertNotIn("wind", g)
+            self.assertIn("not used", notes[0])
+
+    def test_no_receipt_leaves_game_unchanged(self):
+        (g,), notes = R.apply_weather_reports([{"away": "KC", "home": "DEN"}], {}, "2026-12-27T16:00:00Z")
+        self.assertEqual(g, {"away": "KC", "home": "DEN"})
+        self.assertEqual(notes, [])

@@ -183,6 +183,51 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     return out, notes
 
 
+def apply_weather_reports(slate, reports, asof_utc):
+    """Fill wind (mph) and temp (F) from pregame Open-Meteo receipts (sportsedge/data/open_meteo_pit.py
+    report JSON), keyed 'AWAY@HOME'. Point-in-time only: a receipt captured after asof, or after its own
+    event start, is refused. Board values win. Only an outdoor/open roof is filled; domes, closed and
+    unconfirmed retractable roofs keep the model's indoor/neutral handling. Returns (slate, notes)."""
+    def ts(text):
+        t = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError("weather receipt time must include a timezone")
+        return t
+    asof = ts(asof_utc)
+    out, notes = [], []
+    for x in slate:
+        g, key = dict(x), f"{x['away']}@{x['home']}"
+        rep = (reports or {}).get(key)
+        if rep is None:
+            out.append(g); continue
+        why = None
+        try:
+            cap, start = ts(rep["source_local_capture_utc"]), ts(rep["event_start_utc"])
+            fc = rep["event_hour_forecast"]
+            wind, temp = float(fc["wind_speed_10m"]), float(fc["temperature_2m"])
+        except (KeyError, TypeError, ValueError):
+            why = "malformed receipt"
+        if why is None and (cap > asof or cap >= start):
+            why = "captured after asof or kickoff"
+        if why is None and not (math.isfinite(wind) and math.isfinite(temp) and 0 <= wind <= 80 and -40 <= temp <= 130):
+            why = "value out of range"
+        if why is None and (rep.get("roof_status_owner_claim") != "OPEN" or g.get("roof") in ("dome", "closed")):
+            why = "roof not confirmed open"
+        if why:
+            notes.append(f"{key}: weather not used ({why})")
+            out.append(g); continue
+        filled = []
+        if g.get("wind") is None:
+            g["wind"] = wind; filled.append("wind")
+        if g.get("temp") is None:
+            g["temp"] = temp; filled.append("temp")
+        if filled:
+            notes.append(f"{key}: {','.join(filled)} from Open-Meteo receipt captured {rep['source_local_capture_utc']} "
+                         f"({rep.get('source_raw_sha256', '?')})")
+        out.append(g)
+    return out, notes
+
+
 def r2_base_projections(history_csv, slate, asof_utc):
     """Fit R2 on completed games strictly before asof and project the slate.
     Slate games may carry home_qb_new/away_qb_new, home_rest/away_rest, wind,
@@ -534,20 +579,28 @@ def main(argv=None):
     ap.add_argument("--history", help="nflverse games.csv: build R2 projections instead of --projections")
     ap.add_argument("--adjustments", help="JSON list of adjustments (QB/injury feed output)")
     ap.add_argument("--config", help="JSON config overrides")
+    ap.add_argument("--weather", help="JSON {'AWAY@HOME': Open-Meteo pregame receipt} (sportsedge/data/open_meteo_pit.py)")
     ap.add_argument("--asof-utc", required=True)
     ap.add_argument("--out", required=True, help="new directory (must not exist)")
     a = ap.parse_args(argv)
     load = lambda p: json.loads(Path(p).read_text()) if p else None
     board = load(a.board)
+    wx_notes = []
+    if a.weather:
+        board["games"], wx_notes = apply_weather_reports(board.get("games", []), load(a.weather), a.asof_utc)
     if a.history:
         base, notes = r2_base_projections(a.history, board.get("games", []), a.asof_utc)
+        notes = wx_notes + notes
     elif a.projections:
         base, notes = load(a.projections), []
+        if a.weather:
+            notes.append("weather receipts ignored: --projections supplies fixed points (use --history to apply)")
     else:
         ap.error("--projections or --history required")
     res = run(board, base, load(a.adjustments) or [], config=load(a.config), asof_utc=a.asof_utc)
     res["forecast_audit"]["notes"].extend(notes)
     m = write_outputs(a.out, res, {"board": a.board, "projections": a.projections, "history": a.history,
+                                   "weather": a.weather,
                                    "adjustments": a.adjustments, "config": a.config})
     print(json.dumps({"ledger_rows": m["ledger_rows"], "card_count": m["card_count"],
                       "second_opinion_count": m["second_opinion_count"],
