@@ -63,7 +63,7 @@ def quote_sanity(pa, pb):
     """Reason code if this two-sided quote must not be priced, else None. Never looks at the model."""
     try:
         a, b = _american(pa), _american(pb)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):     # OverflowError: JSON Infinity price
         return "INVALID_PRICE: quote price not valid American odds"
     if abs(a) > MAX_ABS_PRICE or abs(b) > MAX_ABS_PRICE:
         return "IMPLAUSIBLE_PRICE_MAGNITUDE: implausible quote price magnitude"
@@ -1417,6 +1417,9 @@ REQUIRED_ADV = ["offense.plays", "offense.drives", "offense.ppa", "offense.succe
 def missing_adv(row):
     return [k for k in REQUIRED_ADV if M.g(row, k) is None]
 
+DUP_GAME_WINDOW_S = 6 * 3600
+
+
 def games_played(games, now_utc):
     """Count only unique, previously completed game IDs observed in the live snapshot.
 
@@ -1437,6 +1440,20 @@ def games_played(games, now_utc):
             ambiguous.update((seen[key].get("homeTeam"), seen[key].get("awayTeam")))
             continue
         seen[key] = g
+    # One game under two IDs (same two teams, kickoffs within 6 h) would count twice: withhold both teams.
+    kick = {}
+    for key, g in seen.items():
+        if not g.get("completed"):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            continue
+        pair = frozenset((g.get("homeTeam"), g.get("awayTeam")))
+        for other in kick.get(pair, ()):
+            if abs((other - ko).total_seconds()) < DUP_GAME_WINDOW_S:
+                ambiguous.update(pair)
+        kick.setdefault(pair, []).append(ko)
     n = {}
     for g in seen.values():
         if not g.get("completed"):
