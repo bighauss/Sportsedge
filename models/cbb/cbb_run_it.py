@@ -483,6 +483,62 @@ def resolve_cbbd_neutral(slate_rows, games, registry_rows):
     return out, audit
 
 
+def _american_favorite(pa, pb):
+    """'a' when price_a is the shorter price, 'b' when price_b is, else None."""
+    try:
+        a, b = int(str(pa).strip()), int(str(pb).strip())
+    except (TypeError, ValueError):
+        return None
+    def implied(n):
+        return (-n) / ((-n) + 100.0) if n < 0 else 100.0 / (n + 100.0)
+    ia, ib = implied(a), implied(b)
+    if abs(ia - ib) < 1e-9:
+        return None
+    return "a" if ia > ib else "b"
+
+
+def _spread_side_favorite(line):
+    """'a' when the home side lays points, 'b' when the away side does, else None."""
+    try:
+        points = float(line)
+    except (TypeError, ValueError):
+        return None
+    if points == 0:
+        return None
+    return "a" if points < 0 else "b"
+
+
+def _orientation_conflict(matched):
+    """Spread sign and moneyline favorite must name the same side.
+
+    price_a stays home. A disagreement withholds both quotes. A pick'em or a
+    one-market board is not a disagreement.
+    """
+    by_game = {}
+    for item in matched:
+        board, game, _order = item
+        if board.get("market") in ("SPREAD", "ML"):
+            by_game.setdefault(game["game_id"], []).append(item)
+    drop = set()
+    held = []
+    for items in by_game.values():
+        spread = next((board for board, _game, _order in items if board.get("market") == "SPREAD"), None)
+        moneyline = next((board for board, _game, _order in items if board.get("market") == "ML"), None)
+        if spread is None or moneyline is None:
+            continue
+        spread_side = _spread_side_favorite(spread.get("line"))
+        moneyline_side = _american_favorite(moneyline.get("price_a"), moneyline.get("price_b"))
+        if not spread_side or not moneyline_side or spread_side == moneyline_side:
+            continue
+        for board, _game, _order in items:
+            if board.get("market") not in ("SPREAD", "ML"):
+                continue
+            drop.add(id(board))
+            held.append((f"{board['away']} @ {board['home']}", board["market"],
+                         "ORIENTATION_HOME_AWAY: spread sign and moneyline favorite disagree"))
+    return drop, held
+
+
 def main_quote_sanity(pa, pb):
     """Same price-pair admission rules ladder rungs already get (PR._rung).
 
@@ -527,6 +583,10 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
         if not g:
             unmatched.append((f"{b['away']} @ {b['home']}", b["market"], why)); continue
         matched.append((b, g, order))
+    drop, held = _orientation_conflict(matched)
+    if drop:
+        unmatched.extend(held)
+        matched = [item for item in matched if id(item[0]) not in drop]
     # Bind across ALL recognized full-game market families, even when an
     # individual row is not priceable. A ladder must not contradict a main.
     ev_games, game_evs = {}, {}
@@ -564,6 +624,23 @@ def board_quotes(board_rows, slate_rows, captured_utc, book="DraftKings",
                     "line": _quote_line(b.get("line")), "price_a": pa, "price_b": pb,
                     "captured_utc": str(b.get("captured_utc") or captured_utc)})
     return out, unmatched
+
+def _c1h_stamp_reason(row, game, freeze_utc):
+    """None when this first-half input was captured before the freeze and before tip."""
+    try:
+        cap = parse_z(str(row.get("captured_utc") or ""))
+        frozen = parse_z(freeze_utc)
+        tip = parse_z(game["tipoff_utc"]) if game else None
+        if cap.tzinfo is None or frozen.tzinfo is None or (tip is not None and tip.tzinfo is None):
+            return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+        if tip is not None and cap >= tip:
+            return "CAPTURED_AFTER_TIP: quote not pregame"
+        if cap > frozen:
+            return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+    return None
+
 
 def write_csv(path, header, rows):
     buf = io.StringIO(); w = csv.DictWriter(buf, header, extrasaction="ignore", lineterminator="\n")
@@ -632,6 +709,45 @@ def diagnostic_ledger_entries(card):
     return build
 
 
+CONVERTER_PRICED = "PRICED"   # board converter v2.1 consumer contract (board_convert_cbb.py)
+
+
+def admit_converter_status(board_rows):
+    """Converter v2.1 boards carry `status` on every row: only PRICED rows may be priced.
+    Held, blank or unknown statuses are refused before screenshot binding, full-game,
+    ladder and first-half pricing, with a named reason. Rows without a status column
+    (legacy boards) pass unchanged."""
+    kept, held = [], []
+    for b in board_rows:
+        st = str(b.get("status") or "").strip() if "status" in b else CONVERTER_PRICED
+        if st == CONVERTER_PRICED:
+            kept.append(b)
+        else:
+            held.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"),
+                         f"CONVERTER_HELD: {st or 'BLANK_STATUS'}"))
+    return kept, held
+
+
+
+def require_converter_status(board_path, header):
+    """A board that sits next to a board-converter log (<board>.log.json) claims converter
+    output, and the converter's v2.1 contract makes such a board unpriceable as a whole when
+    its status column is missing (stripped, or a pre-2.1 converter). Fail closed. A board with
+    no converter log beside it (already-approved normalized input, legacy fixtures) is unchanged;
+    its rows still go through admit_converter_status."""
+    log = Path(str(board_path) + ".log.json")
+    if not log.exists():
+        return None
+    try:
+        claim = json.loads(log.read_text())
+        version = claim.get("board_schema_version") if isinstance(claim, dict) else None
+    except (OSError, ValueError) as exc:
+        raise Hold(f"CONVERTER_LOG_UNREADABLE: {type(exc).__name__}") from None
+    if "status" not in (header or []):
+        raise Hold(f"CONVERTER_STATUS_COLUMN_MISSING: converter log claims board schema "
+                   f"{version or 'pre-2.1'} but the board has no status column; whole board refused")
+    return version
+
 def board_coverage(board_rows):
     """Count every input row, including unimplemented periods and player markets.
     This is an intake census, not a market count or a claim of capture completeness.
@@ -641,7 +757,9 @@ def board_coverage(board_rows):
         sport = row.get("sport")
         market = row.get("market")
         period = row.get("period", "FG")
-        if sport != "CBB":
+        if "status" in row and str(row.get("status") or "").strip() != CONVERTER_PRICED:
+            state = "CONVERTER_HELD"
+        elif sport != "CBB":
             state = "OTHER_SPORT"
         elif period != "FG":
             state = "PERIOD_NOT_IMPLEMENTED"
@@ -702,6 +820,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     if neutral_resolved:
         reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
+    input_board = board_rows
+    board_rows, converter_held = admit_converter_status(input_board)
     bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
     aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
     aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
@@ -709,7 +829,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                                     else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
                                      totals_order_verified=totals_order_verified)
-    unmatched = scope_refused + list(unmatched)
+    unmatched = converter_held + scope_refused + list(unmatched)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
@@ -730,16 +850,24 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
     c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
     c1h_why = {}
+    c1h_kept, c1h_stamp_skips = [], []
     for b in c1h_board:
         is_1h = b.get("period") == "1H"
         is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
         if b.get("sport") == "CBB" and (is_1h or is_anchor):
             g, why = _match(s, b.get("home"), b.get("away"), b)
             if g:
-                b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
+                b["game_id"] = g["game_id"]
             elif is_1h:
                 c1h_why[(b.get("away"), b.get("home"))] = why
-    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+            reason = _c1h_stamp_reason(b, g, freeze)
+            if reason:
+                c1h_stamp_skips.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                                        "line": b.get("line"), "reason": reason})
+                continue
+        c1h_kept.append(b)
+    c1h_all, c1h_skipped = C1H.price(c1h_kept, totals_order=lambda b: _totals_order(b, totals_order_verified))
+    c1h_skipped = c1h_stamp_skips + list(c1h_skipped)
     c1h_rows = [r for r in c1h_all if r.get("game_id")]
     c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
                      "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
@@ -752,6 +880,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     extra = {"prior_census": pcensus, "registry_unmatched": reg_miss, "quotes_unmatched": unmatched,
              "slate_games": len(s), "ledger": ledger, "config": cfg, "ladders": ladders,
              "ladders_skipped": ladders_skipped, "board_rows": len(board_rows),
+             "input_board_rows": len(input_board),
              "board_coverage": board_coverage(board_rows),
              "missing_families": missing_families(board_rows),
              "coverage_inventory": coverage_inventory(board_rows), "neutral_total_realignments": neutral_total_audit,
@@ -1400,7 +1529,9 @@ def main(argv=None):
                             "source_bytes": srec["bytes"], "returned_rows": len(season_rows),
                             "season": x.season, "local_observed_utc": srec["observed_utc"]})
         board_raw = Path(x.board).read_bytes()
-        board = list(csv.DictReader(io.StringIO(board_raw.decode("utf-8-sig"))))
+        reader = csv.DictReader(io.StringIO(board_raw.decode("utf-8-sig")))
+        require_converter_status(x.board, reader.fieldnames)
+        board = list(reader)
         card, names, extra = build(work=Path(x.out) / "work", season=x.season, now_utc=now, games=games,
                                    boxes=boxes, observed_utc=gcap["observed_utc"], ratings_body=ratings,
                                    ratings_receipt=rec[0], espn=espn, espn_sha=erec["sha256"],

@@ -47,6 +47,16 @@ def dec(am):
         raise ValueError("ODDS_INVALID")
     return 1 + (am / 100 if am > 0 else 100 / -am)
 
+def _american_profit(am):
+    """Profit on a 1u win, or None when the price is not American odds."""
+    if isinstance(am, bool) or not isinstance(am, (int, float)) or not math.isfinite(am):
+        return None
+    if am >= 100:
+        return am / 100
+    if am <= -100:
+        return 100 / -am
+    return None
+
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
     out = {}
@@ -164,6 +174,9 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 continue
             res, why = result(r, gs[0], pstats)
             if res is None and why == "NO_FINAL": census["pending_no_final"] += 1; continue
+            if res in ("W", "L", "P") and second_source is None:
+                census["held:SECOND_SOURCE_NOT_SUPPLIED"] += 1
+                continue
             if second_source is not None:   # docs/MODEL_STANDARD.md item 5: held, never graded on one source
                 verdict = "SECOND_SOURCE_NO_START_TIME"
                 if gs[0].get("startDate") and isinstance(gs[0].get("homePoints"), (int, float)):
@@ -175,6 +188,9 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 if verdict != "SECOND_SOURCE_AGREES":
                     census["held:" + verdict] += 1; continue
                 census["second_source_confirmed"] += 1
+            if res in ("W", "L", "P") and _american_profit(r.get("odds")) is None:
+                census["held:INVALID_ODDS"] += 1
+                continue
             units = None
             if res in ("W", "L", "P"):
                 try:

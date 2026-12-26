@@ -154,6 +154,17 @@ class Refusals(unittest.TestCase):
     def reasons(self, b, order=ok):
         return sorted(s["reason"] for s in C.price(b, totals_order=order)[1])
 
+    def test_conflicting_fg_anchor_skips_the_second_half_in_either_order(self):
+        for first, second in (("150", "142"), ("142", "150")):
+            priced, skipped = C.price(
+                [row("SPREAD", "-10"), row("TOTAL", first), row("TOTAL", second),
+                 row("TOTAL", "79.5", period="2H"), combo("HT_FT", "HOME/HOME")],
+                totals_order=ok)
+            self.assertEqual(priced, [])
+            self.assertEqual([s["reason"] for s in skipped], ["FG_ANCHOR_CONFLICT"] * 2)
+        priced, _ = C.price(FG + [row("TOTAL", "150"), row("TOTAL", "79.5", period="2H")], totals_order=ok)
+        self.assertEqual(len(priced), 1)
+
     def test_named_refusals(self):
         b = [row("TOTAL", "79.5", period="2H"), combo("HT_FT", "HOME/HOME")]
         self.assertEqual(self.reasons(b), ["NO_FG_ANCHOR"] * 2)

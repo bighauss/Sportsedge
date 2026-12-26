@@ -157,7 +157,7 @@ def _key(b):
 def price(board_rows, *, totals_order, fit=None):
     """Return (rows, skipped). 2H: side a = home (SPREAD/ML) or over (TOTAL/TT). COMBO: one row per selection."""
     fit = fit or load_fit()
-    anchors, half_lines = {}, {}
+    anchors, half_lines, conflicts = {}, {}, set()
     for b in board_rows:
         if b.get("sport") != "CBB" or b.get("market") not in ("SPREAD", "TOTAL"):
             continue
@@ -167,7 +167,13 @@ def price(board_rows, *, totals_order, fit=None):
         except (TypeError, ValueError, KeyError):
             continue
         if per == "FG":
-            anchors.setdefault(_key(b), {}).setdefault(b["market"], v)
+            key = _key(b)
+            slot = anchors.setdefault(key, {})
+            prior = slot.get(b["market"])
+            if prior is None:
+                slot[b["market"]] = v
+            elif prior != v:
+                conflicts.add(key)
         elif per in ("1H", "2H") and b["market"] == "SPREAD":
             half_lines.setdefault(_key(b), {}).setdefault(per, set()).add(v)
     rows, skipped, combos = [], [], []
@@ -186,6 +192,8 @@ def price(board_rows, *, totals_order, fit=None):
         if (per == "2H" and market not in HALF_MARKETS) or \
                 (per == "COMBO" and market not in COMBO_SELECTIONS and market != "WIN_MARGIN"):
             skip("NO_MODEL_C2H_SCOPE"); continue
+        if _key(b) in conflicts:
+            skip("FG_ANCHOR_CONFLICT"); continue
         a = anchors.get(_key(b), {})
         if "SPREAD" not in a or "TOTAL" not in a:
             skip("NO_FG_ANCHOR"); continue

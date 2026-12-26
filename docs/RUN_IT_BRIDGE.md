@@ -26,6 +26,8 @@ RUN IT CBB
 - Side order is part of the contract: SPREAD/ALT_SPREAD/ML `price_a` = away, `price_b` = home;
   TOTAL/ALT_TOTAL/TT_HOME/TT_AWAY/BOTH_TEAM_TOTAL `price_a` = **Over**, `price_b` = Under;
   `PLAYER_*_AT_LEAST` `price_a` = yes, `price_b` blank. The bridge passes `--totals-order-verified` on that basis.
+  `normalize_cbb` then emits the runner contract before the card is built: SPREAD/ALT_SPREAD/ML
+  `price_a` = home, `price_b` = away, and the spread line is the home line. Totals are unchanged.
 - CBB `board_csv`: header exactly as above (same format as `models/cbb/lines/*.csv`).
   Over 50 KB → split into parts: add `"part": 1, "parts": 3` …, header only in part 1,
   same `request_id`/`captured_utc` in every part, one comment per part.

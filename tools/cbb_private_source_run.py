@@ -144,11 +144,9 @@ def _fixture(g):
         return None
 
 
-def price(raw, work, season, board_path, board_at):
-    utc=datetime.now(timezone.utc)
-    if checked_time(board_at) > utc:
-        raise ValueError("BOARD_CLOCK")
-    source=unpack(raw,utc,season)
+def build_inputs(source):
+    """The runner's data arguments from an unpacked bundle (shared with the dispatcher's
+    submit path, so both price from identical inputs)."""
     games = _game_index(source["season_games"][0])
     today = _game_index(source["day_games"][0])
     for gid in games.keys() & today.keys():
@@ -163,12 +161,20 @@ def price(raw, work, season, board_path, board_at):
     # The joined history cannot be available before its last input arrives.
     obs = max(checked_time(source[name][1]["observed_utc"])
               for name in ("season_games", "day_games", "team_boxes"))
+    return dict(games=list(games.values()), boxes=json.loads(source["team_boxes"][0]),
+                observed_utc=C.stamp(obs), ratings_body=ratings, ratings_receipt=rr,
+                espn=json.loads(espn), espn_sha=er["sha256"], espn_captured=er["observed_utc"])
+
+
+def price(raw, work, season, board_path, board_at):
+    utc=datetime.now(timezone.utc)
+    if checked_time(board_at) > utc:
+        raise ValueError("BOARD_CLOCK")
+    source=unpack(raw,utc,season)
     with board_path.open(encoding="utf-8-sig",newline="") as f:
         rows=list(csv.DictReader(f))
-    card,names,extra=C.build(work=work/"work",season=season,now_utc=utc,games=list(games.values()),
-      boxes=json.loads(source["team_boxes"][0]),observed_utc=C.stamp(obs),ratings_body=ratings,ratings_receipt=rr,
-      espn=json.loads(espn),espn_sha=er["sha256"],espn_captured=er["observed_utc"],board_rows=rows,
-      board_captured_utc=board_at,ledger_path=None,totals_order_verified=False)
+    card,names,extra=C.build(work=work/"work",season=season,now_utc=utc,**build_inputs(source),
+      board_rows=rows,board_captured_utc=board_at,ledger_path=None,totals_order_verified=False)
     return C.render(card,names,extra)
 
 def parse_season(raw):

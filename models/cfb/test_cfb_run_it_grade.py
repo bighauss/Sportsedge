@@ -19,6 +19,27 @@ FINALS = [{"id": 1, "homeTeam": "Michigan", "awayTeam": "UCLA", "completed": Tru
           {"id": 2, "homeTeam": "Tennessee", "awayTeam": "LSU", "completed": False, "homePoints": None, "awayPoints": None}]
 PLAYERS = [{"id": 1, "teams": [{"categories": [{"name": "rushing", "types": [{"name": "YDS", "athletes": [{"id": 77, "stat": "41"}]}]}]}]}]
 
+
+def _espn(*pairs):
+    sys.path.insert(0, str(ROOT / "models" / "common"))
+    import second_source as SS
+    events = [{"id": str(70 + i), "date": "2026-11-21T20:30Z", "competitions": [
+        {"status": {"type": {"completed": True}},
+         "competitors": [{"homeAway": "home", "score": str(hs)},
+                         {"homeAway": "away", "score": str(as_)}]}]}
+              for i, (hs, as_) in enumerate(pairs)]
+    return SS.espn_events([json.dumps({"events": events}).encode()])
+
+
+def _tipped(rows):
+    out = []
+    for row in rows:
+        row = dict(row)
+        if row.get("completed") and not row.get("startDate"):
+            row["startDate"] = "2026-11-21T20:30:00.000Z"
+        out.append(row)
+    return out
+
 def seed(d, rows=ROWS):
     p = os.path.join(d, "priv", "ledger.jsonl")
     ledger.append(p, {"type": "CARD_FROZEN", "source": "cfb_run_it", "card_sha256": "c" * 64, "game_ids": ["1", "2"], "rows": rows}, now=NOW - dt.timedelta(hours=30))
@@ -35,12 +56,15 @@ class Grade(unittest.TestCase):
                         del incomplete[field]
                     else:
                         incomplete[field] = value
-                    other = dict(FINALS[1], completed=True, homePoints=30, awayPoints=20)
-                    counts = G.grade(path, [incomplete, other], PLAYERS, [], now=NOW)
+                    other = dict(FINALS[1], completed=True, homePoints=30, awayPoints=20,
+                                 startDate="2026-11-21T20:30:00.000Z")
+                    counts = G.grade(path, [incomplete, other], PLAYERS, [], now=NOW,
+                                     second_source=_espn((30, 20)))
                     self.assertEqual(counts.get("pending_final_identity"), 6)
                     grades = [e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"]
                     self.assertEqual([(e["game_id"], e["result"]) for e in grades], [("2", "W")])
-                    retry = G.grade(path, [FINALS[0], other], PLAYERS, [], now=NOW)
+                    retry = G.grade(path, _tipped([FINALS[0], other]), PLAYERS, [], now=NOW,
+                                    second_source=_espn((10, 24), (30, 20)))
                     self.assertEqual(retry["graded"], 6)
                     self.assertEqual(retry["already_graded"], 1)
 
@@ -54,11 +78,13 @@ class Grade(unittest.TestCase):
     def test_results_and_pending(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
-            c = G.grade(p, FINALS, PLAYERS, [{"source": "cfbd_games", "sha256": "x"}], now=NOW)
+            c = G.grade(p, _tipped(FINALS), PLAYERS, [{"source": "cfbd_games", "sha256": "x"}], now=NOW,
+                        second_source=_espn((10, 24)))
             self.assertEqual(c["graded"], 6); self.assertEqual(c["pending_no_final"], 1)
             g = {e["market"]: e["result"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"}
             self.assertEqual(g, {"Spread": "W", "Total": "W", "ML": "W", "Michigan TT": "W", "Prop rush_yds": "W", "1H Total": "W"})
-            again = G.grade(p, FINALS, PLAYERS, [], now=NOW + dt.timedelta(minutes=1))
+            again = G.grade(p, _tipped(FINALS), PLAYERS, [], now=NOW + dt.timedelta(minutes=1),
+                            second_source=_espn((10, 24)))
             self.assertEqual(again["already_graded"], 6)                          # never re-graded
             rep = G.evaluate(p)
             self.assertEqual(rep["all_decided"]["n"], 6); self.assertEqual(rep["all_decided"]["wins"], 6)
@@ -69,21 +95,56 @@ class Grade(unittest.TestCase):
         rows[2].update(market_home_ml_p=0.65, mid_favourite_ml_band=True)
         with tempfile.TemporaryDirectory() as d:
             p = seed(d, rows)
-            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            G.grade(p, _tipped(FINALS), PLAYERS, [], now=NOW, second_source=_espn((10, 24)))
             grades = [e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"]
             ml = next(e for e in grades if e["market"] == "ML")
             self.assertEqual((ml["market_home_ml_p"], ml["mid_favourite_ml_band"]), (0.65, True))
             self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 1)
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
-            G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            G.grade(p, _tipped(FINALS), PLAYERS, [], now=NOW, second_source=_espn((10, 24)))
             self.assertEqual(G.evaluate(p)["forward_mid_favourite_ml"]["n"], 0)
+
+    def test_invalid_odds_are_held_and_not_written(self):
+        self.assertIsNone(G._american_profit(float("nan")))
+        self.assertIsNone(G._american_profit(float("inf")))
+        for odds in (0, True, 50, None, "text"):
+            with self.subTest(odds=odds), tempfile.TemporaryDirectory() as d:
+                path = seed(d, [dict(ROWS[0], odds=odds)])
+                counts = G.grade(path, _tipped(FINALS), PLAYERS, [], now=NOW, second_source=_espn((10, 24)))
+                self.assertEqual(counts.get("held:INVALID_ODDS"), 1)
+                self.assertNotIn("graded", counts)
+                self.assertEqual([e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"], [])
+                retry = G.grade(path, _tipped(FINALS), PLAYERS, [], now=NOW, second_source=_espn((10, 24)))
+                self.assertEqual(retry.get("held:INVALID_ODDS"), 1)
+
+    def test_tied_final_is_ungraded_not_a_push(self):
+        tied = dict(FINALS[0], homePoints=24, awayPoints=24)
+        self.assertEqual(G.result(ROWS[2], tied, {}), (None, "TIED_FINAL_IMPOSSIBLE"))
+        with tempfile.TemporaryDirectory() as d:
+            path = seed(d, [ROWS[2]])
+            counts = G.grade(path, [tied], PLAYERS, [], now=NOW)
+            self.assertEqual(counts.get("ungraded:TIED_FINAL_IMPOSSIBLE"), 1)
+            grades = [e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"]
+            self.assertEqual([(e["result"], e["ungraded_reason"]) for e in grades],
+                             [(None, "TIED_FINAL_IMPOSSIBLE")])
+            self.assertIsNone(grades[0]["paper_units_1u"])
+
+    def test_a_final_without_a_second_source_is_not_graded(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = seed(d, [ROWS[0]])
+            counts = G.grade(path, _tipped(FINALS), PLAYERS, [], now=NOW)
+            self.assertEqual(counts.get("held:SECOND_SOURCE_NOT_SUPPLIED"), 1)
+            self.assertFalse([e for e in ledger.verify(path) if e["type"] == "GAME_GRADED"])
+            later = G.grade(path, _tipped(FINALS), PLAYERS, [], now=NOW, second_source=_espn((10, 24)))
+            self.assertEqual(later.get("graded"), 1)
 
     def test_losses_kept_and_tamper_refused(self):
         with tempfile.TemporaryDirectory() as d:
             p = seed(d)
-            f = [dict(FINALS[0], homePoints=30, awayPoints=10, homeLineScores=[14, 7, 3, 6], awayLineScores=[3, 0, 7, 0])]
-            G.grade(p, f, [], [], now=NOW)
+            f = [dict(FINALS[0], homePoints=30, awayPoints=10, startDate="2026-11-21T20:30:00.000Z",
+                      homeLineScores=[14, 7, 3, 6], awayLineScores=[3, 0, 7, 0])]
+            G.grade(p, f, [], [], now=NOW, second_source=_espn((30, 10)))
             res = [e["result"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"]
             self.assertIn("L", res)
             un = [e["ungraded_reason"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED" and e["result"] is None]
