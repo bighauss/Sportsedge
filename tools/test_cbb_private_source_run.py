@@ -159,3 +159,26 @@ class SplitSource(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class HostedSeasonArgument(unittest.TestCase):
+    def test_actions_numeric_input_reaches_capture_as_an_int(self):
+        from tools import cbb_private_source_run as src
+        for raw in ("2027", "2027.0"):
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(src, "capture", return_value=b"offline-fixture") as capture:
+                root, out = Path(tmp) / "sources", Path(tmp) / "bundle"
+                with patch("sys.argv", ["cbb_private_source_run", "capture", "--root", str(root),
+                                       "--out", str(out), "--season", raw]):
+                    self.assertEqual(src.main(), 0)
+                capture.assert_called_once_with(root, 2027)
+
+    def test_fractional_season_never_reaches_capture(self):
+        from tools import cbb_private_source_run as src
+        with patch.object(src, "capture") as capture, patch(
+            "sys.argv", ["cbb_private_source_run", "capture", "--root", "/never-created",
+                         "--out", "/never-created/bundle", "--season", "2027.5"]
+        ), self.assertRaises(SystemExit) as refused:
+            src.main()
+        self.assertEqual(refused.exception.code, 2)
+        capture.assert_not_called()
