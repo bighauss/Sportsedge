@@ -75,16 +75,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          open_count="$(python3 -c '
-import json, os, urllib.request
-req = urllib.request.Request(
-    f"https://api.github.com/repos/{os.environ["REPO"]}/pulls?state=open&per_page=100",
-    headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ["GH_TOKEN"]}"},
-)
-with urllib.request.urlopen(req, timeout=20) as resp:
-    data = json.loads(resp.read().decode("utf-8"))
-print(len(data))
-')"
+          open_count="$(curl -fsS --max-time 20 -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${GH_TOKEN}" "https://api.github.com/repos/${REPO}/pulls?state=open&per_page=100" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
           python -m tools.agent_change_governance --check-open-pr-limit --open-pr-count "$open_count" --max-open-prs 40
       - name: Require manifest for protected models, frozen baselines, risk or workflows
         env:
