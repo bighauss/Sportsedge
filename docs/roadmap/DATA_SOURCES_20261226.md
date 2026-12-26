@@ -1,5 +1,7 @@
 # Data sources: inventory, point-in-time archivers, licence basis (2026-12-26, PAPER / 0u)
 
+> **Owner rulings 2026-12-26 (supersede the readings below):** Torvik and Haslametrics are **manual only**: the archiver refuses to fetch them (`MANUAL_ONLY_OWNER_RULING`); owner-downloaded files go through `reparse` / `--import-torvik`. The one Torvik/Haslametrics snapshot already taken is kept as history. Open-Meteo and NWS stay in use under their own API terms: stay inside Open-Meteo's free non-commercial limits with the CC BY 4.0 attribution "Weather data by Open-Meteo.com", and send an honest identifying User-Agent to NWS; re-rule if SportsEdge is ever monetized.
+
 Local branch `local/data-sources-20261226` (base `14fb83e0`). Not pushed. Nothing is scheduled, and no model weight,
 card, frozen file or historical record changed. Nothing here is a validated edge or an authenticated sportsbook price.
 

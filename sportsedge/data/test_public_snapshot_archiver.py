@@ -247,10 +247,36 @@ def test_public_repository_output_forbidden():
 def test_cli_dry_run_makes_no_request(capsys, tmp_path):
     assert A.main(["archive", "all", "--out", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert out.count("DRY_RUN") == len(A.sources()) and not any(tmp_path.iterdir())
+    assert out.count("DRY_RUN") == sum(not v.get("manual_only") for v in A.sources().values()) and not any(tmp_path.iterdir())
 
 
 def test_registry_hosts_are_the_allowed_free_hosts_only():
     hosts = {A.urlsplit(s["url"]).netloc for s in A.sources().values()}
     assert hosts == {"barttorvik.com", "haslametrics.com", "www.nfeloapp.com", "www.dratings.com",
                      "baseballsavant.mlb.com"}
+
+
+import tempfile, unittest
+from pathlib import Path
+
+
+class ManualOnlyRuling(unittest.TestCase):
+    """Owner ruling 2026-12-26: Torvik and Haslametrics are never fetched automatically."""
+
+    def test_archive_refuses_before_any_request(self):
+        reg = A.sources()
+        for name in ("torvik_team_results", "haslametrics_ratings"):
+            def opener_fail(*a, **k):
+                raise AssertionError("no request may be made")
+            with self.assertRaises(PermissionError):
+                A.archive(name, reg[name], Path(tempfile.mkdtemp()), opener=type("O", (), {"open": opener_fail})())
+
+    def test_cli_all_skips_and_direct_refuses(self):
+        import contextlib, io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(A.main(["archive", "all", "--out", tempfile.mkdtemp()]), 0)
+        self.assertNotIn("barttorvik", buf.getvalue())
+        self.assertNotIn("haslametrics", buf.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(A.main(["archive", "torvik_team_results", "--out", tempfile.mkdtemp(), "--execute"]), 2)

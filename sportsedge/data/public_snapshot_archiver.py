@@ -325,10 +325,11 @@ def sources(today=None):
           "&position=&team=&filterType=bip&min=q&csv=true")
     return {
         "torvik_team_results": {"sport": "CBB", "url": f"https://barttorvik.com/{cbb}_team_results.csv",
-                                "ext": "csv", "parse": parse_torvik, "license": "NO_STATED_TERMS_PRIVATE_ONLY"},
+                                "ext": "csv", "parse": parse_torvik, "license": "NO_STATED_TERMS_PRIVATE_ONLY",
+                                "manual_only": True},
         "haslametrics_ratings": {"sport": "CBB", "url": "https://haslametrics.com/ratings.xml",
                                  "ext": "xml", "parse": parse_haslametrics,
-                                 "license": "ALL_RIGHTS_RESERVED_PRIVATE_RESEARCH_ONLY"},
+                                 "license": "ALL_RIGHTS_RESERVED_PRIVATE_RESEARCH_ONLY", "manual_only": True},
         "nfelo_power_ratings": {"sport": "NFL", "url": "https://www.nfeloapp.com/nfl-power-ratings/",
                                 "ext": "html", "parse": parse_nfelo, "license": "PUBLIC_PAGE_NO_REDISTRIBUTION"},
         "dratings_nfl": {"sport": "NFL", "url": "https://www.dratings.com/predictor/nfl-football-predictions/",
@@ -422,6 +423,10 @@ def _csv_bytes(rows):
 
 def archive(name, spec, out, *, opener=None, clock=None, sleep=time.sleep):
     """Fetch robots + page(s) once, keep originals privately, parse, write receipt. Returns receipt."""
+    if spec.get("manual_only"):
+        # Owner ruling 2026-12-26: no automated fetch (Torvik robots names AI bots and now answers 403;
+        # Haslametrics is all-rights-reserved). Owner-downloaded files go through `reparse` only.
+        raise PermissionError(f"MANUAL_ONLY_OWNER_RULING: {name} is not fetched automatically")
     opener = opener or http.build_opener(_NoRedirect())
     clock = clock or (lambda: datetime.now(timezone.utc))
     host = urlsplit(spec["url"]).netloc
@@ -530,7 +535,7 @@ def main(argv=None):
     reg = sources()
     if args.cmd == "list":
         for k, v in reg.items():
-            print(k, v["sport"], v["url"], v["license"])
+            print(k, v["sport"], v["url"], v["license"], "MANUAL_ONLY" if v.get("manual_only") else "")
         print("nws", "NFL/CFB/MLB", "https://api.weather.gov/points/{lat},{lon} -> forecastHourly",
               "US_GOVERNMENT_PUBLIC_DOMAIN")
         return 0
@@ -543,7 +548,10 @@ def main(argv=None):
             vid, lat, lon = v.split(",")
             todo.append((f"nws_{vid}", nws_source(vid, lat, lon)))
     elif args.source == "all":
-        todo = list(reg.items())
+        todo = [(k, v) for k, v in reg.items() if not v.get("manual_only")]
+    elif args.source in reg and reg[args.source].get("manual_only"):
+        print("MANUAL_ONLY_OWNER_RULING", args.source, file=sys.stderr)
+        return 2
     elif args.source in reg:
         todo = [(args.source, reg[args.source])]
     else:
