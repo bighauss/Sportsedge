@@ -71,6 +71,17 @@ class Rows(unittest.TestCase):
         self.assertFalse([r for r in rows if r["market"] == "Spread"])
         self.assertIn(("Cincinnati @ Indianapolis", "CONFLICTING_MAIN Spread"), rep)
 
+    def test_two_different_alt_quotes_refuse_that_rung(self):
+        cat = dict(CAT)
+        cat[8] = dict(CAT[4], marketId=8)  # a second DK market at the same -9.5 alt rung
+        m = dict(BASE, **{"8": {"outcomes": {"41": q(900, False), "42": q(-3000, False)}}})
+        rows, rep = C.fixture_rows(odds(m), cat, FIX, T)
+        self.assertFalse([r for r in rows if r["market"] == "Alt Spread" and r["line"] == "-9.5"])
+        self.assertIn(("Cincinnati @ Indianapolis", "CONFLICTING_ALT Alt Spread -9.5"), rep)
+        same = dict(BASE, **{"8": BASE["4"]})  # an identical duplicate is kept once
+        rows, _ = C.fixture_rows(odds(same), cat, FIX, T)
+        self.assertEqual(len([r for r in rows if r["market"] == "Alt Spread"]), 1)
+
     def test_refusals(self):
         self.assertEqual(self.rows(suspended=True)[1][0][1], "DRAFTKINGS_INACTIVE_OR_SUSPENDED")
         self.assertEqual(C.fixture_rows({"fixtureId": "F1", "bookmakerOdds": {}}, CAT, FIX, T)[1][0][1], "NO_DRAFTKINGS")
