@@ -4,7 +4,7 @@ This test fills the NFL forward slot left open when the recency-allocation chall
 
 It is **paper only at 0u**. It is not a card, not a validated edge, and is never staked. It is tracked separately from validated results.
 
-This file and `card.py` are frozen by the commit that adds them. That commit lands before the first forward slate, CIN@IND, kickoff 2026-12-27T21:30Z. Any change after that is a new, separate preregistration made before new data. No other shift value may be substituted once forward results exist.
+This file and `card.py` are frozen by the commit that adds them. That commit lands before the first forward slate, CIN@IND, kickoff 2026-12-26T21:30Z (Saturday). Any change after that is a new, separate preregistration made before new data. No other shift value may be substituted once forward results exist.
 
 ## Basis (in-sample, disclosed)
 The Dec 26 line replay (`research/line_replay/RESULTS.md`) found that DK Receiving Yards Overs hit **+0.060 [+0.012, +0.104]** more often than the multiplicative no-vig P. That came from n 498 rows in 42 games, Weeks 12–15.
