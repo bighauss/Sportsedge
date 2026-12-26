@@ -1,0 +1,66 @@
+"""LEAN-3 slate card (owner order 2026-12-26: "a card with zero plays is a failed card").
+PAPER / 0u. Every lean is LEAN_UNVALIDATED until it beats DraftKings in the chronological test in PREREG_LEAN3.md.
+
+What changes vs the 0.30/0.25-weighted card: nothing in any model, weight or hold. The card no longer
+requires market-weighted EV > 0 to list a play. It lists the LEAN-2 selection (lean2.select: holds already
+applied, owner price scope, model EV > 0, one per family, top 3 per game) for EVERY priced game, each with
+price, number and reason, and tiers it:
+  A  market-weighted EV (the sport's existing card weight) > 0: model and price agree after weighting;
+  B  model-only EV > 0.
+A game with no lean is still listed, with the reason (held rows / no positive EV / a given text such as
+"not projected"), so the denominator is whole.
+
+Input rows: {game, market, pick, odds, line, reason, p_model, p_market, ev_raw, ev_blend}."""
+import json
+import sys
+
+from lean2 import select
+
+
+def tier(r):
+    return "A" if float(r["ev_blend"]) > 0 else "B"
+
+
+def build(rows_by_sport, games, holds=None):
+    holds = holds or {}
+    out, ranked = [], []
+    for sport, rows in rows_by_sport.items():
+        listed = list(games.get(sport, []))
+        stray = sorted({r["game"] for r in rows} - set(listed))
+        if stray:
+            raise ValueError(f"rows for games not on the {sport} slate: {stray}")
+        picks = select(rows)
+        for g in listed:
+            leans = [dict(sport=sport, game=g, market=r["market"], pick=r["pick"], odds=r["odds"],
+                          line=r.get("line"), reason=r.get("reason", ""), p_model=r["p_model"],
+                          p_market=r["p_market"], ev_raw=r["ev_raw"], ev_blend=r["ev_blend"],
+                          tier=tier(r), stake_u=0.25, label="LEAN_UNVALIDATED") for r in picks.get(g, [])]
+            entry = dict(sport=sport, game=g, leans=leans)
+            if not leans:
+                n = holds.get(sport, {}).get(g, 0)
+                entry["no_lean_reason"] = (n if isinstance(n, str) else
+                                           f"{n} positive rows held by runner guards (model/market disagreement)"
+                                           if n else "no row with model EV > 0 inside owner price scope")
+            out.append(entry)
+            ranked += leans
+    ranked.sort(key=lambda x: (x["tier"] != "A", -float(x["ev_raw"])))
+    return {"schema": "sportsedge-lean3-slate-card-v1", "status": "PAPER / 0u / LEAN_UNVALIDATED",
+            "games": out, "ranked": ranked}
+
+
+def markdown(card):
+    L = ["| # | Tier | Sport | Game | Pick | DK | Model p | DK no-vig p | Model EV | Wtd EV | Reason |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for i, x in enumerate(card["ranked"], 1):
+        L.append(f"| {i} | {x['tier']} | {x['sport']} | {x['game']} | {x['market']}: {x['pick']} | {x['odds']} | "
+                 f"{x['p_model']:.3f} | {x['p_market']:.3f} | {x['ev_raw']*100:+.1f}% | {x['ev_blend']*100:+.1f}% | {x['reason']} |")
+    none = [f"- {g['sport']} {g['game']}: NO LEAN ({g['no_lean_reason']})" for g in card["games"] if not g["leans"]]
+    return "\n".join(L + ([""] + none if none else [])) + "\n"
+
+
+if __name__ == "__main__":
+    spec = json.load(open(sys.argv[1]))   # {"rows": {sport: path}, "games": {sport: [...]}, "holds": {...}}
+    rows = {s: json.load(open(p)) for s, p in spec["rows"].items()}
+    card = build(rows, spec["games"], spec.get("holds"))
+    json.dump(card, open(sys.argv[2], "w"), indent=1)
+    sys.stdout.write(markdown(card))
