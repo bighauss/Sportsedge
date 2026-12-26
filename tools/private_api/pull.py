@@ -29,6 +29,11 @@ SERVICES = {
     # no resale or publication, one account per person. GET with query parameters.
     "apisports_football": {"url": "https://v1.american-football.api-sports.io/{tool}", "secret": "API_SPORTS_KEY",
                            "header": "x-apisports-key", "method": "GET"},
+    # OddsPapi v4 self-serve REST, free plan (owner added ODDSPAPI_KEY 2026-12-26). Docs read 2026-12-26:
+    # over the monthly quota returns HTTP 429 REQUEST_LIMIT_EXCEEDED (blocked, not billed); the key goes in
+    # the apiKey query parameter. Terms: no resale or redistribution. The key is never stored in the envelope.
+    "oddspapi": {"url": "https://api.oddspapi.io/v4/{tool}", "secret": "ODDSPAPI_KEY",
+                 "query_key": "apiKey", "method": "GET"},
 }
 TOOL = re.compile(r"^[a-z][a-z0-9_]{1,60}$")
 MAX_CALLS = 20
@@ -91,8 +96,16 @@ def call(service, tool, params, key, opener=urllib.request.urlopen):
     if spec.get("method") == "GET":
         if not all(isinstance(v, (str, int)) and not isinstance(v, bool) for v in params.values()):
             raise ValueError("GET params must be strings or integers")
-        url = spec["url"].format(tool=tool) + ("?" + urllib.parse.urlencode(sorted(params.items())) if params else "")
-        req = urllib.request.Request(url, method="GET", headers={spec["header"]: key, "User-Agent": UA})
+        q = sorted(params.items())
+        if "query_key" in spec:
+            if spec["query_key"] in params:
+                raise ValueError("the API key parameter is supplied from the secret, not from calls")
+            q.append((spec["query_key"], key))
+        url = spec["url"].format(tool=tool) + ("?" + urllib.parse.urlencode(q) if q else "")
+        headers = {"User-Agent": UA}
+        if "header" in spec:
+            headers[spec["header"]] = key
+        req = urllib.request.Request(url, method="GET", headers=headers)
     else:
         req = urllib.request.Request(spec["url"].format(tool=tool), data=json.dumps(params).encode(), method="POST",
                                      headers={"Content-Type": "application/json", spec["header"]: key, "User-Agent": UA})

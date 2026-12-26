@@ -95,5 +95,38 @@ class ApiSportsGet(unittest.TestCase):
         self.assertIn("API_SPORTS_KEY: ${{ inputs.service == 'apisports_football' && secrets.API_SPORTS_KEY || '' }}", wf)
         self.assertNotIn("schedule:", wf)
 
+
+class OddsPapiGet(unittest.TestCase):
+    def _opener(self, seen):
+        def opener(req, timeout):
+            seen.update(url=req.full_url, method=req.get_method(), headers=dict(req.header_items()))
+            class R:
+                status = 200
+                def read(self): return b"[]"
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+            return R()
+        return opener
+
+    def test_key_in_query_only_and_not_in_sealed_envelope(self):
+        seen = {}
+        P.call("oddspapi", "fixtures", {"tournamentId": 31}, "SECRETK", self._opener(seen))
+        self.assertEqual(seen["url"], "https://api.oddspapi.io/v4/fixtures?tournamentId=31&apiKey=SECRETK")
+        self.assertEqual(seen["method"], "GET")
+        self.assertNotIn("SECRETK", " ".join(seen["headers"].values()))
+        pub = Path(__file__).with_name("vault_public_key.txt").read_bytes().strip()
+        with tempfile.TemporaryDirectory() as d:
+            m = P.run_seal("oddspapi", [{"tool": "sports", "params": {}}], d, pub, "SECRETK", self._opener({}))
+            self.assertNotIn("SECRETK", json.dumps(m))
+            self.assertNotIn("SECRETK", (Path(d) / "oddspapi" / m["request_utc"] / "manifest.json").read_text())
+
+    def test_calls_cannot_supply_the_key_param(self):
+        with self.assertRaises(ValueError):
+            P.call("oddspapi", "sports", {"apiKey": "x"}, "K", self._opener({}))
+
+    def test_workflow_passes_oddspapi_secret_only_for_its_service(self):
+        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/private-api-pull.yml").read_text()
+        self.assertIn("ODDSPAPI_KEY: ${{ inputs.service == 'oddspapi' && secrets.ODDSPAPI_KEY || '' }}", wf)
+
 if __name__ == "__main__":
     unittest.main()

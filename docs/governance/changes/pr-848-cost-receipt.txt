@@ -1,0 +1,1 @@
+PR 848 cost receipt (2026-12-26 UTC). Public repository. Adds a choice to the existing manual workflow_dispatch-only workflow on the standard ubuntu-latest runner, free for public repositories, 10-minute timeout, no schedule. OddsPapi free plan: over the monthly quota calls return HTTP 429 (blocked, not billed). No paid API, larger runner, Codespaces or storage. USD 0.

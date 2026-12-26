@@ -167,5 +167,5 @@ python tools/private_api/endzone_dk_rows.py \
 - CIN@IND today: pre-kickoff pull and run at 20:40Z. RYO1 output is filed to the preregistrations folder before kickoff.
 - Torvik/Haslametrics: the importer `models/cbb/cbb_ratings_snapshots.py` uses guessed manifest field names. Match
   them to the owner job's real manifest when the first files land in the ratings folder.
-- OddsPapi (free, 250 requests/month, historical lines): the owner is creating an account; terms read, no resale.
+- OddsPapi (free, 250 requests/month; over the quota returns 429, blocked not billed): **wired** as service `oddspapi` (secret `ODDSPAPI_KEY`, key in the `apiKey` query parameter, never in the sealed envelope). `historical-odds` does not count against the quota but works only on settled fixtures on the free plan; DK slug `draftkings`. Terms: no resale or redistribution.
 - CFBD/CBBD resume 2027-01-01. `api.collegebasketballdata.com` still needs adding to a cloud session's allowlist.
