@@ -1,0 +1,22 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "apisports_football",
+ "request_utc": "20261226T140604Z",
+ "calls": [
+  {
+   "file": "00_games.sealed",
+   "tool": "games",
+   "http_status": 200,
+   "body_bytes": 227,
+   "plaintext_sha256": "c7da44a4543c0f9e16d780f15ff8bbf2aa50475678704b8d7d8c19b9bbbfec2c"
+  },
+  {
+   "file": "01_odds.sealed",
+   "tool": "odds",
+   "http_status": 200,
+   "body_bytes": 206,
+   "plaintext_sha256": "2d84c30debced419439061466a1b87577f629634310173c1512bf6f5fceaf52b"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
