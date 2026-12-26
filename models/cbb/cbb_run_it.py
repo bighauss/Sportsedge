@@ -132,6 +132,9 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
                   "url_without_credentials": base_url, "derived": "MERGED_DEDUPED_PARTS", "parts": parts}
 
 # ---------------------------------------------------------------- adapters (pure)
+DUP_MATCHUP_WINDOW_S = 6 * 3600
+
+
 def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
     poss = {}
@@ -142,8 +145,16 @@ def prior_games(games, boxes, observed_utc, season):
     ids = {}
     for g in games:
         ids[str(g.get("id"))] = ids.get(str(g.get("id")), 0) + 1
-    out, census = [], {"finals": 0, "no_possessions": 0, "duplicate_game_id": 0, "team_mismatch": 0}
+    out, census = [], {"finals": 0, "no_possessions": 0, "duplicate_game_id": 0, "team_mismatch": 0,
+                       "duplicate_matchup": 0}
     obs = parse_z(observed_utc)
+    # The same two teams within DUP_MATCHUP_WINDOW_S under different game ids is one game recorded twice:
+    # quarantine every copy (it would otherwise count twice in pace, HCA and SD).
+    tips = {}
+    for g in games:
+        if g.get("status") == "final" and g.get("startTimeTbd") is False and parse_z(g["startDate"]) < obs:
+            tips.setdefault(frozenset((str(g.get("homeTeamId")), str(g.get("awayTeamId")))), []).append(
+                (parse_z(g["startDate"]), str(g.get("id"))))
     for g in games:
         if g.get("status") != "final" or g.get("startTimeTbd") is not False:
             continue
@@ -151,6 +162,10 @@ def prior_games(games, boxes, observed_utc, season):
             continue
         if ids[str(g["id"])] > 1:
             census["duplicate_game_id"] += 1; continue
+        tip = parse_z(g["startDate"])
+        if any(i != str(g["id"]) and abs((t - tip).total_seconds()) < DUP_MATCHUP_WINDOW_S
+               for t, i in tips[frozenset((str(g.get("homeTeamId")), str(g.get("awayTeamId"))))]):
+            census["duplicate_matchup"] += 1; continue
         # An unknown neutral flag cannot be treated as a true home game:
         # HCA is fitted from non-neutral prior finals.
         if type(g.get("neutralSite")) is not bool:

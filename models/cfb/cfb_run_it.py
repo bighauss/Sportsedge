@@ -63,7 +63,7 @@ def quote_sanity(pa, pb):
     """Reason code if this two-sided quote must not be priced, else None. Never looks at the model."""
     try:
         a, b = _american(pa), _american(pb)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):     # OverflowError: JSON Infinity price
         return "INVALID_PRICE: quote price not valid American odds"
     if abs(a) > MAX_ABS_PRICE or abs(b) > MAX_ABS_PRICE:
         return "IMPLAUSIBLE_PRICE_MAGNITUDE: implausible quote price magnitude"
@@ -1417,6 +1417,31 @@ REQUIRED_ADV = ["offense.plays", "offense.drives", "offense.ppa", "offense.succe
 def missing_adv(row):
     return [k for k in REQUIRED_ADV if M.g(row, k) is None]
 
+DUP_GAME_WINDOW_S = 6 * 3600
+
+
+def duplicate_matchup_teams(games, now_utc):
+    """Teams in a completed pre-run game that also appears under another id (same two teams,
+    kickoffs within DUP_GAME_WINDOW_S). Used by run() only; games_played itself is unchanged
+    because the registered C431-A history build calls it."""
+    kick, out = {}, set()
+    for g in games:
+        if not g.get("completed") or g.get("id") in (None, "", 0):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            continue
+        if ko >= now_utc:
+            continue
+        pair = frozenset((g.get("homeTeam"), g.get("awayTeam")))
+        for other_id, other in kick.get(pair, ()):
+            if other_id != str(g["id"]) and abs((other - ko).total_seconds()) < DUP_GAME_WINDOW_S:
+                out.update(pair)
+        kick.setdefault(pair, []).append((str(g["id"]), ko))
+    return out
+
+
 def games_played(games, now_utc):
     """Count only unique, previously completed game IDs observed in the live snapshot.
 
@@ -1563,6 +1588,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     else:
         _intake_clock_gate(intake, now_utc)
         gp = games_played(cap["games"], now_utc)
+        for t in duplicate_matchup_teams(cap["games"], now_utc):   # one game under two ids: count unknown
+            gp.pop(t, None)
         adv_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
         unverified = aggregate_vintage_unverified(cap["advanced"], adv_bad)
         if capture_state == "POST_CUTOFF":

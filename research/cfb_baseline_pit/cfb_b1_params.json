@@ -1,0 +1,41 @@
+{
+ "days": null,
+ "fit_bias_b1_minus_actual": {
+  "ci95": [
+   -1.525,
+   0.442
+  ],
+  "clusters": 27,
+  "mean": -0.543,
+  "n": 1474
+ },
+ "fit_bias_fixed_minus_actual": {
+  "ci95": [
+   1.752,
+   3.454
+  ],
+  "clusters": 27,
+  "mean": 2.59,
+  "n": 1474
+ },
+ "fit_seasons": [
+  2023,
+  2024,
+  2025
+ ],
+ "fixed_week_mse": 11.5501,
+ "generated_utc": "2026-12-26T01:15:41Z",
+ "grid_week_mse": {
+  "14": 9.1936,
+  "21": 9.4075,
+  "28": 8.4411,
+  "35": 7.5426,
+  "None": 7.1888
+ },
+ "label": "CFB_B1_FIT_PAPER_0U",
+ "sources_sha256": {
+  "games_2023.json": "ed547796937ffbac189d722f1b5e465a3d8836f4e828663a3552f8ed740d3fe7",
+  "games_2024.json": "b893ef19c38725ab4b9cf32f8aaf366e5720b45ec35e386dbe2deaabdf6bf9e3",
+  "games_2025.json": "029419e839bd5af9cec0b31ee42896b5620418556361bb48369d3fd2ae33425e"
+ }
+}

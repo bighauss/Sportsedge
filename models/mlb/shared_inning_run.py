@@ -7,6 +7,8 @@ Usage: python -m models.mlb.shared_inning_run models/mlb/sample_inputs --draws 1
 import argparse
 import json
 
+from models.mlb import sportsedge_mlb_model as native
+from models.mlb.mlb_weather_receipts import apply_weather_reports
 from models.mlb.shared_inning_sim import run_research
 
 
@@ -16,8 +18,20 @@ def main(argv=None):
     parser.add_argument("--draws", type=int, default=1024)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--summary", action="store_true", help="omit individual price/selection rows")
+    parser.add_argument("--weather", help="JSON {game_id: open_meteo_pit pregame receipt}; fills blank temp_f/wind_mph")
+    parser.add_argument("--asof-utc", help="decision time; required with --weather")
     args = parser.parse_args(argv)
-    report = run_research(args.inputs, draws=args.draws, seed=args.seed)
+    inp, wx_notes = args.inputs, []
+    if args.weather:
+        if not args.asof_utc:
+            parser.error("--asof-utc is required with --weather")
+        with open(args.weather) as fh:
+            reports = json.load(fh)
+        inp = native.load_inputs(args.inputs)
+        inp["games"], wx_notes = apply_weather_reports(inp["games"], reports, args.asof_utc)
+    report = run_research(inp, draws=args.draws, seed=args.seed)
+    if args.weather:
+        report["weather_notes"] = wx_notes
     if args.summary:
         for g in report["games"]:
             g.pop("offers", None)

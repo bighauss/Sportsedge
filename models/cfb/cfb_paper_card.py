@@ -197,7 +197,7 @@ def load_odds_api_archive(raw: bytes, summary: dict, crosswalk: dict):
 
 def eligible_quotes(quotes, gid, kickoff, frozen):
     """Latest two-sided quote per (book, market) captured at/before freeze and kickoff."""
-    best = {}
+    best, conflicted = {}, set()
     for q in quotes:
         if q["cfbd_game_id"] != gid:
             continue
@@ -207,7 +207,11 @@ def eligible_quotes(quotes, gid, kickoff, frozen):
         key = (q["book"], q["market"])
         if key not in best or t > utc(best[key]["captured_utc"]):
             best[key] = q
-    return [best[k] for k in sorted(best)]
+            conflicted.discard(key)
+        elif t == utc(best[key]["captured_utc"]) and any(
+                q[f] != best[key][f] for f in ("line", "price_a", "price_b")):
+            conflicted.add(key)       # two different quotes at one instant: withhold the slot, never pick by order
+    return [best[k] for k in sorted(best) if k not in conflicted]
 
 
 # ------------------------------------------------------------------ pricing

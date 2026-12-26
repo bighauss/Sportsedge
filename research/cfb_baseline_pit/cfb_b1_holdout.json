@@ -1,0 +1,48 @@
+{
+ "abs_bias_reduction_fixed_minus_b1": 3.638,
+ "bias_b1_minus_actual": {
+  "ci95": [
+   -0.675,
+   2.054
+  ],
+  "clusters": 9,
+  "mean": 0.71,
+  "n": 538
+ },
+ "bias_fixed_minus_actual": {
+  "ci95": [
+   3.011,
+   5.626
+  ],
+  "clusters": 9,
+  "mean": 4.348,
+  "n": 538
+ },
+ "days": null,
+ "dk_total_minus_actual": {
+  "ci95": [
+   -1.573,
+   1.024
+  ],
+  "clusters": 9,
+  "mean": -0.296,
+  "n": 538
+ },
+ "games_sha256": "50e209a3709962508d035906d820adc34893caf39001364adc7bafbe848f3861",
+ "generated_utc": "2026-12-26T01:16:02Z",
+ "label": "CFB_B1_HOLDOUT_BASELINE_COMPONENT_ONLY_PAPER_0U",
+ "paired_b1_minus_fixed": {
+  "ci95": [
+   -3.806,
+   -3.446
+  ],
+  "clusters": 9,
+  "mean": -3.638,
+  "n": 538
+ },
+ "params_sha256": "e6de2ff85bfc8395844d8f2eeef66002b958396b25b618776bd88464058b8552",
+ "season": 2026,
+ "sources": {
+  "season_to_date": 538
+ }
+}
