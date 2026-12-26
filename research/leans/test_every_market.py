@@ -59,7 +59,9 @@ class EveryMarket(unittest.TestCase):
         rows = [r("A@B", "Spread", "B -3", .60, .50, odds=100),     # raw 20%, blend +6% -> BET
                 r("C@D", "Spread", "C +3", .54, .47, odds=-110),    # raw 3%, blend -6% -> NO BET
                 r("E@F", "Spread", "E +9", .75, .50, odds=100)]     # raw 50% -> outlier
-        g = build({"NFL": rows})["games"]["NFL"]
+        for x in rows:   # CBB: same rule, and its sides are not under the NFL/CFB NO_INFO hold
+            x["sport"] = "CBB"
+        g = build({"CBB": rows})["games"]["CBB"]
         self.assertAlmostEqual(g["A@B"][0]["ev_blend"], (.3 * .60 + .7 * .50) * 2 - 1)
         self.assertEqual(g["A@B"][0]["call"], "BET (paper 0.25u)")
         self.assertEqual(g["C@D"][0]["call"], "NO BET: too close to DK")
@@ -205,3 +207,28 @@ class PropRouting(unittest.TestCase):
         row["sport"] = "CFB"
         line = build({"CFB": [row]})["games"]["CFB"]["A@B"][0]
         self.assertTrue(line["call"].startswith("NO BET: OUT_OF_SCOPE"))
+
+
+class NoInfoSides(unittest.TestCase):
+    """Owner 2026-12-26 ("All"): R2 margins are ~0.65x DK's and the card rule lost on 2021-25 holdout
+    (ML dogs -12%, spread dogs -2%, favs -22..-26%). NFL/CFB side markets are held; the would-be bets
+    are listed separately as leans that lost on test. Totals are unaffected."""
+
+    def test_nfl_side_held_and_listed_as_lost_lean(self):
+        card = build({"NFL": [r("A@B", "Moneyline", "A ML", .45, .40, odds=+150),
+                              r("A@B", "Total", "Over 40", .60, .50)]})
+        lines = {l["market"]: l for l in card["games"]["NFL"]["A@B"]}
+        self.assertTrue(lines["Moneyline"]["call"].startswith("NO BET: NO_INFO_OVER_DK"))
+        self.assertTrue(lines["Moneyline"]["lost_lean"])
+        self.assertTrue(lines["Total"]["call"].startswith("BET"))
+        out = simple(card)
+        main, _, tail = out.partition("Held leans, not bets")
+        self.assertNotIn("A ML", main)
+        self.assertIn("A ML", tail)
+
+    def test_cfb_ml_and_1h_spread_held(self):
+        rows = [r("A@B", "ML", "A ML", .45, .40, odds=+150), r("A@B", "1H Spread", "A +3.5", .60, .50)]
+        for x in rows:
+            x["sport"] = "CFB"
+        for l in build({"CFB": rows})["games"]["CFB"]["A@B"]:
+            self.assertTrue(l["call"].startswith("NO BET: NO_INFO_OVER_DK"), l)

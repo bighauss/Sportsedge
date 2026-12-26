@@ -200,18 +200,18 @@ def test_ledger_append_duplicate_and_tamper(tmp_path):
 
 
 def test_rows_feed_track_record_and_summary_has_no_prices():
-    rows_by = [dict(sport="NFL", game="MIA@NYJ", market="Spread", pick="MIA +4.5", odds=-105, p_model=.62, p_market=.5,
+    rows_by = [dict(sport="CBB", game="MIA@NYJ", market="Spread", pick="MIA +4.5", odds=-105, p_model=.62, p_market=.5,
                     reason="r"),
-               dict(sport="NFL", game="MIA@NYJ", market="Total", pick="Under 41.5", odds=-110, p_model=.60,
+               dict(sport="CBB", game="MIA@NYJ", market="Total", pick="Under 41.5", odds=-110, p_model=.60,
                     p_market=.5, reason="r")]
-    c = dict(build({"NFL": rows_by}), placed_utc=PLACED)
-    assert all(x["call"].startswith("BET") for x in c["games"]["NFL"]["MIA@NYJ"])
+    c = dict(build({"CBB": rows_by}), placed_utc=PLACED)   # NFL sides are now NO_INFO-held
+    assert all(x["call"].startswith("BET") for x in c["games"]["CBB"]["MIA@NYJ"])
     close = [crow("Spread", -4.5, -125, 103), crow("Total", 42.5, -110, -110)]
     rows, pending = gc.grade_card(c, close, *both(*SCORE))
     assert {r["label"]: r["result"] for r in rows} == {"MIA +4.5": "W", "Under 41.5": "L"}
     assert {"sport", "market_family", "placed_utc", "settled_utc", "odds_placed", "odds_close", "result"} <= set(rows[0])
     t = tr.build_table(rows)
-    assert t[("NFL", "Spread")]["n_with_close"] == 1 and t[("NFL", "Total")]["no_close"] == 1
+    assert t[("CBB", "Spread")]["n_with_close"] == 1 and t[("CBB", "Total")]["no_close"] == 1
     s = gc.summary(rows, pending)
     assert "1-1-0" in s and f"{0.25 * (100 / 105 - 1):+.2f}u" in s
     assert "-105" not in s and "+103" not in s and "103" not in s and "-125" not in s

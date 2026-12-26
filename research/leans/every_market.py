@@ -26,6 +26,11 @@ LEAN_PROPS = "LEAN_ONLY: unvalidated prop model (no prop model has beaten DK)"
 PROP_PREFIX = "Prop "   # prop rows use market "Prop <Market>: <player>" -> family "Player props"
 # cfb_run_it.bowl_over_bias: every Over lean in a postseason CFB game is held (#431 totals bias, +5.5 pts on 2026 wk 4-12)
 BIAS_431 = "BIAS_SUSPECT_431 (bowl Over)"
+# Owner 2026-12-26 ("All"): R2 margins run ~0.65x the closing spread and the card rule lost on the
+# 2021-25 holdout (ML dogs -12% n=284, spread dogs -2% n=545, favourites -22..-26%); the model adds no
+# information beyond the close. Side markets are held; would-be bets are listed as leans that lost on test.
+NO_INFO = "NO_INFO_OVER_DK (2021-25 test: model underrates favourites)"
+NO_INFO_MARKETS = {"NFL": {"Spread", "Moneyline", "1H Spread", "1H ML"}, "CFB": {"Spread", "ML", "1H Spread", "1H ML"}}
 PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
 BLEND_MODEL = 0.30   # NFL runit_ledger.BLEND_MODEL and CFB P_BLEND_MODEL (owner "Keep 30", 2026-12-26)
 EV_MAX = 0.25        # NFL runner: model-only EV above 25% is held as an outlier (held_outlier_ev_gt_25pct)
@@ -176,9 +181,12 @@ def build(rows_by_sport):
             else:
                 call = ("NO BET: model too far from DK (outlier)" if ev > EV_MAX else
                         "BET (paper 0.25u)" if ev >= EV_FLOOR and ev_blend > 0 else "NO BET: too close to DK")
+            lost_lean = call.startswith("BET") and market in NO_INFO_MARKETS.get(sport, ())
+            if lost_lean:
+                call = "NO BET: " + NO_INFO
             g.setdefault(game, []).append(dict(market=market, pick=r["pick"], label=label(market, r["pick"]), odds=r["odds"],
                                                p_model=float(r["p_model"]), p_market=float(r["p_market"]),
-                                               gap_pts=gap * 100, ev=ev, ev_blend=ev_blend, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
+                                               gap_pts=gap * 100, ev=ev, ev_blend=ev_blend, flag=flag, call=call, lost_lean=lost_lean, reason=str(r.get("reason", "")).split(";")[0]))
         for lines in g.values():
             lines.sort(key=lambda x: (-x["gap_pts"], str(x["pick"])))
     inv = {s: dict(m) for s, m in INVENTORY.items()}
@@ -208,6 +216,14 @@ def simple(card):
             continue
         out.append(f"{sport}")
         for g, x in sorted(bets, key=lambda b: -b[1]["ev_blend"]):
+            gr, icon = grade(x["ev_blend"])
+            out.append(f"{icon} {gr}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}")
+        out.append("")
+    lost = [(s, g, x) for s, games in card["games"].items() for g, lines in games.items() for x in lines
+            if x.get("lost_lean")]
+    if lost:
+        out.append("Held leans, not bets (NFL lost on the 2021-25 test; CFB same underdog pattern, untested):")
+        for s, g, x in sorted(lost, key=lambda b: -b[2]["ev_blend"]):
             gr, icon = grade(x["ev_blend"])
             out.append(f"{icon} {gr}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}")
         out.append("")
