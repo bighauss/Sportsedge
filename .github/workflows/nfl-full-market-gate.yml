@@ -10,6 +10,11 @@ on:
       - 'sportsedge/markets/nfl_full_market_gate.py'
       - 'sportsedge/markets/test_nfl_full_market_gate.py'
       - '.github/workflows/nfl-full-market-gate.yml'
+# Least privilege (audit SE-AUD-SEC-WF, owner-approved Dec 2026): every job only checks out
+# the repo and runs offline tests. Nothing here comments, pushes, uploads artifacts or reads
+# secrets, so contents: read is the only scope needed.
+permissions:
+  contents: read
 jobs:
   nfl-full-market:
     runs-on: ubuntu-latest
