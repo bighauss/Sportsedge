@@ -2,6 +2,8 @@
 
 **Purpose:** Owner-approved, read-only, front-end view of *public/sanitized* SportsEdge market-inventory statuses and source gaps. No bookmaker login, external data request, credential handling, probability calculation, betting execution, +EV claim, source authentication or independent release gate promotion is implemented.
 
+- **System status** (`status.html`): read-only flags loaded from `status.json`. `certified` is false, `live_execution` is false, `official_counted` is 0, `approved_stake_u` is 0. The operator command list is names only. No final card is available. No picks, lines, or stake recommendations. NBA and NHL are not commands on that page. If the record cannot be read, the page keeps those zeros.
+
 ## Open it
 
 Open `index.html` from this folder in a desktop browser, or host this *static folder* on any HTTPS static site. No `npm install`, API keys, account, server, build pipeline, fonts or tracking needed. The UI uses relative paths so it can be hosted in any subdirectory. On a phone, use a static host or GitHub Pages **only after you explicitly authorize publishing**, and never publish private snapshots.
@@ -55,9 +57,10 @@ No API URLs or credential input controls exist. A public site must not expose pr
 node --check web/console/core.js
 node --check web/console/app.js
 node --test web/console/test-core.js
+python3.11 -m unittest tests.test_console_status_page
 ```
 
-Run from the repository root. Tests are offline and require only Node.js 20+; dedicated GitHub Actions workflow is included. The existing `moonshot/` app, legacy scoreboard, frozen `engine/sportsedge_v5.py`, original pregame odds, model predictions, quantitative audit code and risk controls remain unchanged.
+Run from the repository root. The Node checks are offline and need Node.js 20+; the status-page check needs Python 3.11 and does not import the console. The dedicated GitHub Actions workflow still covers the Node contract. The existing `moonshot/` app, legacy scoreboard, frozen `engine/sportsedge_v5.py`, original pregame odds, model predictions, quantitative audit code and risk controls remain unchanged.
 
 ## Integration roadmap (not yet implemented)
 
