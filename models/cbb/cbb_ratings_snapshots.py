@@ -109,28 +109,34 @@ def load(root):
     return recs
 
 
-def select(recs, source, tip_utc):
+def select(recs, source, tip_utc, freeze_utc=None):
     """Vintage usable for a game tipping at tip_utc (aware datetime).
 
     Same CT date: CAPTURED (not late-pull, not superseded) with capture_utc < tip.
     Otherwise the prior CT date's earliest usable capture (late-pull allowed there), with a note
     naming why the same-day vintage was not used. Nothing older; else NO_DATA.
     """
+    def available(r):
+        t = _utc(r["capture_utc"])
+        return t < tip_utc and (freeze_utc is None or t <= freeze_utc)
+
     day = tip_utc.astimezone(CT).date()
     same = [r for r in recs if r["source"] == source and r["vintage_date"] == day.isoformat()]
-    usable = [r for r in same if r["status"] == "CAPTURED" and _utc(r["capture_utc"]) < tip_utc]
+    usable = [r for r in same if r["status"] == "CAPTURED" and available(r)]
     if usable:
         return {"status": "USED_SAME_DAY", "vintage": usable[0]}
     if not same:
         why = "NO_MANIFEST"
     elif any(r["status"] == "CAPTURED" for r in same):
-        why = "CAPTURE_NOT_BEFORE_TIP"
+        why = ("CAPTURE_AFTER_FREEZE" if freeze_utc is not None and any(
+            r["status"] == "CAPTURED" and _utc(r["capture_utc"]) < tip_utc for r in same)
+            else "CAPTURE_NOT_BEFORE_TIP")
     else:
         why = "+".join(sorted({"LATE_PULL_SAME_DAY" if r["status"] == "CAPTURED_LATE_PULL" else r["status"]
                                for r in same}))
     prev = (day - timedelta(days=1)).isoformat()
     prior = [r for r in recs if r["source"] == source and r["vintage_date"] == prev
-             and r["status"] in ("CAPTURED", "CAPTURED_LATE_PULL") and _utc(r["capture_utc"]) < tip_utc]
+             and r["status"] in ("CAPTURED", "CAPTURED_LATE_PULL") and available(r)]
     if prior:
         return {"status": "USED_PRIOR_DAY_VINTAGE", "note": "SAME_DAY_" + why, "vintage": prior[0]}
     return {"status": "NO_DATA", "note": "SAME_DAY_" + why}
@@ -154,6 +160,7 @@ def _project(rows, away, home, neutral):
 
 def cross_check(card, names, recs):
     """Per card game: Torvik and Haslametrics margin/total vs DK line and vs the runner's own number."""
+    freeze = _utc(card["freeze_utc"])
     out = []
     for row in card.get("rows", []):
         gid = row["game_id"]
@@ -169,7 +176,7 @@ def cross_check(card, names, recs):
             if m.get("market") == "total" and q.get("line") is not None:
                 r["dk"]["total"] = float(q["line"])
         for src in PARSERS:
-            pick = select(recs, src, _utc(tip))
+            pick = select(recs, src, _utc(tip), freeze)
             s = {"status": pick["status"], "note": pick.get("note")}
             v = pick.get("vintage")
             if v:
@@ -196,7 +203,7 @@ def cross_check(card, names, recs):
             r["flags"].append("torvik_vs_hasla_margin")
         r["disagreement_flag"] = bool(r["flags"])
         out.append(r)
-    return {"label": LABEL, "approved_stake_u": 0, "card_weight_model": 0,
+    return {"label": LABEL, "freeze_utc": card["freeze_utc"], "approved_stake_u": 0, "card_weight_model": 0,
             "changes_card": False, "margin_flag_at": FLAG_AT, "total_flag_at": TOTAL_FLAG_AT, "hca": HCA,
             "vintages": [{k: v for k, v in x.items() if k != "rows"} | {"row_count": len(x["rows"] or [])}
                          for x in recs], "rows": out}

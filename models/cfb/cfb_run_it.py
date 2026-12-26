@@ -2018,6 +2018,12 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
     for rec in prop_coverage:
         rec = {**rec, **lineage}
         coverage.append(require_lineage(rec))
+    from collections import Counter
+    source_summary = {
+        "receipt_counts": dict(Counter(r.get("provider") or "unspecified" for r in receipts)),
+        "projected_games_by_weather_source": dict(Counter(
+            g.get("weather_source") or "no_named_source" for g in raw)),
+    }
     return {"model_projections": {"schema": "sportsedge-cfb-run-it-raw-v1",
                                   "model_file_sha256": sha256(open(M.__file__, "rb").read()),
                                   "run_utc": now_utc.isoformat(), "lineage": lineage,
@@ -2025,7 +2031,7 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lineage": lineage, "weather_vintage": weather_vintage,
                      "pricing_model_weight": M.P_BLEND_MODEL, "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified, weather_vintage=weather_vintage, tree_dirty=bool(lineage["tree_dirty"])),
-                     "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
+                     "input_coverage": source_summary, "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
                      "prop_coverage": coverage}}
 
 def recheck(doc, now_utc):

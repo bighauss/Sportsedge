@@ -400,6 +400,13 @@ class WeatherReceipts(unittest.TestCase):
     def run_one(self, game, rep, asof="2026-12-27T16:00:00Z"):
         return R.apply_weather_reports([game], {"BUF@NE": rep}, asof)
 
+    def test_wrong_event_and_missing_digest(self):
+        g = dict(away="BUF",home="NE",kickoff="2026-12-27T18:00:00Z")
+        for rep in (self.rep(start="2026-12-28T18:00:00Z"),dict(self.rep(),source_raw_sha256=None)):
+            (row,), notes = self.run_one(g,rep)
+            self.assertNotIn("wind",row)
+            self.assertIn("not used",notes[0])
+
     def test_fills_outdoor_game(self):
         (g,), notes = self.run_one({"away": "BUF", "home": "NE", "roof": "outdoors"}, self.rep())
         self.assertEqual((g["wind"], g["temp"]), (18.0, 28.0))

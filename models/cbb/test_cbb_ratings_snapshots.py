@@ -50,6 +50,21 @@ class Importer(unittest.TestCase):
     def pick(self, source=TV, tip=TIP):
         return RS.select(RS.load(self.root), source, tip)
 
+    def test_freeze_boundary_and_prior_fallback(self):
+        for src in (TV, HS):
+            deliver(self.root, src, src, "2026-11-21", "2026-11-21T12:26:00Z")
+        card = {"freeze_utc":"2026-11-21T12:25:59Z", "rows":[{"game_id":"1","neutral":True}]}
+        names = {"1":("Synthetic 1","Synthetic 2","2026-11-21T23:00:00Z")}
+        def sources():
+            return RS.cross_check(card,names,RS.load(self.root))["rows"][0]["sources"]
+        for result in sources().values():
+            self.assertEqual(result["status"],"NO_DATA")
+            self.assertNotIn("margin",result)
+        deliver(self.root, "prior", TV, "2026-11-20", "2026-11-20T12:26:00Z")
+        self.assertEqual(sources()[TV]["status"],"USED_PRIOR_DAY_VINTAGE")
+        card["freeze_utc"]="2026-11-21T12:26:00Z"
+        self.assertEqual(sources()[HS]["status"],"USED_SAME_DAY")
+
     def test_same_day_pregame_used(self):
         deliver(self.root, "a", TV, "2026-11-21", "2026-11-21T12:21:00Z")
         p = self.pick()
