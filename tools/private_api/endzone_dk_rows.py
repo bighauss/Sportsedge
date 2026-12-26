@@ -95,7 +95,7 @@ def endzone_rows(props, asof_utc):
             if cap > asof:
                 raise ValueError("captured after the run's as-of time")
             line = _line(p["line"])
-            if not math.isfinite(line):
+            if not math.isfinite(line) or line <= 0:   # every mapped prop is an over/under on a count or yardage
                 raise ValueError("bad line")
             o, u = _price(p["over_odds"]), _price(p["under_odds"])
         except (KeyError, TypeError, ValueError, OverflowError) as e:

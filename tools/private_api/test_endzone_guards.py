@@ -118,6 +118,17 @@ class FollowUps(unittest.TestCase):
             rows, refused = E.endzone_rows([bad, p()], ASOF)
             self.assertEqual((len(rows), len(refused)), (1, 1), bad)
 
+    def test_whole_number_lines_are_accepted(self):
+        rows, refused = E.endzone_game_rows([tweak(lambda g: None, spread_home=-3, spread_away=3, total=44)], ASOF)
+        self.assertEqual(([(r["spread"], r["total"]) for r in rows], refused), ([(-3.0, 44.0)], []))
+        rows, refused = E.endzone_rows([dict(p(), line=4)], ASOF)
+        self.assertEqual(([r["line"] for r in rows], refused), ([4.0], []))
+
+    def test_zero_or_negative_prop_line_refused(self):
+        for bad in (0, -0.5, -10.5):
+            rows, refused = E.endzone_rows([dict(p(), line=bad)], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), bad)
+
 
 if __name__ == "__main__":
     unittest.main()
