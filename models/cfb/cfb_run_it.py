@@ -1420,6 +1420,28 @@ def missing_adv(row):
 DUP_GAME_WINDOW_S = 6 * 3600
 
 
+def duplicate_matchup_teams(games, now_utc):
+    """Teams in a completed pre-run game that also appears under another id (same two teams,
+    kickoffs within DUP_GAME_WINDOW_S). Used by run() only; games_played itself is unchanged
+    because the registered C431-A history build calls it."""
+    kick, out = {}, set()
+    for g in games:
+        if not g.get("completed") or g.get("id") in (None, "", 0):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            continue
+        if ko >= now_utc:
+            continue
+        pair = frozenset((g.get("homeTeam"), g.get("awayTeam")))
+        for other_id, other in kick.get(pair, ()):
+            if other_id != str(g["id"]) and abs((other - ko).total_seconds()) < DUP_GAME_WINDOW_S:
+                out.update(pair)
+        kick.setdefault(pair, []).append((str(g["id"]), ko))
+    return out
+
+
 def games_played(games, now_utc):
     """Count only unique, previously completed game IDs observed in the live snapshot.
 
@@ -1440,20 +1462,6 @@ def games_played(games, now_utc):
             ambiguous.update((seen[key].get("homeTeam"), seen[key].get("awayTeam")))
             continue
         seen[key] = g
-    # One game under two IDs (same two teams, kickoffs within 6 h) would count twice: withhold both teams.
-    kick = {}
-    for key, g in seen.items():
-        if not g.get("completed"):
-            continue
-        try:
-            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        except (KeyError, AttributeError, TypeError, ValueError):
-            continue
-        pair = frozenset((g.get("homeTeam"), g.get("awayTeam")))
-        for other in kick.get(pair, ()):
-            if abs((other - ko).total_seconds()) < DUP_GAME_WINDOW_S:
-                ambiguous.update(pair)
-        kick.setdefault(pair, []).append(ko)
     n = {}
     for g in seen.values():
         if not g.get("completed"):
@@ -1580,6 +1588,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     else:
         _intake_clock_gate(intake, now_utc)
         gp = games_played(cap["games"], now_utc)
+        for t in duplicate_matchup_teams(cap["games"], now_utc):   # one game under two ids: count unknown
+            gp.pop(t, None)
         adv_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
         unverified = aggregate_vintage_unverified(cap["advanced"], adv_bad)
         if capture_state == "POST_CUTOFF":

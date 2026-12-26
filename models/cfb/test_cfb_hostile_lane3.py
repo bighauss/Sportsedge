@@ -44,17 +44,25 @@ class DuplicateGames(unittest.TestCase):
         return {"id": i, "homeTeam": h, "awayTeam": a, "completed": True, "startDate": d}
 
     def test_one_game_under_two_ids_withholds_both_teams(self):
-        """Regression: the same A-B game under two ids counted 2 games for each team."""
+        """Regression: the same A-B game under two ids counted 2 games for each team in the runner."""
         base = [self.g(10, "A", "C", "2026-09-06T19:00:00Z"), self.g(11, "B", "D", "2026-09-06T19:00:00Z")]
         for twin in (self.g(2, "A", "B"), self.g(2, "B", "A")):
-            n = R.games_played(base + [self.g(1, "A", "B"), twin], NOW)
-            self.assertNotIn("A", n); self.assertNotIn("B", n)
-            self.assertEqual((n["C"], n["D"]), (1, 1))
+            self.assertEqual(R.duplicate_matchup_teams(base + [self.g(1, "A", "B"), twin], NOW), {"A", "B"})
+        self.assertEqual(R.duplicate_matchup_teams(base + [self.g(1, "A", "B"), self.g(1, "A", "B")], NOW), set())
+
+    def test_runner_withholds_a_team_with_a_twin_final(self):
+        cap = F.fixture()
+        twin = next(g for g in cap["games"] if g.get("completed") and g["homeTeam"] == "UCLA")
+        cap["games"].append(dict(twin, id=777))
+        _, projs, withheld, _ = go(F.INTAKE, cap=cap)
+        self.assertEqual(projs, [])
+        self.assertTrue(any("UCLA: games played unknown" in b for _, b in withheld))
 
     def test_rematch_weeks_apart_still_counts(self):
-        n = R.games_played([self.g(1, "A", "B"), self.g(2, "B", "A", "2026-11-28T19:00:00Z")],
-                           dt.datetime(2026, 12, 1, tzinfo=UTC))
-        self.assertEqual(n, {"A": 2, "B": 2})
+        games = [self.g(1, "A", "B"), self.g(2, "B", "A", "2026-11-28T19:00:00Z")]
+        now = dt.datetime(2026, 12, 1, tzinfo=UTC)
+        self.assertEqual(R.duplicate_matchup_teams(games, now), set())
+        self.assertEqual(R.games_played(games, now), {"A": 2, "B": 2})
 
     def test_duplicate_intake_line_for_one_game_withholds_it(self):
         intake = copy.deepcopy(F.INTAKE); intake["lines"].append(dict(intake["lines"][0], spread=7.5))
