@@ -6,6 +6,7 @@ DraftKings, two-sided, finite, and captured strictly before the game's scheduled
 
   python tools/private_api/endzone_dk_rows.py --endzone PROPS.json [--endzone ...] [--capture ROWS.json]
       --asof-utc 2026-12-26T20:30:00Z --out rows.json [--compare-out diff.json]
+      [--endzone-odds ODDS.json ... --board-out board.json [--capture-board CAPTURE_BOARD.json]]
 
 PROPS.json: the opened body of a get_player_props call ({"data": {"props": [...]}}).
 ROWS.json: card rows already built from the owner's capture ({rows:[...]} or a list).
@@ -96,6 +97,48 @@ def compare(capture, endzone):
     return {"matched": matched, "differ": len(diffs), "diffs": diffs}
 
 
+def endzone_game_rows(odds_payloads, asof_utc):
+    """get_odds bodies -> NFL runner board game rows (book DK; spread is the home line). Returns (rows, refused).
+    Full-game spread/total/moneyline only: EndzoneAPI serves no 1H lines, so the runner leaves 1H as NO_PRICE."""
+    asof = _t(asof_utc)
+    rows, refused = [], []
+    for d in odds_payloads:
+        g = d.get("data", d)
+        key = f"{g.get('away_team')}@{g.get('home_team')}"
+        dk = [b for b in g.get("books", []) if b.get("bookmaker") == "draftkings"]
+        snap = (dk[0].get("latest") or dk[0].get("closing")) if dk else None
+        try:
+            if not snap:
+                raise ValueError("no DraftKings snapshot")
+            cap, start = _t(snap["captured_at"]), _t(g["kickoff"])
+            if not cap < start:
+                raise ValueError("captured at or after kickoff")
+            if cap > asof:
+                raise ValueError("captured after the run's as-of time")
+            if float(snap["spread_home"]) != -float(snap["spread_away"]):
+                raise ValueError("spread sides disagree")
+            row = {"book": "DK", "away": g["away_team"], "home": g["home_team"],
+                   "spread": float(snap["spread_home"]), "sp_a": _price(snap["spread_away_odds"]),
+                   "sp_h": _price(snap["spread_home_odds"]), "total": float(snap["total"]),
+                   "o": _price(snap["total_over_odds"]), "u": _price(snap["total_under_odds"]),
+                   "ml_a": _price(snap["ml_away"]), "ml_h": _price(snap["ml_home"]),
+                   "source": "endzoneapi_draftkings", "captured_at": snap["captured_at"], "kickoff": g["kickoff"],
+                   "game_id": g.get("game_id")}
+            if not all(math.isfinite(row[k]) for k in ("spread", "total")):
+                raise ValueError("bad line")
+        except (KeyError, TypeError, ValueError) as e:
+            refused.append({"game": key, "reason": str(e)}); continue
+        rows.append(row)
+    return rows, refused
+
+
+def merge_games(capture, endzone):
+    """Owner capture first; EndzoneAPI fills games (away, home) the capture lacks."""
+    have = {(g.get("away"), g.get("home")) for g in capture}
+    return [dict(g, source=g.get("source", "owner_capture")) for g in capture] + \
+        [g for g in endzone if (g["away"], g["home"]) not in have]
+
+
 def _load_rows(path):
     d = json.loads(Path(path).read_text())
     return d["rows"] if isinstance(d, dict) else d
@@ -103,7 +146,10 @@ def _load_rows(path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--endzone", action="append", required=True)
+    ap.add_argument("--endzone", action="append", default=[], help="get_player_props body (repeatable)")
+    ap.add_argument("--endzone-odds", action="append", default=[], help="get_odds body (repeatable)")
+    ap.add_argument("--capture-board", help="owner capture board JSON {games:[...], props:[...]} for the NFL runner")
+    ap.add_argument("--board-out", help="write an NFL runner board {games, props} (DK game rows + DK props)")
     ap.add_argument("--capture")
     ap.add_argument("--asof-utc", required=True)
     ap.add_argument("--out", required=True)
@@ -122,6 +168,12 @@ def main(argv=None):
         c = compare(cap, ez)
         Path(a.compare_out).write_text(json.dumps(c, indent=1) + "\n")
         summary.update(matched=c["matched"], differ=c["differ"])
+    if a.board_out:
+        gm, grefused = endzone_game_rows([json.loads(Path(f).read_text()) for f in a.endzone_odds], a.asof_utc)
+        cb = json.loads(Path(a.capture_board).read_text()) if a.capture_board else {}
+        board = dict(cb, games=merge_games(cb.get("games", []), gm), endzone_refused_games=grefused)
+        Path(a.board_out).write_text(json.dumps(board, indent=1) + "\n")
+        summary.update(games=len(board["games"]), games_refused=len(grefused))
     print(json.dumps(summary))
     return 0
 

@@ -50,5 +50,41 @@ class EndzoneRows(unittest.TestCase):
         self.assertEqual(len(card.build.eligible), 1)
 
 
+def odds(cap="2026-12-26T12:05:47Z", sh=9.5, sa=-9.5):
+    return {"data": {"game_id": "2026_16_CIN_IND", "home_team": "IND", "away_team": "CIN", "kickoff": START,
+            "books": [{"bookmaker": "draftkings", "latest": {"ml_home": 341, "ml_away": -436, "spread_home": sh,
+            "spread_home_odds": -112, "spread_away": sa, "spread_away_odds": -107, "total": 53.5,
+            "total_over_odds": -115, "total_under_odds": -104, "captured_at": cap}}]}}
+
+
+class EndzoneGames(unittest.TestCase):
+    def test_game_row_matches_runner_board_and_refuses_bad_snapshots(self):
+        rows, refused = E.endzone_game_rows([odds(), odds(cap=START), odds(sa=-8.5),
+                                             {"data": {"away_team": "A", "home_team": "B", "books": []}}],
+                                            asof_utc="2026-12-26T20:30:00Z")
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual((r["book"], r["away"], r["home"], r["spread"], r["sp_a"], r["sp_h"], r["ml_a"], r["ml_h"]),
+                         ("DK", "CIN", "IND", 9.5, -107, -112, -436, 341))
+        self.assertEqual(len(refused), 3)
+
+    def test_capture_game_wins(self):
+        ez, _ = E.endzone_game_rows([odds()], asof_utc="2026-12-26T20:30:00Z")
+        m = E.merge_games([{"book": "DK", "away": "CIN", "home": "IND", "spread": 9.0}], ez)
+        self.assertEqual([(g["spread"], g["source"]) for g in m], [(9.0, "owner_capture")])
+
+    def test_runner_accepts_endzone_game_row(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "models" / "nfl"))
+        import runit_nfl as R
+        ez, _ = E.endzone_game_rows([odds()], asof_utc="2026-12-26T20:30:00Z")
+        d = Path(tempfile.mkdtemp())
+        (d / "b.json").write_text(json.dumps({"games": ez, "props": []}))
+        (d / "p.json").write_text(json.dumps({"CIN@IND": {"away_pts": 30.0, "home_pts": 22.0, "source": "test",
+                                                           "ratings_half_present": True}}))
+        R.main(["--board", str(d / "b.json"), "--projections", str(d / "p.json"),
+                "--asof-utc", "2026-12-26T20:30:00Z", "--out", str(d / "out")])
+        self.assertTrue(any((d / "out").iterdir()))
+
+
 if __name__ == "__main__":
     unittest.main()
