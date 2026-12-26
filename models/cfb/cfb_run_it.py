@@ -125,6 +125,20 @@ def gap_hold(card):
     return kept, refused
 
 
+# Owner, Dec 21 and Dec 26 2026: every moneyline is priced and graded, but a moneyline is shown as a play
+# only inside -179..+199 ("I'm never really gonna be +300 Moneyline dog or a -200 favorite"). This is a
+# card hold on the play's own price; pricing and grading are unchanged (Ruling B keeps moneyline=False there).
+def ml_band_hold(card):
+    kept, refused = [], []
+    for r in card:
+        why = OS.refusal([r.get("odds")], moneyline=True) if r.get("market") == "ML" else None
+        if why:
+            refused.append((r["game"], f"{r['market']} {r['pick']} {r.get('odds')}: {why}"))
+        else:
+            kept.append(r)
+    return kept, refused
+
+
 def is_alt(r):
     return str(r.get("market") or "").startswith("Alt ")
 
@@ -1969,8 +1983,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     verify_pricing_blend(rows)
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
     card, gap_refused = gap_hold(card)
+    card, band_refused = ml_band_hold(card)
     card, capped = lane_caps(card)
-    withheld += bias_refused + gap_refused + capped
+    withheld += bias_refused + gap_refused + band_refused + capped
     for row in card:
         row["pricing_model_weight"] = M.P_BLEND_MODEL
         row.pop("stars", None)
