@@ -306,12 +306,20 @@ def _offered(samples, inp, game):
         for selection,price_key in (("over","over_price"),("under","under_price")):
             rows.append((offer.get("market",""),selection,offer.get("line"),
                          offer.get("player_id"),offer.get(price_key),offer.get("book","")))
+    # Two different prices for one (market, side, line, player, book) cannot both be the offer:
+    # every copy is held as CONFLICTING_QUOTE (no EV), never priced by input order.
+    prices = {}
+    for market,side,line,pid,price,book in rows:
+        prices.setdefault((market,side,str(line),pid,str(book).strip().upper()),set()).add(str(price).strip())
     output = []
     for market,side,line,pid,price,book in rows:
         result = settle(samples,market,side,line,player_id=pid)
         odds = _odds(price)
         status = result["status"]
         raw_ev = None
+        if len(prices[(market,side,str(line),pid,str(book).strip().upper())]) > 1:
+            status = "CONFLICTING_QUOTE"
+            result = dict(result,reason="CONFLICTING_PRICES_SAME_OFFER")
         if status == "SIMULATED_RESEARCH":
             if odds is None:
                 status = "NO_BENCHMARK"
@@ -339,11 +347,14 @@ def run_research(inp, *, draws=1024, seed=7):
               "game_count":len(inp.get("games",[])), "official_counted":0,
               "approved_stake_u":0,"source_clock_verified":False,
               "no_vig_verified":False,"model_validated":False}
+    seen = Counter(g.get("game_id","") for g in inp.get("games",[]))
     for i,game in enumerate(inp.get("games",[])):
         gid = game.get("game_id","")
         item = {"game_id":gid,"status":"NO_FORECAST","reason":None,
                 "source_authenticated":False}
         try:
+            if seen[gid] > 1 or not str(gid).strip():
+                raise NoForecast("DUPLICATE_OR_MISSING_GAME_ID")    # every copy held
             projection = native.project_game(inp,game) if not native.preflight_game_inputs(inp,game) else None
             if projection is None:
                 raise NoForecast("NATIVE_INPUT_GUARD:"+
