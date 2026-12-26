@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from tools.agent_change_governance import (
     GOLDEN_CASES, GOLDEN_SHA256, GovernanceError, classify_candidate,
-    golden_regression, inspect_pr, is_protected, parse, validate_manifest,
+    MAX_OPEN_PRS, golden_regression, inspect_pr, is_protected, main, parse, validate_manifest, validate_open_pr_limit,
 )
 
 BASE = "a" * 40
@@ -360,6 +360,36 @@ class GovernanceTests(unittest.TestCase):
     def test_head_same_as_base_refused(self):
         with self.assertRaisesRegex(GovernanceError, "HEAD_EQUALS_BASE"):
             inspect_pr(Path("/tmp"),base_commit=BASE,head_commit=BASE,pr_number=45)
+
+
+    def test_open_pr_limit_enforced_fail_closed(self):
+        self.assertEqual(MAX_OPEN_PRS, 40)
+        ok = validate_open_pr_limit(40)
+        self.assertEqual(ok["state"], "PASS_OPEN_PR_LIMIT")
+        self.assertEqual(ok["open_pr_count"], 40)
+        self.assertEqual(ok["max_open_prs"], 40)
+        self.assertEqual(ok["official_counted"], 0)
+        self.assertEqual(ok["approved_stake_u"], 0)
+        with self.assertRaisesRegex(GovernanceError, "OPEN_PR_LIMIT_EXCEEDED:41>40"):
+            validate_open_pr_limit(41)
+        for bad in (-1, True, False, None, "40", 40.0):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(GovernanceError, "INVALID_OPEN_PR_COUNT"):
+                    validate_open_pr_limit(bad)
+        for bad_max in (0, -5, True, "40"):
+            with self.subTest(bad_max=bad_max):
+                with self.assertRaisesRegex(GovernanceError, "INVALID_MAX_OPEN_PRS"):
+                    validate_open_pr_limit(10, max_open_prs=bad_max)
+
+    def test_cli_open_pr_limit_pass_and_block(self):
+        self.assertEqual(
+            main(["--check-open-pr-limit", "--open-pr-count", "38", "--max-open-prs", "40", "--golden", str(GOLDEN_PATH)]),
+            0,
+        )
+        self.assertEqual(
+            main(["--check-open-pr-limit", "--open-pr-count", "41", "--max-open-prs", "40", "--golden", str(GOLDEN_PATH)]),
+            2,
+        )
 
 
 if __name__ == "__main__":
