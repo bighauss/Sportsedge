@@ -9,7 +9,8 @@ START = "2026-12-26T21:30:00.000Z"
 
 def p(name="A", cap="2026-12-26T10:05:52Z", book="draftkings", mk="player_reception_yds", o=-111, u=-113, line=50.5):
     return {"player_name": name, "market": mk, "bookmaker": book, "line": line, "over_odds": o, "under_odds": u,
-            "captured_at": cap, "scheduled_start": START, "game_id": "2026_16_CIN_IND", "gsis_id": "00-1"}
+            "captured_at": cap, "scheduled_start": START, "game_id": "2026_16_CIN_IND",
+            "gsis_id": "00-" + name}  # one id per synthetic player (an id shared by two names is held)
 
 
 class EndzoneRows(unittest.TestCase):

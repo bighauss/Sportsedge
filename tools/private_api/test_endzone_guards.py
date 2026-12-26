@@ -59,5 +59,53 @@ class PropGuards(unittest.TestCase):
         self.assertEqual(len(rows), 1)
 
 
+class FollowUps(unittest.TestCase):
+    """Cases raised on #687 after the first guard PR (Dot, ChatGPT, independent review)."""
+    def test_game_id_missing_blank_or_non_string_refused(self):
+        for gid in (None, "", "   ", 401):
+            rows, refused = E.endzone_game_rows([tweak(lambda g: g.update(game_id=gid))], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), gid)
+        for gid in (None, "  "):
+            rows, refused = E.endzone_rows([dict(p(), game_id=gid)], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), gid)
+
+    def test_self_match_ignores_case_and_space(self):
+        rows, refused = E.endzone_game_rows([tweak(lambda g: g.update(away_team=" ind "))], ASOF)
+        self.assertEqual((rows, len(refused)), ([], 1))
+
+    def test_equal_times_with_different_offsets_are_not_a_conflict(self):
+        a = odds()
+        b = tweak(lambda g: g.update(kickoff="2026-12-26T15:30:00-06:00"), captured_at="2026-12-26T06:05:47-06:00")
+        rows, refused = E.endzone_game_rows([a, b], ASOF)
+        self.assertEqual((len(rows), refused), (1, []))
+        x, y = p(), dict(p(), captured_at="2026-12-26T04:05:52-06:00", scheduled_start="2026-12-26T15:30:00-06:00")
+        rows, refused = E.endzone_rows([x, y], ASOF)
+        self.assertEqual((len(rows), refused), (1, []))
+
+    def test_different_quotes_at_the_same_instant_still_conflict(self):
+        rows, refused = E.endzone_rows([p(), dict(p(), over_odds=-120)], ASOF)
+        self.assertEqual(rows, [])
+        self.assertTrue(any(r["reason"] == "conflicting latest quotes" for r in refused))
+
+    def test_oversized_integers_refused_not_crash(self):
+        rows, refused = E.endzone_rows([dict(p(), over_odds=10 ** 400)], ASOF)
+        self.assertEqual((rows, len(refused)), ([], 1))
+        rows, refused = E.endzone_game_rows([tweak(lambda g: None, ml_home=10 ** 400)], ASOF)
+        self.assertEqual((rows, len(refused)), ([], 1))
+
+    def test_one_name_two_ids_or_one_id_two_names_held(self):
+        rows, refused = E.endzone_rows([p(), dict(p(), gsis_id="00-Z", line=40.5,
+                                                  captured_at="2026-12-26T09:00:00Z")], ASOF)
+        self.assertEqual(rows, [])
+        self.assertEqual(sum(r["reason"].startswith("ambiguous player identity") for r in refused), 2)
+        rows, refused = E.endzone_rows([p(), dict(p(name="B"), gsis_id="00-A", captured_at="2026-12-26T09:00:00Z")], ASOF)
+        self.assertEqual(rows, [])
+        self.assertEqual(sum(r["reason"].startswith("ambiguous player identity") for r in refused), 2)
+
+    def test_same_name_same_id_vintages_keep_latest(self):
+        rows, refused = E.endzone_rows([p(), dict(p(), line=40.5, captured_at="2026-12-26T09:00:00Z")], ASOF)
+        self.assertEqual(([r["line"] for r in rows], refused), ([50.5], []))
+
+
 if __name__ == "__main__":
     unittest.main()
