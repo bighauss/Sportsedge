@@ -13,6 +13,16 @@ Accepted manifest (``manifest.json`` anywhere under the delivered root; one per 
      "late_pull": true|false (or "labels": [..., "late-pull"]),
      "raw_file": "<name beside the manifest>", "raw_sha256": "<64 hex, optional 'sha256:' prefix>"}
 
+Also accepted: the owner's daily-job files as actually delivered (Drive "SportsEdge ratings
+snapshots (private)"), one flat manifest per source per day beside its raw file:
+    torvik_YYYY-MM-DD.json       + torvik_YYYY-MM-DD.csv        (Torvik team_results.csv)
+    haslametrics_YYYY-MM-DD.json + haslametrics_YYYY-MM-DD.xml  (Haslametrics ratings.xml)
+    {"url", "pulled_at_utc", "as_of_local_date", "as_of_timezone": "America/Chicago", "bytes",
+     "sha256", "team_rows", "evidence_state": "verified-by-pull", "route", "last_modified",
+     Torvik also "season_year", "games_played_total"; Haslametrics also "file_as_of"}
+The file name, url host and date must agree; bytes, sha256 and team_rows are checked against the raw
+file. Haslametrics "file_as_of" older than the pull date is flagged (the data is that old).
+
     python models/cbb/cbb_ratings_snapshots.py import DELIVERED_DIR --out PRIVATE_DIR
 """
 from __future__ import annotations
@@ -89,9 +99,73 @@ def read_manifest(path):
     return rec
 
 
+DAILY_RE = re.compile(r"(torvik|haslametrics)_(\d{4}-\d\d-\d\d)\.json")
+DAILY = {"torvik": ("torvik_team_results", ".csv", "barttorvik.com"),
+         "haslametrics": ("haslametrics_ratings", ".xml", "haslametrics.com")}
+
+
+def read_daily(path):
+    """One owner daily-job manifest (torvik_/haslametrics_YYYY-MM-DD.json) -> vintage record."""
+    path = Path(path)
+    kind, day = DAILY_RE.fullmatch(path.name).groups()
+    source, ext, host = DAILY[kind]
+    rec = {"manifest": str(path), "source": source, "vintage_date": day, "capture_utc": None,
+           "raw_sha256": None, "late_pull": False, "flags": [], "status": None, "rows": None}
+    try:
+        m = json.loads(path.read_text(encoding="utf-8"))
+        rec["capture_utc"] = m.get("pulled_at_utc")
+        if urllib_host(m.get("url")) != host:
+            raise SnapshotError("URL_HOST_NOT_SOURCE")
+        if m.get("as_of_local_date") != day or m.get("as_of_timezone") != "America/Chicago":
+            raise SnapshotError("AS_OF_DATE_NOT_FILE_DATE")
+        cap_ct = _utc(rec["capture_utc"]).astimezone(CT)
+        if cap_ct.date().isoformat() != day:
+            raise SnapshotError("VINTAGE_DATE_NOT_CAPTURE_CT_DATE")
+        rec["late_pull"] = cap_ct.time() > LATE_AFTER_CT
+        if rec["late_pull"]:
+            rec["flags"].append("LATE_BY_CLOCK_UNLABELLED")
+        if m.get("evidence_state") != "verified-by-pull":
+            rec["status"] = "REFUSED_MANIFEST"
+            rec["refusal_reason"] = str(m.get("evidence_state") or "")[:200]
+            return rec
+        body = path.with_suffix(ext).read_bytes()
+        got = hashlib.sha256(body).hexdigest()
+        rec["raw_sha256"] = got
+        want = str(m.get("sha256") or "").removeprefix("sha256:").lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", want) or got != want or m.get("bytes") != len(body):
+            raise SnapshotError("RAW_SHA256_MISMATCH")
+        parse, tempo = PARSERS[source]
+        rows = parse(body)
+        if m.get("team_rows") != len(rows):
+            raise SnapshotError("TEAM_ROWS_MISMATCH")
+        if kind == "haslametrics" and m.get("file_as_of"):
+            try:
+                fa = datetime.strptime(str(m["file_as_of"]), "%B %d, %Y").date()
+            except ValueError:
+                raise SnapshotError("FILE_AS_OF_UNREADABLE") from None
+            if fa < date.fromisoformat(day):
+                rec["flags"].append(f"FILE_AS_OF_{fa.isoformat()}")
+        rec["rows"] = [{"team": r["team"], "conf": r["conf"], "adj_oe": r["adj_oe"], "adj_de": r["adj_de"],
+                        "tempo": r[tempo]} for r in rows]
+        rec["status"] = "CAPTURED_LATE_PULL" if rec["late_pull"] else "CAPTURED"
+    except (SnapshotError, ValueError, OSError) as e:
+        rec["status"] = "REFUSED_" + (str(e) if isinstance(e, SnapshotError) else type(e).__name__)
+    return rec
+
+
+def urllib_host(url):
+    from urllib.parse import urlsplit
+    try:
+        return (urlsplit(str(url)).hostname or "").removeprefix("www.")
+    except ValueError:
+        return ""
+
+
 def load(root):
     """All manifests under root, sorted by (source, vintage_date, capture_utc); flags duplicate vintages."""
-    recs = sorted((read_manifest(p) for p in sorted(Path(root).rglob("manifest.json"))),
+    found = [read_manifest(p) for p in sorted(Path(root).rglob("manifest.json"))]
+    found += [read_daily(p) for p in sorted(Path(root).rglob("*.json")) if DAILY_RE.fullmatch(p.name)]
+    recs = sorted(found,
                   key=lambda r: (str(r["source"]), str(r["vintage_date"]), str(r["capture_utc"])))
     groups = {}
     for r in recs:
