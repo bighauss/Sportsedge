@@ -66,5 +66,34 @@ class Vault(unittest.TestCase):
         self.assertEqual(rs.call_args.args[1], calls)
 
 
+
+class ApiSportsGet(unittest.TestCase):
+    def test_get_query_header_and_no_body(self):
+        seen = {}
+        def opener(req, timeout):
+            seen.update(url=req.full_url, method=req.get_method(), data=req.data,
+                        key=req.get_header("X-apisports-key"))
+            class R:
+                status = 200
+                def read(self): return b"{}"
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+            return R()
+        status, body = P.call("apisports_football", "odds", {"season": 2026, "league": 1, "bookmaker": "dk"}, "K", opener)
+        self.assertEqual((status, seen["method"], seen["data"], seen["key"]), (200, "GET", None, "K"))
+        self.assertEqual(seen["url"], "https://v1.american-football.api-sports.io/odds?bookmaker=dk&league=1&season=2026")
+
+    def test_get_refuses_nested_params(self):
+        with self.assertRaises(ValueError):
+            P.call("apisports_football", "odds", {"x": {"y": 1}}, "K", lambda *a, **k: None)
+        with self.assertRaises(ValueError):
+            P.call("apisports_football", "odds", {"x": True}, "K", lambda *a, **k: None)
+
+    def test_workflow_passes_only_the_chosen_secret(self):
+        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/private-api-pull.yml").read_text()
+        self.assertIn("apisports_football", wf)
+        self.assertIn("API_SPORTS_KEY: ${{ inputs.service == 'apisports_football' && secrets.API_SPORTS_KEY || '' }}", wf)
+        self.assertNotIn("schedule:", wf)
+
 if __name__ == "__main__":
     unittest.main()
