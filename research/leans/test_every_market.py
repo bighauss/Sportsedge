@@ -65,6 +65,17 @@ class EveryMarket(unittest.TestCase):
         self.assertEqual(g["C@D"][0]["call"], "NO BET: too close to DK")
         self.assertEqual(g["E@F"][0]["call"], "NO BET: model too far from DK (outlier)")
 
+    def test_push_is_refunded_like_the_runner(self):
+        # 1H ML: tie (7%) is a push. p_model = P(win) unconditional; p_market = DK no-vig (no-tie) chance.
+        # runner: ev = pw*d + pp - 1; blend = 0.3*pw + 0.7*pk*(1-pp)
+        rows = [r("A@B", "1H ML", "A 1H ML", .50, .52, odds=100, p_push=.07),
+                r("A@B", "1H ML", "B 1H ML", .4464, .48, odds=-110, p_push=.07)]
+        x = build({"NFL": rows})["games"]["NFL"]["A@B"]
+        a = {l["pick"]: l for l in x}["A 1H ML"]
+        self.assertAlmostEqual(a["ev"], .50 * 2 + .07 - 1)
+        self.assertAlmostEqual(a["ev_blend"], (.3 * .50 + .7 * .52 * .93) * 2 + .07 - 1)
+        self.assertAlmostEqual(a["gap_pts"], (.50 / .93 - .52) * 100)
+
     def test_simple_grade_and_icon(self):
         # grade from the runners' 30/70 blended EV: 1% -> 60, 2% -> 70, 4% -> 90
         self.assertEqual(grade(0.01), (60, "🟡"))

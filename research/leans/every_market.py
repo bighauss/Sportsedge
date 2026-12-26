@@ -61,16 +61,22 @@ def build(rows_by_sport):
             pm, pk = float(r["p_model"]), float(r["p_market"])
             if not (0 <= pm <= 1 and 0 <= pk <= 1):
                 raise ValueError("PROBABILITY_OUT_OF_RANGE")
+            pp = float(r.get("p_push") or 0)
+            if not 0 <= pp < 1 or pm + pp > 1 + 1e-9:
+                raise ValueError("PUSH_PROBABILITY_OUT_OF_RANGE")
             k = (r["game"], r["market"])
-            if k not in best or pm - pk > best[k][0]:
-                best[k] = (pm - pk, r)
+            gap = pm / (1 - pp) - pk   # both as chance of winning given no push
+            if k not in best or gap > best[k][0]:
+                best[k] = (gap, r)
             seen[sport].add(r["market"])
         g = games.setdefault(sport, {})
         for (game, market), (gap, r) in best.items():
             held = r.get("held") or (BIAS_431 if sport == "CFB" and r.get("postseason") and "Over" in r["pick"] else None)
             flag = "HELD" if held else ("C" if r.get("evidence") == "NEGATIVE" else "")
-            ev = float(r["p_model"]) * _dec(r["odds"]) - 1
-            ev_blend = (BLEND_MODEL * float(r["p_model"]) + (1 - BLEND_MODEL) * float(r["p_market"])) * _dec(r["odds"]) - 1
+            pp = float(r.get("p_push") or 0)   # a push refunds the stake (runner _row convention)
+            ev = float(r["p_model"]) * _dec(r["odds"]) + pp - 1
+            bw = BLEND_MODEL * float(r["p_model"]) + (1 - BLEND_MODEL) * float(r["p_market"]) * (1 - pp)
+            ev_blend = bw * _dec(r["odds"]) + pp - 1
             odds = float(r["odds"])
             if not PRICE_MIN <= odds <= PRICE_MAX:
                 call = "NO BET: outside owner price range"
