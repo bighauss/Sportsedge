@@ -33,11 +33,11 @@ def ok(_):
 
 
 class FrozenConstants(unittest.TestCase):
-    def test_loads_the_preregistered_constants_and_pins_the_fit_hash(self):
+    def test_loads_the_v2_pregame_constants_and_pins_the_fit_hash(self):
         fit = C.load_fit()
-        self.assertEqual((fit["s_m"], fit["s_t"]), (0.5566, 0.4706))
-        self.assertEqual((fit["sd_m"], fit["sd_t"], fit["sd_tt"]), (9.95, 10.24, 7.167))
-        self.assertTrue(C.FIT_SHA256.startswith("c918a1f1"))
+        self.assertEqual((fit["s_m"], fit["s_t"]), (0.5396, 0.4706))
+        self.assertEqual((fit["sd_m"], fit["sd_t"], fit["sd_tt"]), (9.683, 10.551, 7.188))
+        self.assertTrue(C.FIT_SHA256.startswith("d62fbcf2"))
 
     def test_tampered_fit_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -55,26 +55,26 @@ class Pricing(unittest.TestCase):
 
     def test_total_uses_share_of_fg_total(self):
         mu = 0.4706 * 150
-        self.assertAlmostEqual(self.by[("TOTAL", 70.5)]["p_a"], 1 - Phi((70.5 - mu) / 10.24), places=12)
+        self.assertAlmostEqual(self.by[("TOTAL", 70.5)]["p_a"], 1 - Phi((70.5 - mu) / 10.551), places=12)
 
     def test_home_spread_uses_share_of_fg_margin(self):
-        mu = 0.5566 * 10
+        mu = 0.5396 * 10
         r = self.by[("SPREAD", -5.5)]
-        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.95), places=12)
+        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.683), places=12)
         self.assertAlmostEqual(r["p_a"] + r["p_b"], 1.0, places=12)
 
     def test_whole_line_push_is_separated(self):
-        mu = 0.5566 * 10; r = self.by[("SPREAD", -5.0)]
-        self.assertAlmostEqual(r["p_push"], Phi((5.5 - mu) / 9.95) - Phi((4.5 - mu) / 9.95), places=12)
-        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.95), places=12)
+        mu = 0.5396 * 10; r = self.by[("SPREAD", -5.0)]
+        self.assertAlmostEqual(r["p_push"], Phi((5.5 - mu) / 9.683) - Phi((4.5 - mu) / 9.683), places=12)
+        self.assertAlmostEqual(r["p_a"], 1 - Phi((5.5 - mu) / 9.683), places=12)
         self.assertAlmostEqual(r["p_a"] + r["p_b"] + r["p_push"], 1.0, places=12)
         dec = 1 + 100 / 110
         self.assertAlmostEqual(r["ev_a"], r["p_a"] * dec + r["p_push"] - 1, places=12)
 
     def test_team_totals_split_total_and_margin(self):
-        mt, mm = 0.4706 * 150, 0.5566 * 10
-        self.assertAlmostEqual(self.by[("TT_HOME", 38.5)]["p_a"], 1 - Phi((38.5 - (mt + mm) / 2) / 7.167), places=12)
-        self.assertAlmostEqual(self.by[("TT_AWAY", 32.5)]["p_a"], 1 - Phi((32.5 - (mt - mm) / 2) / 7.167), places=12)
+        mt, mm = 0.4706 * 150, 0.5396 * 10
+        self.assertAlmostEqual(self.by[("TT_HOME", 38.5)]["p_a"], 1 - Phi((38.5 - (mt + mm) / 2) / 7.188), places=12)
+        self.assertAlmostEqual(self.by[("TT_AWAY", 32.5)]["p_a"], 1 - Phi((32.5 - (mt - mm) / 2) / 7.188), places=12)
 
     def test_market_no_vig_and_status(self):
         r = self.by[("SPREAD", -5.5)]
@@ -88,7 +88,7 @@ class Moneyline(unittest.TestCase):
     def test_1h_moneyline_is_win_mass_with_tie_pushed(self):
         rows, _ = C.price(board(), totals_order=ok)
         r = next(x for x in rows if x["market"] == "ML")
-        mu, sd = 0.5566 * 10, 9.95
+        mu, sd = 0.5396 * 10, 9.683
         self.assertIsNone(r["line"])
         self.assertAlmostEqual(r["p_a"], 1 - Phi((0.5 - mu) / sd), places=12)
         self.assertAlmostEqual(r["p_push"], Phi((0.5 - mu) / sd) - Phi((-0.5 - mu) / sd), places=12)
