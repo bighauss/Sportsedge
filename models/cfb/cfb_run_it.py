@@ -63,7 +63,7 @@ def quote_sanity(pa, pb):
     """Reason code if this two-sided quote must not be priced, else None. Never looks at the model."""
     try:
         a, b = _american(pa), _american(pb)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):     # OverflowError: JSON Infinity price
         return "INVALID_PRICE: quote price not valid American odds"
     if abs(a) > MAX_ABS_PRICE or abs(b) > MAX_ABS_PRICE:
         return "IMPLAUSIBLE_PRICE_MAGNITUDE: implausible quote price magnitude"
@@ -102,6 +102,26 @@ def bowl_over_bias(card, bowl_ids):
             refused.append((r["game"], f"{r['market']} {r['pick']}: {BIAS_431_REASON}"))
         else:
             kept.append(r)
+    return kept, refused
+
+
+# RISK_POLICY.md: a model/market disagreement over 12 percentage points, raw or after the blend, is HOLD.
+# The raw gap is always the larger one, so testing it covers both.
+MAX_MODEL_MARKET_GAP = 0.12
+
+
+def gap_hold(card):
+    kept, refused = [], []
+    for r in card:
+        if r.get("p_model") is None or r.get("p_market") is None:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: HOLD_GAP_UNKNOWN: row has no probabilities"))
+            continue
+        gap = abs(r["p_model"] - r["p_market"])
+        if gap <= MAX_MODEL_MARKET_GAP + 1e-9:
+            kept.append(r)
+        else:
+            refused.append((r["game"], f"{r['market']} {r['pick']}: HOLD_GAP_OVER_12: raw model p {r['p_model']:.3f} "
+                                       f"vs no-vig {r['p_market']:.3f}"))
     return kept, refused
 
 
@@ -455,6 +475,8 @@ def refuse_post_cutoff_completions(games, now_utc):
         try:
             ko = dt.datetime.fromisoformat(str(g.get("startDate")).replace("Z", "+00:00"))
         except (TypeError, ValueError):
+            ko = None
+        if ko is None or ko.tzinfo is None:
             raise Fail(f"CAPTURE_VINTAGE_UNVERIFIABLE: completed game {g.get('id')} has no parseable kickoff")
         if ko >= now_utc:
             raise Fail(f"CAPTURE_VINTAGE_POST_CUTOFF: completed game {g.get('id')} kicked off "
@@ -1225,16 +1247,34 @@ def weather_bytes(url, fetch=None, sleep=None, clock=None):
         sleep(WEATHER_RETRY_SLEEP_S)
         return call()
 
+def _nonneg_finite(v, label):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        raise Fail(f"WEATHER_VALUE_INVALID:{label}")
+    return float(v)
+
+
 def weather_values(d, kickoff_utc):
     """Translate only captured forecast fields; original response bytes are archived by main."""
-    hrs = d["hourly"]["time"]; tgt = kickoff_utc.strftime("%Y-%m-%dT%H:00")
+    if not isinstance(d, dict) or not isinstance(d.get("hourly"), dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
+    hourly = d["hourly"]
+    hrs = hourly.get("time")
+    if not isinstance(hrs, list):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
+    tgt = kickoff_utc.strftime("%Y-%m-%dT%H:00")
     if tgt not in hrs:
         raise Fail("FORECAST_HOUR_MISSING")
     i = hrs.index(tgt)
-    rows = [min(i + k, len(hrs) - 1) for k in range(4)]  # ~game window
-    wind = max(d["hourly"]["wind_speed_10m"][j] for j in rows)
-    rain = sum(d["hourly"]["precipitation"][j] for j in rows)
-    snow = sum(d["hourly"]["snowfall"][j] for j in rows)
+    if i + 3 >= len(hrs):
+        raise Fail("FORECAST_HOUR_MISSING")
+    rows = [i + k for k in range(4)]  # strict 4-hour game window; never duplicate last hour
+    for key in ("wind_speed_10m", "precipitation", "snowfall"):
+        arr = hourly.get(key)
+        if not isinstance(arr, list) or len(arr) <= rows[-1]:
+            raise Fail(f"WEATHER_SERIES_SHORT:{key}")
+    wind = max(_nonneg_finite(hourly["wind_speed_10m"][j], "wind_speed_10m") for j in rows)
+    rain = sum(_nonneg_finite(hourly["precipitation"][j], "precipitation") for j in rows)
+    snow = sum(_nonneg_finite(hourly["snowfall"][j], "snowfall") for j in rows)
     ptype = "snow" if snow >= 0.5 else "heavy_rain" if rain >= 6 else "light" if rain >= 0.5 else "none"
     return {"windSpeed": round(wind, 1), "precipitation_type": ptype, "isForecast": True}
 
@@ -1268,22 +1308,27 @@ def _iso_dur_h(d):
 
 
 def _nws_series(props, key, uom):
+    if not isinstance(props, dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
     s = props.get(key) or {}
-    if s.get("uom") != uom:
-        raise Fail(f"NWS_UNIT_UNEXPECTED:{key}:{s.get('uom')}")
+    if not isinstance(s, dict) or s.get("uom") != uom:
+        raise Fail(f"NWS_UNIT_UNEXPECTED:{key}:{s.get('uom') if isinstance(s, dict) else None}")
     out = []
     for v in s.get("values", []):
         start, dur = v["validTime"].split("/")
         t0 = dt.datetime.fromisoformat(start).astimezone(dt.timezone.utc)
         h = _iso_dur_h(dur)
-        if v.get("value") is None or h <= 0:
+        val = v.get("value")
+        if val is None or h <= 0:
             continue
-        out.append((t0, t0 + dt.timedelta(hours=h), float(v["value"])))
+        out.append((t0, t0 + dt.timedelta(hours=h), _nonneg_finite(val, f"nws.{key}")))
     return out
 
 
 def nws_values(d, kickoff_utc):
     """NWS gridpoint JSON -> {windSpeed, precipitation_type, isForecast}, as weather_values."""
+    if not isinstance(d, dict) or not isinstance(d.get("properties"), dict):
+        raise Fail("WEATHER_PAYLOAD_MALFORMED")
     p = d["properties"]
     k0 = kickoff_utc.astimezone(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
     H = dt.timedelta(hours=1)
@@ -1298,11 +1343,26 @@ def nws_values(d, kickoff_utc):
     lo, hi = k0 - H, k0 + 3 * H
 
     def window_sum(key):
-        series, covered, total = _nws_series(p, key, "wmoUnit:mm"), dt.timedelta(0), 0.0
+        series, total, intervals = _nws_series(p, key, "wmoUnit:mm"), 0.0, []
         for a, b, v in series:
-            ov = min(b, hi) - max(a, lo)
-            if ov > dt.timedelta(0):
-                covered += ov; total += v * (ov / (b - a))
+            ca, cb = max(a, lo), min(b, hi)
+            if cb > ca:
+                intervals.append((ca, cb))
+                total += v * ((cb - ca) / (b - a))
+        # Merge intervals so overlapping blocks cannot mask an uncovered gap in [lo, hi]
+        intervals.sort()
+        covered = dt.timedelta(0)
+        cur_a, cur_b = None, None
+        for a, b in intervals:
+            if cur_a is None:
+                cur_a, cur_b = a, b
+            elif a <= cur_b:
+                cur_b = max(cur_b, b)
+            else:
+                covered += cur_b - cur_a
+                cur_a, cur_b = a, b
+        if cur_a is not None:
+            covered += cur_b - cur_a
         if covered < hi - lo:
             raise Fail("FORECAST_HOUR_MISSING")
         return total
@@ -1357,6 +1417,31 @@ REQUIRED_ADV = ["offense.plays", "offense.drives", "offense.ppa", "offense.succe
 def missing_adv(row):
     return [k for k in REQUIRED_ADV if M.g(row, k) is None]
 
+DUP_GAME_WINDOW_S = 6 * 3600
+
+
+def duplicate_matchup_teams(games, now_utc):
+    """Teams in a completed pre-run game that also appears under another id (same two teams,
+    kickoffs within DUP_GAME_WINDOW_S). Used by run() only; games_played itself is unchanged
+    because the registered C431-A history build calls it."""
+    kick, out = {}, set()
+    for g in games:
+        if not g.get("completed") or g.get("id") in (None, "", 0):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            continue
+        if ko >= now_utc:
+            continue
+        pair = frozenset((g.get("homeTeam"), g.get("awayTeam")))
+        for other_id, other in kick.get(pair, ()):
+            if other_id != str(g["id"]) and abs((other - ko).total_seconds()) < DUP_GAME_WINDOW_S:
+                out.update(pair)
+        kick.setdefault(pair, []).append((str(g["id"]), ko))
+    return out
+
+
 def games_played(games, now_utc):
     """Count only unique, previously completed game IDs observed in the live snapshot.
 
@@ -1379,8 +1464,15 @@ def games_played(games, now_utc):
         seen[key] = g
     n = {}
     for g in seen.values():
-        ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
-        if g.get("completed") and ko < now_utc:
+        if not g.get("completed"):
+            continue
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+            past = ko < now_utc
+        except (KeyError, AttributeError, TypeError, ValueError):
+            ambiguous.update((g.get("homeTeam"), g.get("awayTeam")))    # count unknown: withhold, never crash
+            continue
+        if past:
             for t in (g["homeTeam"], g["awayTeam"]):
                 n[t] = n.get(t, 0) + 1
     for t in ambiguous:
@@ -1496,6 +1588,8 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     else:
         _intake_clock_gate(intake, now_utc)
         gp = games_played(cap["games"], now_utc)
+        for t in duplicate_matchup_teams(cap["games"], now_utc):   # one game under two ids: count unknown
+            gp.pop(t, None)
         adv_bad = aggregate_vintage_withheld(cap["advanced"], gp, now_utc)
         unverified = aggregate_vintage_unverified(cap["advanced"], adv_bad)
         if capture_state == "POST_CUTOFF":
@@ -1659,7 +1753,12 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         why = kickoff_tbd(g)
         if why:
             withheld.append((label, why)); continue
-        ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        try:
+            ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, TypeError, ValueError):
+            ko = None
+        if ko is None or ko.tzinfo is None:
+            withheld.append((label, "KICKOFF_TIME_INVALID: CFBD start date is missing or unreadable")); continue
         if L.get("kickoff_ct"):
             want = dt.datetime.combine(ko.astimezone(CT).date(),
                                        dt.datetime.strptime(L["kickoff_ct"], "%I:%M %p").time(), CT)
@@ -1795,8 +1894,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             # rows. PRICE_CFB_PROPS remains the default-off owner switch and does
             # not override that. Diagnostics stay on the coverage record only.
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
+    card, gap_refused = gap_hold(card)
     card, capped = lane_caps(card)
-    withheld += bias_refused + capped
+    withheld += bias_refused + gap_refused + capped
     for row in card:
         row.pop("stars", None)
         row.pop("flames", None)
@@ -1910,8 +2010,11 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
                      "prop_coverage": coverage}}
 
 def recheck(doc, now_utc):
-    """Immediately before publication: anything that has kicked off moves to withheld."""
+    """Immediately before publication: anything that has kicked off, or is over the 12-point hold (a card
+    written before that rule), moves to withheld."""
     c = doc["card"]; keep = []
+    c["rows"], over = gap_hold(c["rows"])
+    c["withheld"] += [list(x) for x in over]
     started = {g["game"] for g in doc["model_projections"]["games"]
                if dt.datetime.fromisoformat(g["kickoff_utc"]) <= now_utc}
     for r in c["rows"]:

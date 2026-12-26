@@ -72,3 +72,12 @@ def test_odds_and_rule_gap_has_no_return():
         american_to_decimal(50)
     with pytest.raises(ValueError):
         settle_outright(is_winner=True, playoff_held=False, tied_first=2).net_return(5.0)
+
+
+def test_top_x_counts_validated_on_every_path():
+    """Hostile: a zero/negative/bool tie count used to settle WON on the Inc.-ties and LOST paths."""
+    for kw in ({"tied_at_cutoff": 0, "inc_ties": True}, {"tied_at_cutoff": -3, "inc_ties": True},
+               {"tied_at_cutoff": True}, {"paid_slots_left": 0}, {"tied_at_cutoff": 1.0}):
+        for inside in (True, False):
+            with pytest.raises(ValueError):
+                settle_top_x(inside_paid_places=inside, **kw)

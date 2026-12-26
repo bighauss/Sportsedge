@@ -1,0 +1,372 @@
+{
+ "days": [
+  "2026-11-12",
+  "2026-12-05"
+ ],
+ "generated_utc": "2026-12-26T00:56:46Z",
+ "hca_applied_mean": 11.119,
+ "label": "CBB_RECAL_DIAGNOSIS_FIT_SPLIT_ONLY_PAPER_0U",
+ "margin": {
+  "all": {
+   "bias_actual_minus_model": -4.963,
+   "mae": 12.161,
+   "n": 786
+  },
+  "dk_games": {
+   "bias_actual_minus_model": -5.208,
+   "dk_bias_actual_minus_dk": -0.419,
+   "dk_mae": 9.589,
+   "mae": 12.078,
+   "model_minus_dk": 4.789,
+   "n": 775
+  },
+  "encompassing_ols_actual_on_model_and_dk": {
+   "const": -0.84,
+   "dk": 0.9663,
+   "model": 0.0512
+  },
+  "resid_sd_model": 14.066,
+  "sd_dk": 12.043,
+  "sd_model_proj": 9.68,
+  "signal_slope": {
+   "ci95": [
+    -0.1108,
+    0.1466
+   ],
+   "intercept": -0.581,
+   "n": 775,
+   "slope": 0.034
+  },
+  "slope_actual_on_dk": {
+   "ci95": [
+    0.9468,
+    1.0724
+   ],
+   "intercept": -0.409,
+   "n": 775,
+   "slope": 0.9991
+  },
+  "slope_actual_on_model": {
+   "ci95": [
+    0.9651,
+    1.183
+   ],
+   "intercept": -6.205,
+   "n": 786,
+   "slope": 1.0812
+  },
+  "slope_dk_on_model": {
+   "ci95": [
+    0.9173,
+    1.0569
+   ],
+   "intercept": -4.675,
+   "n": 775,
+   "slope": 0.9923
+  }
+ },
+ "n_dk": 998,
+ "n_games": 1016,
+ "pace_cuts_proj_poss": [
+  67.62,
+  72.06
+ ],
+ "possessions": {
+  "bias_actual_minus_model": -1.404,
+  "mae": 4.564
+ },
+ "segments": {
+  "days_since_freeze": {
+   "0": {
+    "dk_margin_mae_nonneutral": 9.187,
+    "dk_total_mae": 13.671,
+    "home_margin_bias": -4.586,
+    "margin_mae_nonneutral": 11.972,
+    "margin_slope_actual_on_model": 0.885,
+    "model_margin_mae_dk_nonneutral": 11.884,
+    "model_total_mae_dk_games": 14.508,
+    "n": 226,
+    "n_dk": 222,
+    "total_bias": -0.998,
+    "total_mae": 14.481
+   },
+   "1": {
+    "dk_margin_mae_nonneutral": 10.161,
+    "dk_total_mae": 13.536,
+    "home_margin_bias": -4.704,
+    "margin_mae_nonneutral": 12.353,
+    "margin_slope_actual_on_model": 0.921,
+    "model_margin_mae_dk_nonneutral": 12.277,
+    "model_total_mae_dk_games": 14.411,
+    "n": 311,
+    "n_dk": 306,
+    "total_bias": -0.088,
+    "total_mae": 14.348
+   },
+   "2": {
+    "dk_margin_mae_nonneutral": 10.348,
+    "dk_total_mae": 12.0,
+    "home_margin_bias": -5.778,
+    "margin_mae_nonneutral": 12.83,
+    "margin_slope_actual_on_model": 0.887,
+    "model_margin_mae_dk_nonneutral": 12.752,
+    "model_total_mae_dk_games": 13.27,
+    "n": 219,
+    "n_dk": 214,
+    "total_bias": -0.652,
+    "total_mae": 13.686
+   },
+   "3": {
+    "dk_margin_mae_nonneutral": 8.575,
+    "dk_total_mae": 12.426,
+    "home_margin_bias": -4.917,
+    "margin_mae_nonneutral": 11.512,
+    "margin_slope_actual_on_model": 0.944,
+    "model_margin_mae_dk_nonneutral": 11.431,
+    "model_total_mae_dk_games": 14.424,
+    "n": 260,
+    "n_dk": 256,
+    "total_bias": -1.691,
+    "total_mae": 14.548
+   }
+  },
+  "pace": {
+   "fast": {
+    "dk_margin_mae_nonneutral": 9.419,
+    "dk_total_mae": 13.368,
+    "home_margin_bias": -4.62,
+    "margin_mae_nonneutral": 12.489,
+    "margin_slope_actual_on_model": 0.958,
+    "model_margin_mae_dk_nonneutral": 12.259,
+    "model_total_mae_dk_games": 15.245,
+    "n": 339,
+    "n_dk": 325,
+    "total_bias": -4.928,
+    "total_mae": 15.35
+   },
+   "mid": {
+    "dk_margin_mae_nonneutral": 9.971,
+    "dk_total_mae": 12.875,
+    "home_margin_bias": -4.852,
+    "margin_mae_nonneutral": 12.192,
+    "margin_slope_actual_on_model": 0.957,
+    "model_margin_mae_dk_nonneutral": 12.19,
+    "model_total_mae_dk_games": 13.267,
+    "n": 338,
+    "n_dk": 336,
+    "total_bias": -0.83,
+    "total_mae": 13.252
+   },
+   "slow": {
+    "dk_margin_mae_nonneutral": 9.38,
+    "dk_total_mae": 12.628,
+    "home_margin_bias": -5.433,
+    "margin_mae_nonneutral": 11.786,
+    "margin_slope_actual_on_model": 0.772,
+    "model_margin_mae_dk_nonneutral": 11.786,
+    "model_total_mae_dk_games": 14.096,
+    "n": 339,
+    "n_dk": 337,
+    "total_bias": 3.291,
+    "total_mae": 14.253
+   }
+  },
+  "rating_gap_abs_proj_margin": {
+   "12+": {
+    "dk_margin_mae_nonneutral": 9.908,
+    "dk_total_mae": 13.14,
+    "home_margin_bias": -4.665,
+    "margin_mae_nonneutral": 12.893,
+    "margin_slope_actual_on_model": 1.098,
+    "model_margin_mae_dk_nonneutral": 12.774,
+    "model_total_mae_dk_games": 14.275,
+    "n": 497,
+    "n_dk": 486,
+    "total_bias": -0.867,
+    "total_mae": 14.337
+   },
+   "5-12": {
+    "dk_margin_mae_nonneutral": 9.067,
+    "dk_total_mae": 13.666,
+    "home_margin_bias": -5.841,
+    "margin_mae_nonneutral": 10.865,
+    "margin_slope_actual_on_model": 0.44,
+    "model_margin_mae_dk_nonneutral": 10.865,
+    "model_total_mae_dk_games": 14.237,
+    "n": 288,
+    "n_dk": 283,
+    "total_bias": -0.126,
+    "total_mae": 14.299
+   },
+   "lt5": {
+    "dk_margin_mae_nonneutral": 9.173,
+    "dk_total_mae": 11.67,
+    "home_margin_bias": -4.624,
+    "margin_mae_nonneutral": 11.318,
+    "margin_slope_actual_on_model": 0.031,
+    "model_margin_mae_dk_nonneutral": 11.318,
+    "model_total_mae_dk_games": 13.957,
+    "n": 231,
+    "n_dk": 229,
+    "total_bias": -1.595,
+    "total_mae": 14.16
+   }
+  },
+  "season_phase": {
+   "early_lt_2026-11-22": {
+    "dk_margin_mae_nonneutral": 10.337,
+    "dk_total_mae": 12.708,
+    "home_margin_bias": -4.227,
+    "margin_mae_nonneutral": 13.15,
+    "margin_slope_actual_on_model": 0.953,
+    "model_margin_mae_dk_nonneutral": 13.098,
+    "model_total_mae_dk_games": 13.709,
+    "n": 365,
+    "n_dk": 356,
+    "total_bias": 0.601,
+    "total_mae": 13.946
+   },
+   "later": {
+    "dk_margin_mae_nonneutral": 9.082,
+    "dk_total_mae": 13.087,
+    "home_margin_bias": -5.466,
+    "margin_mae_nonneutral": 11.485,
+    "margin_slope_actual_on_model": 0.883,
+    "model_margin_mae_dk_nonneutral": 11.388,
+    "model_total_mae_dk_games": 14.459,
+    "n": 651,
+    "n_dk": 642,
+    "total_bias": -1.62,
+    "total_mae": 14.477
+   }
+  },
+  "site": {
+   "home": {
+    "dk_margin_mae_nonneutral": 9.589,
+    "dk_total_mae": 13.134,
+    "home_margin_bias": -4.963,
+    "margin_mae_nonneutral": 12.161,
+    "margin_slope_actual_on_model": 1.081,
+    "model_margin_mae_dk_nonneutral": 12.078,
+    "model_total_mae_dk_games": 14.171,
+    "n": 786,
+    "n_dk": 775,
+    "total_bias": -1.272,
+    "total_mae": 14.212
+   },
+   "neutral": {
+    "dk_margin_mae_nonneutral": null,
+    "dk_total_mae": 12.321,
+    "home_margin_bias": null,
+    "margin_mae_nonneutral": null,
+    "margin_slope_actual_on_model": 0.557,
+    "model_margin_mae_dk_nonneutral": null,
+    "model_total_mae_dk_games": 14.262,
+    "n": 230,
+    "n_dk": 223,
+    "total_bias": 0.714,
+    "total_mae": 14.54
+   }
+  },
+  "team_games_min": {
+   "3-4": {
+    "dk_margin_mae_nonneutral": 10.179,
+    "dk_total_mae": 13.054,
+    "home_margin_bias": -4.641,
+    "margin_mae_nonneutral": 13.327,
+    "margin_slope_actual_on_model": 0.91,
+    "model_margin_mae_dk_nonneutral": 13.307,
+    "model_total_mae_dk_games": 14.066,
+    "n": 364,
+    "n_dk": 354,
+    "total_bias": 0.292,
+    "total_mae": 14.333
+   },
+   "5-6": {
+    "dk_margin_mae_nonneutral": 9.749,
+    "dk_total_mae": 12.731,
+    "home_margin_bias": -4.273,
+    "margin_mae_nonneutral": 11.735,
+    "margin_slope_actual_on_model": 0.894,
+    "model_margin_mae_dk_nonneutral": 11.587,
+    "model_total_mae_dk_games": 14.424,
+    "n": 348,
+    "n_dk": 342,
+    "total_bias": -1.364,
+    "total_mae": 14.371
+   },
+   "7+": {
+    "dk_margin_mae_nonneutral": 8.871,
+    "dk_total_mae": 13.083,
+    "home_margin_bias": -5.833,
+    "margin_mae_nonneutral": 11.304,
+    "margin_slope_actual_on_model": 0.981,
+    "model_margin_mae_dk_nonneutral": 11.224,
+    "model_total_mae_dk_games": 14.074,
+    "n": 304,
+    "n_dk": 302,
+    "total_bias": -1.537,
+    "total_mae": 14.133
+   }
+  }
+ },
+ "total": {
+  "all": {
+   "bias_actual_minus_model": -0.822,
+   "mae": 14.286,
+   "n": 1016
+  },
+  "dk_games": {
+   "bias_actual_minus_model": -0.886,
+   "dk_bias_actual_minus_dk": 0.413,
+   "dk_mae": 12.952,
+   "mae": 14.191,
+   "model_minus_dk": 1.299,
+   "n": 998
+  },
+  "encompassing_ols_actual_on_model_and_dk": {
+   "const": 11.994,
+   "dk": 0.7882,
+   "model": 0.1326
+  },
+  "resid_sd_model": 18.259,
+  "sd_dk": 9.527,
+  "sd_model_proj": 13.405,
+  "signal_slope": {
+   "ci95": [
+    -0.0127,
+    0.2436
+   ],
+   "intercept": 0.263,
+   "n": 998,
+   "slope": 0.115
+  },
+  "slope_actual_on_dk": {
+   "ci95": [
+    0.8052,
+    1.0739
+   ],
+   "intercept": 9.207,
+   "n": 998,
+   "slope": 0.9407
+  },
+  "slope_actual_on_model": {
+   "ci95": [
+    0.5009,
+    0.6937
+   ],
+   "intercept": 59.579,
+   "n": 1016,
+   "slope": 0.597
+  },
+  "slope_dk_on_model": {
+   "ci95": [
+    0.5553,
+    0.6043
+   ],
+   "intercept": 61.392,
+   "n": 998,
+   "slope": 0.581
+  }
+ }
+}

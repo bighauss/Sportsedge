@@ -108,7 +108,8 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
     Rows are de-duplicated on identity; the merged list is archived as `{name}.raw.json`,
     whose receipt lists every part."""
     start, end = parse_z(start_utc), parse_z(end_utc)
-    rows, seen, parts, i = [], set(), [], 0
+    if not start < end: raise Hold(f"{name.upper()}_EMPTY_OR_REVERSED_RANGE")
+    rows, seen, parts, i = [], {}, [], 0
     while start < end:
         stop = min(start + timedelta(days=days), end)
         q = urllib.parse.urlencode({**params, "startDateRange": utcz(start), "endDateRange": utcz(stop)})
@@ -116,9 +117,14 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
         if not isinstance(part, list): raise Hold(f"{name.upper()}_NOT_A_LIST")
         if len(part) >= PROVIDER_ROW_CAP: raise Hold(f"{name.upper()}_WINDOW_TRUNCATED_AT_PROVIDER_ROW_CAP")
         for r in part:
+            if not isinstance(r, dict): raise Hold(f"{name.upper()}_ROW_NOT_AN_OBJECT")
             ident = (r.get("gameId", r.get("id")), r.get("teamId"))
-            if ident not in seen:
-                seen.add(ident); rows.append(r)
+            if ident[0] is None: raise Hold(f"{name.upper()}_ROW_WITHOUT_IDENTITY")
+            if ident in seen:
+                # an identical repeat at a window edge is kept once; a differing repeat is never resolved silently
+                if seen[ident] != r: raise Hold(f"{name.upper()}_CONFLICTING_DUPLICATE")
+                continue
+            seen[ident] = r; rows.append(r)
         parts.append(rec); start = stop; i += 1
     merged = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
     _archive(private_dir, name, merged)
@@ -126,6 +132,9 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
                   "url_without_credentials": base_url, "derived": "MERGED_DEDUPED_PARTS", "parts": parts}
 
 # ---------------------------------------------------------------- adapters (pure)
+DUP_MATCHUP_WINDOW_S = 6 * 3600
+
+
 def prior_games(games, boxes, observed_utc, season):
     """Finals before observation with possessions = mean of both teams' teamStats.possessions."""
     poss = {}
@@ -136,8 +145,16 @@ def prior_games(games, boxes, observed_utc, season):
     ids = {}
     for g in games:
         ids[str(g.get("id"))] = ids.get(str(g.get("id")), 0) + 1
-    out, census = [], {"finals": 0, "no_possessions": 0, "duplicate_game_id": 0, "team_mismatch": 0}
+    out, census = [], {"finals": 0, "no_possessions": 0, "duplicate_game_id": 0, "team_mismatch": 0,
+                       "duplicate_matchup": 0}
     obs = parse_z(observed_utc)
+    # The same two teams within DUP_MATCHUP_WINDOW_S under different game ids is one game recorded twice:
+    # quarantine every copy (it would otherwise count twice in pace, HCA and SD).
+    tips = {}
+    for g in games:
+        if g.get("status") == "final" and g.get("startTimeTbd") is False and parse_z(g["startDate"]) < obs:
+            tips.setdefault(frozenset((str(g.get("homeTeamId")), str(g.get("awayTeamId")))), []).append(
+                (parse_z(g["startDate"]), str(g.get("id"))))
     for g in games:
         if g.get("status") != "final" or g.get("startTimeTbd") is not False:
             continue
@@ -145,6 +162,10 @@ def prior_games(games, boxes, observed_utc, season):
             continue
         if ids[str(g["id"])] > 1:
             census["duplicate_game_id"] += 1; continue
+        tip = parse_z(g["startDate"])
+        if any(i != str(g["id"]) and abs((t - tip).total_seconds()) < DUP_MATCHUP_WINDOW_S
+               for t, i in tips[frozenset((str(g.get("homeTeamId")), str(g.get("awayTeamId"))))]):
+            census["duplicate_matchup"] += 1; continue
         # An unknown neutral flag cannot be treated as a true home game:
         # HCA is fitted from non-neutral prior finals.
         if type(g.get("neutralSite")) is not bool:
@@ -1270,7 +1291,11 @@ def main(argv=None):
             same = replay(x.replay_evidence, x.season, x.out)
         except (Hold, PC.Pass, ValueError, OSError, KeyError) as e:
             print(f"BLOCKED {type(e).__name__}: {e}", file=sys.stderr); return 2
-        print(f"SHADOW REPLAY done; matches frozen card: {same}"); return 0
+        print(f"SHADOW REPLAY done; matches frozen card: {same}")
+        if not same:
+            print("BLOCKED Hold: REPLAY_CARD_MISMATCH", file=sys.stderr)
+            return 1
+        return 0
     def blocked(code):
         print(f"BLOCKED Hold: {code}", file=sys.stderr)
         _write_receipt(x.out, x.run_id, datetime.now(timezone.utc), None, None, [f"Hold: {code}"], x.ledger)

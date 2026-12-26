@@ -214,6 +214,8 @@ class Engine:
                 s["sr"][k] = lr * s["sr"][k] + r[k]
             s["n_season"] += 1
             s.update(team_id=r["team_id"], team=r["team"], name=r["name"])
+            if "last_start" not in s or utc(r["start"]) > utc(s["last_start"]):
+                s["last_start"] = r["start"]
 
     def project(self, pid, opp_id, min_games=3):
         s = self.pl.get(pid)

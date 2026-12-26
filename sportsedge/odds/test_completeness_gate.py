@@ -280,5 +280,52 @@ class CompletenessTests(unittest.TestCase):
         self.assertNotIn("clv", z)
 
 
+    def test_post_start_quote_publication_fails_closed(self):
+        # Issue #298: observed & captured pregame, but durable publication completed at/after kickoff.
+        from sportsedge.odds.completeness_gate import CompletenessError, _recorded_quote
+        s = sample()
+        q = s["events"][0]["quotes"][0]
+        q["published_utc"] = s["events"][0]["kickoff_utc"]
+        with self.assertRaisesRegex(CompletenessError, "POST_START_PUBLICATION"):
+            _recorded_quote(q, _utc_test(s["events"][0]["kickoff_utc"]))
+        q["published_utc"] = "2026-11-17T01:42:00Z"  # after kickoff
+        out = evaluate(s)
+        self.assertTrue(out["failures"])
+        self.assertTrue(any("POST_START_PUBLICATION" in str(f.get("reason", "")) for f in out["failures"]))
+
+    def test_quote_publication_before_capture_and_invalid_rejected(self):
+        from sportsedge.odds.completeness_gate import CompletenessError, _recorded_quote
+        s = sample()
+        kickoff = _utc_test(s["events"][0]["kickoff_utc"])
+        q = dict(s["events"][0]["quotes"][0])
+        q["published_utc"] = "2026-11-16T20:59:59Z"  # before captured_utc
+        with self.assertRaisesRegex(CompletenessError, "PUBLICATION_BEFORE_CAPTURE"):
+            _recorded_quote(q, kickoff)
+        for bad in (None, "", "not-a-timestamp"):
+            q2 = dict(s["events"][0]["quotes"][0], published_utc=bad)
+            with self.subTest(bad=bad), self.assertRaises(CompletenessError):
+                _recorded_quote(q2, kickoff)
+
+    def test_event_level_post_start_publication_fails_closed(self):
+        s = sample()
+        s["events"][0]["published_utc"] = "2026-11-17T01:42:00Z"  # after kickoff
+        out = evaluate(s)
+        self.assertTrue(out["failures"])
+        self.assertTrue(any(f.get("reason") == "POST_START_PUBLICATION" for f in out["failures"]))
+
+    def test_pregame_publication_passes_and_is_deterministic(self):
+        s = sample()
+        s["events"][0]["published_utc"] = "2026-11-16T21:05:00Z"
+        for q in s["events"][0]["quotes"]:
+            q["published_utc"] = "2026-11-16T21:01:00Z"
+        out1 = evaluate(s)
+        out2 = evaluate(s)
+        self.assertEqual(out1["failures"], [])
+        self.assertEqual(out1, out2)
+
+def _utc_test(v):
+    from datetime import datetime, timezone
+    return datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(timezone.utc)
+
 if __name__ == "__main__":
     unittest.main()

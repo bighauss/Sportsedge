@@ -83,6 +83,11 @@ def price_rows(e, lines, params):
             r["status"] = "NO_PLAYER" if not cands else "AMBIGUOUS_PLAYER"
         else:
             m, f = e.project(cands[0], team)
+            # Fail closed: a pass market with no attempt projection is not priced either.
+            att = m.get("att")
+            if mk in U.PASS_MARKETS and (att is None or not math.isfinite(att) or att < U.MIN_PASS_ATTEMPTS):
+                r["status"] = "BLOCKED_QB_ATTEMPT_SHARE"
+                out.append(r); continue
             try:
                 line = float(r["line"])
                 if not math.isfinite(line):

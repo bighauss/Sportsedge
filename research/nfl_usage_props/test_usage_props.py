@@ -36,6 +36,26 @@ def league(weeks=6, season=2024):
     return U.attach(rows, {(r["game_id"], "rb"): (4, 0) for r in rows}, {(r["game_id"], "AAA"): (5, 4) for r in rows})
 
 
+def test_cameo_attempt_share_does_not_price_a_pass_prop():
+    """A backup's prior share must not be sold as a starter attempt line."""
+    rows = []
+    for w in range(1, 7):
+        rows += [row("qb1", 2024, w, pos="QB", name="Starter", att=34, cmp=22, pyd=240, ptd=1),
+                 row("qb2", 2024, w, pos="QB", name="New Guy", att=1, cmp=1, pyd=8)]
+    e = U.Engine(P)
+    for wk in U.by_week(U.attach(rows)):
+        e.update(wk)
+    cameo = C.price_rows(e, [{"player": "New Guy", "team": "AAA", "market": "pass attempts", "line": "28.5"}], P)
+    assert cameo[0]["status"] == "BLOCKED_QB_ATTEMPT_SHARE"
+    assert "p_over" not in cameo[0] and "u1_mean" not in cameo[0]
+    starter = C.price_rows(e, [{"player": "Starter", "team": "AAA", "market": "pass attempts", "line": "28.5"}], P)
+    assert starter[0]["status"] == "PROJECTED"
+    assert float(starter[0]["u1_mean"]) >= U.MIN_PASS_ATTEMPTS
+    # The block is passing-only. A rush line on the same player still follows the old path.
+    rush = C.price_rows(e, [{"player": "New Guy", "team": "AAA", "market": "rush attempts", "line": "2.5"}], P)
+    assert rush[0]["status"] == "PROJECTED"
+
+
 def test_shares_and_team_volume_from_prior_weeks_only():
     e = U.Engine(P)
     for wk in U.by_week(league()):
@@ -270,3 +290,15 @@ def test_td_skill_reads_only_prior_weeks():
         if r["week"] >= 6:
             r["rtd"] = 0
     assert C.engine_before(tampered, 2024, 6, p).project("qb") == base
+
+
+def test_pass_prop_without_attempt_projection_is_blocked():
+    """A projection that carries no attempt count must not price a passing prop."""
+    class NoAtt:
+        meta = {"1": {"name": "Some QB", "team": "AAA"}}
+        def project(self, pid, team):
+            return {"pyd": 240.0, "ryd": 10.0}, {}
+    for att_missing in (NoAtt(),):
+        r = C.price_rows(att_missing, [{"player": "Some QB", "team": "AAA", "market": "pass attempts", "line": "28.5"}], P)
+        assert r[0]["status"] == "BLOCKED_QB_ATTEMPT_SHARE"
+        assert "p_over" not in r[0]

@@ -50,7 +50,8 @@ def _rows(run_dir, stream):
 # Capture labels remain distinct from the canonical simulation family.
 D2_MARKETS = {"Spread": "spread", "Alt Spread": "spread", "Total": "total",
               "Alt Total": "total", "Moneyline": "moneyline", "Team Total": "team_total",
-              "Alt Team Total": "team_total", "Anytime TD": "defensive_touchdowns"}
+              "Alt Team Total": "team_total", "Anytime TD": "defensive_touchdowns",
+              "1H Spread": "spread", "1H Total": "total", "1H ML": "moneyline"}
 
 
 def d2_rows(doc):
@@ -63,18 +64,20 @@ def d2_rows(doc):
         kind = D2_MARKETS.get(original)
         side = r.get("side")
         line = r.get("line")
-        if kind != r.get("market") or r.get("period") != "FG":
+        expected_period = "1H" if original.startswith("1H ") else "FG"
+        prefix = "1H " if expected_period == "1H" else ""
+        if kind != r.get("market") or r.get("period") != expected_period:
             original = "UNKNOWN_ORIGINAL_MARKET"
             kind = None
         team = r.get(side) if side in ("home", "away") else None
         opponent = r["away"] if side == "home" else r["home"]
         selections = None
         if kind == "spread" and team:
-            selections = (f"{team} {line}", f"{opponent} {format(-Decimal(str(line)), 'f')}")
+            selections = (f"{team} {prefix}{line}", f"{opponent} {prefix}{format(-Decimal(str(line)), 'f')}")
         elif kind == "moneyline" and team:
-            selections = (f"{team} ML", f"{opponent} ML")
+            selections = (f"{team} {prefix}ML", f"{opponent} {prefix}ML")
         elif kind == "total":
-            selections = (f"Over {line}", f"Under {line}")
+            selections = (f"{prefix}Over {line}", f"{prefix}Under {line}")
         elif kind == "team_total" and team:
             selections = (f"{team} Over {line}", f"{team} Under {line}")
         elif kind == "defensive_touchdowns" and team:
@@ -118,12 +121,15 @@ def _kickoff_nflverse(row):
 
 
 def _within_days(gameday, asof, days):
-    """The card's game is played on its card date or within `days` after it."""
+    """The card's game is played on its US Eastern card date or within `days` after it."""
     try:
         d = datetime.fromisoformat(gameday).date()
-    except (TypeError, ValueError):
+        dt = datetime.fromisoformat(asof.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
         return False
-    a = datetime.fromisoformat(asof.replace("Z", "+00:00")).date()
+    if dt.tzinfo is None:
+        return False
+    a = dt.astimezone(ET).date()
     return 0 <= (d - a).days <= days
 
 

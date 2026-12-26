@@ -186,3 +186,39 @@ def test_freeze_rejects_file_observed_after_freeze_by_subsecond(tmp_path):
     _capture(tmp_path, [_box(d, d) for d in range(1, 6)], "2025-01-10T00:00:00.500000Z")
     rows, cen = C.load(tmp_path, "2025-01-10T00:00:00Z")
     assert rows == [] and cen["FILE_OBSERVED_AFTER_FREEZE"] == 1
+
+
+def test_unmatched_explicit_opponent_fails_closed_p2(tmp_path):
+    """Audit AUDIT_2H_PROPS_SGP.md P2: explicit unmatched opponent must not silently use league pace."""
+    alpha_boxes = [_box(d, d, team="Alpha", tid=1, opp="Beta", oid=2) for d in range(1, 6)]
+    beta_boxes = []
+    for d in range(1, 6):
+        b = _box(100 + d, d, team="Beta", tid=2, opp="Alpha", oid=1)
+        b["players"][0]["athleteId"] = 99
+        b["players"][0]["name"] = "Beta Player"
+        beta_boxes.append(b)
+    _capture(tmp_path, alpha_boxes + beta_boxes, "2025-01-10T00:00:00Z")
+    rows, _ = C.load(tmp_path, "2025-02-01T00:00:00Z")
+    e = CLI.engine_before(rows, "2025-01-05T12:00:00Z", P)
+    lines = [
+        {"player": "Joe Smith", "team": "Alpha", "opponent": "Nonexistent U", "market": "Points", "line": "11.5"},
+        {"player": "Joe Smith", "team": "Alpha", "opponent": "Beta", "market": "Points", "line": "11.5"},
+        {"player": "Joe Smith", "team": "Alpha", "market": "Points", "line": "11.5"},
+    ]
+    out = CLI.price_rows(e, lines, P)
+    assert out[0]["status"] == "NO_DATA: UNMATCHED_OPPONENT" and out[0]["p_over"] == ""
+    assert out[1]["status"] == "PROJECTED" and out[1]["opponent_pace_source"] == "TEAM_MATCHED"
+    assert out[2]["status"] == "PROJECTED" and out[2]["opponent_pace_source"] == "LEAGUE_FALLBACK_NO_OPPONENT"
+
+
+def test_stale_player_recency_gate_fails_closed_p3(tmp_path):
+    """Audit AUDIT_2H_PROPS_SGP.md P3: player last played >14d before cutoff fails closed."""
+    _capture(tmp_path, [_box(d, d) for d in range(1, 6)], "2025-01-10T00:00:00Z")
+    rows, _ = C.load(tmp_path, "2025-02-01T00:00:00Z")
+    e_stale = CLI.engine_before(rows, "2025-01-25T00:00:00Z", P)
+    lines = [{"player": "Joe Smith", "team": "Alpha", "market": "Points", "line": "11.5"}]
+    out_stale = CLI.price_rows(e_stale, lines, P, cutoff_utc="2025-01-25T00:00:00Z")
+    assert out_stale[0]["status"] == "NO_MODEL_STALE_PLAYER_LAST_PLAYED_OVER_14D"
+    assert out_stale[0]["p_over"] == ""
+    out_fresh = CLI.price_rows(e_stale, lines, P, cutoff_utc="2025-01-15T00:00:00Z")
+    assert out_fresh[0]["status"] == "PROJECTED" and 0 < out_fresh[0]["p_over"] < 1

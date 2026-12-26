@@ -27,6 +27,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -37,6 +38,7 @@ for p in (HERE, HERE / "game_model_r2", ROOT / "research" / "risk", HERE.parent 
 import runit_ledger as L  # noqa: E402
 import v22_configs as P   # noqa: E402
 import owner_price_scope as OS  # noqa: E402
+import extra_markets as XM  # noqa: E402
 
 RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
 R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
@@ -58,7 +60,10 @@ DEFAULT_CONFIG = {
     "pricing": "R2_KEYWEIGHTED",       # or "V3_NORMAL" (frozen ledger pricing)
 }
 FAMILY = {"Spread": "SPREAD", "Total": "TOTAL", "Moneyline": "ML",
-          "1H Spread": "1H_SPREAD", "1H Total": "1H_TOTAL", "1H ML": "1H_ML"}
+          "1H Spread": "1H_SPREAD", "1H Total": "1H_TOTAL", "1H ML": "1H_ML",
+          # extra_markets (team totals and alternate lines)
+          "Team Total": "TEAM_TOTAL", "1H Team Total": "1H_TEAM_TOTAL", "Alt Spread": "ALT_SPREAD",
+          "1H Alt Spread": "1H_ALT_SPREAD", "Alt Total": "ALT_TOTAL", "1H Alt Total": "1H_ALT_TOTAL"}
 
 
 # ---------------- 1. forecast (independent of market) ----------------
@@ -136,7 +141,11 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     from collections import Counter, deque, defaultdict
     import nfl_game_model as G
     rows = list(_csv.DictReader(open(history_csv)))
-    day = asof_utc[:10]
+    # nflverse gameday is the US Eastern date: compare in Eastern, or an evening game is dropped once UTC rolls over.
+    instant = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if instant.tzinfo is None:
+        raise ValueError("asof_utc must include a timezone")
+    day = instant.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
                    and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
     hist = defaultdict(lambda: deque(maxlen=window))
@@ -170,6 +179,51 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
         if filled:
             notes.append(f"{x['away']}@{x['home']}: {','.join(filled)} filled; qb_new from nflverse listed starter "
                          f"({r.get('away_qb_id') or '?'} / {r.get('home_qb_id') or '?'})")
+        out.append(g)
+    return out, notes
+
+
+def apply_weather_reports(slate, reports, asof_utc):
+    """Fill wind (mph) and temp (F) from pregame Open-Meteo receipts (sportsedge/data/open_meteo_pit.py
+    report JSON), keyed 'AWAY@HOME'. Point-in-time only: a receipt captured after asof, or after its own
+    event start, is refused. Board values win. Only an outdoor/open roof is filled; domes, closed and
+    unconfirmed retractable roofs keep the model's indoor/neutral handling. Returns (slate, notes)."""
+    def ts(text):
+        t = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            raise ValueError("weather receipt time must include a timezone")
+        return t
+    asof = ts(asof_utc)
+    out, notes = [], []
+    for x in slate:
+        g, key = dict(x), f"{x['away']}@{x['home']}"
+        rep = (reports or {}).get(key)
+        if rep is None:
+            out.append(g); continue
+        why = None
+        try:
+            cap, start = ts(rep["source_local_capture_utc"]), ts(rep["event_start_utc"])
+            fc = rep["event_hour_forecast"]
+            wind, temp = float(fc["wind_speed_10m"]), float(fc["temperature_2m"])
+        except (KeyError, TypeError, ValueError):
+            why = "malformed receipt"
+        if why is None and (cap > asof or cap >= start):
+            why = "captured after asof or kickoff"
+        if why is None and not (math.isfinite(wind) and math.isfinite(temp) and 0 <= wind <= 80 and -40 <= temp <= 130):
+            why = "value out of range"
+        if why is None and (rep.get("roof_status_owner_claim") != "OPEN" or g.get("roof") in ("dome", "closed")):
+            why = "roof not confirmed open"
+        if why:
+            notes.append(f"{key}: weather not used ({why})")
+            out.append(g); continue
+        filled = []
+        if g.get("wind") is None:
+            g["wind"] = wind; filled.append("wind")
+        if g.get("temp") is None:
+            g["temp"] = temp; filled.append("temp")
+        if filled:
+            notes.append(f"{key}: {','.join(filled)} from Open-Meteo receipt captured {rep['source_local_capture_utc']} "
+                         f"({rep.get('source_raw_sha256', '?')})")
         out.append(g)
     return out, notes
 
@@ -268,6 +322,10 @@ QUOTE_FIELDS = {"Spread": ("sp_a", "sp_h"), "Total": ("o", "u"), "Moneyline": ("
                 "1H Spread": ("h1_a", "h1_h"), "1H Total": ("h1_o", "h1_u"), "1H ML": ("h1_ml_a", "h1_ml_h")}
 EXPERIMENTAL_LABEL = "EXPERIMENTAL_CBB_PARITY_UNVALIDATED"
 MAX_PLAYS_PER_GAME = 3      # CBB owner lane cap (Dec 12, #687)
+# Owner go Dec 19 2026 (audit D5): v3 prop rows scale the DK-implied mean by the game-total ratio; they carry
+# no player-level information, so they are labelled market-scaled and never presented as independent.
+PROP_FORECAST_BASIS = "MARKET_SCALED"
+PROP_LEAN_LABEL = "MARKET_SCALED_UNVALIDATED"
 
 
 def _cluster(r):
@@ -364,13 +422,37 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
             r["status"] = "policy_hold"
             r["reject_reason"] = ";".join(holds)
     apply_dependency_holds(rows)
+    rededupe_after_holds(rows)
+    return rows
+
+
+def rededupe_after_holds(rows):
+    """D15 (owner go Dec 19): the ledger dedupes by signal before policy holds exist, so a held winner
+    could suppress an unheld sibling. Re-run the same signal dedup (blended-EV order) over the ledger's
+    qualifying pool, letting only unheld rows claim a signal. Stakes are untouched (always 0)."""
+    pool = [r for r in rows if r.get("qualifies") or r.get("status") == "deduped_same_signal"]
+    taken = set()
+    for r in sorted(pool, key=lambda r: -r["blended_ev"]):
+        holds = r.get("policy_holds")
+        if holds:
+            if r["status"] == "deduped_same_signal":
+                r["status"], r["reject_reason"] = "policy_hold", ";".join(holds)
+            r["card_eligible"] = False
+            continue
+        k = L._signal(r)
+        if k in taken:
+            r["qualifies"], r["card_eligible"], r["status"] = False, False, "deduped_same_signal"
+            continue
+        taken.add(k)
+        r["qualifies"], r["card_eligible"], r["status"] = True, True, "on_card"
     return rows
 
 
 # Derived markets have no points_gap of their own, so a full-game discrepancy
 # hold is propagated to them (research-only, conservative; frozen policy unchanged).
-DEPENDENTS = {"SPREAD": ("ML", "1H_SPREAD", "1H_ML", "PROP"),
-              "TOTAL": ("1H_TOTAL", "PROP")}
+DEPENDENTS = {"SPREAD": ("ML", "1H_SPREAD", "1H_ML", "PROP",
+                         "ALT_SPREAD", "1H_ALT_SPREAD", "TEAM_TOTAL", "1H_TEAM_TOTAL"),
+              "TOTAL": ("1H_TOTAL", "PROP", "ALT_TOTAL", "1H_ALT_TOTAL", "TEAM_TOTAL", "1H_TEAM_TOTAL")}
 
 
 def apply_dependency_holds(rows):
@@ -416,7 +498,18 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                              odds=None, status="rejected_input",
                              reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
                              qualifies=False, on_image=False, display_rank=None, model_p=None))
+    for r in rows:
+        if r.get("kind") == "prop":
+            r["forecast_basis"] = PROP_FORECAST_BASIS
     gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
+    extra, bad_extra = split_book(board.get("extra", []), cfg["book"])
+    priced = {r["game"] for r in rows if r.get("model_p") is not None and r["market"] in ("Spread", "Total")}
+    rows += XM.extra_rows([x for _, x in extra], {k: g for k, g in gk.items() if k in priced}, forecasts)
+    for i, x in bad_extra:
+        rows.append(dict(game=x.get("game") if isinstance(x, dict) else "?", kind="game", market="ALL",
+                         selection=f"extra input #{i}", odds=None, status="rejected_input",
+                         reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
+                         qualifies=False, on_image=False, display_rank=None, model_p=None))
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
@@ -432,7 +525,8 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
                     and 0.02 <= r.get("raw_ev", -1) <= 0.25 and not r.get("policy_holds")],
                    key=lambda r: -r["raw_ev"])
     for n, r in enumerate(leans, 1):
-        r["second_opinion_rank"], r["second_opinion_label"] = n, "MODEL_ONLY_UNVALIDATED"
+        r["second_opinion_rank"] = n
+        r["second_opinion_label"] = PROP_LEAN_LABEL if r.get("kind") == "prop" else "MODEL_ONLY_UNVALIDATED"
     exp_card, exp_held = experimental_card(rows, gk, cfg["experimental_card_weight"])
     return {"rows": rows, "card": card, "second_opinion": leans,
             "experimental_card": exp_card, "experimental_withheld": exp_held, "forecast_audit": faudit, "ledger_summary": summary,
@@ -444,7 +538,7 @@ def code_hashes():
     out = {}
     import nfl_game_model as G
     for name, mod in (("runit_nfl.py", sys.modules[__name__]), ("runit_ledger.py", L), ("v22_configs.py", P),
-                      ("nfl_game_model.py", G)):
+                      ("nfl_game_model.py", G), ("extra_markets.py", XM)):
         out[name] = _sha(Path(mod.__file__).read_bytes())
     return out
 
@@ -462,6 +556,7 @@ def write_outputs(out_dir, result, input_files):
         "experimental_card_count": len(result["experimental_card"]),
         "ledger_rows": len(result["rows"]),
         "independence": {"forecast": "INDEPENDENT_OF_MARKET_INPUTS",
+                         "props": PROP_FORECAST_BASIS + " (DK-implied mean x game-total ratio; not independent)",
                          "nfl_ranking_policy": P.NFL_V22["label"]},
     }
     with open(out / "ledger.jsonl", "x") as f:
@@ -484,20 +579,28 @@ def main(argv=None):
     ap.add_argument("--history", help="nflverse games.csv: build R2 projections instead of --projections")
     ap.add_argument("--adjustments", help="JSON list of adjustments (QB/injury feed output)")
     ap.add_argument("--config", help="JSON config overrides")
+    ap.add_argument("--weather", help="JSON {'AWAY@HOME': Open-Meteo pregame receipt} (sportsedge/data/open_meteo_pit.py)")
     ap.add_argument("--asof-utc", required=True)
     ap.add_argument("--out", required=True, help="new directory (must not exist)")
     a = ap.parse_args(argv)
     load = lambda p: json.loads(Path(p).read_text()) if p else None
     board = load(a.board)
+    wx_notes = []
+    if a.weather:
+        board["games"], wx_notes = apply_weather_reports(board.get("games", []), load(a.weather), a.asof_utc)
     if a.history:
         base, notes = r2_base_projections(a.history, board.get("games", []), a.asof_utc)
+        notes = wx_notes + notes
     elif a.projections:
         base, notes = load(a.projections), []
+        if a.weather:
+            notes.append("weather receipts ignored: --projections supplies fixed points (use --history to apply)")
     else:
         ap.error("--projections or --history required")
     res = run(board, base, load(a.adjustments) or [], config=load(a.config), asof_utc=a.asof_utc)
     res["forecast_audit"]["notes"].extend(notes)
     m = write_outputs(a.out, res, {"board": a.board, "projections": a.projections, "history": a.history,
+                                   "weather": a.weather,
                                    "adjustments": a.adjustments, "config": a.config})
     print(json.dumps({"ledger_rows": m["ledger_rows"], "card_count": m["card_count"],
                       "second_opinion_count": m["second_opinion_count"],

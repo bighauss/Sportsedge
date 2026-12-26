@@ -68,7 +68,7 @@ RUN IT CBB
     carry `games_csv`; a repeated header line in later parts is dropped.
   - Runs the unmodified D2 drive sim (5,000 sims), U1 usage props and the experimental card renderer on the
     nflverse warehouse (cached between runs, refreshed for the current season each run). Card = experimental,
-    unvalidated, PAPER 0u; EV > 20% or model-vs-DK gap > 0.15 is disagreement, not edge.
+    unvalidated, PAPER 0u; EV > 20% or model-vs-DK gap > 0.12 is disagreement, not edge.
 - RUN IT ALL = one request per sport.
 
 ## Result (ChatGPT reads the same issue)

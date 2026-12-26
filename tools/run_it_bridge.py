@@ -109,18 +109,24 @@ def canon_price(v):
 
 
 # Plausible DK line ranges per market family; outside -> refused, never "fixed".
+# Full-game bounds must not be applied to H1/H2: a real half total (68.5) was refused,
+# and a full-game total pasted onto a half (148.5) was kept. Half bands are the
+# ones already stated for this repair: total 35-140, team total 10-85, spread +/-40.
 CBB_LINE_BOUNDS = {"SPREAD": (-60, 60), "ALT_SPREAD": (-60, 60), "TOTAL": (80, 250), "ALT_TOTAL": (80, 250),
                    "TT_HOME": (20, 150), "TT_AWAY": (20, 150), "BOTH_TEAM_TOTAL": (20, 150)}
+CBB_HALF_LINE_BOUNDS = {"SPREAD": (-40, 40), "ALT_SPREAD": (-40, 40), "TOTAL": (35, 140), "ALT_TOTAL": (35, 140),
+                        "TT_HOME": (10, 85), "TT_AWAY": (10, 85), "BOTH_TEAM_TOTAL": (10, 85)}
 MILESTONE_BOUNDS = (0.5, 100)
 
 
-def _line_reason(market, line):
+def _line_reason(market, line, period="FG"):
     if market == "ML":
         return "ROW_LINE_INVALID" if line else None
     if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
         return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
     x = Decimal(line.strip())
-    lo, hi = CBB_LINE_BOUNDS.get(market, MILESTONE_BOUNDS)
+    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "H2") else CBB_LINE_BOUNDS
+    lo, hi = table.get(market, MILESTONE_BOUNDS)
     if not lo <= x <= hi:
         return "ROW_LINE_OUT_OF_RANGE"
     if (x * 2) % 1 != 0:
@@ -259,7 +265,7 @@ def _cbb_row_reason(r, now, request_cap):
         return "ROW_PLAYER_IDENTITY"
     if not one_sided and r["player"]:
         return "ROW_MARKET_IDENTITY"
-    why = _line_reason(m, r["line"])
+    why = _line_reason(m, r["line"], r["period"])
     if why:
         return why
     if not american_ok(r["price_a"]):
@@ -555,12 +561,18 @@ def _nfl_quote_prices(board, d):
     return a, b
 
 
-def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
+def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, official_inactive_positions=()):
     """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
 
     games: home,away,market,period,side,line,price_a,price_b[,selection,params] (d2_board format;
     price_b may be blank only for multiway selections). props: U1 lines format; price_under blank = one-sided.
-    Returns (json text {games_csv, props_csv}, exclusions, counts)."""
+    Returns (json text {games_csv, props_csv}, exclusions, counts).
+
+    Private callers may supply (player name, canonical team, position) triples
+    from the already verified official pregame list. They must match an
+    inactive identity to seed a team hold without a quoted player prop.
+    Position metadata is not accepted via the public request schema.
+    """
     _check_capture(captured_utc, now)
     out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
     excl, out, sources = [], {}, {}
@@ -580,7 +592,15 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=()):
         sources[key] = (hdr, rows[1:])
     # Preserve the conservative workload hold when both identity fields are
     # present, even when that player's own quote row is subsequently rejected.
-    held_teams = set()
+    roles = {}
+    for name, team, position in official_inactive_positions:
+        identity = (player_key(name), team)
+        if identity in out_keys:
+            roles.setdefault(identity, set()).add(position)
+    # A listed inactive WR can change targets and passing volume even if
+    # there is no direct DraftKings quote. Unmatched/conflicting roles do not
+    # replace the existing quote-based behavior.
+    held_teams = {team for (_, team), positions in roles.items() if positions == {"WR"}}
     if "props_csv" in sources:
         hdr, rows = sources["props_csv"]
         player_col, team_col = hdr.index("player"), hdr.index("team")

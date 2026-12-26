@@ -277,6 +277,11 @@ def select_quotes(candidates, freeze, *, max_age_hours):
 
 def _slate(raw):
     rows = _csv_rows(raw, SLATE_COLUMNS, "SLATE")
+    # Canonicalize game order so permuting slate rows yields identical rows and card_sha256.
+    rows.sort(key=lambda r: (
+        r["tipoff_utc"], r["game_id"], r["home_team_id"], r["away_team_id"],
+        r["season"], tuple(sorted(r.items())),
+    ))
     return rows, Counter(r["game_id"] for r in rows)
 
 

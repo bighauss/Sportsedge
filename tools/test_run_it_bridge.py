@@ -187,6 +187,18 @@ class CbbReconcile(unittest.TestCase):
         self.assertEqual(CbbRows.one(self, row("SPREAD", "99.5")), ["ROW_LINE_OUT_OF_RANGE"])
         self.assertEqual(CbbRows.one(self, row("TOTAL", "137.25")), ["ROW_LINE_INVALID"])
 
+    def test_half_lines_do_not_use_full_game_bounds(self):
+        # A real half total was refused, and a full-game total on a half row was kept.
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "68.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "68.5", period="FG")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "148.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "148.5", period="FG")), [])
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "25.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "40.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("TT_AWAY", "9.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="FG")), ["ROW_LINE_OUT_OF_RANGE"])
+
     def test_equivalent_price_strings_canonical_output(self):
         # Re-review 1: comparison AND output canonical, so any order gives one receipt.
         rows = [row("TOTAL", "137.5", "-112", "-108"), row("TOTAL", "137.50", "-0112", "-108"), row()]
@@ -508,6 +520,36 @@ class Nfl(unittest.TestCase):
         # Evans held (receiving family, inactive teammate had props); Irving rush kept; BAL lineman had no props
         self.assertEqual(sorted(reasons(excl)), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"])
         self.assertEqual(counts["props_kept"], 2)
+
+    def test_verified_inactive_wr_without_quote_holds_same_team_workload(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        p = (NFL_P + "\nSynthetic Passer,TB,pass attempts,25.5,-110,-110"
+             "\nSynthetic Receiver,TB,rec yds,10.5,-110,-110"
+             "\nSynthetic Runner,TB,rush yds,10.5,-110,-110"
+             "\nSynthetic Opponent,BAL,rec yds,10.5,-110,-110")
+        kwargs = {"inactive": ["Inactive Test Jr.|TB", "Second Inactive|TB"]}
+        _, _, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW, **kwargs)
+        self.assertEqual(counts["props_kept"], 4)
+        _, excluded, counts = B.normalize_nfl(
+            g, p, "2026-11-28T17:30:00Z", NOW, **kwargs,
+            official_inactive_positions=[("Inactive Test", "TB", "WR"), ("Second Inactive", "TB", "WR")])
+        self.assertEqual(counts["games_kept"], 1)
+        self.assertEqual(counts["props_kept"], 2)
+        self.assertEqual([(x["row"], x["reason"]) for x in excluded],
+                         [(2, "PROP_TEAMMATE_OF_INACTIVE_HELD"), (3, "PROP_TEAMMATE_OF_INACTIVE_HELD")])
+
+    def test_no_quote_role_requires_same_official_inactive_identity_and_unambiguous_wr(self):
+        g = NFL_G + "\nBAL,TB,spread,FG,home,-2.5,-110,-110"
+        p = NFL_P + "\nSynthetic Receiver,TB,rec yds,10.5,-110,-110"
+        for positions in ([("Other Test", "TB", "WR")], [("Inactive Test", "BAL", "WR")],
+                          [("Inactive Test", "TB", "CB")], [("Inactive Test", "TB", "")],
+                          [("Inactive Test", "TB", "WR"), ("Inactive Test", "TB", "CB")]):
+            with self.subTest(positions=positions):
+                _, excluded, counts = B.normalize_nfl(
+                    g, p, "2026-11-28T17:30:00Z", NOW, inactive=["Inactive Test|TB"],
+                    official_inactive_positions=positions)
+                self.assertEqual(counts["props_kept"], 1)
+                self.assertEqual(excluded, [])
 
     def test_inactive_field_parsed(self):
         r = B.parse_comment(nfl_block(inactive_players=["Chris Godwin Jr.|TB"]))

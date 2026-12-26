@@ -1,0 +1,227 @@
+{
+ "days": [
+  "2026-12-06",
+  "2026-12-19"
+ ],
+ "generated_utc": "2026-12-26T00:58:47Z",
+ "label": "CBB_RECAL_HOLDOUT_PAPER_0U",
+ "n_holdout_dk_games": 441,
+ "params_sha256": "bb7e1ab762f9c7a9fe827c1696d3ad2497837dd6b86135a3971ef7c9f66c1911",
+ "primary": {
+  "LIN_margin": {
+   "baseline_minus_candidate_mae": {
+    "ci95": [
+     -0.1214,
+     1.0091
+    ],
+    "clusters": 14,
+    "mean": 0.3592,
+    "n": 441,
+    "p_two_sided": 0.16178
+   },
+   "baseline_minus_candidate_mae_game_clustered": {
+    "ci95": [
+     -0.0776,
+     0.7905
+    ],
+    "clusters": 441,
+    "mean": 0.3592,
+    "n": 441,
+    "p_two_sided": 0.10179
+   },
+   "holm_p": 0.16178,
+   "mae_baseline": 10.849,
+   "mae_candidate": 10.489,
+   "mae_dk": 9.028,
+   "verdict": "FAIL"
+  },
+  "LIN_total": {
+   "baseline_minus_candidate_mae": {
+    "ci95": [
+     0.0137,
+     0.7249
+    ],
+    "clusters": 14,
+    "mean": 0.3275,
+    "n": 441,
+    "p_two_sided": 0.0372
+   },
+   "baseline_minus_candidate_mae_game_clustered": {
+    "ci95": [
+     -0.1319,
+     0.7838
+    ],
+    "clusters": 441,
+    "mean": 0.3275,
+    "n": 441,
+    "p_two_sided": 0.16418
+   },
+   "holm_p": 0.0744,
+   "mae_baseline": 14.758,
+   "mae_candidate": 14.43,
+   "mae_dk": 13.625,
+   "verdict": "FAIL"
+  },
+  "MKT_margin": {
+   "baseline_minus_candidate_mae": {
+    "ci95": [
+     1.1803,
+     2.5281
+    ],
+    "clusters": 14,
+    "mean": 1.8183,
+    "n": 441,
+    "p_two_sided": 0.0002
+   },
+   "baseline_minus_candidate_mae_game_clustered": {
+    "ci95": [
+     1.2635,
+     2.3796
+    ],
+    "clusters": 441,
+    "mean": 1.8183,
+    "n": 441,
+    "p_two_sided": 0.0002
+   },
+   "holm_p": 0.0008,
+   "mae_baseline": 10.849,
+   "mae_candidate": 9.03,
+   "mae_dk": 9.028,
+   "verdict": "PASS"
+  },
+  "MKT_total": {
+   "baseline_minus_candidate_mae": {
+    "ci95": [
+     0.7058,
+     1.5221
+    ],
+    "clusters": 14,
+    "mean": 1.0909,
+    "n": 441,
+    "p_two_sided": 0.0002
+   },
+   "baseline_minus_candidate_mae_game_clustered": {
+    "ci95": [
+     0.6326,
+     1.5473
+    ],
+    "clusters": 441,
+    "mean": 1.0909,
+    "n": 441,
+    "p_two_sided": 0.0002
+   },
+   "holm_p": 0.0008,
+   "mae_baseline": 14.758,
+   "mae_candidate": 13.667,
+   "mae_dk": 13.625,
+   "verdict": "PASS"
+  }
+ },
+ "secondary": {
+  "LIN_margin_vs_dk": {
+   "dk_minus_candidate_mae": {
+    "ci95": [
+     -1.9878,
+     -0.8705
+    ],
+    "clusters": 14,
+    "mean": -1.4611,
+    "n": 441,
+    "p_two_sided": 0.0002
+   }
+  },
+  "LIN_total_vs_dk": {
+   "dk_minus_candidate_mae": {
+    "ci95": [
+     -1.1229,
+     -0.4173
+    ],
+    "clusters": 14,
+    "mean": -0.8056,
+    "n": 441,
+    "p_two_sided": 0.0004
+   }
+  },
+  "MKT_margin_vs_dk": {
+   "dk_minus_candidate_mae": {
+    "ci95": [
+     -0.0064,
+     0.0017
+    ],
+    "clusters": 14,
+    "mean": -0.0021,
+    "n": 441,
+    "p_two_sided": 0.28617
+   }
+  },
+  "MKT_total_vs_dk": {
+   "dk_minus_candidate_mae": {
+    "ci95": [
+     -0.1129,
+     0.041
+    ],
+    "clusters": 14,
+    "mean": -0.0422,
+    "n": 441,
+    "p_two_sided": 0.29657
+   }
+  },
+  "ml_logloss": {
+   "LIN": 0.51887,
+   "MKT": 0.46289,
+   "baseline": 0.54678,
+   "baseline_minus_LIN": {
+    "ci95": [
+     -0.0054,
+     0.0651
+    ],
+    "clusters": 14,
+    "mean": 0.0279,
+    "n": 396,
+    "p_two_sided": 0.10959
+   },
+   "baseline_minus_MKT": {
+    "ci95": [
+     0.0356,
+     0.1411
+    ],
+    "clusters": 14,
+    "mean": 0.0839,
+    "n": 396,
+    "p_two_sided": 0.0002
+   },
+   "dk_minus_LIN": {
+    "ci95": [
+     -0.0827,
+     -0.0371
+    ],
+    "clusters": 14,
+    "mean": -0.0585,
+    "n": 396,
+    "p_two_sided": 0.0002
+   },
+   "dk_minus_MKT": {
+    "ci95": [
+     -0.007,
+     0.0015
+    ],
+    "clusters": 14,
+    "mean": -0.0025,
+    "n": 396,
+    "p_two_sided": 0.22558
+   },
+   "dk_minus_baseline": {
+    "ci95": [
+     -0.1418,
+     -0.0402
+    ],
+    "clusters": 14,
+    "mean": -0.0864,
+    "n": 396,
+    "p_two_sided": 0.0002
+   },
+   "dk_novig": 0.46035,
+   "n": 396
+  }
+ }
+}

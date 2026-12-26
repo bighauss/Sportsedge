@@ -15,6 +15,7 @@ No quotes or private data live in this file.
 """
 from __future__ import annotations
 
+import json
 import math
 from statistics import NormalDist
 
@@ -227,7 +228,8 @@ def game_offers(g):
 def prop_row(x, gm, proj, market_total):
     name, cv, el, kind = PROP_MARKETS[x["file"]]
     ap, hp = proj
-    pm = min(.97, imp(x["odds"]) / ONE_SIDED_VIG)
+    two_sided = _american(x.get("under"))     # audit D6: use DK's paired price when it is on the board
+    pm = nv(x["odds"], x["under"])[0] if two_sided else min(.97, imp(x["odds"]) / ONE_SIDED_VIG)
     k = x["line"]
     lo, hi = 0.01, 600
     for _ in range(80):
@@ -240,7 +242,8 @@ def prop_row(x, gm, proj, market_total):
     d = dec(x["odds"])
     row = _row(gm, name, f"{x['player']} {k}+ {name}", x["odds"], pmod, 0, pm,
                f"proj {mm:.1f}", kind="prop", model_mean=mm, market_mean=m, line=k,
-               scaling="whole_game_total_ratio", vig_basis="assumed_one_sided_1.045")
+               scaling="whole_game_total_ratio",
+               vig_basis="two_sided_novig" if two_sided else "assumed_one_sided_1.045")
     row["raw_ev"] = pmod * d - 1                           # v3 prop formulas
     row["blended_ev"] = (BLEND_MODEL * pmod + (1 - BLEND_MODEL) * pm) * d - 1
     if mm < k - 0.5:
@@ -251,7 +254,7 @@ def prop_row(x, gm, proj, market_total):
 
 def _signal(x):
     s = x["selection"]
-    if x["market"] in ("Spread", "Moneyline", "1H Spread", "1H ML"):
+    if x["market"] in ("Spread", "Moneyline", "1H Spread", "1H ML", "Alt Spread", "1H Alt Spread"):
         return x["game"] + s.split()[0]
     if "Total" in x["market"]:
         return x["game"] + ("O" if "Over" in s else "U")
@@ -278,13 +281,23 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
     one rejected row per known original offer; only a malformed input collapses to one row."""
     rows, proj, mtot = [], {}, {}
     seen_games, rejected_offer_rows, malformed_games = set(), 0, 0
+    # Same game offered twice with different content (e.g. a stale and a fresh capture): which one is
+    # current is unknown, so every copy is held instead of letting the first row win.
+    variants = {}
+    for g in games:
+        if isinstance(g, dict):
+            variants.setdefault(f"{g.get('away')}@{g.get('home')}", set()).add(
+                json.dumps(g, sort_keys=True, default=repr))
+    conflicting = {gm for gm, v in variants.items() if len(v) > 1}
     for i, g in enumerate(games):
         h1_absent = _h1_absent(g)
         reason = _bad_game(g, with_h1=not h1_absent)
         well_formed = not reason
         gm = f"{g.get('away')}@{g.get('home')}" if isinstance(g, dict) else f"game input #{i}"
         if not reason:
-            if gm in seen_games:
+            if gm in conflicting:
+                reason = "conflicting_duplicate_offer"
+            elif gm in seen_games:
                 reason = "duplicate_offer"
             elif gm not in projections:
                 reason = "missing_input:projection"

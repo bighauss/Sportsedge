@@ -50,5 +50,34 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(len({json.loads(x)["file"] for x in lines}), 2)
 
 
+    def test_partial_reports_and_late_games_do_not_become_availability_evidence(self):
+        r = S.take((HDR + ROWS).encode(), "2026-12-13T18:00:00.125Z", 2026, 14, KICK, self.d)
+        self.assertEqual(r["observed_utc"], "2026-12-13T18:00:00.125000Z")
+        self.assertEqual(r["game_report_coverage"], {
+            "DEN@NYJ": {"state": "POST_KICKOFF_NOT_PREGAME", "teams_with_report": 1},
+            "WAS@MIN": {"state": "PARTIAL_TEAM_REPORT", "teams_with_report": 1},
+        })
+        self.assertFalse(r["official_inactives_verified"])
+
+    def test_report_coverage_is_not_active_status_and_omitted_teams_are_explicit(self):
+        raw = (HDR + ROWS + ROWS.splitlines()[0].replace(",WAS,", ",MIN,") + "\n").encode()
+        games = KICK | {"LAC@LV": "2026-12-13T21:30:00Z"}
+        r = S.take(raw, "2026-12-13T17:00:00Z", 2026, 14, games, self.d)
+        self.assertEqual(r["game_report_coverage"]["WAS@MIN"],
+                         {"state": "BOTH_TEAMS_REPORTED_NOT_INACTIVES", "teams_with_report": 2})
+        self.assertEqual(r["game_report_coverage"]["LAC@LV"],
+                         {"state": "NO_TEAM_REPORTS", "teams_with_report": 0})
+        self.assertFalse(r["official_inactives_verified"])
+
+    def test_two_observations_in_one_second_are_retained_exactly(self):
+        raw = (HDR + ROWS).encode()
+        a = S.take(raw, "2026-12-13T17:00:00.100Z", 2026, 14, KICK, self.d)
+        b = S.take(raw, "2026-12-13T17:00:00.900Z", 2026, 14, KICK, self.d)
+        self.assertNotEqual(a["file"], b["file"])
+        self.assertTrue(b["unchanged_since_previous"])
+        with self.assertRaisesRegex(S.Reject, "DUPLICATE_CAPTURE_TIME"):
+            S.take(raw, "2026-12-13T17:00:00.900Z", 2026, 14, KICK, self.d)
+
+
 if __name__ == "__main__":
     unittest.main()

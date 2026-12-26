@@ -32,6 +32,16 @@ class Runner(unittest.TestCase):
         self.assertEqual(len(fd), 1)
         self.assertTrue(all(r["approved_stake_u"] == 0 for r in res["rows"]))
 
+    def test_props_labelled_market_scaled(self):  # audit D5, owner go Dec 19
+        res = self.run_it()
+        props = [r for r in res["rows"] if r.get("kind") == "prop" and r.get("model_p") is not None]
+        self.assertTrue(props)
+        self.assertTrue(all(r["forecast_basis"] == "MARKET_SCALED" for r in props))
+        self.assertTrue(all(r.get("forecast_basis") is None for r in res["rows"] if r.get("kind") == "game"))
+        for r in res["second_opinion"]:
+            want = "MARKET_SCALED_UNVALIDATED" if r.get("kind") == "prop" else "MODEL_ONLY_UNVALIDATED"
+            self.assertEqual(r["second_opinion_label"], want)
+
     def test_forecast_independent_of_market_prices(self):
         a = self.run_it()["forecast_audit"]["final"]
         b2 = copy.deepcopy(BOARD)
@@ -145,7 +155,8 @@ class Runner(unittest.TestCase):
             out = Path(d, "run1")
             R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
             m = json.loads((out / "manifest.json").read_text())
-            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py"})
+            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py",
+                                                    "extra_markets.py"})
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):
@@ -269,6 +280,21 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
         self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
 
+    def test_evening_game_kept_after_utc_date_rolls_past_local_gameday(self):
+        # LA@SEA 2026-12-25 20:15 ET is 2026-12-26 01:15 UTC; a 01:00 UTC asof is still pregame and the
+        # upcoming row must be found (before the fix it was dropped: gameday 12-25 < UTC date 12-26).
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "LA", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("2026_16_LA_SEA", 2026, 16, "2026-12-25", "20:15", "LA", "SEA", "", "", 10, 10, "outdoors",
+                     "q2", "s1"))
+        slate = [{"away": "LA", "home": "SEA"}]
+        path = self.hist(rows)
+        before = R.slate_inputs_from_history(path, slate, "2026-12-25T23:00:00Z")
+        after = R.slate_inputs_from_history(path, slate, "2026-12-26T01:00:00Z")
+        self.assertFalse(any("no upcoming nflverse row" in n for n in after[1]), after[1])
+        self.assertEqual(after, before)
+        self.assertEqual((after[0][0]["away_rest"], after[0][0]["away_qb_new"]), (10, 1))
+
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
         slate = [{"away": "PIT", "home": "JAX", "away_rest": 7, "roof": "outdoors", "away_qb_new": 0},
@@ -277,3 +303,78 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
         self.assertEqual(out[0]["home_rest"], 8)
         self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
+
+
+class HostileBoardInputs(unittest.TestCase):
+    """Hostile pass (integration-final 2026-12-26): duplicate, malformed and conflicting board rows."""
+
+    def rows_for(self, board, gm="NYJ@BUF"):
+        res = R.run(board, copy.deepcopy(BASE))
+        return res, [r for r in res["rows"] if r["game"] == gm]
+
+    def test_exact_duplicate_game_kept_once_with_denominator(self):
+        b = copy.deepcopy(BOARD); b["games"].append(game("NYJ", "BUF", -3.5, 44.5))
+        res, rr = self.rows_for(b)
+        self.assertEqual(sum(r.get("reject_reason") == "duplicate_offer" for r in rr), 12)
+        self.assertTrue(any(r.get("model_p") is not None for r in rr))
+
+    def test_conflicting_duplicate_game_is_held_not_first_wins(self):
+        # Two DK rows for the same game with different lines: neither may be priced silently.
+        b = copy.deepcopy(BOARD); b["games"].append(game("NYJ", "BUF", -7.5, 40.5))
+        res, rr = self.rows_for(b)
+        self.assertEqual(len(rr) - sum(r["kind"] == "prop" for r in rr), 24)  # both originals kept in the denominator
+        self.assertTrue(all(r["status"] == "rejected_input" for r in rr if r["kind"] == "game"))
+        self.assertTrue(all(r["reject_reason"] == "conflicting_duplicate_offer" for r in rr if r["kind"] == "game"))
+        for card in (res["card"], res["experimental_card"]):
+            self.assertFalse([r for r in card if r["game"] == "NYJ@BUF"])
+
+    def test_malformed_prices_never_priced(self):
+        for bad in ("-110", float("nan"), float("inf"), True, 50, None):
+            with self.subTest(bad=bad):
+                b = copy.deepcopy(BOARD); b["games"][0]["sp_a"] = bad
+                _, rr = self.rows_for(b)
+                self.assertTrue(rr)
+                self.assertTrue(all(r["status"] == "rejected_input" for r in rr))
+
+
+class WeatherReceipts(unittest.TestCase):
+    """Pregame Open-Meteo receipts feed R2's wind/temp terms (point-in-time, board wins, roof-gated)."""
+
+    def rep(self, cap="2026-12-27T15:00:00Z", start="2026-12-27T18:00:00Z", wind=18.0, temp=28.0, roof="OPEN"):
+        return {"source_local_capture_utc": cap, "event_start_utc": start, "roof_status_owner_claim": roof,
+                "source_raw_sha256": "sha256:" + "0" * 64,
+                "event_hour_forecast": {"wind_speed_10m": wind, "temperature_2m": temp}}
+
+    def run_one(self, game, rep, asof="2026-12-27T16:00:00Z"):
+        return R.apply_weather_reports([game], {"BUF@NE": rep}, asof)
+
+    def test_fills_outdoor_game(self):
+        (g,), notes = self.run_one({"away": "BUF", "home": "NE", "roof": "outdoors"}, self.rep())
+        self.assertEqual((g["wind"], g["temp"]), (18.0, 28.0))
+        self.assertIn("Open-Meteo", notes[0])
+
+    def test_board_values_win(self):
+        (g,), _ = self.run_one({"away": "BUF", "home": "NE", "wind": 5, "temp": 50}, self.rep())
+        self.assertEqual((g["wind"], g["temp"]), (5, 50))
+
+    def test_refuses_capture_after_asof_or_kickoff(self):
+        for rep in (self.rep(cap="2026-12-27T16:30:00Z"), self.rep(cap="2026-12-27T18:00:00Z")):
+            (g,), notes = self.run_one({"away": "BUF", "home": "NE"}, rep, asof="2026-12-27T19:00:00Z"
+                                       if rep["source_local_capture_utc"].endswith("18:00:00Z") else "2026-12-27T16:00:00Z")
+            self.assertNotIn("wind", g)
+            self.assertIn("not used", notes[0])
+
+    def test_roof_gate_and_bad_values(self):
+        for game, rep in (({"away": "BUF", "home": "NE"}, self.rep(roof="RETRACTABLE_UNCONFIRMED")),
+                          ({"away": "BUF", "home": "NE", "roof": "dome"}, self.rep()),
+                          ({"away": "BUF", "home": "NE"}, self.rep(wind=float("nan"))),
+                          ({"away": "BUF", "home": "NE"}, self.rep(temp=500)),
+                          ({"away": "BUF", "home": "NE"}, {"event_hour_forecast": {}})):
+            (g,), notes = self.run_one(game, rep)
+            self.assertNotIn("wind", g)
+            self.assertIn("not used", notes[0])
+
+    def test_no_receipt_leaves_game_unchanged(self):
+        (g,), notes = R.apply_weather_reports([{"away": "KC", "home": "DEN"}], {}, "2026-12-27T16:00:00Z")
+        self.assertEqual(g, {"away": "KC", "home": "DEN"})
+        self.assertEqual(notes, [])

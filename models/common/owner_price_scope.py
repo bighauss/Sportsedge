@@ -8,8 +8,10 @@ probability needs both sides. This fails closed: the in-band side of that quote 
 either. Refused quotes are returned with a named reason, never dropped silently. Captures stay
 full-board; this filters only what is priced.
 
-* Owner exclusions: games involving Tennessee or any college team located in Illinois are not
-  priced (same list as the frozen CBB C1H / BO1 research copies). Withheld with a named reason.
+* Owner exclusions: games involving any college team located in Illinois are not priced.
+  Withheld with a named reason. Tennessee was removed on Dec 19 2026 by direct owner ruling
+  ("It's not on my do not price list"); the frozen CBB C1H / BO1 research copies keep their
+  original lists unchanged as historical records.
 """
 import re
 import unicodedata
@@ -37,8 +39,8 @@ def refusal(prices, *, moneyline):
     return None
 
 
-EXCLUSION_REASON = "OWNER_EXCLUSION: Tennessee and Illinois college teams are not priced"
-_EXCLUDED_NAMES = ("Tennessee", "Tennessee Volunteers", "Illinois", "Illinois Fighting Illini", "Illinois State",
+EXCLUSION_REASON = "OWNER_EXCLUSION: Illinois college teams are not priced"
+_EXCLUDED_NAMES = ("Illinois", "Illinois Fighting Illini", "Illinois State",
                    "Northern Illinois", "Southern Illinois", "SIU Edwardsville", "SIUE", "Eastern Illinois",
                    "Western Illinois", "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul",
                    "Northwestern", "Chicago State")

@@ -19,7 +19,33 @@ from models.cfb import cfb_ledger as ledger            # noqa: E402
 STAT = {"rush_yds": ("rushing", "YDS"), "pass_yds": ("passing", "YDS"),
         "rec_yds": ("receiving", "YDS"), "receptions": ("receiving", "REC")}
 
-def dec(am): am = float(am); return 1 + (am / 100 if am > 0 else 100 / -am)
+NON_FINAL_STATUSES = frozenset({"postponed", "cancelled", "canceled", "suspended", "abandoned"})
+
+
+def _valid_score(v):
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and v >= 0
+
+
+def _valid_line(v):
+    if isinstance(v, bool) or v is None:
+        return None
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def dec(am):
+    if isinstance(am, bool) or am is None:
+        raise ValueError("ODDS_INVALID")
+    try:
+        am = float(am)
+    except (TypeError, ValueError):
+        raise ValueError("ODDS_INVALID") from None
+    if not math.isfinite(am) or abs(am) < 100:
+        raise ValueError("ODDS_INVALID")
+    return 1 + (am / 100 if am > 0 else 100 / -am)
 
 def player_stats(players_payload):
     """CFBD /games/players -> {(game_id, playerId): {"rushing.YDS": v, ...}}."""
@@ -44,34 +70,57 @@ def _ou(pick, value, line):
     if value == line: return "P", None
     return ("W" if (value > line) == (mt.group(1) == "Over") else "L"), None
 
+def _half_scores(g):
+    hl, al = g.get("homeLineScores"), g.get("awayLineScores")
+    if not isinstance(hl, list) or not isinstance(al, list) or len(hl) < 2 or len(al) < 2:
+        return None
+    if not all(_valid_score(x) for x in hl[:2]) or not all(_valid_score(x) for x in al[:2]):
+        return None
+    return sum(hl[:2]), sum(al[:2])
+
+
 def result(row, g, pstats):
     """W / L / P, or (None, reason)."""
+    status = str(g.get("status") or "").strip().lower()
+    if status in NON_FINAL_STATUSES:
+        return None, "GAME_POSTPONED_OR_CANCELLED"
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
-    m, pick = row["market"], row["pick"]
+    if not (_valid_score(hp) and _valid_score(ap)): return None, "SCORE_INVALID"
+    m, pick = row.get("market") or "", row.get("pick") or ""
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
         if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread", "Alt Spread"):
         if m == "1H Spread":
-            hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
-            if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
-            hp, ap = sum(hl[:2]), sum(al[:2])
-        team, line = pick.rsplit(" ", 1); line = float(line)
+            hs = _half_scores(g)
+            if hs is None: return None, "NO_HALF_SCORES"
+            hp, ap = hs
+        if " " not in pick: return None, "PICK_UNPARSED"
+        team, raw_line = pick.rsplit(" ", 1)
+        line = _valid_line(raw_line)
+        if line is None: return None, "LINE_INVALID"
         mg = (hp - ap) if team == H else (ap - hp) if team == A else None
         if mg is None: return None, "PICK_TEAM_UNMATCHED"
         return ("P" if mg + line == 0 else "W" if mg + line > 0 else "L"), None
-    if m in ("Total", "Alt Total"): return _ou(pick, hp + ap, float(row["line"]))
+    if m in ("Total", "Alt Total"):
+        line = _valid_line(row.get("line"))
+        if line is None: return None, "LINE_INVALID"
+        return _ou(pick, hp + ap, line)
     if m == "1H Total":
-        hl, al = g.get("homeLineScores") or [], g.get("awayLineScores") or []
-        if len(hl) < 2 or len(al) < 2: return None, "NO_HALF_SCORES"
-        return _ou(pick, sum(hl[:2]) + sum(al[:2]), float(row["line"]))
+        hs = _half_scores(g)
+        if hs is None: return None, "NO_HALF_SCORES"
+        line = _valid_line(row.get("line"))
+        if line is None: return None, "LINE_INVALID"
+        return _ou(pick, hs[0] + hs[1], line)
     if m.endswith(" TT"):
         team = m[:-3]
         pts = hp if team == H else ap if team == A else None
         if pts is None: return None, "TT_TEAM_UNMATCHED"
-        return _ou(pick, pts, float(row["line"]))
+        line = _valid_line(row.get("line"))
+        if line is None: return None, "LINE_INVALID"
+        return _ou(pick, pts, line)
     if m.startswith("Prop "):
         mk = m[5:]; pid = row.get("player_id")
         if not pid: return None, "PROP_NO_PROVIDER_ID"
@@ -80,7 +129,9 @@ def result(row, g, pstats):
         cat, typ = STAT.get(mk, (None, None))
         v = st.get(f"{cat}.{typ}")
         if v is None: return None, "PROP_STAT_MISSING"
-        return _ou(pick, v, float(row["line"]))
+        line = _valid_line(row.get("line"))
+        if line is None: return None, "LINE_INVALID"
+        return _ou(pick, v, line)
     return None, "MARKET_UNSUPPORTED"
 
 SEASON_TYPES = ("regular", "postseason")
@@ -125,9 +176,15 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                     census["held:" + verdict] += 1; continue
                 census["second_source_confirmed"] += 1
             units = None
-            if res == "W": units = dec(r["odds"]) - 1
-            elif res == "L": units = -1.0
-            elif res == "P": units = 0.0
+            if res in ("W", "L", "P"):
+                try:
+                    d_odds = dec(r.get("odds"))
+                except ValueError:
+                    res, why, units = None, "ODDS_INVALID", None
+                else:
+                    if res == "W": units = d_odds - 1
+                    elif res == "L": units = -1.0
+                    elif res == "P": units = 0.0
             ledger.append(ledger_path, {
                 "type": "GAME_GRADED", "source": "cfb_run_it", "card_sha256": e["card_sha256"], "row_index": i,
                 "game_id": str(r["cfbd_game_id"]), "market": r["market"], "pick": r["pick"], "line": r.get("line"),

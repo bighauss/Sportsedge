@@ -133,6 +133,13 @@ def _recorded_quote(row, start):
         raise CompletenessError("ORIGINAL_RECEIPT_HASH_MISSING")
     if not isinstance(h, str) or not re.fullmatch(r"[a-f0-9]{64}", h):
         raise CompletenessError("INVALID_SOURCE_RECEIPT_HASH")
+    # Issue #298: preserve publication time distinctly; post-start publication fails closed.
+    if "published_utc" in row:
+        published = _utc(row["published_utc"])
+        if published < captured:
+            raise CompletenessError("PUBLICATION_BEFORE_CAPTURE")
+        if published >= start:
+            raise CompletenessError("POST_START_PUBLICATION")
 
 
 def evaluate(archive):
@@ -153,6 +160,10 @@ def evaluate(archive):
         if sport not in SPORTS:
             raise CompletenessError("SPORT_NOT_SUPPORTED")
         start = _utc(event.get("kickoff_utc"))
+        if "published_utc" in event:
+            event_published = _utc(event["published_utc"])
+            if event_published >= start:
+                failures.append({"event_id": eid, "reason": "POST_START_PUBLICATION"})
         catalog, quotes, exclusions = (event.get(k) for k in ("market_inventory", "quotes", "exclusions"))
         # This list explicitly accounts for core slots NOT present in an upstream
         # market inventory, without inventing a provider_market_id or price.

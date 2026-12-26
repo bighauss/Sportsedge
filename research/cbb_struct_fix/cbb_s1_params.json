@@ -1,0 +1,43 @@
+{
+ "fit_days": [
+  "2026-11-12",
+  "2026-12-05"
+ ],
+ "fit_split": {
+  "home_margin_bias": 3.2363980422976018,
+  "margin_mae": 11.13332533061458,
+  "margin_sd": 14.000430308925525,
+  "n": 1016,
+  "objective": 24.850180000723427,
+  "poss_bias": 0.2826020269199985,
+  "poss_mae": 3.9172603748574,
+  "total_bias": 0.7442453827762928,
+  "total_mae": 13.716854670108848,
+  "total_slope": 0.7578243619106113
+ },
+ "generated_utc": "2026-12-26T01:11:24Z",
+ "h0_per100": 5.093755507365485,
+ "lam_e": 3.0,
+ "lam_h": null,
+ "lam_p": 1.0,
+ "recent_days": 14,
+ "sd_margin": 14.000430308925525,
+ "secondary_pit_hca": {
+  "fit_split": {
+   "home_margin_bias": 0.5055095560438222,
+   "margin_mae": 11.24029598427108,
+   "margin_sd": 14.239858307495915,
+   "n": 1016,
+   "objective": 24.957150654379888,
+   "poss_bias": 0.2826020269199985,
+   "poss_mae": 3.9172603748574,
+   "total_bias": 0.7442453827752609,
+   "total_mae": 13.716854670108809,
+   "total_slope": 0.7578243619106116
+  },
+  "lam_h": 1000.0,
+  "sd_margin": 14.239858307495915,
+  "spec_key": "lam_e=3|lam_p=1|recent_days=14|lam_h=1000"
+ },
+ "spec_key": "lam_e=3|lam_p=1|recent_days=14|lam_h=inf"
+}

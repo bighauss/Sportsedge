@@ -277,5 +277,22 @@ class RunTest(CardBase):
         self.assertFalse(repo_out.exists())
 
 
+    def test_slate_row_permutation_produces_identical_canonical_card(self):
+        slate, reg = write_slate(self.dir)
+        slate_lines = Path(slate).read_text().splitlines()
+        self.assertGreaterEqual(len(slate_lines), 3, "fixture slate must have >= 2 games")
+        rev_slate = self.dir / "slate_reversed.csv"
+        rev_slate.write_text("\n".join([slate_lines[0]] + list(reversed(slate_lines[1:]))) + "\n")
+        common = dict(
+            freeze_utc=FREEZE, built_utc="2026-11-21T15:05:00Z",
+            season=SEASON, registry_path=reg,
+            ratings_body=self.body, ratings_receipt=receipt(self.body),
+            prior_games=prior_games(), quotes=[(r, "OPERATOR") for r in full_quotes("9001")],
+        )
+        card_a = card_mod.build_card(slate_path=slate, **common)
+        card_b = card_mod.build_card(slate_path=rev_slate, **common)
+        self.assertEqual(card_a["rows"], card_b["rows"])
+        self.assertEqual(card_a["card_sha256"], card_b["card_sha256"])
+
 if __name__ == "__main__":
     unittest.main()

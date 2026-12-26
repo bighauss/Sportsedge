@@ -1,0 +1,73 @@
+{
+ "status": "PAPER / 0u / NOT_ON_CARD",
+ "prereg": "PREREG_d12_cw.md",
+ "freeze_utc": "2026-12-19T23:59:00Z",
+ "primary_pooled": {
+  "n": 13529,
+  "weeks": 32,
+  "gain": -0.0508,
+  "ci": [
+   -0.1002,
+   -0.0033
+  ]
+ },
+ "primary_verdict": "REJECTED",
+ "secondary_d12_subset": {
+  "n": 4676,
+  "weeks": 32,
+  "gain": -0.1315,
+  "ci": [
+   -0.2423,
+   -0.0195
+  ]
+ },
+ "secondary_per_market": {
+  "rush_yds": {
+   "n": 2489,
+   "weeks": 32,
+   "gain": -0.0104,
+   "ci": [
+    -0.1449,
+    0.1244
+   ]
+  },
+  "rec_yds": {
+   "n": 5520,
+   "weeks": 32,
+   "gain": -0.1087,
+   "ci": [
+    -0.1812,
+    -0.0359
+   ]
+  },
+  "receptions": {
+   "n": 5520,
+   "weeks": 32,
+   "gain": -0.0111,
+   "ci": [
+    -0.017,
+    -0.0051
+   ]
+  }
+ },
+ "secondary_usage": {
+  "tgt": {
+   "n": 32220,
+   "weeks": 32,
+   "gain": -0.0009,
+   "ci": [
+    -0.0031,
+    0.0012
+   ]
+  },
+  "car": {
+   "n": 32220,
+   "weeks": 32,
+   "gain": -0.0003,
+   "ci": [
+    -0.0026,
+    0.002
+   ]
+  }
+ }
+}

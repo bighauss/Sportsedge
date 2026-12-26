@@ -39,6 +39,11 @@ def _utc(s):
     return t.astimezone(timezone.utc)
 
 
+def _stamp(t):
+    # Observation time is an availability upper bound. Never round it down.
+    return t.isoformat().replace("+00:00", "Z")
+
+
 def catalog(seasons):
     out = {k: BASE + v for k, v in SINGLE.items()}
     for s in seasons:
@@ -67,16 +72,19 @@ def capture(table, raw, observed_utc, url, out_dir):
     if any(_utc(r["observed_utc"]) == obs for r in prev):
         raise Reject("DUPLICATE_CAPTURE_TIME")
     digest = sha(raw); cols, rows = _header(raw, url)
-    last = max(prev, key=lambda r: r["observed_utc"]) if prev else None
+    last = max(prev, key=lambda r: _utc(r["observed_utc"])) if prev else None
     if last and last["sha256"] == digest:
         status, name = "UNCHANGED", last["file"]
     else:
         status = "NEW" if not last or last["columns"] == cols else "NEW_HEADER_CHANGED"
         tdir = out / table; tdir.mkdir(exist_ok=True); os.chmod(tdir, 0o700)
-        name = f"{table}/{obs.strftime('%Y%m%dT%H%M%SZ')}_{digest[:12]}{Path(url).suffix}"
+        stamp = obs.strftime("%Y%m%dT%H%M%S")
+        if obs.microsecond:
+            stamp += f".{obs.microsecond:06d}"
+        name = f"{table}/{stamp}Z_{digest[:12]}{Path(url).suffix}"
         (out / name).write_bytes(raw); os.chmod(out / name, 0o600)
     r = {"table": table, "url": url, "file": name, "sha256": digest, "bytes": len(raw), "rows": rows,
-         "columns": cols, "observed_utc": obs.strftime("%Y-%m-%dT%H:%M:%SZ"), "status": status,
+         "columns": cols, "observed_utc": _stamp(obs), "status": status,
          "publication_basis": "UPPER_BOUND_LOCAL_OBSERVATION"}
     with open(out / "receipts.jsonl", "a") as f:
         f.write(json.dumps(r, sort_keys=True) + "\n")
@@ -89,7 +97,7 @@ def as_of(out_dir, table, t):
     prior = [r for r in receipts(out_dir) if r["table"] == table and _utc(r["observed_utc"]) < cut]
     if not prior:
         return None
-    r = max(prior, key=lambda r: r["observed_utc"])
+    r = max(prior, key=lambda r: _utc(r["observed_utc"]))
     raw = (Path(out_dir) / r["file"]).read_bytes()
     if sha(raw) != r["sha256"]:
         raise Reject("STORED_FILE_HASH_MISMATCH:" + r["file"])
@@ -111,7 +119,7 @@ def main(argv=None):
             req = urllib.request.Request(url, headers={"User-Agent": "sportsedge-paper-research"})
             with urllib.request.urlopen(req, timeout=120) as resp:
                 raw = resp.read()
-            r = capture(table, raw, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), url, x.out)
+            r = capture(table, raw, _stamp(datetime.now(timezone.utc)), url, x.out)
             summary[table] = f"{r['status']} rows={r['rows']} bytes={r['bytes']}"
         except Exception as e:  # report every attempted table; nothing silently dropped
             summary[table] = f"FAILED {type(e).__name__}: {getattr(e, 'code', '') or e}"

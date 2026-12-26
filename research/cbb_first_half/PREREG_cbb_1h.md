@@ -116,3 +116,9 @@ Owner ruling, given in the session and recorded in #687: "Price 1H moneyline". "
 **Primary test unchanged.** Its population, metric, stopping and futility rules all stay as written: 1H Spread, Total and Team Total from receipted morning captures. No constants changed.
 
 **Card placement.** By owner ruling, C1H rows go on the delivered CBB run-it card. They are ranked with the full-game plays under the same lane caps and labeled `DK_FG_LINE_ANCHORED` / `UNVALIDATED`. This is a presentation ruling, not adoption: PAPER / 0u, with no stake or validation claim.
+
+## Amendment R1 (Dec 19, 2026, owner go "Do what you recommend"; input-side only, prospective)
+- Defect: on neutral-site games ESPN sometimes swaps the home/away labels between the pregame slate and the finals (Dec 5 event 401929280; Dec 12 event 401920897, Villanova–Wisconsin). The DK capture keeps the pregame orientation, so the frozen scorer finds no matching final and drops the game. The drop does not depend on the result.
+- Repair: before scoring, `research/cbb_daily/frozen_inputs.py reorient-finals` restores the pregame labels on events that are neutral-site in both the slate and the finals and have the same two teams. Only `homeAway` moves; each team keeps its own score and linescores. A swap at a non-neutral venue is not repaired and stays dropped.
+- The scorer code, constants, fit, window and decision rule are unchanged; the pinned sha256 still holds.
+- Applies to slates from 2026-12-19 on. Slates already graded keep their original grade (no regrade after outcomes were seen).

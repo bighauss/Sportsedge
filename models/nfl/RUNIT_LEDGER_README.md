@@ -11,3 +11,43 @@
 - Known v3 limitations are recorded on each prop row rather than fixed: `scaling=whole_game_total_ratio` and `vig_basis=assumed_one_sided_1.045`.
 
 Frozen v3 is not modified. Private quotes and the Week 11 reconciliation live only in private Drive storage.
+
+## Team totals and alternate lines (`extra_markets.py`, Dec 20 2026)
+
+The `runit_nfl.py --board` JSON accepts an optional `extra` list, one DK offer pair per row:
+
+```json
+{"book": "DK", "game": "SEA@PHI", "market": "Team Total", "team": "SEA", "line": 24.5, "over": -115, "under": -105}
+{"book": "DK", "game": "SEA@PHI", "market": "1H Team Total", "team": "PHI", "line": 7.5, "over": -110, "under": -120}
+{"book": "DK", "game": "SEA@PHI", "market": "Alt Spread", "team": "SEA", "line": -7.5, "odds": -150, "opp_odds": 125}
+{"book": "DK", "game": "SEA@PHI", "market": "Alt Total", "line": 44.5, "over": 130, "under": -160}
+```
+
+Also accepted: `1H Alt Spread` and `1H Alt Total`. Every offer appears in the ledger, priced or rejected with a named reason (`NO_MODEL`, `NO_PRICE`, `NO_MAIN_GAME`, `BAD_TEAM`, non-DK book). The main-line spread and total holds propagate to these rows. Pricing basis and validation are in `research/nfl_team_totals/RESULT_ttk.md`. PAPER / 0u.
+
+## Grading a run (`grade_runit.py`, Dec 21 2026)
+
+```
+python3 models/nfl/grade_runit.py <out_dir> <espn_scoreboard.json> [--summary <espn_summary.json> ...] [--write grade.json]
+```
+
+This grades the experimental plays, the withheld rows and the second-opinion leans of one runner output at notional 1u each. It is PAPER / 0u. Inputs are local files only: the ESPN NFL scoreboard for the date, plus ESPN game summaries for any game with prop rows.
+
+Settlement rules:
+- Full-game markets include OT.
+- 1H is Q1 + Q2.
+- A moneyline tie, full game or 1H, is a PUSH because these are 2-way markets.
+- A prop wins when the stat is at or above the "k+" threshold.
+- Anything that cannot be settled is `NO_RESULT` with a reason and is never guessed. The reasons are: game missing, duplicated or not final; no 1H scores; unparsed selection; no box score; player not found or ambiguous; stat missing; unsupported prop.
+
+Grade outputs carry prices, so keep them in private storage.
+
+## Pre-run QB check (`qb_check.py`, Dec 21 2026)
+
+```
+python3 models/nfl/qb_check.py --board board.json --history games.csv --asof <UTC> --charts <dir> --fetch
+```
+
+Run this before `runit_nfl.py`. It compares the nflverse listed QB with ESPN depth charts, saving the raw bytes, sha256 and UTC capture time in `<dir>/manifest.json`.
+- It only warns. On a disagreement, set `away_qb_new`/`home_qb_new` on the board after confirming with news.
+- Why it's needed: nflverse listed the wrong QB for 24 of 446 2026 team-games (`research/nfl_qb_source_audit/RESULT.md`).

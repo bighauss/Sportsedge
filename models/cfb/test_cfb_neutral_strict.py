@@ -85,5 +85,52 @@ class NeutralStrict(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(d, "out", "cfb_withheld.csv")))
 
 
+    def test_missing_or_invalid_week_rejected(self):
+        g_missing = _game(neutralSite=False)
+        del g_missing["week"]
+        with self.assertRaisesRegex(S.WeekError, "CFBD_WEEK_MISSING_OR_INVALID"):
+            S.run_game_strict(g_missing, _ctx())
+        for bad in (None, "", "10", True, False, 0, -1, 10.5):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(S.WeekError, "CFBD_WEEK_MISSING_OR_INVALID"):
+                    S.run_game_strict(_game(neutralSite=False, week=bad), _ctx())
+
+    def test_missing_or_blank_injury_status_rejected(self):
+        for bad_row in (
+            {"team": "Home U", "player": "QB1", "role": "QB"},
+            {"team": "Away U", "player": "QB2", "role": "QB", "status": None},
+            {"team": "Home U", "player": "QB1", "role": "QB", "status": "   "},
+            {"team": "Away U", "player": "QB2", "role": "QB", "status": 1},
+        ):
+            with self.subTest(bad_row=bad_row):
+                ctx = _ctx()
+                ctx["injuries"] = [bad_row]
+                with self.assertRaisesRegex(S.InjuryStatusError, "CFB_INJURY_STATUS_MISSING"):
+                    S.run_game_strict(_game(neutralSite=False), ctx)
+
+    def test_card_withholds_missing_week_and_injury_status_games(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows = [_row("Home U"), _row("Away U")]
+            g_no_week = _game(id=10, neutralSite=False)
+            del g_no_week["week"]
+            games = [_game(id=11, neutralSite=False), g_no_week]
+            paths = {}
+            for name, data in (("advanced", rows), ("games", games)):
+                p = os.path.join(d, name + ".json")
+                with open(p, "w") as f:
+                    json.dump(data, f)
+                paths[name] = p
+            card, projs, withheld = S.run_card_strict(paths, os.path.join(d, "out"))
+            self.assertEqual([p["game"]["id"] for p in projs], [11])
+            self.assertEqual([w[0] for w in withheld], [10])
+            self.assertIn("CFBD_WEEK_MISSING_OR_INVALID", withheld[0][1])
+
+    def test_run_game_strict_is_deterministic(self):
+        ctx = _ctx()
+        ctx["injuries"] = [{"team": "Home U", "player": "QB1", "role": "QB", "status": "OUT"}]
+        a = S.run_game_strict(_game(neutralSite=False), ctx)
+        b = S.run_game_strict(_game(neutralSite=False), ctx)
+        self.assertEqual(a, b)
+
 if __name__ == "__main__":
     unittest.main()

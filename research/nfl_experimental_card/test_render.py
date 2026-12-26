@@ -53,6 +53,13 @@ def test_large_model_market_gap_is_withheld_not_ranked():
     assert "### Withheld" in md and "CHI@MIA FG moneyline home" in md.split("### Withheld")[1]
 
 
+def test_hold_starts_just_above_the_risk_policy_12_points():
+    def ranked(p):
+        d2 = {"rows": [{**D2["rows"][0], "p_a": p, "p_b": round(1 - p, 4)}], "skipped": []}
+        return "LV@KC" in R.render([], d2).split("### Withheld")[0]
+    assert ranked(0.62) and not ranked(0.63) and not ranked(0.37)
+
+
 def test_selection_rows_render_one_sided():
     d2 = {"rows": [{"home": "KC", "away": "LV", "market": "race_to", "period": "FG", "side": "", "line": "",
                     "selection": "home", "params": "points=10", "p_a": 0.6, "p_b": 0.4, "p_push": 0.0, "market_a": 0.55,
@@ -134,3 +141,82 @@ def test_renderer_refuses_invalid_price_or_probability_without_dropping_valid_ro
     u1 = [{**U1[0], "price_over": "+110.5"}, {**U1[0], "p_over": "nan"}, U1[0]]
     rows, skipped = R.prop_rows(u1)
     assert len(rows) == 2 and skipped == {"PRICE_INVALID": 1, "PROBABILITY_INVALID": 1}
+
+
+def test_paired_specials_preserve_both_sides_and_push_ev():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nfl_drive_sim"))
+    import d2_board as B
+
+    sims = [{"pts": [[7, 7, 3, 7, 0], [3, 3, 7, 0, 0]], "fgm": [2, 1]},
+            {"pts": [[0, 3, 0, 7, 0], [7, 7, 7, 7, 0]], "fgm": [3, 0]},
+            {"pts": [[7, 7, 3, 7, 0], [3, 3, 7, 0, 0]], "fgm": [1, 2]}]
+    base = {"home": "KC", "away": "LV", "period": "FG", "side": "home",
+            "price_a": "-105", "price_b": "-115"}
+    board = [
+        {**base, "market": "fg_made", "line": "2", "selection": "over",
+         "original_market": "Team Field Goals"},
+        {**base, "market": "odd_even", "line": "", "selection": "odd"},
+        {**base, "market": "race_to", "line": "", "selection": "home", "params": "points=10"},
+    ]
+    # Multiway race-to is rejected; no independent complement is implied.
+    sims = [dict(s, path=[]) for s in sims]
+    priced, rejected = B.price_board(board, lambda home, away: sims)
+    assert len(priced) == 2 and len(rejected) == 1
+    assert priced[0]["p_push"] > 0
+    rows, sk = R.game_rows({"rows": priced, "skipped": rejected})
+    assert len(rows) == 4 and sk == {"MULTIWAY_COMPLEMENT_UNVERIFIED": 1}
+    assert "fg_made home over 2" in rows[0]["what"]
+    assert "fg_made home under 2" in rows[1]["what"]
+    assert "odd_even" in rows[2]["what"] and "odd" in rows[2]["what"]
+    assert "even" in rows[3]["what"]
+    for i, result in enumerate(priced):
+        a, b = rows[i * 2:i * 2 + 2]
+        assert (a["price"], a["p"], a["ev"]) == (result["price_a"], result["p_a"], result["ev_a"])
+        assert (b["price"], b["p"], b["ev"]) == (result["price_b"], result["p_b"], result["ev_b"])
+        assert abs(b["nv"] - (1 - result["market_a"])) < 1e-10
+    assert "Team Field Goals" in rows[1]["what"]
+
+
+def test_paired_specials_malformed_complement_is_held():
+    valid = {**D2["rows"][0], "market": "overtime", "selection": "yes",
+             "side": "", "line": "", "params": ""}
+    rows, sk = R.game_rows({"rows": [{**valid, "ev_b": None},
+                                    {**valid, "market": "race_to", "selection": "home"}, valid]})
+    assert len(rows) == 2
+    assert sk == {"PROBABILITY_INVALID": 1, "SELECTION_COMPLEMENT_UNVERIFIED": 1}
+    assert "overtime yes" in rows[0]["what"] and "overtime no" in rows[1]["what"]
+
+
+def test_push_bearing_u1_gap_compares_decisive_probability():
+    neutral = {**U1[0], "line": "50", "p_over": "0.30", "p_under": "0.30", "p_push": "0.40"}
+    md = R.render([neutral], {})
+    assert "Priced sides: 2 eligible" in md and "### Withheld" not in md
+    asymmetric = {**neutral, "p_over": "0.48", "p_under": "0.12"}
+    md = R.render([asymmetric], {})
+    assert "Priced sides: 0 eligible" in md and "2 sides" in md
+    rows, _ = R.prop_rows([neutral])
+    assert rows[0]["p"] == .30
+    assert abs(rows[0]["ev"] - (.30 * 100 / 110 - .30)) < 1e-9
+
+
+def test_d2_push_gap_paired_and_one_sided():
+    paired = {**D2["rows"][0], "market": "total", "line": "40",
+              "p_a": .30, "p_b": .30, "p_push": .40, "ev_a": -.0273, "ev_b": -.0273}
+    single = {**paired, "market": "fg_made", "selection": "over", "side": "home",
+              "line": "2", "price_b": "", "ev_b": None}
+    md = R.render([], {"rows": [paired, single]})
+    assert "Priced sides: 3 eligible" in md and "### Withheld" not in md
+    rows, _ = R.game_rows({"rows": [paired, single]})
+    assert all(r["p"] == .30 and r["ev"] == -.0273 for r in rows)
+
+
+def test_all_push_explicit_hold_and_binary_rung_unaffected():
+    all_push = {**U1[0], "line": "50", "p_over": "0", "p_under": "0", "p_push": "1"}
+    d2 = {**D2["rows"][0], "line": "0", "p_a": 0., "p_b": 0., "p_push": 1.,
+          "ev_a": 0., "ev_b": 0.}
+    rung = {**U1[0], "player": "Rung", "line": "50", "p_over": ".30",
+            "p_under": ".50", "p_push": ".20", "price_under": ""}
+    md = R.render([all_push, rung], {"rows": [d2]})
+    assert "Priced sides: 1 eligible" in md
+    assert "NO_DECISIVE_MASS" in md and "4 sides" in md
+    assert "Rung" in md.split("### Withheld")[0]

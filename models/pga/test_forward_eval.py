@@ -32,5 +32,22 @@ class ForwardEvalTests(unittest.TestCase):
     def test_bad_row_retained(self):
         self.assertEqual(len(evaluate([None,{}])["blocked"]),2)
 
+    def test_blank_market_or_player_id_blocked(self):
+        r1 = evaluate([row(market="   ")])
+        self.assertEqual(r1["accepted"], 0)
+        self.assertIn("INVALID_MARKET", r1["blocked"][0]["reasons"])
+        r2 = evaluate([row(player_id="")])
+        self.assertEqual(r2["accepted"], 0)
+        self.assertIn("INVALID_PLAYER_ID", r2["blocked"][0]["reasons"])
+
+    def test_metrics_order_deterministic_under_row_permutation(self):
+        r_a = row(event_id="e1", market="top10", player_id="p1", probability=0.3, outcome=0)
+        r_b = row(event_id="e1", market="make_cut", player_id="p1", probability=0.7, outcome=1)
+        out1 = evaluate([r_a, r_b])
+        out2 = evaluate([r_b, r_a])
+        self.assertEqual(list(out1["metrics"].keys()), ["make_cut", "top10"])
+        self.assertEqual(list(out2["metrics"].keys()), ["make_cut", "top10"])
+        self.assertEqual(out1["metrics"], out2["metrics"])
+
 if __name__=="__main__":
     unittest.main()

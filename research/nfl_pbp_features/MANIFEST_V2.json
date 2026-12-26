@@ -1,0 +1,14 @@
+{
+  "source": "nflverse/nflverse-data public GitHub release asset (free, no odds, no DraftKings)",
+  "user_agent": "sportsedge-research",
+  "captured_utc_start": "2026-12-26T00:57:25Z",
+  "note": "Fresh V2 holdout input, downloaded after PREREG_V2 commit 41fd157. Used together with MANIFEST.json files.",
+  "files": [
+    {
+      "file": "play_by_play_2026.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "bytes": 17857451,
+      "sha256": "99e8a1cf2198d717b1da318e28d215a08ef68453b50d51190de4ab1472f6bba1"
+    }
+  ]
+}

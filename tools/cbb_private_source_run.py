@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import urllib.parse
@@ -170,6 +171,13 @@ def price(raw, work, season, board_path, board_at):
       board_captured_utc=board_at,ledger_path=None,totals_order_verified=False)
     return C.render(card,names,extra)
 
+def parse_season(raw):
+    """Accept the integer season or the integral decimal emitted by Actions."""
+    if not re.fullmatch(r"[1-9][0-9]{3}(?:\.0+)?", raw):
+        raise argparse.ArgumentTypeError("season must be a four-digit integer year")
+    return int(raw.partition(".")[0])
+
+
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="mode",required=True)
@@ -177,7 +185,7 @@ def main():
     r=sub.add_parser("price")
     for n in ("bundle","board","out"):r.add_argument("--"+n,type=Path,required=True)
     r.add_argument("--board-at",required=True);r.add_argument("--bundle-sha256",required=True)
-    for r in sub.choices.values():r.add_argument("--season",type=int,required=True)
+    for r in sub.choices.values():r.add_argument("--season",type=parse_season,required=True)
     a=p.parse_args()
     os.umask(0o077)
     try:

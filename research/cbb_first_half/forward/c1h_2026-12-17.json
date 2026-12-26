@@ -1,0 +1,59 @@
+{
+ "status": "FORWARD_SHADOW_PAPER_0U",
+ "dates": [
+  "20261217"
+ ],
+ "constants": {
+  "s_m": 0.5566,
+  "s_t": 0.4706,
+  "sd_m": 9.95,
+  "sd_t": 10.24,
+  "sd_tt": 7.167
+ },
+ "census": {
+  "GRADED": 52,
+  "OWNER_PRICING_EXCLUSION": 1
+ },
+ "all": {
+  "n": 52,
+  "games": 13,
+  "ll_model": 0.696,
+  "ll_market": 0.6975,
+  "brier_model": 0.2515,
+  "brier_market": 0.2522,
+  "mean_abs_p_minus_market": 0.0176
+ },
+ "ll_diff_model_minus_market_95ci": [
+  -0.0163,
+  0.0113
+ ],
+ "by_market": {
+  "1H Spread": {
+   "n": 13,
+   "games": 13,
+   "ll_model": 0.6771,
+   "ll_market": 0.6888,
+   "brier_model": 0.2421,
+   "brier_market": 0.2478,
+   "mean_abs_p_minus_market": 0.0139
+  },
+  "1H Team Total": {
+   "n": 26,
+   "games": 13,
+   "ll_model": 0.7033,
+   "ll_market": 0.7008,
+   "brier_model": 0.2551,
+   "brier_market": 0.2538,
+   "mean_abs_p_minus_market": 0.0185
+  },
+  "1H Total": {
+   "n": 13,
+   "games": 13,
+   "ll_model": 0.7003,
+   "ll_market": 0.6996,
+   "brier_model": 0.2536,
+   "brier_market": 0.2532,
+   "mean_abs_p_minus_market": 0.0195
+  }
+ }
+}

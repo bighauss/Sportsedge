@@ -21,6 +21,7 @@ GOLDEN_SCHEMA = "sportsedge-agent-safety-golden-v1"
 GOLDEN_SHA256 = "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0"
 GOLDEN_CASES = 9
 MAX_MANIFEST_BYTES = 50_000
+MAX_OPEN_PRS = 40
 SHA = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 ISSUE = re.compile(r"^https://github\.com/bighauss/Sportsedge/issues/[1-9][0-9]*$")
@@ -309,18 +310,45 @@ def inspect_pr(repo: Path, *, base_commit, head_commit, pr_number):
                              base_commit=base_commit, changed_paths=changed)
 
 
+def validate_open_pr_limit(open_pr_count, *, max_open_prs=MAX_OPEN_PRS):
+    """Fail-closed repository open-PR cap enforcement (default <= 40)."""
+    if type(max_open_prs) is not int or max_open_prs < 1:
+        raise GovernanceError("INVALID_MAX_OPEN_PRS")
+    if type(open_pr_count) is not int or open_pr_count < 0:
+        raise GovernanceError("INVALID_OPEN_PR_COUNT")
+    if open_pr_count > max_open_prs:
+        raise GovernanceError(f"OPEN_PR_LIMIT_EXCEEDED:{open_pr_count}>{max_open_prs}")
+    return {
+        "state": "PASS_OPEN_PR_LIMIT",
+        "open_pr_count": open_pr_count,
+        "max_open_prs": max_open_prs,
+        "official_counted": 0,
+        "approved_stake_u": 0,
+    }
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", default=".")
-    p.add_argument("--base-sha", required=True)
-    p.add_argument("--head-sha", required=True)
-    p.add_argument("--pr-number", type=int, required=True)
+    p.add_argument("--base-sha")
+    p.add_argument("--head-sha")
+    p.add_argument("--pr-number", type=int)
+    p.add_argument("--check-open-pr-limit", action="store_true")
+    p.add_argument("--open-pr-count", type=int)
+    p.add_argument("--max-open-prs", type=int, default=MAX_OPEN_PRS)
     p.add_argument("--golden", default="research/ai_governance/golden_agent_safety_v1.json")
     args = p.parse_args(argv)
     try:
         golden = golden_regression(Path(args.golden).read_bytes())
-        result = inspect_pr(Path(args.repo), base_commit=args.base_sha,
-                            head_commit=args.head_sha, pr_number=args.pr_number)
+        if args.check_open_pr_limit:
+            result = validate_open_pr_limit(
+                args.open_pr_count, max_open_prs=args.max_open_prs
+            )
+        else:
+            if not args.base_sha or not args.head_sha or args.pr_number is None:
+                raise GovernanceError("MISSING_REQUIRED_PR_ARGS")
+            result = inspect_pr(Path(args.repo), base_commit=args.base_sha,
+                                head_commit=args.head_sha, pr_number=args.pr_number)
     except (GovernanceError, OSError, subprocess.TimeoutExpired) as exc:
         # The exception must never contain original untrusted manifest bytes.
         print(json.dumps({"state": "BLOCK", "reason_code": str(exc),

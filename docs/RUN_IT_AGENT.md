@@ -1,8 +1,11 @@
 # RUN IT — how a coding agent runs the cards (Dec 13, 2026). PAPER / 0u.
 
-Agents without a shell use `docs/RUN_IT_BRIDGE.md` (issue-comment queue). Agents with a shell
-(Claude Code, Codex, Muse) do exactly this when the owner says **run it**. Every output that carries
-DK prices stays in a private folder (0700 dir / 0600 files) outside the repo; public posts give counts only.
+For the current owner-controlled access boundary and returning-agent checks, start with
+the [shared resource inventory](integrations/SHARED_RESOURCE_INVENTORY.md#returning-agent-handoff).
+The commands below document native runner interfaces; they do not authorize live calls or establish
+Control Center readiness. Never use the legacy public issue-comment bridge for private captures,
+odds, cards, credentials, or provider output. Any example key setup below is for the authorized
+runner only, never for distributing values to agents. Publish only approved counts and hold reasons.
 
 ## 0. Before anything
 - Note the board capture time from the screenshot's DK "Server Time" or Muse's capture stamp, and convert it to UTC.
@@ -77,7 +80,7 @@ Run after the counted `models/nfl/runit_nfl.py` card; these never change it.
 
 ### Setup and reproducibility (any agent)
 - Python deps: `pip install -r requirements.txt pytest`. Only env var needed: `CBBD_API_KEY` (CBB). Without it CBB fails closed; no substitute source is allowed on the card of record.
-- NFL warehouse, first run (~1.2 GB): `python research/nfl_warehouse/warehouse.py --seasons 2019-2026 --out $WH` (a range; a comma list is rejected). Pregame refresh: same with `--seasons 2026` (prints NEW/UNCHANGED per table; receipts in `$WH/receipts.jsonl`). Schedule = newest `$WH/schedules/*.csv`.
+- NFL warehouse, first run (~1.2 GB): `python research/nfl_warehouse/warehouse.py --seasons 2019-2026 --out $WH` (a range; a comma list is rejected). Pregame refresh: same with `--seasons 2026` (check that each required table says NEW/UNCHANGED, not FAILED; receipts in `$WH/receipts.jsonl`). For the schedule, use the `schedules` receipt selected by `warehouse.as_of(WH, "schedules", freeze_utc)`, not the newest file by filename. The receipt's observation must be strictly before the run freeze.
 - Injury/QB check: `python research/nfl_injury_snapshot/snapshot.py --season 2026 --week W --games $WH/schedules/<newest>.csv --out PRIVATE_DIR`; QB rows with Out/Doubtful/Questionable give `--hold-teams`.
 - Weather (informational, never changes probabilities): build `game_id,kickoff_utc,roof,lat,lon` from the schedule plus `research/nfl_venues/venues.csv`, then `python -m research.nfl_weather_flag.flag games.csv flags.csv receipts.json`.
 - D2 is deterministic for a given warehouse, board, `--freeze-utc`, `--seed 20261213` and `--sims 20000` (defaults); params `research/nfl_drive_sim/params.json` (record `recalibration_20261213`). U1 params `research/nfl_usage_props/params.json`.
