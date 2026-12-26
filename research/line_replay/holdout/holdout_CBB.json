@@ -1,0 +1,223 @@
+{
+ "label": "HOLDOUT_LATER_HALF_SCORED_ONCE_PAPER_0U",
+ "sport": "CBB",
+ "params_sha256": "e346abc03185885bc5011d764726681011cb5923f956e3b8a8b0dcf3b733c44a",
+ "n": 627,
+ "date_range": [
+  "2026-12-07",
+  "2026-12-17"
+ ],
+ "games": 220,
+ "results": {
+  "BLEND": {
+   "n": 627,
+   "ll_challenger": 0.63153,
+   "ll_dk": 0.63084,
+   "ll_model": 0.71271,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.00069,
+    "ci95": [
+     -0.00151,
+     0.00285
+    ],
+    "p_one_sided": 0.73323,
+    "n": 627,
+    "clusters": 220
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.00069,
+    "ci95": [
+     -0.00219,
+     0.00272
+    ],
+    "p_one_sided": 0.71083,
+    "n": 627,
+    "clusters": 10
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.08118,
+    "ci95": [
+     -0.12228,
+     -0.04153
+    ],
+    "p_one_sided": 0.0001,
+    "n": 627,
+    "clusters": 220
+   },
+   "per_market": {
+    "ML": {
+     "mean": 0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.63618,
+     "n": 194,
+     "clusters": 194
+    },
+    "Spread": {
+     "mean": 0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.73563,
+     "n": 213,
+     "clusters": 213
+    },
+    "Total": {
+     "mean": 0.00197,
+     "ci95": [
+      -0.00432,
+      0.00834
+     ],
+     "p_one_sided": 0.74113,
+     "n": 220,
+     "clusters": 220
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  },
+  "MISS": {
+   "n": 627,
+   "ll_challenger": 0.63308,
+   "ll_dk": 0.63084,
+   "ll_model": 0.71271,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.00224,
+    "ci95": [
+     -0.00238,
+     0.00676
+    ],
+    "p_one_sided": 0.82842,
+    "n": 627,
+    "clusters": 220
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.00224,
+    "ci95": [
+     -0.00246,
+     0.00664
+    ],
+    "p_one_sided": 0.83092,
+    "n": 627,
+    "clusters": 10
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.07964,
+    "ci95": [
+     -0.12259,
+     -0.03721
+    ],
+    "p_one_sided": 0.0001,
+    "n": 627,
+    "clusters": 220
+   },
+   "per_market": {
+    "ML": {
+     "mean": 0.00301,
+     "ci95": [
+      -0.00261,
+      0.00834
+     ],
+     "p_one_sided": 0.84258,
+     "n": 194,
+     "clusters": 194
+    },
+    "Spread": {
+     "mean": 0.0038,
+     "ci95": [
+      -0.00357,
+      0.01058
+     ],
+     "p_one_sided": 0.85107,
+     "n": 213,
+     "clusters": 213
+    },
+    "Total": {
+     "mean": 5e-05,
+     "ci95": [
+      -0.00744,
+      0.00773
+     ],
+     "p_one_sided": 0.50875,
+     "n": 220,
+     "clusters": 220
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  },
+  "PLATT": {
+   "n": 627,
+   "ll_challenger": 0.64781,
+   "ll_dk": 0.63084,
+   "ll_model": 0.71271,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.01697,
+    "ci95": [
+     0.00033,
+     0.03238
+    ],
+    "p_one_sided": 0.9766,
+    "n": 627,
+    "clusters": 220
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.01697,
+    "ci95": [
+     -0.00693,
+     0.03644
+    ],
+    "p_one_sided": 0.93021,
+    "n": 627,
+    "clusters": 10
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.0649,
+    "ci95": [
+     -0.10064,
+     -0.02987
+    ],
+    "p_one_sided": 0.0001,
+    "n": 627,
+    "clusters": 220
+   },
+   "per_market": {
+    "ML": {
+     "mean": 0.06891,
+     "ci95": [
+      0.03234,
+      0.10308
+     ],
+     "p_one_sided": 1.0,
+     "n": 194,
+     "clusters": 194
+    },
+    "Spread": {
+     "mean": -0.01588,
+     "ci95": [
+      -0.05072,
+      0.00875
+     ],
+     "p_one_sided": 0.13993,
+     "n": 213,
+     "clusters": 213
+    },
+    "Total": {
+     "mean": 0.00298,
+     "ci95": [
+      -0.01249,
+      0.01912
+     ],
+     "p_one_sided": 0.64668,
+     "n": 220,
+     "clusters": 220
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  }
+ }
+}

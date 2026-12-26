@@ -1,0 +1,403 @@
+{
+ "label": "HOLDOUT_LATER_HALF_SCORED_ONCE_PAPER_0U",
+ "sport": "NFL_PROPS",
+ "params_sha256": "fcc54ed7d1a4d1e19ae9c1affe84647e6387ba2d8da23a0a8fd65adbc5b51f1d",
+ "n": 749,
+ "date_range": [
+  "2026-12-08",
+  "2026-12-22"
+ ],
+ "games": 18,
+ "results": {
+  "BLEND": {
+   "n": 749,
+   "ll_challenger": 0.686,
+   "ll_dk": 0.68378,
+   "ll_model": 0.73924,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.00223,
+    "ci95": [
+     -0.00569,
+     0.01101
+    ],
+    "p_one_sided": 0.68913,
+    "n": 749,
+    "clusters": 18
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.00223,
+    "ci95": [
+     -0.00432,
+     0.02317
+    ],
+    "p_one_sided": 0.69723,
+    "n": 749,
+    "clusters": 7
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.05324,
+    "ci95": [
+     -0.08034,
+     -0.02907
+    ],
+    "p_one_sided": 0.0001,
+    "n": 749,
+    "clusters": 18
+   },
+   "per_market": {
+    "Completions": {
+     "mean": 0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.77511,
+     "n": 35,
+     "clusters": 18
+    },
+    "Pass Attempts": {
+     "mean": 0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.54473,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing TDs": {
+     "mean": 0.01089,
+     "ci95": [
+      -0.0456,
+      0.06838
+     ],
+     "p_one_sided": 0.62419,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing Yards": {
+     "mean": -0.02212,
+     "ci95": [
+      -0.08044,
+      0.03796
+     ],
+     "p_one_sided": 0.23838,
+     "n": 35,
+     "clusters": 18
+    },
+    "QB Rushing Yards": {
+     "mean": 0.00122,
+     "ci95": [
+      -0.00079,
+      0.00346
+     ],
+     "p_one_sided": 0.87756,
+     "n": 34,
+     "clusters": 18
+    },
+    "Receiving Yards": {
+     "mean": 0.00391,
+     "ci95": [
+      -0.0086,
+      0.01764
+     ],
+     "p_one_sided": 0.72914,
+     "n": 218,
+     "clusters": 18
+    },
+    "Receptions": {
+     "mean": 0.00523,
+     "ci95": [
+      -0.00468,
+      0.01546
+     ],
+     "p_one_sided": 0.83658,
+     "n": 218,
+     "clusters": 18
+    },
+    "Rush + Rec Yards": {
+     "mean": 0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.66817,
+     "n": 68,
+     "clusters": 18
+    },
+    "Rushing Yards": {
+     "mean": 0.0004,
+     "ci95": [
+      -0.0097,
+      0.01126
+     ],
+     "p_one_sided": 0.53373,
+     "n": 71,
+     "clusters": 18
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  },
+  "MISS": {
+   "n": 749,
+   "ll_challenger": 0.68866,
+   "ll_dk": 0.68378,
+   "ll_model": 0.73924,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.00489,
+    "ci95": [
+     -0.00336,
+     0.01385
+    ],
+    "p_one_sided": 0.86841,
+    "n": 749,
+    "clusters": 18
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.00489,
+    "ci95": [
+     -0.00114,
+     0.01885
+    ],
+    "p_one_sided": 0.9612,
+    "n": 749,
+    "clusters": 7
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.05058,
+    "ci95": [
+     -0.08175,
+     -0.02276
+    ],
+    "p_one_sided": 0.0001,
+    "n": 749,
+    "clusters": 18
+   },
+   "per_market": {
+    "Completions": {
+     "mean": -0.00776,
+     "ci95": [
+      -0.02925,
+      0.01237
+     ],
+     "p_one_sided": 0.23338,
+     "n": 35,
+     "clusters": 18
+    },
+    "Pass Attempts": {
+     "mean": -0.01481,
+     "ci95": [
+      -0.02857,
+      -0.00107
+     ],
+     "p_one_sided": 0.01699,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing TDs": {
+     "mean": -0.00374,
+     "ci95": [
+      -0.03685,
+      0.03297
+     ],
+     "p_one_sided": 0.3908,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing Yards": {
+     "mean": -0.02204,
+     "ci95": [
+      -0.07064,
+      0.0272
+     ],
+     "p_one_sided": 0.2004,
+     "n": 35,
+     "clusters": 18
+    },
+    "QB Rushing Yards": {
+     "mean": 0.07411,
+     "ci95": [
+      -0.00086,
+      0.16853
+     ],
+     "p_one_sided": 0.97301,
+     "n": 34,
+     "clusters": 18
+    },
+    "Receiving Yards": {
+     "mean": -0.00655,
+     "ci95": [
+      -0.02415,
+      0.01052
+     ],
+     "p_one_sided": 0.23788,
+     "n": 218,
+     "clusters": 18
+    },
+    "Receptions": {
+     "mean": 0.00437,
+     "ci95": [
+      -0.00686,
+      0.01636
+     ],
+     "p_one_sided": 0.76862,
+     "n": 218,
+     "clusters": 18
+    },
+    "Rush + Rec Yards": {
+     "mean": 0.00439,
+     "ci95": [
+      -0.01752,
+      0.0354
+     ],
+     "p_one_sided": 0.6092,
+     "n": 68,
+     "clusters": 18
+    },
+    "Rushing Yards": {
+     "mean": 0.04238,
+     "ci95": [
+      -0.00023,
+      0.08165
+     ],
+     "p_one_sided": 0.97451,
+     "n": 71,
+     "clusters": 18
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  },
+  "PLATT": {
+   "n": 749,
+   "ll_challenger": 0.6944,
+   "ll_dk": 0.68378,
+   "ll_model": 0.73924,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.01062,
+    "ci95": [
+     -0.00202,
+     0.02284
+    ],
+    "p_one_sided": 0.9524,
+    "n": 749,
+    "clusters": 18
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.01062,
+    "ci95": [
+     0.00205,
+     0.02791
+    ],
+    "p_one_sided": 0.9855,
+    "n": 749,
+    "clusters": 7
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.04485,
+    "ci95": [
+     -0.08004,
+     -0.0129
+    ],
+    "p_one_sided": 0.002,
+    "n": 749,
+    "clusters": 18
+   },
+   "per_market": {
+    "Completions": {
+     "mean": 0.03495,
+     "ci95": [
+      -0.01887,
+      0.09055
+     ],
+     "p_one_sided": 0.87906,
+     "n": 35,
+     "clusters": 18
+    },
+    "Pass Attempts": {
+     "mean": 0.04155,
+     "ci95": [
+      0.00551,
+      0.0769
+     ],
+     "p_one_sided": 0.98851,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing TDs": {
+     "mean": 0.01581,
+     "ci95": [
+      -0.04328,
+      0.07376
+     ],
+     "p_one_sided": 0.69715,
+     "n": 35,
+     "clusters": 18
+    },
+    "Passing Yards": {
+     "mean": -0.00927,
+     "ci95": [
+      -0.10392,
+      0.09117
+     ],
+     "p_one_sided": 0.44228,
+     "n": 35,
+     "clusters": 18
+    },
+    "QB Rushing Yards": {
+     "mean": -0.00217,
+     "ci95": [
+      -0.03826,
+      0.03243
+     ],
+     "p_one_sided": 0.47326,
+     "n": 34,
+     "clusters": 18
+    },
+    "Receiving Yards": {
+     "mean": -0.00362,
+     "ci95": [
+      -0.0309,
+      0.02432
+     ],
+     "p_one_sided": 0.41479,
+     "n": 218,
+     "clusters": 18
+    },
+    "Receptions": {
+     "mean": 0.01823,
+     "ci95": [
+      0.00011,
+      0.03642
+     ],
+     "p_one_sided": 0.97551,
+     "n": 218,
+     "clusters": 18
+    },
+    "Rush + Rec Yards": {
+     "mean": 0.00831,
+     "ci95": [
+      -0.01093,
+      0.02255
+     ],
+     "p_one_sided": 0.8096,
+     "n": 68,
+     "clusters": 18
+    },
+    "Rushing Yards": {
+     "mean": 0.01931,
+     "ci95": [
+      -0.00829,
+      0.0538
+     ],
+     "p_one_sided": 0.86857,
+     "n": 71,
+     "clusters": 18
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  }
+ }
+}
