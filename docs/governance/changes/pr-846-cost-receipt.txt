@@ -1,0 +1,1 @@
+PR 846 cost receipt (2026-12-26 UTC). Public repository. Code and tests only: NFL dated-board event identity checks and CFB per-line capture-time cutoff. No workflow, schedule, runner, paid API, Codespaces or storage change; existing CI runs on the standard ubuntu-latest runner, free for public repositories. USD 0.
