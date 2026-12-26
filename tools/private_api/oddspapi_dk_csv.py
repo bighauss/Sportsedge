@@ -106,9 +106,14 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
                 report.append((game, f"CONFLICTING_MAIN {name} {team}".strip()))
                 main[key] = None
         elif name in ALT and is_main == {False}:
-            alts[(name, line)] = dict(row, market=ALT[name])
+            key = (name, line)
+            if key not in alts:
+                alts[key] = dict(row, market=ALT[name])
+            elif alts[key] is not None and alts[key] != dict(row, market=ALT[name]):
+                report.append((game, f"CONFLICTING_ALT {ALT[name]} {line}"))
+                alts[key] = None
     rows = [r for r in main.values() if r] + [r for k, r in sorted(alts.items())
-                                               if not any(m and m["market"] == k[0] and m["line"] == k[1]
+                                               if r and not any(m and m["market"] == k[0] and m["line"] == k[1]
                                                           for m in main.values())]
     report.append((game, f"OK {len(rows)} rows"))
     return rows, report
