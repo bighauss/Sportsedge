@@ -1,0 +1,29 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "oddspapi",
+ "request_utc": "20261226T182626Z",
+ "calls": [
+  {
+   "file": "00_markets.sealed",
+   "tool": "markets",
+   "http_status": 200,
+   "body_bytes": 6032121,
+   "plaintext_sha256": "f9bffc66db010608845077c7f448c7944b04a90ce027ba646819f4babde071f1"
+  },
+  {
+   "file": "01_fixtures.sealed",
+   "tool": "fixtures",
+   "http_status": 200,
+   "body_bytes": 7422,
+   "plaintext_sha256": "2d58b2b087726cbf105cc9c143d9e39fdffacc0f939a28da1a5c4b76c9b135f8"
+  },
+  {
+   "file": "02_odds.sealed",
+   "tool": "odds",
+   "http_status": 200,
+   "body_bytes": 278068,
+   "plaintext_sha256": "43f607d0355f675b4d265e9a80c1b8b2aaca8f68b213691c5189abc5a02996df"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
