@@ -21,6 +21,9 @@ import sys
 import unicodedata
 
 PRICED = "PRICED"
+# Player props are shown as leans, never bets, until a prop model passes a pregame two-sided DK test.
+LEAN_PROPS = "LEAN_ONLY: unvalidated prop model (no prop model has beaten DK)"
+PROP_PREFIX = "Prop "   # prop rows use market "Prop <Market>: <player>" -> family "Player props"
 # cfb_run_it.bowl_over_bias: every Over lean in a postseason CFB game is held (#431 totals bias, +5.5 pts on 2026 wk 4-12)
 BIAS_431 = "BIAS_SUSPECT_431 (bowl Over)"
 PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
@@ -31,14 +34,14 @@ INVENTORY = {
     "NFL": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
             "1H ML": PRICED, "Team Total": PRICED, "1H Team Total": PRICED,
             "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
-            "Player props": "NO_PRICE: needs DK prop capture (models: N3 pass/rush/rec/TD)",
+            "Player props": LEAN_PROPS,
             "2H / quarters": "NO_MODEL"},
     "CFB": {"Spread": PRICED, "Total": PRICED, "ML": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
             "Team Total": PRICED, "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
             "Player props": "OUT_OF_SCOPE: owner pricing scope (no CFB props)", "2H / quarters": "NO_MODEL"},
     "CBB": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
             "1H ML": PRICED, "Team Total": PRICED, "Alt lines": "OUT_OF_SCOPE: owner ruling, no alts",
-            "Player props": "NO_PRICE: needs DK prop capture (model: CBB props engine)", "2H": "NO_MODEL"},
+            "Player props": LEAN_PROPS, "2H": "NO_MODEL"},
     "MLB": {"Run line / total / ML / F5 / props": "NO_DATA: off-season, maintenance only"},
     "PGA": {"Outrights / matchups / props": "NO_DATA: on hold"},
 }
@@ -108,6 +111,20 @@ def _show(a):
     return f"{round(a):+d}" if a is not None and math.isfinite(a) else "n/a"
 
 
+PROP_STAT_RE = re.compile(r"\b(receptions?|receiving|rushing|rush|passing|pass|completions?|attempts|interceptions?|"
+                          r"touchdowns?|anytime|scorer|longest|rebounds|assists|threes|3pm|steals|blocks|"
+                          r"turnovers|pra|strikeouts|player props?)\b", re.I)
+
+
+def family_status(sport, market):
+    """A prop row ("Prop <Market>: <player>", or any market naming a player stat) maps to its sport's
+    "Player props" family, so a bare "Receptions" row can no longer default to PRICED and BET.
+    Other unlisted markets keep the existing default (PRICED)."""
+    if market.startswith(PROP_PREFIX) or PROP_STAT_RE.search(market):
+        return INVENTORY[sport].get("Player props", "NO_MODEL: player props")
+    return INVENTORY[sport].get(market, PRICED)
+
+
 def build(rows_by_sport):
     games, seen = {}, {s: set() for s in INVENTORY}
     for sport, rows in rows_by_sport.items():
@@ -131,7 +148,7 @@ def build(rows_by_sport):
             gap = pm / (1 - pp) - pk   # both as chance of winning given no push
             if k not in best or gap > best[k][0] or (gap == best[k][0] and str(r["pick"]) < str(best[k][1]["pick"])):
                 best[k] = (gap, r)
-            if not ALT_RE.search(market):   # an alt market is never listed as PRICED
+            if not ALT_RE.search(market) and family_status(sport, market) == PRICED:   # alt/prop never listed as PRICED
                 seen[sport].add(market)
         g = games.setdefault(sport, {})
         for (game, market), (gap, r) in best.items():
@@ -144,8 +161,11 @@ def build(rows_by_sport):
             ev = float(r["p_model"]) * d + pp - 1
             bw = BLEND_MODEL * float(r["p_model"]) + (1 - BLEND_MODEL) * float(r["p_market"]) * (1 - pp)
             ev_blend = bw * d + pp - 1
-            status = ALT_STATUS if ALT_RE.search(market) else INVENTORY[sport].get(market, PRICED)
-            if status != PRICED:
+            status = ALT_STATUS if ALT_RE.search(market) else family_status(sport, market)
+            if (status == LEAN_PROPS and odds is not None and PRICE_MIN <= odds <= PRICE_MAX and not flag
+                    and EV_FLOOR <= ev <= EV_MAX and ev_blend > 0):
+                call = "LEAN (prop, not a bet)"
+            elif status != PRICED:
                 call = "NO BET: " + status
             elif odds is None:
                 call = "NO BET: bad price"
@@ -190,6 +210,14 @@ def simple(card):
         for g, x in sorted(bets, key=lambda b: -b[1]["ev_blend"]):
             gr, icon = grade(x["ev_blend"])
             out.append(f"{icon} {gr}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}")
+        out.append("")
+    leans = [(s, g, x) for s, games in card["games"].items() for g, lines in games.items() for x in lines
+             if x["call"].startswith("LEAN")]
+    if leans:
+        out.append("Prop leans (not bets, model unproven):")
+        for s, g, x in sorted(leans, key=lambda b: -b[2]["ev_blend"]):
+            gr, icon = grade(x["ev_blend"])
+            out.append(f"{icon} {gr}  {_cell(x['pick'])}  ({_show(x['odds'])})  {_cell(g)}")
         out.append("")
     no = [s for s, f in card["inventory"].items() if not any(
         x["call"].startswith("BET") for lines in card["games"].get(s, {}).values() for x in lines)]

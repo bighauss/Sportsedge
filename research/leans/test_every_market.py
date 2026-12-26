@@ -40,7 +40,7 @@ class EveryMarket(unittest.TestCase):
         inv = card["inventory"]
         self.assertEqual(set(inv), set(INVENTORY))
         self.assertEqual(inv["NFL"]["Spread"], "PRICED")
-        self.assertTrue(inv["NFL"]["Player props"].startswith("NO_PRICE"))
+        self.assertTrue(inv["NFL"]["Player props"].startswith("LEAN_ONLY"))
         self.assertTrue(all(v.startswith("NO_DATA") for v in inv["MLB"].values()))
         md = markdown(card)
         for sport in INVENTORY:
@@ -137,7 +137,7 @@ class EveryMarket(unittest.TestCase):
         for m in ("Halt Total", "Salt Spread"):   # word match only
             self.assertTrue(build({"NFL": [r("A@B", m, "Over 40", .60, .50)]})["games"]["NFL"]["A@B"][0]["call"].startswith("BET"))
         x = build({"NFL": [r("A@B", "Player props", "X Over 60.5 rec yds", .60, .50)]})["games"]["NFL"]["A@B"][0]
-        self.assertTrue(x["call"].startswith("NO BET: NO_PRICE"))
+        self.assertEqual(x["call"], "LEAN (prop, not a bet)")
 
     def test_duplicate_offer_sport_mismatch_and_game_key(self):
         with self.assertRaisesRegex(ValueError, "DUPLICATE_OFFER"):
@@ -181,3 +181,25 @@ class EveryMarket(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PropRouting(unittest.TestCase):
+    """Regression (props audit 2026-12-26): a bare stat market defaulted to PRICED and came out BET,
+    and two players' rows in one game collapsed to one."""
+
+    def test_bare_stat_market_never_bets(self):
+        x = build({"NFL": [r("A@B", "Receptions", "X Over 4.5", .60, .50)]})
+        line = x["games"]["NFL"]["A@B"][0]
+        self.assertFalse(line["call"].startswith("BET"))
+        self.assertNotIn("Receptions", [m for m, v in x["inventory"]["NFL"].items() if v == "PRICED"])
+
+    def test_two_players_both_kept(self):
+        rows = [r("A@B", "Prop Receptions: X", "X Over 4.5", .60, .50),
+                r("A@B", "Prop Receptions: Y", "Y Under 3.5", .60, .50)]
+        lines = build({"NFL": rows})["games"]["NFL"]["A@B"]
+        self.assertEqual(sorted(l["pick"] for l in lines), ["X Over 4.5", "Y Under 3.5"])
+        self.assertTrue(all(not l["call"].startswith("BET") for l in lines))
+
+    def test_cfb_props_stay_out_of_scope(self):
+        line = build({"CFB": [r("A@B", "Prop Receptions: X", "X Over 4.5", .60, .50, sport="CFB")]})["games"]["CFB"]["A@B"][0]
+        self.assertTrue(line["call"].startswith("NO BET: OUT_OF_SCOPE"))
