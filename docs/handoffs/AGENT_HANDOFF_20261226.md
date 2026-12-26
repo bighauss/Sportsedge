@@ -74,7 +74,7 @@ value, and never asks for one in chat.
 | `ODDS_API_KEY` | The Odds API free plan. Pulls only when the owner asks. |
 | `ODDS_API_KEY_BACKUP` | **Do not use.** A second free account to raise the quota breaks its terms. |
 | `CFBD_API_KEY`, `CBBD_API_KEY` | Zero calls until the 2027-01-01 quota reset. |
-| `API_SPORTS_KEY` | Terms read 2026-12-26 (see §6). Not yet wired. |
+| `API_SPORTS_KEY` | **Wired** as service `apisports_football` (NFL + NCAAF, GET). A dashboard.api-football.com key, confirmed by the owner 2026-12-26: it stops at the daily quota, no billing. See §6. |
 | `SPORTSEDGE_ARCHIVE_FERNET_KEY` | Archive encryption key, not an API key. |
 
 **How a pull runs (no key leaves GitHub):**
@@ -160,7 +160,7 @@ python tools/private_api/endzone_dk_rows.py \
   but nothing is published.
 - **Which key:** use a key from **dashboard.api-football.com**, which cannot exceed its quota (the account pauses for
   the day). Do **not** use a RapidAPI subscription, which can bill overage fees.
-- **Not yet checked:** whether it carries DK odds for the NFL. Wire it only after one small test pull.
+- **Not yet checked:** whether it carries DK odds for the NFL. Start with one `status` call, then one `odds` call, before any regular use.
 
 ## 7. Open items as of 2026-12-26
 - PRs #842 and #843 merged. The latter adds capture timestamps.

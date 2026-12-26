@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: "endzone | fastball | birdie"
+        description: "endzone | fastball | birdie | apisports_football"
         required: true
         type: choice
-        options: [endzone, fastball, birdie]
+        options: [endzone, fastball, birdie, apisports_football]
       calls:
         description: 'JSON list, e.g. [{"tool":"get_schedule","params":{"season":2026}}] (max 20)'
         required: true
@@ -45,6 +45,7 @@ jobs:
           ENDZONE_API_KEY: ${{ inputs.service == 'endzone' && secrets.ENDZONE_API_KEY || '' }}
           FASTBALL_API_KEY: ${{ inputs.service == 'fastball' && secrets.FASTBALL_API_KEY || '' }}
           BIRDIE_API_KEY: ${{ inputs.service == 'birdie' && secrets.BIRDIE_API_KEY || '' }}
+          API_SPORTS_KEY: ${{ inputs.service == 'apisports_football' && secrets.API_SPORTS_KEY || '' }}
         run: |
           set -euo pipefail
           python tools/private_api/pull.py seal --service "$SERVICE" --calls "$CALLS" --out "$RUNNER_TEMP/vault"

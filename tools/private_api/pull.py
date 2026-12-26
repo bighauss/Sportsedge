@@ -15,7 +15,7 @@ Anyone who can read that folder can open every file on the vault branch.
 
 calls.json: [{"tool": "get_schedule", "params": {...}}, ...], at most MAX_CALLS per run.
 """
-import argparse, base64, hashlib, json, os, re, sys, urllib.error, urllib.request
+import argparse, base64, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +24,11 @@ SERVICES = {
     "endzone": {"url": "https://mcp.endzoneapi.com/v1/{tool}", "secret": "ENDZONE_API_KEY", "header": "x-api-key"},
     "fastball": {"url": "https://mcp.fastballapi.com/v1/{tool}", "secret": "FASTBALL_API_KEY", "header": "x-api-key"},
     "birdie": {"url": "https://mcp.birdieapi.com/v1/{tool}", "secret": "BIRDIE_API_KEY", "header": "x-api-key"},
+    # API-Sports American football (NFL + NCAAF), dashboard.api-football.com key confirmed by the owner
+    # 2026-12-26: the free plan stops at its daily quota and cannot bill. Terms (2025-05-21): personal use,
+    # no resale or publication, one account per person. GET with query parameters.
+    "apisports_football": {"url": "https://v1.american-football.api-sports.io/{tool}", "secret": "API_SPORTS_KEY",
+                           "header": "x-apisports-key", "method": "GET"},
 }
 TOOL = re.compile(r"^[a-z][a-z0-9_]{1,60}$")
 MAX_CALLS = 20
@@ -83,8 +88,14 @@ def new_keypair():
 
 def call(service, tool, params, key, opener=urllib.request.urlopen):
     spec = SERVICES[service]
-    req = urllib.request.Request(spec["url"].format(tool=tool), data=json.dumps(params).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", spec["header"]: key, "User-Agent": UA})
+    if spec.get("method") == "GET":
+        if not all(isinstance(v, (str, int)) and not isinstance(v, bool) for v in params.values()):
+            raise ValueError("GET params must be strings or integers")
+        url = spec["url"].format(tool=tool) + ("?" + urllib.parse.urlencode(sorted(params.items())) if params else "")
+        req = urllib.request.Request(url, method="GET", headers={spec["header"]: key, "User-Agent": UA})
+    else:
+        req = urllib.request.Request(spec["url"].format(tool=tool), data=json.dumps(params).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", spec["header"]: key, "User-Agent": UA})
     try:
         with opener(req, timeout=60) as r:
             return r.status, r.read()
