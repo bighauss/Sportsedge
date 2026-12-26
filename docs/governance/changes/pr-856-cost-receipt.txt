@@ -1,0 +1,1 @@
+PR 856 cost receipt (2026-12-26 UTC). Public repository. Code and tests only: restores the CBB pricing blend default to 0.25. No workflow, schedule, runner, paid API, Codespaces or storage change. USD 0.
