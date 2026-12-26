@@ -1,0 +1,393 @@
+{
+ "label": "WL3_vs_WL2_BOXSCORE_HOLDOUT_2026_W1-15_outs-none_NO_PRICES_PAPER_0U",
+ "counts": {
+  "fewer_than_4": 128,
+  "team_games": 320
+ },
+ "results": {
+  "market:PRIMARY:Receiving Yards": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.01627,
+    "ci95": [
+     -0.02857,
+     -0.00383
+    ],
+    "n": 1604,
+    "n_games": 160
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -37.37201,
+    "ci95": [
+     -69.03159,
+     -6.9727
+    ],
+    "n": 1604,
+    "n_games": 160
+   },
+   "logloss": {
+    "wl2": 0.6617,
+    "wl3": 0.6455
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.3849,
+    "mean_p_over_wl3": 0.3682,
+    "freq_over": 0.4183,
+    "mean_mu_wl2": 32.2158,
+    "mean_mu_wl3": 31.8209,
+    "mean_actual": 36.8242
+   }
+  },
+  "market:PRIMARY:Receptions": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03712,
+    "ci95": [
+     -0.05172,
+     -0.02241
+    ],
+    "n": 2129,
+    "n_games": 160
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -0.22181,
+    "ci95": [
+     -0.33207,
+     -0.11316
+    ],
+    "n": 2129,
+    "n_games": 160
+   },
+   "logloss": {
+    "wl2": 0.6652,
+    "wl3": 0.6281
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.2737,
+    "mean_p_over_wl3": 0.2989,
+    "freq_over": 0.3603,
+    "mean_mu_wl2": 2.3179,
+    "mean_mu_wl3": 2.3745,
+    "mean_actual": 2.6961
+   }
+  },
+  "market:PRIMARY:Rush + Rec Yards": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.01501,
+    "ci95": [
+     -0.02837,
+     -0.00209
+    ],
+    "n": 1733,
+    "n_games": 160
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -52.98986,
+    "ci95": [
+     -90.22671,
+     -16.02695
+    ],
+    "n": 1733,
+    "n_games": 160
+   },
+   "logloss": {
+    "wl2": 0.672,
+    "wl3": 0.657
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.3826,
+    "mean_p_over_wl3": 0.3698,
+    "freq_over": 0.4466,
+    "mean_mu_wl2": 43.3438,
+    "mean_mu_wl3": 42.5746,
+    "mean_actual": 49.8061
+   }
+  },
+  "market:PRIMARY:Rushing Yards": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03486,
+    "ci95": [
+     -0.06372,
+     -0.00873
+    ],
+    "n": 529,
+    "n_games": 160
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -38.27931,
+    "ci95": [
+     -98.25976,
+     20.28274
+    ],
+    "n": 529,
+    "n_games": 160
+   },
+   "logloss": {
+    "wl2": 0.6885,
+    "wl3": 0.6537
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.3951,
+    "mean_p_over_wl3": 0.3817,
+    "freq_over": 0.4499,
+    "mean_mu_wl2": 42.73,
+    "mean_mu_wl3": 41.485,
+    "mean_actual": 48.9225
+   }
+  },
+  "market:QB_PASS:Completions": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03542,
+    "ci95": [
+     -0.06086,
+     -0.00941
+    ],
+    "n": 269,
+    "n_games": 155
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -3.43415,
+    "ci95": [
+     -6.62798,
+     -0.37353
+    ],
+    "n": 269,
+    "n_games": 155
+   },
+   "logloss": {
+    "wl2": 0.6687,
+    "wl3": 0.6333
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.4222,
+    "mean_p_over_wl3": 0.4151,
+    "freq_over": 0.487,
+    "mean_mu_wl2": 20.3005,
+    "mean_mu_wl3": 20.0495,
+    "mean_actual": 20.3866
+   }
+  },
+  "market:QB_PASS:Pass Attempts": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.04053,
+    "ci95": [
+     -0.06663,
+     -0.01495
+    ],
+    "n": 270,
+    "n_games": 155
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -8.08502,
+    "ci95": [
+     -13.99147,
+     -2.23208
+    ],
+    "n": 270,
+    "n_games": 155
+   },
+   "logloss": {
+    "wl2": 0.6824,
+    "wl3": 0.6419
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.4326,
+    "mean_p_over_wl3": 0.4333,
+    "freq_over": 0.4778,
+    "mean_mu_wl2": 31.6314,
+    "mean_mu_wl3": 31.4674,
+    "mean_actual": 31.7481
+   }
+  },
+  "market:QB_PASS:Passing TDs": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.04343,
+    "ci95": [
+     -0.07372,
+     -0.0141
+    ],
+    "n": 279,
+    "n_games": 156
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -0.12259,
+    "ci95": [
+     -0.22303,
+     -0.02496
+    ],
+    "n": 279,
+    "n_games": 156
+   },
+   "logloss": {
+    "wl2": 0.6292,
+    "wl3": 0.5858
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.3473,
+    "mean_p_over_wl3": 0.3801,
+    "freq_over": 0.3907,
+    "mean_mu_wl2": 1.4925,
+    "mean_mu_wl3": 1.5408,
+    "mean_actual": 1.5233
+   }
+  },
+  "market:QB_PASS:Passing Yards": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.00693,
+    "ci95": [
+     -0.0284,
+     0.01478
+    ],
+    "n": 270,
+    "n_games": 155
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -517.57215,
+    "ci95": [
+     -949.78307,
+     -92.51808
+    ],
+    "n": 270,
+    "n_games": 155
+   },
+   "logloss": {
+    "wl2": 0.6304,
+    "wl3": 0.6234
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.4583,
+    "mean_p_over_wl3": 0.4662,
+    "freq_over": 0.5074,
+    "mean_mu_wl2": 231.6233,
+    "mean_mu_wl3": 228.1169,
+    "mean_actual": 231.7593
+   }
+  },
+  "market:QB_RUSH:QB Rushing Yards": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03911,
+    "ci95": [
+     -0.07978,
+     -0.00029
+    ],
+    "n": 275,
+    "n_games": 155
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -2.7444,
+    "ci95": [
+     -15.89993,
+     10.23979
+    ],
+    "n": 275,
+    "n_games": 155
+   },
+   "logloss": {
+    "wl2": 0.6733,
+    "wl3": 0.6342
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.5296,
+    "mean_p_over_wl3": 0.4529,
+    "freq_over": 0.4545,
+    "mean_mu_wl2": 14.98,
+    "mean_mu_wl3": 14.5348,
+    "mean_actual": 15.0545
+   }
+  },
+  "set:PRIMARY": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.02495,
+    "ci95": [
+     -0.03604,
+     -0.01408
+    ],
+    "n": 5995,
+    "n_games": 160
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -28.77366,
+    "ci95": [
+     -48.5237,
+     -9.47171
+    ],
+    "n": 5995,
+    "n_games": 160
+   },
+   "logloss": {
+    "wl2": 0.6683,
+    "wl3": 0.6434
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.3456,
+    "mean_p_over_wl3": 0.3452,
+    "freq_over": 0.4087,
+    "mean_mu_wl2": 25.7428,
+    "mean_mu_wl3": 25.325,
+    "mean_actual": 29.5246
+   }
+  },
+  "set:QB_PASS": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03167,
+    "ci95": [
+     -0.0485,
+     -0.01514
+    ],
+    "n": 1088,
+    "n_games": 156
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -131.32851,
+    "ci95": [
+     -241.02449,
+     -22.4302
+    ],
+    "n": 1088,
+    "n_games": 156
+   },
+   "logloss": {
+    "wl2": 0.6525,
+    "wl3": 0.6208
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.4145,
+    "mean_p_over_wl3": 0.4233,
+    "freq_over": 0.4651,
+    "mean_mu_wl2": 70.7316,
+    "mean_mu_wl3": 69.7711,
+    "mean_actual": 70.8235
+   }
+  },
+  "set:QB_RUSH": {
+   "logloss_wl3_minus_wl2": {
+    "delta": -0.03911,
+    "ci95": [
+     -0.07978,
+     -0.00029
+    ],
+    "n": 275,
+    "n_games": 155
+   },
+   "sq_err_mean_wl3_minus_wl2": {
+    "delta": -2.7444,
+    "ci95": [
+     -15.89993,
+     10.23979
+    ],
+    "n": 275,
+    "n_games": 155
+   },
+   "logloss": {
+    "wl2": 0.6733,
+    "wl3": 0.6342
+   },
+   "calibration": {
+    "mean_p_over_wl2": 0.5296,
+    "mean_p_over_wl3": 0.4529,
+    "freq_over": 0.4545,
+    "mean_mu_wl2": 14.98,
+    "mean_mu_wl3": 14.5348,
+    "mean_actual": 15.0545
+   }
+  }
+ }
+}
