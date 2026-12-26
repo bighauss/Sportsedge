@@ -300,11 +300,13 @@ class PricingConfig(unittest.TestCase):
         self.assertIs(R.PC.project, orig)
 
     def test_blend_default_labeled_and_configurable(self):
-        self.assertEqual(PR.DEFAULT_CONFIG["blend_weight_model"], 0.25)
+        # Pin updated by Rusty Bill repair R4 (Dec 25 2026): the Dec 21 2026
+        # ruling set the model weight to 0; the default was 0.25 before it.
+        self.assertEqual(PR.DEFAULT_CONFIG["blend_weight_model"], 0.0)
         card, _, _ = go([row("SPREAD", "-3.5")])
         m = m_of(card, "9001", "spread"); b = m["blend"]
-        self.assertEqual((b["label"], b["weight_model"]), ("EXPERIMENTAL", 0.25))
-        want = 0.25 * m["model_prob"]["home"] + 0.75 * m["market_novig_prob"]["home"]
+        self.assertEqual((b["label"], b["weight_model"]), ("EXPERIMENTAL", 0.0))
+        want = 0.0 * m["model_prob"]["home"] + 1.0 * m["market_novig_prob"]["home"]
         self.assertAlmostEqual(b["prob"]["home"], want)
         card, _, _ = go([row("SPREAD", "-3.5")], config={"blend_weight_model": 1.0})
         m = m_of(card, "9001", "spread")
