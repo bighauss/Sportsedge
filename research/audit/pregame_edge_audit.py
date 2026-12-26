@@ -3,7 +3,12 @@
 
 Input CSV fields: sport,event_id,period,market,side,line,price_american,p_model,
 model_asof_utc,captured_utc,game_start_utc,quote_sha256,model_sha256
-Optional: book,player_id,player,result,settled_utc,source.
+Optional: book,player_id,player,result,settled_utc,source,p_push.
+p_push (Rusty Bill repair R5, Dec 25 2026): the model's push probability.
+Required for non-moneyline rows on integer lines — without it the EV would
+charge the push mass as a loss (push-blind); such rows are flagged
+PUSH_PROBABILITY_MISSING. When present, raw_ev_per_dollar is push-aware:
+p_win*decimal - (1 - p_push).
 All timestamps must be timezone-aware; receipt hashes must be 64 hex chars.
 """
 import argparse
@@ -79,9 +84,23 @@ def audit_rows(rows, snapshot_sha256, *, max_age_minutes=120, top_n=20):
             if (start_t-quote_t).total_seconds() > max_age_minutes*60:
                 flags.append('QUOTE_OLDER_THAN_MAX_AGE')
             if odds > 400: flags.append('LONGSHOT_METHOD_SENSITIVITY_REQUIRED')
-            value={'line':(row.get('line') or '').strip(), 'p_model':p,
+            p_push=None
+            raw_push=(row.get('p_push') or '').strip()
+            if raw_push:
+                p_push=float(raw_push)
+                if not math.isfinite(p_push) or not (0 <= p_push < 1) or p+p_push > 1:
+                    raise ValueError('push probability out of range')
+            line_txt=(row.get('line') or '').strip()
+            try: line_val=float(line_txt)
+            except ValueError: line_val=None
+            push_possible=(not is_ml) and line_val is not None and line_val==int(line_val)
+            if p_push is None and push_possible:
+                flags.append('PUSH_PROBABILITY_MISSING')
+            ev=(p*decimal-(1-p_push)) if p_push is not None else (p*decimal-1)
+            value={'line':line_txt, 'p_model':p,
                    'american':odds, 'implied_probability':round(1/decimal,8),
-                   'raw_ev_per_dollar':round(p*decimal-1,8)}
+                   'raw_ev_per_dollar':round(ev,8)}
+            if p_push is not None: value['p_push']=p_push
         except (ValueError,TypeError,OverflowError) as e:
             flags.append('INVALID_NUMERIC_OR_TIMESTAMP:' + type(e).__name__)
         rec={'row':number,'identity':key,'flags':sorted(set(flags)),
