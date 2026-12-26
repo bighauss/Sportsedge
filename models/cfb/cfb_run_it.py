@@ -987,6 +987,10 @@ def _intake_clock_gate(intake, now_utc):
     impossibility refuse_post_cutoff_completions rejects in a capture. An
     unparseable label (e.g. a fixture tag) is not evidence either way; live
     intakes are bound by their byte receipts in main()."""
+    if "asof_utc" in intake:
+        cutoff = _parse_vintage_ts(intake["asof_utc"])
+        if cutoff is None or cutoff > now_utc:
+            raise Fail("INVALID_OR_FUTURE_INTAKE_ASOF")
     raw = intake.get("captured")
     if raw is None:
         return
@@ -1575,6 +1579,16 @@ def _capture_vintage(capture_observed_utc, now_utc):
         return None, None
     return ("POST_CUTOFF", t) if t >= now_utc else ("OK", t)
 
+def verify_pricing_blend(rows):
+    """Check frozen pricing arithmetic before ranking. This confers no approval."""
+    w = M.P_BLEND_MODEL
+    for row in rows:
+        market = row["p_market"] * (1 - row.get("p_push", 0.0))
+        expected = w * row["p_model"] + (1 - w) * market
+        if not abs(expected - row["p_blend"]) <= 1e-10:
+            raise Fail("CFB_PRICING_BLEND_MISMATCH")
+
+
 def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=False, legacy_inputs=False,
         injury_file=None, quarantine_unsupported=True, capture_observed_utc=None,
         weather_unverified=False):
@@ -1893,11 +1907,13 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             # One-sided quotes have no opposite price, so they never become card
             # rows. PRICE_CFB_PROPS remains the default-off owner switch and does
             # not override that. Diagnostics stay on the coverage record only.
+    verify_pricing_blend(rows)
     card, bias_refused = bowl_over_bias(M.finalize(rows), bowl_ids)
     card, gap_refused = gap_hold(card)
     card, capped = lane_caps(card)
     withheld += bias_refused + gap_refused + capped
     for row in card:
+        row["pricing_model_weight"] = M.P_BLEND_MODEL
         row.pop("stars", None)
         row.pop("flames", None)
         if not quarantine_unsupported:
@@ -2005,7 +2021,7 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
                                   "weather_vintage": weather_vintage, "games": raw},
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lineage": lineage, "weather_vintage": weather_vintage,
-                     "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified, weather_vintage=weather_vintage, tree_dirty=bool(lineage["tree_dirty"])),
+                     "pricing_model_weight": M.P_BLEND_MODEL, "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified, weather_vintage=weather_vintage, tree_dirty=bool(lineage["tree_dirty"])),
                      "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
                      "prop_coverage": coverage}}
 
@@ -2046,7 +2062,7 @@ def render(doc):
          f"**{c['eligibility']['state']}** — 0u · reasons: {', '.join(c['eligibility']['reasons'])}", "",
          f"Run {run:%Y-%m-%d %-I:%M %p} CT" + (f" · rechecked {dt.datetime.fromisoformat(c['rechecked_utc']).astimezone(CT):%-I:%M %p} CT" if c.get("rechecked_utc") else "")
          + f" · lines: {c.get('lines_captured')} · model sha256 {raw['model_file_sha256'][:12]}", "",
-         "_All weights untested starting values. p model = raw model; p blend = 30% model / 70% market._", "",
+         f"_Paper pricing uses {c.get('pricing_model_weight', M.P_BLEND_MODEL):.0%} model and {1-c.get('pricing_model_weight', M.P_BLEND_MODEL):.0%} market. Unvalidated, 0u._", "",
          "## Raw model projections", "", "| Game | Kickoff | Home | Away | Margin (H) | Total | Plays/team | Weather | Inputs |",
          "|---|---|---|---|---|---|---|---|---|"]
     for g in raw["games"]:

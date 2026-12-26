@@ -58,6 +58,8 @@ def odds(s):
         return None
     if not re.fullmatch(r"[+-]?\d+", s):
         raise IntakeError("BAD_PRICE:" + s)
+    if abs(int(s)) < 100:
+        raise IntakeError("BAD_PRICE")
     return int(s)
 
 
@@ -67,7 +69,7 @@ def _alt_line(s):
         x = float(s)
     except ValueError:
         raise IntakeError("BAD_ALT_LINE:" + s) from None
-    if x != x or x in (float("inf"), float("-inf")) or x * 2 != int(x * 2):
+    if x != x or x in (float("inf"), float("-inf")) or not (x * 2).is_integer():
         raise IntakeError("BAD_ALT_LINE:" + s)
     return x
 
@@ -77,9 +79,20 @@ def capture_utc(date, hhmm_ct):
     return dt.datetime.combine(dt.date.fromisoformat(date), t, CT).astimezone(dt.timezone.utc)
 
 
-def convert(rows, games, capture_date):
+def convert(rows, games, capture_date, asof_utc=None):
     """-> (intake lines, report [(game label, state)])."""
-    pairs = {(norm(g["awayTeam"]), norm(g["homeTeam"])): g for g in games}
+    cutoff = None
+    if asof_utc is not None:
+        try:
+            cutoff = dt.datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+            if cutoff.tzinfo is None:
+                raise ValueError
+        except ValueError:
+            raise IntakeError("BAD_ASOF_UTC") from None
+    pairs = {}
+    for game in games:
+        key = frozenset((norm(game["awayTeam"]), norm(game["homeTeam"])))
+        pairs.setdefault(key, []).append(game)
     by_game = {}
     for r in rows:
         by_game.setdefault(r["game"], []).append(r)
@@ -89,28 +102,39 @@ def convert(rows, games, capture_date):
         if len(parts) != 2:
             report.append((label, "BAD_GAME_LABEL")); continue
         a, h = (DK_TO_CFBD.get(p, p) for p in parts)
-        g, flip = pairs.get((norm(a), norm(h))), False
-        if g is None and (norm(h), norm(a)) in pairs:
-            g, flip = pairs[(norm(h), norm(a))], True
-        if g is None:
-            report.append((label, "NO_CFBD_GAME")); continue
+        matches = pairs.get(frozenset((norm(a), norm(h))), [])
+        if len(matches) != 1:
+            report.append((label, "AMBIGUOUS_CFBD_GAME" if matches else "NO_CFBD_GAME"))
+            continue
+        g = matches[0]
+        flip = norm(a) != norm(g["awayTeam"])
         if "startTimeTBD" in g and g["startTimeTBD"] is not False:
             # placeholder startDate: no capture-vs-kickoff check is possible
             report.append((label, "KICKOFF_TIME_TBD")); continue
         ko = dt.datetime.fromisoformat(g["startDate"].replace("Z", "+00:00"))
+        if ko.tzinfo is None:
+            raise IntakeError("KICKOFF_TIMEZONE_REQUIRED")
+        if cutoff and cutoff >= ko:
+            report.append((label, "ASOF_AT_OR_AFTER_KICKOFF"))
+            continue
+        refusal = "CAPTURED_AFTER_KICKOFF"
         q, alt_bad = {}, set()
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
             try:
-                late = capture_utc(capture_date, r["capture_time_ct"]) >= ko
+                observed = capture_utc(capture_date, r["capture_time_ct"])
             except (ValueError, AttributeError):
                 if r["market"] in IN_SCOPE:
                     raise
                 if r["market"] not in alt_bad:
                     report.append((label, f"ALT_LADDER_DROPPED {r['market']} BAD_CAPTURE_TIME"))
                 alt_bad.add(r["market"]); continue
-            if late:
+            if cutoff and observed > cutoff:
+                refusal = "CAPTURED_AFTER_ASOF"
+                q = None
+                break
+            if observed >= ko:
                 q = None; break
             team = DK_TO_CFBD.get(r["team"].strip(), r["team"].strip())
             if r["market"] in ALT_SCOPE:
@@ -132,14 +156,14 @@ def convert(rows, games, capture_date):
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
             q[k] = v
         if q is None:
-            report.append((label, "CAPTURED_AFTER_KICKOFF")); continue
+            report.append((label, refusal)); continue
         L = {"awayTeam": g["awayTeam"], "homeTeam": g["homeTeam"], "cfbd_game_id": g["id"]}
 
         def two(market, keys, sign_line):
             v = q.get((market, ""))
             if not v or v[1] is None or v[2] is None:
                 return
-            line, home_p, away_p = float(v[0]) if v[0] else None, v[1], v[2]
+            line, home_p, away_p = _alt_line(v[0]) if v[0] else None, v[1], v[2]
             if flip:
                 home_p, away_p = away_p, home_p
                 if sign_line and line is not None:
@@ -154,11 +178,11 @@ def convert(rows, games, capture_date):
                              ("1H Total", ("h1Total", "h1Over", "h1Under"))):
             v = q.get((market, ""))
             if v and v[0] and v[1] is not None and v[2] is not None:
-                L.update(dict(zip(keys, (float(v[0]), v[1], v[2]))))
+                L.update(dict(zip(keys, (_alt_line(v[0]), v[1], v[2]))))
         for side, team in (("home", g["homeTeam"]), ("away", g["awayTeam"])):
             v = q.get(("Team Total", norm(team)))
             if v and v[0] and v[1] is not None and v[2] is not None:
-                L.update({f"{side}TT": float(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
+                L.update({f"{side}TT": _alt_line(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
         for market, key, sign_line in (("Alt Spread", "altSpreads", True), ("Alt Total", "altTotals", False)):
             ladder = []
             for (mk, ln), v in q.items():
@@ -193,17 +217,20 @@ def main(argv=None):
     a.add_argument("--season", type=int, required=True)
     a.add_argument("--season-type", default="postseason", choices=("regular", "postseason", "both"))
     a.add_argument("--cfbd-games", help="CFBD /games JSON file (offline); default: fetch with CFBD_API_KEY")
+    a.add_argument("--asof-utc", help="Prediction cutoff with UTC offset. Omit only for legacy intake.")
     a.add_argument("--out", required=True)
     x = a.parse_args(argv)
     raw = open(x.csv, "rb").read()
     try:
         games = json.load(open(x.cfbd_games)) if x.cfbd_games else fetch_games(x.season, x.season_type)
-        lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date)
+        lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date, x.asof_utc)
     except IntakeError as e:
         print(f"INTAKE_REFUSED {e}", file=sys.stderr); return 2
     doc = {"captured": f"{x.capture_date} DraftKings capture {os.path.basename(x.csv)}",
            "source_csv_sha256": hashlib.sha256(raw).hexdigest(), "lines": lines}
-    fd = os.open(x.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    if x.asof_utc:
+        doc["asof_utc"] = x.asof_utc
+    fd = os.open(x.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:
         json.dump(doc, f, indent=1)
     for label, state in report:

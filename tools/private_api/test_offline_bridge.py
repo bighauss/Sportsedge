@@ -177,3 +177,37 @@ class OwnerCaptureStamps(unittest.TestCase):
         owner = {"player":"A", "market":"reception_yds"}
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             E.stamp_owner([owner], ez, NOW, "scheduled_start", E.same_offer)
+
+
+class BoardIdentity(unittest.TestCase):
+    def test_existing_prop_must_match_board(self):
+        games, _ = E.endzone_game_rows([odds()],NOW)
+        prop = dict(book="DK",game=["CIN","IND"],player="A",file="8.03.35",odds=-110,
+                    line=51,captured_at=NOW,scheduled_start=games[0]["kickoff"])
+        for change in (dict(game_id="another"),dict(scheduled_start="2026-12-27T00:00:00Z"),
+                       dict(game=["IND","CIN"]),dict(under=-99)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                E.build_board({"props":[dict(prop,**change)]},games,[],E._t(NOW))
+        self.assertTrue(E.build_board({"props":[prop]},games,[],E._t(NOW))["props"])
+
+
+class ExtraClock(unittest.TestCase):
+    def test_extra_market_inherits_verified_start(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d/"odds").write_text(json.dumps(odds()))
+            item = dict(game="CIN@IND", book="DK", market="Alt Total", line=51.5, over=-110, under=-110)
+            args = ["--capture-board",str(d/"cb"),"--endzone-odds",str(d/"odds"),
+                    "--asof-utc",NOW,"--captured-utc",NOW,"--out",str(d/"r"),"--board-out",str(d/"b")]
+            for bad in (dict(item,game="IND@CIN"),dict(item,captured_at="2026-12-26T20:45:00Z")):
+                (d/"cb").write_text(json.dumps({"extra":[bad]}))
+                with self.assertRaises(ValueError):
+                    E.main(args)
+            (d/"cb").write_text(json.dumps({"extra":[item]}))
+            E.main(args)
+            board = json.loads((d/"b").read_text())
+            self.assertEqual(board["extra"][0]["kickoff"],board["games"][0]["kickoff"])
+            R.validate_board_clocks(board,NOW)
+            with self.assertRaises(ValueError):
+                R.validate_board_clocks(board,"2026-12-26T20:45:00Z")
