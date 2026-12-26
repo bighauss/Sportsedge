@@ -15,6 +15,8 @@ import csv, hashlib, json, math, sys
 from pathlib import Path
 
 sys.path.insert(0, sys.argv[1]); import forward as F  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from models.cbb.cbb_capture_sign_guard import require_spread_sign_convention  # noqa: E402
 O = F.O
 DELTA, CUT, SD_MARGIN = 6.294, 15.0, 12.5          # DELTA: TRAIN 2022-25 fit (results/bo1_fit_train2022_25_hold2026.json)
 EXCLUDED = {F.norm(x) for x in ("Tennessee", "Illinois", "Illinois State", "Northern Illinois", "Southern Illinois", "SIUE",
@@ -37,7 +39,9 @@ def bo1_margin(m, month, conf):
 
 def dk_spreads(path):
     out = {}
-    for r in csv.DictReader(open(path, encoding="utf-8-sig")):
+    rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    require_spread_sign_convention(rows, source=Path(path).name)   # flipped-sign file: refuse, never price
+    for r in rows:
         if r["market"].strip() != "Spread" or (r.get("player") or "").strip() or " @ " not in r["game"]:
             continue
         aw, hm = (F.norm(x.strip()) for x in r["game"].split(" @ ", 1))

@@ -35,6 +35,16 @@ def test_blank_team_spread_is_home_line(tmp_path):
     assert g["h_line"] == 3.5 and g["p_home"] > 0.5
 
 
+def test_flipped_sign_capture_is_refused(tmp_path):
+    m = load()
+    p = tmp_path / "c.csv"
+    p.write_text("player,team,game,market,line,over_price,under_price,capture_time_ct\n" + "".join(
+        f",,Away{i} @ Home{i},Spread,+7.5,-110,-110,09:00 AM\n,,Away{i} @ Home{i},Moneyline,,-300,+240,09:00 AM\n"
+        for i in range(6)))
+    with pytest.raises(ValueError, match="SPREAD_SIGN_CONVENTION_MISMATCH"):
+        m.dk_spreads(p)
+
+
 def test_fit_file_matches_constant():
     m = load()
     fit = json.loads((HERE / "results" / "bo1_fit_train2022_25_hold2026.json").read_text())["fit"]
