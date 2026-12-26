@@ -129,6 +129,21 @@ class FollowUps(unittest.TestCase):
             rows, refused = E.endzone_rows([dict(p(), line=bad)], ASOF)
             self.assertEqual((rows, len(refused)), ([], 1), bad)
 
+    def test_player_identity_is_checked_across_markets_of_one_game(self):
+        a = p(); b = dict(p(), market="player_receptions", line=4.5, gsis_id="00-OTHER")
+        rows, refused = E.endzone_rows([a, b], ASOF)
+        self.assertEqual(rows, [])
+        self.assertEqual(sum(r["reason"].startswith("ambiguous player identity") for r in refused), 2)
+
+    def test_conflicting_scheduled_start_for_one_game_refuses_its_props(self):
+        b = dict(p(name="B"), gsis_id="00-B", scheduled_start="2026-12-26T22:30:00Z")
+        rows, refused = E.endzone_rows([p(), b], ASOF)
+        self.assertEqual(rows, [])
+        self.assertEqual(sum(r["reason"] == "conflicting scheduled start for the game" for r in refused), 2)
+        same = dict(p(name="B"), gsis_id="00-B", scheduled_start="2026-12-26T15:30:00-06:00")
+        rows, refused = E.endzone_rows([p(), same], ASOF)
+        self.assertEqual((len(rows), refused), (2, []))
+
 
 if __name__ == "__main__":
     unittest.main()
