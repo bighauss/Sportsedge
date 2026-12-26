@@ -3,7 +3,12 @@
 Owner go 2026-12-26: use the API keys saved as GitHub repository secrets. The repo is public, so a
 response is never printed or committed in the clear. Each response is sealed to the vault public key
 (tools/private_api/vault_public_key.txt, libsodium sealed box) and committed to the `vault` branch.
-Only the holder of the matching private key (kept outside the repo) can open it. PAPER/0u research input.
+Only the holder of the matching private key can open it. PAPER/0u research input.
+
+Private key location (owner ruling 2026-12-26): the owner's private Google Drive, folder
+"SportsEdge vault key (private, do not share)", file SPORTSEDGE_VAULT_PRIVATE_KEY.txt,
+sha256 bcc7e88554dc15227b7fcae12cf23749eb9aa9d22fe0184d199a400e0a00fea1. It is never in this repo.
+Anyone who can read that folder can open every file on the vault branch.
 
   python tools/private_api/pull.py seal  --service endzone --calls calls.json --out DIR   (in CI)
   python tools/private_api/pull.py open  --in FILE.sealed --key-file KEY --out FILE.json  (locally)
