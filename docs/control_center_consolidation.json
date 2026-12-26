@@ -1,0 +1,157 @@
+{
+  "source": "docs/control_center_branch_inventory.json",
+  "method": "git merge-base --is-ancestor",
+  "role": "recommendation, not a merge",
+  "merged": false,
+  "remote_branches_deleted": false,
+  "objects_missing": [],
+  "inventoried": 34,
+  "comparable_pairs": 561,
+  "incomparable_pairs": 0,
+  "keep_count": 1,
+  "redundant_count": 33,
+  "separate_count": 0,
+  "clusters": [
+    {
+      "keep": {
+        "name": "dot/control-center-held-run-integration-20261215",
+        "sha": "328c8f21f71e696373a899d863b6652cfdf58ce3"
+      },
+      "redundant_ancestors": [
+        {
+          "name": "chatgpt/control-center-core-20261214",
+          "sha": "33c5ac9eb9e77a671998c3f6b96338f27f85aa72"
+        },
+        {
+          "name": "chatgpt/control-center-pipeline-20261214",
+          "sha": "b90f1f6fcc6077e5ddd4004e58ba52144b539164"
+        },
+        {
+          "name": "chatgpt/control-center-capture-20261214",
+          "sha": "b4f662ee8e5534addb54849c05fce1b96bca4ba2"
+        },
+        {
+          "name": "dot/control-center-bounded-recovery-20261214",
+          "sha": "882d8d8150dd0171415bb6bb45e96053f0f05741"
+        },
+        {
+          "name": "dot/control-center-nfl-worker-20261214",
+          "sha": "80827a1f47fb11de942f3e21a34dda186b8e4016"
+        },
+        {
+          "name": "dot/control-center-nfl-lineage-20261214",
+          "sha": "61af71fe7b7bb29d1bc3c26482f217ae4298340b"
+        },
+        {
+          "name": "dot/control-center-nfl-integrated-20261214",
+          "sha": "8d733495ab5827d4b252b74277c4590fe6bf55b4"
+        },
+        {
+          "name": "dot/control-center-nfl-grade-20261214",
+          "sha": "5ae94e34509ffa2bbc809189395144ee8676d197"
+        },
+        {
+          "name": "dot/control-center-nfl-settlement-verified-20261214",
+          "sha": "29d8103f3f41edd8b26b179792ee3e9d022b7713"
+        },
+        {
+          "name": "dot/control-center-shared-command-20261214",
+          "sha": "7f03df9f870d242c4a2f1f4877b51d614f694880"
+        },
+        {
+          "name": "dot/control-center-local-api-20261214",
+          "sha": "eacf37ded10e29190ed8672c04067263a1ae0a18"
+        },
+        {
+          "name": "dot/control-center-tech-register-20261214",
+          "sha": "271f659fa2220aaf1a61713712a6b7f3bc251d49"
+        },
+        {
+          "name": "dot/control-center-cbb-worker-20261214",
+          "sha": "d093ef2454b394aa6f3c3fddb4a182686e4bf116"
+        },
+        {
+          "name": "dot/control-center-cbb-settlement-20261214",
+          "sha": "4703907969f51d09b1a63d24f7b4846d544b8aa9"
+        },
+        {
+          "name": "dot/control-center-cbb-crosswalk-20261214",
+          "sha": "c73ff888b3d1975fddae22ba58dbfe10bba5830c"
+        },
+        {
+          "name": "dot/control-center-capabilities-20261214",
+          "sha": "eaffcb5beaf497032727a63c34cd2dd56c13e143"
+        },
+        {
+          "name": "dot/control-center-cfb-worker-20261214",
+          "sha": "986bd69fd2a00558d372cf805d1fccafd1622a7e"
+        },
+        {
+          "name": "dot/control-center-cfb-weather-20261214",
+          "sha": "503378d8e7ab1a88680c8924d2c94639f8924bf7"
+        },
+        {
+          "name": "dot/control-center-lease-recovery-20261214",
+          "sha": "e86e5269929fc72963ef37c73205671291269abe"
+        },
+        {
+          "name": "dot/control-center-cfb-settlement-20261214",
+          "sha": "475d4e565e7ad85d94fe314956593f1ea97e7387"
+        },
+        {
+          "name": "dot/control-center-mlb-coverage-20261214",
+          "sha": "506e4961c30e2fda51b31887112f9d54d35ebdae"
+        },
+        {
+          "name": "dot/control-center-mlb-intake-20261214",
+          "sha": "f15496bc76fab3538e77a234050872529b03e12b"
+        },
+        {
+          "name": "dot/control-center-mlb-grade-20261214",
+          "sha": "d9c6d46bfd4bd6ab89bae85b88e08cbca65165b4"
+        },
+        {
+          "name": "dot/control-center-pga-intake-20261214",
+          "sha": "88ea7b2f4dcd294ba365bcb8607ea15a96deb5cb"
+        },
+        {
+          "name": "dot/control-center-pga-grade-20261214",
+          "sha": "a39fdf86edc849f26cf2c5cdf27f67081f5770d6"
+        },
+        {
+          "name": "dot/control-center-research-registry-20261214",
+          "sha": "3b9ab5737e7c00259f98fceac85e4c6df7fca727"
+        },
+        {
+          "name": "dot/control-center-two-client-receipt-20261214",
+          "sha": "288a865c6ef768307ca67ec3db6fccd336757a6a"
+        },
+        {
+          "name": "dot/control-center-scoped-agent-auth-20261214",
+          "sha": "b8bfbfe037bd7a44dcd9b15533551a013cf4bae2"
+        },
+        {
+          "name": "dot/control-center-owner-card-prep-20261214",
+          "sha": "6ef0cc2522f1b5ac1cb01a167367f905d26a6790"
+        },
+        {
+          "name": "dot/control-center-owner-delivery-outbox-20261214",
+          "sha": "cdd20d09a6578ac8004c9c20fe27a4599a6ada36"
+        },
+        {
+          "name": "dot/control-center-final-delivery-pin-20261214",
+          "sha": "74921df0fb5a313a61a6b3e3986fdc8bebd16a9d"
+        },
+        {
+          "name": "dot/control-center-retry-after-skipped-polls-20261215",
+          "sha": "c3153a600b3687ce067f689992f5818fa27d0895"
+        },
+        {
+          "name": "dot/control-center-held-run-accounting-20261215",
+          "sha": "cab5fe5a59915710dfbe3bfedd378630ca42347f"
+        }
+      ]
+    }
+  ],
+  "separate": []
+}
