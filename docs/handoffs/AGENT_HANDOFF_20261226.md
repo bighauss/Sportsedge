@@ -82,7 +82,7 @@ value, and never asks for one in chat.
    - `service`: `endzone`.
    - `calls`: a JSON list of at most 20 calls, e.g. `[{"tool":"get_player_props","params":{"game_id":"2026_16_CIN_IND","market":"player_reception_yds","bookmaker":"draftkings"}}]`.
    - With the GitHub CLI: `gh api -X POST repos/bighauss/Sportsedge/actions/workflows/private-api-pull.yml/dispatches -f ref=main -f 'inputs[service]=endzone' -f 'inputs[calls]=[...]'`.
-   - Until PR #842 is on main, keep each run's list under 255 characters (one call per run).
+   - PR #842 fixed long inline call lists. Keep the 20-call maximum.
 2. The runner calls the API with that service's secret. It seals each response (X25519 + ChaCha20-Poly1305) before
    writing it, and commits only the sealed files and a data-free manifest to the `vault` branch, under `endzone/<UTC stamp>/`.
 3. To read a response:
@@ -104,18 +104,36 @@ EndzoneAPI REST: `POST https://mcp.endzoneapi.com/v1/<tool>`, header `x-api-key`
 An empty answer is refunded. Pass `"league":"ncaaf"` only to tools that list it; on the free plan that is rankings only.
 
 ## 4. EndzoneAPI DK lines as a price input (owner ruling 2026-12-26)
-```
+Run from the repository root using a new private output directory outside the repository.
+Set CAPTURED_UTC to the verified screenshot or Muse capture time and ASOF_UTC to the prediction cutoff.
+Use UTC timestamps with a Z suffix. For example, 2:40 PM Chicago time on December 26, 2026 is
+2026-12-26T20:40:00Z. That cutoff does not establish when a screenshot was taken.
+
+```bash
 python tools/private_api/endzone_dk_rows.py \
-  --endzone PROPS.json [--endzone ...] --endzone-odds ODDS.json [...] \
-  [--capture CAPTURE_ROWS.json] [--capture-board CAPTURE_BOARD.json] \
-  --asof-utc <run time, UTC Z> --out rows.json --board-out board.json --compare-out diff.json
+  --endzone "$PRIVATE/PROPS.json" --endzone-odds "$PRIVATE/ODDS.json" \
+  --capture "$PRIVATE/CAPTURE_ROWS.json" --capture-board "$PRIVATE/CAPTURE_BOARD.json" \
+  --captured-utc "$CAPTURED_UTC" --asof-utc "$ASOF_UTC" \
+  --out "$OUT/rows.json" --board-out "$OUT/board.json" --compare-out "$OUT/diff.json"
 ```
+
+- Set PRIVATE and OUT to absolute private input and output directories. Use fresh filenames on every run.
+- Remove unused input flags. Repeat Endzone flags for multiple files. The converter accepts normalized JSON.
+- The single --captured-utc value fills missing captured_at fields across both owner inputs.
+  Existing row times take precedence. For multiple screenshot times, record the true UTC time on each row.
+  Never use upload time as a substitute. If all rows have timestamps, omit --captured-utc.
+- Require an unambiguous event match before borrowing kickoff or game ID. On #843, verify this manually
+  before conversion. For capture-only runs supply scheduled_start on props, kickoff on games and game_id
+  on both for runner joins. Existing board props need scheduled_start and book DK.
+- Verify captured_at <= as-of < kickoff. Keep refusals and skipped_props with the private outputs.
+  Compare runs using the same revision, input hashes, configuration, weather, timestamps and runtime.
+  Compare logical rows and decisions separately from creation-time metadata.
 - **Rows are refused** unless all of these hold:
   - the book is DraftKings;
   - both sides are priced;
   - the values are finite;
   - captured strictly before the scheduled start and at or before `--asof-utc`.
-- **Selection:** the latest pre-start capture is kept per player and market.
+- **Selection:** the latest pre-start capture is kept per game, player and market.
 - **The owner's capture wins** for the same player and market, or the same game. `diff.json` lists every line or price
   where the capture and EndzoneAPI differ: investigate those before use.
 - **Outputs:**
@@ -145,7 +163,7 @@ python tools/private_api/endzone_dk_rows.py \
 - **Not yet checked:** whether it carries DK odds for the NFL. Wire it only after one small test pull.
 
 ## 7. Open items as of 2026-12-26
-- PR #842: long call-list fix plus EndzoneAPI converters. All CI green; awaiting the owner's merge go.
+- PRs #842 and #843 merged. The latter adds capture timestamps.
 - CIN@IND today: pre-kickoff pull and run at 20:40Z. RYO1 output is filed to the preregistrations folder before kickoff.
 - Torvik/Haslametrics: the importer `models/cbb/cbb_ratings_snapshots.py` uses guessed manifest field names. Match
   them to the owner job's real manifest when the first files land in the ratings folder.
