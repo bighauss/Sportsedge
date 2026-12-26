@@ -8,7 +8,7 @@ import bisect
 import json
 import math
 
-from paired_forecast_benchmark import benchmark, stamp
+from paired_forecast_benchmark import prepare_rows, stamp, version_groups, LOG_EPS, SPORTS
 
 
 def _clip(p):
@@ -103,57 +103,71 @@ def metrics(pairs):
         b=bins[min(9,int(p*10))]
         b[0]+=1; b[1]+=p; b[2]+=y
     return {"n":n,"brier":sum((p-y)**2 for p,y in pairs)/n,
-            "log_loss":-sum(math.log(_clip(p if y else 1-p)) for p,y in pairs)/n,
+            "log_loss":-sum(math.log(max(LOG_EPS,p if y else 1-p)) for p,y in pairs)/n,
             "ece_10":sum(abs(s-o) for _,s,o in bins)/n}
 
 
-def evaluate(rows, model, market, split_utc, min_sigmoid=100, min_isotonic=500):
-    """Train only on results known before split; evaluate once on later decisions."""
+def _cohort_calibration(events,model,market,split,min_sigmoid,min_isotonic):
+    train,test=[],[]
+    embargo=0
+    for r in events:
+        item=(r['probs'][model],r['probs'][market],r['outcome'])
+        if r['final']<split:
+            train.append(item)
+        elif r['cutoff']>=split:
+            test.append(item)
+        else:
+            embargo+=1
+    tr=[(p,y) for p,_,y in train]
+    result={'train_events':len(train),'holdout_events':len(test),'embargoed_events':embargo,
+            'raw':metrics([(p,y) for p,_,y in test]),'market':metrics([(q,y) for _,q,y in test]),
+            'sigmoid':{'status':'INSUFFICIENT_DATA'},'isotonic':{'status':'INSUFFICIENT_DATA'}}
+    if test and len(tr)>=min_sigmoid and len({y for _,y in tr})==2:
+        try:
+            a,b=fit_sigmoid(tr)
+            result['sigmoid']={'status':'RESEARCH_ONLY','slope':a,'intercept':b,
+                               'holdout':metrics([(_sigmoid(a*_logit(p)+b),y) for p,_,y in test])}
+        except ValueError as e:
+            result['sigmoid']={'status':'FIT_FAILED','reason':str(e)}
+    if test and len(tr)>=min_isotonic and len({y for _,y in tr})==2:
+        blocks=fit_isotonic(tr)
+        result['isotonic']={'status':'RESEARCH_ONLY','blocks':blocks,
+                            'holdout':metrics([(isotonic_predict(blocks,p),y) for p,_,y in test])}
+    return result
+
+
+def evaluate(rows,model,market,split_utc,min_sigmoid=100,min_isotonic=500):
+    """Train only on prior final releases, separately by exact source-version pair."""
     if (type(min_sigmoid) is not int or type(min_isotonic) is not int
-            or min_sigmoid < 2 or min_isotonic < min_sigmoid):
+            or min_sigmoid<2 or min_isotonic<min_sigmoid):
         raise ValueError("invalid training sample floors")
-    rows=list(rows)
-    benchmark(rows,[model,market])  # same source, identity, probability and clock guards
+    names=[model,market]
+    prepared=prepare_rows(rows,names)
     split=stamp(split_utc)
     report={}
-    for sport in ("NFL","CFB","CBB"):
-        train,test=[],[]
-        missing,embargo,inputs=0,0,0
-        for r in rows:
-            if r["sport"]!=sport:
-                continue
-            inputs+=1
-            f=r["forecasts"]
-            if any(f.get(k) is None for k in (model,market)):
-                missing+=1
-                continue
-            item=(f[model]["p"],f[market]["p"],r["outcome"])
-            if stamp(r["outcome_utc"]) < split:
-                train.append(item)
-            elif stamp(r["cutoff_utc"]) >= split:
-                test.append(item)
-            else:
-                embargo+=1
-        tr=[(p,y) for p,_,y in train]
-        result={"input_events":inputs,"train_events":len(train),"holdout_events":len(test),
-                "missing_source_events":missing,"embargoed_events":embargo,
-                "raw":metrics([(p,y) for p,_,y in test]),
-                "market":metrics([(q,y) for _,q,y in test]),
-                "sigmoid":{"status":"INSUFFICIENT_DATA"},"isotonic":{"status":"INSUFFICIENT_DATA"}}
-        if test and len(tr)>=min_sigmoid and len({y for _,y in tr})==2:
-            try:
-                a,b=fit_sigmoid(tr)
-                result["sigmoid"]={"status":"RESEARCH_ONLY","slope":a,"intercept":b,
-                                    "holdout":metrics([(_sigmoid(a*_logit(p)+b),y) for p,_,y in test])}
-            except ValueError as e:
-                result["sigmoid"]={"status":"FIT_FAILED","reason":str(e)}
-        if test and len(tr)>=min_isotonic and len({y for _,y in tr})==2:
-            blocks=fit_isotonic(tr)
-            result["isotonic"]={"status":"RESEARCH_ONLY","blocks":blocks,
-                                 "holdout":metrics([(isotonic_predict(blocks,p),y) for p,_,y in test])}
+    for sport in SPORTS:
+        events=[r for r in prepared if r['sport']==sport]
+        groups=version_groups(events,names)
+        cohorts=[{'source_versions':dict(zip(names,key)),
+                  **_cohort_calibration(group,model,market,split,min_sigmoid,min_isotonic)}
+                 for key,group in sorted(groups.items())]
+        if len(cohorts)==1:
+            result={k:v for k,v in cohorts[0].items() if k!='source_versions'}
+        elif not cohorts:
+            result=_cohort_calibration([],model,market,split,min_sigmoid,min_isotonic)
+        else:
+            result={k:sum(x[k] for x in cohorts) for k in ('train_events','holdout_events','embargoed_events')}
+            result.update(raw=None,market=None,sigmoid={'status':'WITHHELD_MIXED_SOURCE_VERSIONS'},
+                          isotonic={'status':'WITHHELD_MIXED_SOURCE_VERSIONS'})
+        result.update(input_events=len(events),missing_source_events=sum(len(r['provided'])!=2 for r in events),
+                      push_events=sum(r['outcome'] is None for r in events),
+                      unverified_outcome_basis_events=sum(r['outcome_unverified'] for r in events),
+                      unverified_probability_basis_events=sum(bool(r['unverified']) for r in events),
+                      pooled_status='WITHHELD_MIXED_SOURCE_VERSIONS' if len(cohorts)>1 else 'SINGLE_COHORT_RESEARCH_ONLY',
+                      by_source_version=cohorts)
         report[sport]=result
-    return {"split_utc":split_utc,"training_floors":{"sigmoid":min_sigmoid,"isotonic":min_isotonic},
-            "sports":report,"source_authenticated":False,"wager_eligible":False,"stake_u":0}
+    return {'split_utc':split_utc,'training_floors':{'sigmoid':min_sigmoid,'isotonic':min_isotonic},
+            'sports':report,'source_authenticated':False,'wager_eligible':False,'stake_u':0}
 
 
 def main():
