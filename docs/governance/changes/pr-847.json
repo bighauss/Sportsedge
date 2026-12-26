@@ -1,0 +1,62 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 847,
+  "base_commit": "47deaa5e00db7fe4334fd6d8c6644621e0542ffa",
+  "protected_paths": [
+    ".github/workflows/private-api-pull.yml"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "Adds API-Sports American football (GET, sealed) as a service of the manual private API pull; the workflow passes API_SPORTS_KEY only for that service.",
+  "assumptions": [
+    "Workflow stays workflow_dispatch only; no schedule; contents: write is used only to push the orphan vault branch.",
+    "Owner confirmed the key is a dashboard.api-football.com free key that cannot bill.",
+    "No frozen file, model weight, risk cap or schedule changed; v5 sha256 72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "local tools pass count",
+    "before": "399",
+    "unit": "pass_count",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s tools -p 'test_*.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "47deaa5e00db7fe4334fd6d8c6644621e0542ffa",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s tools -p 'test_*.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "SELF_REPORTED",
+    "usd": "0",
+    "receipt_sha256": "sha256:8d4a47bfe1de329b8b6bf27c24eac044f7b62f0fc20c7c286728d7ba0ff28dca",
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
