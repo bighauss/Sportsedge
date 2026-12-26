@@ -10,6 +10,7 @@ import json
 import sys
 
 PRICED = "PRICED"
+PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
 EV_FLOOR = 0.02   # the NFL/CFB runners' existing minimum EV ("below_2pct"); not a new threshold
 INVENTORY = {
     "NFL": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
@@ -26,6 +27,17 @@ INVENTORY = {
     "MLB": {"Run line / total / ML / F5 / props": "NO_DATA: off-season, maintenance only"},
     "PGA": {"Outrights / matchups / props": "NO_DATA: on hold"},
 }
+
+
+def label(market, pick):
+    """Pick text that names its market (\"Marshall TT Over 24.5\", \"1H Over 20.5\", \"X ML\")."""
+    if "TT" in market and "TT" not in pick:
+        return f"{market} {pick}"
+    if market.startswith("1H") and "1H" not in pick:
+        return f"1H {pick}"
+    if market in ("ML", "Moneyline") and "ML" not in pick:
+        return f"{pick} ML"
+    return pick
 
 
 def _dec(a):
@@ -53,9 +65,14 @@ def build(rows_by_sport):
         for (game, market), (gap, r) in best.items():
             flag = "HELD" if r.get("held") else ("C" if r.get("evidence") == "NEGATIVE" else "")
             ev = float(r["p_model"]) * _dec(r["odds"]) - 1
-            call = ("NO BET: " + ("held by guard" if flag == "HELD" else "lost in backtest")) if flag else \
-                ("BET (paper 0.25u)" if ev >= EV_FLOOR else "NO BET: too close to DK")
-            g.setdefault(game, []).append(dict(market=market, pick=r["pick"], odds=r["odds"],
+            odds = float(r["odds"])
+            if not PRICE_MIN <= odds <= PRICE_MAX:
+                call = "NO BET: outside owner price range"
+            elif flag:
+                call = "NO BET: " + ("held by guard" if flag == "HELD" else "lost in backtest")
+            else:
+                call = "BET (paper 0.25u)" if ev >= EV_FLOOR else "NO BET: too close to DK"
+            g.setdefault(game, []).append(dict(market=market, pick=r["pick"], label=label(market, r["pick"]), odds=r["odds"],
                                                p_model=float(r["p_model"]), p_market=float(r["p_market"]),
                                                gap_pts=gap * 100, ev=ev, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
         for lines in g.values():
@@ -88,7 +105,7 @@ def simple(card):
         out.append(f"{sport}")
         for g, x in sorted(bets, key=lambda b: -b[1]["ev"]):
             gr, icon = grade(x["ev"])
-            out.append(f"{icon} {gr}  {x['pick']}  ({int(float(x['odds'])):+})  {g}")
+            out.append(f"{icon} {gr}  {x['label']}  ({int(float(x['odds'])):+})  {g}")
         out.append("")
     no = [s for s, f in card["inventory"].items() if not any(
         x["call"].startswith("BET") for lines in card["games"].get(s, {}).values() for x in lines)]

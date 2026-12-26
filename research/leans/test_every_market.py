@@ -56,6 +56,15 @@ class EveryMarket(unittest.TestCase):
         self.assertNotIn("C +9", text)            # held: not shown
         self.assertNotIn("%", text)               # no model-vs-DK numbers in the owner view
 
+    def test_owner_price_band_and_labels(self):
+        rows = [r("A@B", "Moneyline", "A ML", .45, .25, odds=266), r("A@B", "Spread", "A +3", .60, .50, odds=-212),
+                r("C@D", "1H Total", "Over 20.5", .60, .50), r("C@D", "Marshall TT", "Over 24.5", .60, .50),
+                r("C@D", "ML", "Central Michigan", .45, .30, odds=195)]
+        g = build({"CFB": [dict(x, sport="CFB") for x in rows]})["games"]["CFB"]
+        self.assertTrue(all(x["call"] == "NO BET: outside owner price range" for x in g["A@B"]))
+        self.assertEqual(sorted(x["label"] for x in g["C@D"]),
+                         ["1H Over 20.5", "Central Michigan ML", "Marshall TT Over 24.5"])
+
     def test_bad_probability_refused(self):
         with self.assertRaises(ValueError):
             build({"NFL": [r("A@B", "Spread", "A +3", 1.2, .5)]})
