@@ -128,12 +128,15 @@ def gap_hold(card):
 # Owner, Dec 21 and Dec 26 2026: every moneyline is priced and graded, but a moneyline is shown as a play
 # only inside -179..+199 ("I'm never really gonna be +300 Moneyline dog or a -200 favorite"). This is a
 # card hold on the play's own price; pricing and grading are unchanged (Ruling B keeps moneyline=False there).
+ML_BAND_CARD_REASON = ("OWNER_ML_BAND_CARD: moneyline outside -179..+199 is priced and graded, "
+                       "but not shown as a play")
+
+
 def ml_band_hold(card):
     kept, refused = [], []
     for r in card:
-        why = OS.refusal([r.get("odds")], moneyline=True) if r.get("market") == "ML" else None
-        if why:
-            refused.append((r["game"], f"{r['market']} {r['pick']} {r.get('odds')}: {why}"))
+        if r.get("market") == "ML" and OS.refusal([r.get("odds")], moneyline=True) == OS.ML_REASON:
+            refused.append((r["game"], f"{r['market']} {r['pick']} {r.get('odds')}: {ML_BAND_CARD_REASON}"))
         else:
             kept.append(r)
     return kept, refused

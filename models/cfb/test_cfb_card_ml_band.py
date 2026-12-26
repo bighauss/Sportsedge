@@ -20,7 +20,7 @@ class CardMlBand(unittest.TestCase):
         kept, refused = R.ml_band_hold(card)
         self.assertEqual([r["odds"] for r in kept], [-179, 199, "+150"])
         self.assertEqual(len(refused), 3)
-        self.assertTrue(all("OWNER_ML_BAND" in why for _, why in refused))
+        self.assertTrue(all("OWNER_ML_BAND_CARD" in why for _, why in refused))
 
     def test_non_ml_untouched(self):
         card = [row("Spread", 240), row("Total", -200), row("Alt Spread", 230)]

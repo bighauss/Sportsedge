@@ -162,9 +162,10 @@ class Parity(unittest.TestCase):
         # paper keeps every quote; runner keeps only blended +EV, non-contradicting rows.
         self.assertEqual(len(self.g401["quotes"]), 3)
         self.assertTrue(all(r["ev_blend"] > 0 for r in card))
-        # owner lane caps (Dec 12): ML and spread on Alpha State share one cluster; the ML is withheld
+        # owner lane caps (Dec 12): ML and spread on Alpha State share one cluster; the ML is withheld.
+        # Since the Dec 26 card ML band, its -250 price holds it first (OWNER_ML_BAND_CARD).
         self.assertEqual(sorted((r["market"], r["pick"]) for r in card), [("Spread", "Alpha State -7")])
-        self.assertIn("ML Alpha State: STACK_CAP_CLUSTER", " ".join(w for _, w in wh))
+        self.assertIn("ML Alpha State -250: OWNER_ML_BAND_CARD", " ".join(w for _, w in wh))
 
     # ---------------- gates
     def test_kickoff_check_uses_game_date_not_run_date(self):  # defect D2
