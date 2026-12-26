@@ -1,0 +1,22 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "oddspapi",
+ "request_utc": "20261226T141321Z",
+ "calls": [
+  {
+   "file": "00_tournaments.sealed",
+   "tool": "tournaments",
+   "http_status": 200,
+   "body_bytes": 6869,
+   "plaintext_sha256": "5134cfbc097bc606271557655cfa605e494e5e9ce787a54d9bdd5edf1a85cb54"
+  },
+  {
+   "file": "01_fixtures.sealed",
+   "tool": "fixtures",
+   "http_status": 200,
+   "body_bytes": 6485,
+   "plaintext_sha256": "e032a2d2d32da19181d4a31e80309c33292f1fa6b0539991221c4bd3841b4e40"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
