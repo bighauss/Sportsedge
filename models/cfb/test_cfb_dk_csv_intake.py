@@ -93,5 +93,27 @@ class Convert(unittest.TestCase):
             self.assertEqual(len(doc["source_csv_sha256"]), 64)
 
 
+
+
+class BowlSafety(unittest.TestCase):
+    def test_bad_main_lines(self):
+        for line in ("NaN", "inf", "51.25"):
+            with self.assertRaises(C.IntakeError):
+                C.convert([dict(BASE[2], line=line)], GAMES, "2026-12-19")
+
+    def test_price_floor(self):
+        with self.assertRaises(C.IntakeError):
+            C.convert([dict(BASE[0], over_price="-99")], GAMES, "2026-12-19")
+
+    def test_repeat_matchup(self):
+        for game in (dict(GAMES[0],id=3), dict(GAMES[0],id=4,homeTeam="Alpha",awayTeam="Beta")):
+            self.assertEqual(C.convert(BASE,GAMES+[game],"2026-12-19")[0], [])
+
+    def test_pregame_cutoff(self):
+        for cutoff in ("2026-12-19T14:57:59Z","2026-12-19T20:00:00Z"):
+            self.assertFalse(C.convert(BASE,GAMES,"2026-12-19",cutoff)[0])
+        self.assertTrue(C.convert(BASE,GAMES,"2026-12-19","2026-12-19T14:58:00Z")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

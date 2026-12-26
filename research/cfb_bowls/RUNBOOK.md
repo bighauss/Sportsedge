@@ -27,9 +27,12 @@ Every test must pass before a live run.
 3. Convert it. Only in-scope markets are kept; orientation comes from CFBD, and any row captured at or after kickoff drops its game:
 ```
 python models/cfb/cfb_dk_csv_intake.py $S/cfb_lines_<date>.csv --capture-date <YYYY-MM-DD> \
-  --season 2026 --season-type postseason --out $S/intake_<date>.json
+  --season 2026 --season-type postseason --asof-utc <prediction cutoff, UTC Z> --out $S/intake_<date>.json
 ```
-   The report lists each game as `OK`, `FLIPPED_TO_CFBD`, `NO_CFBD_GAME` or `CAPTURED_AFTER_KICKOFF`. Exit code 2 means the CSV holds conflicting duplicates or a bad price; stop.
+   Pass `--asof-utc` on every live run. `--out` must be a new file; it is never overwritten.
+   The report lists each game as `OK`, `FLIPPED_TO_CFBD`, `NO_CFBD_GAME`, `AMBIGUOUS_CFBD_GAME`, `KICKOFF_TIME_TBD`,
+   `ASOF_AT_OR_AFTER_KICKOFF`, `CAPTURED_AFTER_ASOF` or `CAPTURED_AFTER_KICKOFF`. Exit code 2 means the CSV holds
+   conflicting duplicates or a bad price (anything between −99 and +99 included); stop.
 
 ## 3. Opt-outs (required: the run refuses to start without this file)
 Write `$S/injuries_<date>.json` (schema: `models/cfb/injuries/README.md`).

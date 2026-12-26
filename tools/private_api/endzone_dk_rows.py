@@ -209,7 +209,7 @@ def stamp_owner(capture, endzone, captured_utc, key, match):
 
 
 def build_board(cb, games, rows, asof):
-    result = dict(cb, props=list(cb.get("props", [])), abbr=dict(cb.get("abbr", {})),
+    result = dict(cb, props=[dict(x) for x in cb.get("props", [])], abbr=dict(cb.get("abbr", {})),
                   games=[], skipped_props=[], game_diffs=[])
     for x in result["props"]:
         validate_owner(x, asof, "scheduled_start")
@@ -256,6 +256,20 @@ def build_board(cb, games, rows, asof):
         for team in pair:
             if result["abbr"].setdefault(team, team) != team:
                 raise ValueError("team alias conflict")
+    events = {(g["away"], g["home"]): g for g in result["games"]}
+    for prop in result["props"]:
+        teams = prop.get("game")
+        if not isinstance(teams, (tuple, list)) or len(teams) != 2:
+            raise ValueError("missing owner prop matchup")
+        matchup = tuple(result["abbr"].get(t, t) for t in teams)
+        event = events.get(matchup)
+        if not event or _t(event["kickoff"]) != _t(prop["scheduled_start"]):
+            raise ValueError("owner prop matchup or kickoff mismatch")
+        if prop.get("game_id") and prop["game_id"] != event.get("game_id"):
+            raise ValueError("owner prop game ID mismatch")
+        if prop.get("under") is not None:
+            _price(prop["under"])
+        prop["game"] = list(matchup)
     for r in rows:
         game = by_id.get(r.get("game_id"))
         code = CODES.get(r["market"])

@@ -177,3 +177,15 @@ class OwnerCaptureStamps(unittest.TestCase):
         owner = {"player":"A", "market":"reception_yds"}
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             E.stamp_owner([owner], ez, NOW, "scheduled_start", E.same_offer)
+
+
+class BoardIdentity(unittest.TestCase):
+    def test_existing_prop_must_match_board(self):
+        games, _ = E.endzone_game_rows([odds()],NOW)
+        prop = dict(book="DK",game=["CIN","IND"],player="A",file="8.03.35",odds=-110,
+                    line=51,captured_at=NOW,scheduled_start=games[0]["kickoff"])
+        for change in (dict(game_id="another"),dict(scheduled_start="2026-12-27T00:00:00Z"),
+                       dict(game=["IND","CIN"]),dict(under=-99)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                E.build_board({"props":[dict(prop,**change)]},games,[],E._t(NOW))
+        self.assertTrue(E.build_board({"props":[prop]},games,[],E._t(NOW))["props"])
