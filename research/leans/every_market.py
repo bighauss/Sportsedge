@@ -5,9 +5,20 @@ p_market (DK no-vig), reason; optional held (runner guard status) and evidence (
 of lean lost in a chronological backtest). Output lists, per game and market, the side with the
 largest model-minus-DK chance, its EV at the DK price, and a flag: HELD, C, or blank.
 INVENTORY keeps every sport/market family visible; a family we cannot price says why
-(NO_DATA / NO_PRICE / NO_MODEL / OUT_OF_SCOPE) instead of disappearing."""
+(NO_DATA / NO_PRICE / NO_MODEL / OUT_OF_SCOPE) instead of disappearing.
+
+Fail-closed rules: row sport must equal its key (SPORT_MISMATCH); the same game/market/pick twice is refused
+(DUPLICATE_OFFER); game names are compared NFC-normalised and stripped; any market with the word alt/alternate
+is NO BET (owner: no alts); a market whose INVENTORY status is not PRICED is NO BET with that status; an
+unparseable price ("pk") makes only that row NO BET ("EVEN" = +100, unicode minus accepted).
+held / postseason: "", "false", "0", "no", "none", "ok" (any case) mean not set; any other text is set.
+NOT checked here: the runner's model-vs-DK gap hold (RISK_POLICY 12-pt gap) and other runner guards.
+Callers MUST pass the runner's held flag (held = hold reason) on every row it withheld."""
 import json
+import math
+import re
 import sys
+import unicodedata
 
 PRICED = "PRICED"
 # cfb_run_it.bowl_over_bias: every Over lean in a postseason CFB game is held (#431 totals bias, +5.5 pts on 2026 wk 4-12)
@@ -33,22 +44,68 @@ INVENTORY = {
 }
 
 
+ALT_RE = re.compile(r"\balt(ernate)?\b", re.I)
+OVER_RE = re.compile(r"(?<![a-z])(?:over(?![a-z])|o(?=\s*\d))", re.I)   # "Over 40.5", "O 40.5", "o40.5"; not "Overton"
+_UNSET = ("", "false", "0", "no", "none", "ok")
+ALT_STATUS = "OUT_OF_SCOPE: owner ruling, no alts"
+
+
+def _set(v):
+    """held / postseason: a false-like string is not set; any other non-empty text is (fail toward holding)."""
+    return v.strip().casefold() not in _UNSET if isinstance(v, str) else bool(v)
+
+
+def _key(s):
+    return unicodedata.normalize("NFC", str(s)).strip()
+
+
+def _cell(s):
+    """Rendered text: no '|' or line breaks (they would break or forge table / owner-view lines)."""
+    return " ".join(str(s).replace("|", "/").split())
+
+
+def _is_over(r):
+    d = r.get("direction")
+    if d is not None and str(d).strip():
+        return str(d).strip().casefold() == "over"
+    return bool(OVER_RE.search(str(r["pick"])))
+
+
 def label(market, pick):
-    """Pick text that names its market (\"Marshall TT Over 24.5\", \"1H Over 20.5\", \"X ML\")."""
-    if "TT" in market and "TT" not in pick:
+    """Pick text that names its market (\"Marshall TT Over 24.5\", \"1H Over 20.5\", \"X ML\", \"1H X ML\")."""
+    if ("TT" in market or "Team Total" in market) and "TT" not in pick and "Team Total" not in pick:
         return f"{market} {pick}"
+    out = pick
+    if (market in ("ML", "Moneyline") or market.endswith((" ML", " Moneyline"))) and not re.search(r"\bML\b", pick):
+        out = f"{out} ML"
     if market.startswith("1H") and "1H" not in pick:
-        return f"1H {pick}"
-    if market in ("ML", "Moneyline") and "ML" not in pick:
-        return f"{pick} ML"
-    return pick
+        out = f"1H {out}"
+    return out
+
+
+def _odds(a):
+    """American odds as float; "EVEN" = +100, unicode minus accepted; None when the text is not a price."""
+    if isinstance(a, str):
+        t = a.strip().replace("\u2212", "-")
+        if t.upper() in ("EVEN", "EV"):
+            return 100.0
+        try:
+            return float(t)
+        except ValueError:
+            return None
+    return float(a)
 
 
 def _dec(a):
-    a = float(a)
-    if -100 < a < 100:
+    a = _odds(a)
+    if a is None or -100 < a < 100:
         raise ValueError("BAD_AMERICAN_ODDS")
     return 1 + (a / 100 if a > 0 else 100 / -a)
+
+
+def _show(a):
+    a = _odds(a)
+    return f"{round(a):+d}" if a is not None and math.isfinite(a) else "n/a"
 
 
 def build(rows_by_sport):
@@ -56,29 +113,43 @@ def build(rows_by_sport):
     for sport, rows in rows_by_sport.items():
         if sport not in INVENTORY:
             raise ValueError(f"UNKNOWN_SPORT {sport}")
-        best = {}
+        best, offers = {}, set()
         for r in rows:
+            if r.get("sport") != sport:
+                raise ValueError(f"SPORT_MISMATCH row sport {r.get('sport')!r} under key {sport}")
+            game, market = _key(r["game"]), _key(r["market"])
+            if (game, market, _key(r["pick"])) in offers:
+                raise ValueError(f"DUPLICATE_OFFER {game} {market} {r['pick']}")
+            offers.add((game, market, _key(r["pick"])))
             pm, pk = float(r["p_model"]), float(r["p_market"])
             if not (0 <= pm <= 1 and 0 <= pk <= 1):
                 raise ValueError("PROBABILITY_OUT_OF_RANGE")
             pp = float(r.get("p_push") or 0)
             if not 0 <= pp < 1 or pm + pp > 1 + 1e-9:
                 raise ValueError("PUSH_PROBABILITY_OUT_OF_RANGE")
-            k = (r["game"], r["market"])
+            k = (game, market)
             gap = pm / (1 - pp) - pk   # both as chance of winning given no push
-            if k not in best or gap > best[k][0]:
+            if k not in best or gap > best[k][0] or (gap == best[k][0] and str(r["pick"]) < str(best[k][1]["pick"])):
                 best[k] = (gap, r)
-            seen[sport].add(r["market"])
+            if not ALT_RE.search(market):   # an alt market is never listed as PRICED
+                seen[sport].add(market)
         g = games.setdefault(sport, {})
         for (game, market), (gap, r) in best.items():
-            held = r.get("held") or (BIAS_431 if sport == "CFB" and r.get("postseason") and "Over" in r["pick"] else None)
-            flag = "HELD" if held else ("C" if r.get("evidence") == "NEGATIVE" else "")
+            held = (r.get("held") if _set(r.get("held")) else None) or (
+                BIAS_431 if sport == "CFB" and _set(r.get("postseason")) and _is_over(r) else None)
+            flag = "HELD" if held else ("C" if str(r.get("evidence") or "").strip().upper() == "NEGATIVE" else "")
             pp = float(r.get("p_push") or 0)   # a push refunds the stake (runner _row convention)
-            ev = float(r["p_model"]) * _dec(r["odds"]) + pp - 1
+            odds = _odds(r["odds"])
+            d = _dec(odds) if odds is not None else float("nan")
+            ev = float(r["p_model"]) * d + pp - 1
             bw = BLEND_MODEL * float(r["p_model"]) + (1 - BLEND_MODEL) * float(r["p_market"]) * (1 - pp)
-            ev_blend = bw * _dec(r["odds"]) + pp - 1
-            odds = float(r["odds"])
-            if not PRICE_MIN <= odds <= PRICE_MAX:
+            ev_blend = bw * d + pp - 1
+            status = ALT_STATUS if ALT_RE.search(market) else INVENTORY[sport].get(market, PRICED)
+            if status != PRICED:
+                call = "NO BET: " + status
+            elif odds is None:
+                call = "NO BET: bad price"
+            elif not PRICE_MIN <= odds <= PRICE_MAX:
                 call = "NO BET: outside owner price range"
             elif flag:
                 call = "NO BET: " + ((BIAS_431 if held == BIAS_431 else "held by guard") if flag == "HELD" else "lost in backtest")
@@ -89,7 +160,7 @@ def build(rows_by_sport):
                                                p_model=float(r["p_model"]), p_market=float(r["p_market"]),
                                                gap_pts=gap * 100, ev=ev, ev_blend=ev_blend, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
         for lines in g.values():
-            lines.sort(key=lambda x: -x["gap_pts"])
+            lines.sort(key=lambda x: (-x["gap_pts"], str(x["pick"])))
     inv = {s: dict(m) for s, m in INVENTORY.items()}
     for s, ms in seen.items():
         for m in ms:
@@ -118,7 +189,7 @@ def simple(card):
         out.append(f"{sport}")
         for g, x in sorted(bets, key=lambda b: -b[1]["ev_blend"]):
             gr, icon = grade(x["ev_blend"])
-            out.append(f"{icon} {gr}  {x['label']}  ({int(float(x['odds'])):+})  {g}")
+            out.append(f"{icon} {gr}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}")
         out.append("")
     no = [s for s, f in card["inventory"].items() if not any(
         x["call"].startswith("BET") for lines in card["games"].get(s, {}).values() for x in lines)]
@@ -136,10 +207,10 @@ def markdown(card):
         if not card["games"].get(sport):
             out += ["No games priced on this card.", ""]
         for game, lines in card["games"].get(sport, {}).items():
-            out += [f"### {game}", "", "| Market | Model likes | DK | Model % | DK % | Gap | EV | Call | Model number |",
+            out += [f"### {_cell(game)}", "", "| Market | Model likes | DK | Model % | DK % | Gap | EV | Call | Model number |",
                     "|---|---|---|---|---|---|---|---|---|"]
-            out += [f"| {x['market']} | {x['pick']} | {int(float(x['odds'])):+} | {x['p_model']:.0%} | {x['p_market']:.0%} | "
-                    f"{x['gap_pts']:+.0f} | {x['ev']:+.1%} | {x['call']} | {x['reason']} |" for x in lines]
+            out += [f"| {_cell(x['market'])} | {_cell(x['pick'])} | {_show(x['odds'])} | {x['p_model']:.0%} | {x['p_market']:.0%} | "
+                    f"{x['gap_pts']:+.0f} | {x['ev']:+.1%} | {x['call']} | {_cell(x['reason'])} |" for x in lines]
             out.append("")
         unpriced = [f"{f}: {s}" for f, s in fams.items() if s != PRICED]
         if unpriced:
@@ -148,6 +219,8 @@ def markdown(card):
 
 
 if __name__ == "__main__":   # every_market.py spec.json out.json ; spec = {sport: rows_path}
+    # Rows MUST carry the runner's held flag (hold reason) for every row the runner withheld: this card does
+    # not re-run the runner's gap/outlier guards, so a missing held flag can list a runner-held row as a BET.
     spec = json.load(open(sys.argv[1]))
     card = build({s: json.load(open(p)) for s, p in spec.items()})
     json.dump(card, open(sys.argv[2], "w"), indent=1)

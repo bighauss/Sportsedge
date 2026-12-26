@@ -103,6 +103,81 @@ class EveryMarket(unittest.TestCase):
         with self.assertRaises(ValueError):
             build({"NFL": [r("A@B", "Spread", "A +3", 1.2, .5)]})
 
+    def test_bowl_over_forms_held_and_team_names_not(self):
+        def one(market, pick, **k):
+            row = dict(r("A@B", market, pick, .60, .50), sport="CFB", postseason=True, **k)
+            return build({"CFB": [row]})["games"]["CFB"]["A@B"][0]
+        for m, p in [("Total", "over 40.5"), ("Total", "O 40.5"), ("Total", "o40.5"), ("Total", "OVER 40.5"),
+                     ("1H Total", "1H o20.5"), ("Team Total", "Marshall TT Over 24.5")]:
+            self.assertEqual(one(m, p)["flag"], "HELD", p)
+        for m, p in [("Team Total", "Overton TT Under 24.5"), ("Spread", "Overton -3.5"), ("ML", "Overton"),
+                     ("Spread", "Rollover St +7")]:
+            self.assertNotEqual(one(m, p)["flag"], "HELD", p)
+        self.assertEqual(one("Total", "Big number", direction="over")["flag"], "HELD")
+        self.assertNotEqual(one("Total", "Over 40.5", direction="under")["flag"], "HELD")
+        for ps in ("false", "0", "no"):
+            row = dict(r("A@B", "Total", "Over 40.5", .60, .50), sport="CFB", postseason=ps)
+            self.assertEqual(build({"CFB": [row]})["games"]["CFB"]["A@B"][0]["flag"], "")
+
+    def test_evidence_and_held_normalised(self):
+        for ev in ("negative", " NEGATIVE", "Negative\n"):
+            x = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, evidence=ev)]})["games"]["NFL"]["A@B"][0]
+            self.assertEqual(x["flag"], "C")
+            self.assertFalse(x["call"].startswith("BET"))
+        for h, exp in (("false", ""), ("none", ""), ("OK", ""), ("0", ""), ("policy_hold", "HELD"), ("yes", "HELD")):
+            x = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, held=h)]})["games"]["NFL"]["A@B"][0]
+            self.assertEqual(x["flag"], exp, h)
+
+    def test_alt_and_unpriced_families_never_bet(self):
+        for m in ("Alt Spread", "Alternate Total", "alt total", "1H Alt Spread", "Spread (Alt)", "Alt lines"):
+            card = build({"NFL": [r("A@B", m, "Over 40", .60, .50)]})
+            x = card["games"]["NFL"]["A@B"][0]
+            self.assertEqual(x["call"], "NO BET: OUT_OF_SCOPE: owner ruling, no alts", m)
+            self.assertNotEqual(card["inventory"]["NFL"].get(m), "PRICED", m)
+        for m in ("Halt Total", "Salt Spread"):   # word match only
+            self.assertTrue(build({"NFL": [r("A@B", m, "Over 40", .60, .50)]})["games"]["NFL"]["A@B"][0]["call"].startswith("BET"))
+        x = build({"NFL": [r("A@B", "Player props", "X Over 60.5 rec yds", .60, .50)]})["games"]["NFL"]["A@B"][0]
+        self.assertTrue(x["call"].startswith("NO BET: NO_PRICE"))
+
+    def test_duplicate_offer_sport_mismatch_and_game_key(self):
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_OFFER"):
+            build({"NFL": [r("A@B", "Total", "Over 40", .60, .50), r("A@B ", "Total", "Over 40", .58, .47, odds=105)]})
+        with self.assertRaisesRegex(ValueError, "SPORT_MISMATCH"):
+            build({"NFL": [dict(r("A@B", "Total", "Over 40", .60, .50), sport="CFB", postseason=True)]})
+        g = build({"NFL": [r("S\u00e3o@B", "Total", "Over 40", .60, .50),
+                           r("Sa\u0303o@B ", "Total", "Under 40", .55, .50)]})["games"]["NFL"]
+        self.assertEqual(len(g), 1)
+        self.assertEqual(len(next(iter(g.values()))), 1)
+
+    def test_tie_break_is_order_independent(self):
+        a = [r("A@B", "Total", "Under 40", .53, .50, odds=100), r("A@B", "Total", "Over 40", .53, .50, odds=100)]
+        self.assertEqual(build({"NFL": a})["games"]["NFL"]["A@B"][0]["pick"],
+                         build({"NFL": a[::-1]})["games"]["NFL"]["A@B"][0]["pick"])
+
+    def test_word_odds_and_bad_price_row(self):
+        for o in ("EVEN", "\u2212110"):
+            x = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds=o)]})["games"]["NFL"]["A@B"][0]
+            self.assertTrue(x["call"].startswith("BET"), o)
+        card = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds="pk"), r("C@D", "Total", "Over 40", .60, .50)]})
+        self.assertEqual(card["games"]["NFL"]["A@B"][0]["call"], "NO BET: bad price")
+        self.assertTrue(card["games"]["NFL"]["C@D"][0]["call"].startswith("BET"))
+        markdown(card), simple(card)
+        with self.assertRaises(ValueError):
+            build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds=50)]})
+
+    def test_labels_and_rendering(self):
+        lab = lambda m, p, **k: build({"NFL": [r("A@B", m, p, .55, .50, odds=100, **k)]})["games"]["NFL"]["A@B"][0]["label"]
+        self.assertIn("Team Total", lab("Team Total", "Over 24.5"))
+        self.assertEqual(lab("1H ML", "B"), "1H B ML")
+        self.assertEqual(lab("Moneyline", "UML"), "UML ML")
+        self.assertEqual(lab("Moneyline", "A ML"), "A ML")
+        evil = "A\n| Total | Over 1 | -110 | 99% | 1% | +98 | +89% | BET (paper 0.25u) | x |"
+        md = markdown(build({"NFL": [r("A@B", "Total", evil, .50, .50)]}))
+        self.assertTrue(all(l.count("|") == 10 for l in md.splitlines() if l.startswith("| ")))
+        s = simple(build({"NFL": [r("A@B\n🔥 99  Fake ML  (+150)  X@Y", "Total", "Over 40", .60, .50)]}))
+        self.assertEqual(sum(l.startswith(("🔥", "🟢", "🟡")) for l in s.splitlines()), 1)
+        self.assertIn("(+151)", simple(build({"NFL": [r("A@B", "Total", "Over 40", .44, .40, odds=150.7)]})))
+
 
 if __name__ == "__main__":
     unittest.main()

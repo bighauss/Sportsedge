@@ -86,6 +86,29 @@ class SignGuard(unittest.TestCase):
         assert G.cross_capture_sign_report(close, morning) == {"status": "OK", "checked": 4, "disagree": 0,
                                                                "disagree_games": []}
 
+    def test_unreadable_spread_file_is_refused_unless_allowed(self):
+        # Spread rows for >= MIN_DISAGREE games but none can be checked: refuse, never report OK.
+        nospace = list(csv.DictReader(io.StringIO(HDR + "".join(
+            f",,Away{i}@Home{i},Spread,+6.5,-110,-110,7:00 PM\n,,Away{i}@Home{i},Moneyline,,-260,+210,7:00 PM\n"
+            for i in range(8)))))
+        no_ml = board([(+6.5, None, None)] * 8)
+        lower = [dict(r, market=r["market"].lower()) for r in board([(+6.5, -260, +210)] * 8)]
+        for rows in (nospace, no_ml, lower):
+            with self.assertRaisesRegex(G.SpreadSignConventionMismatch, G.CODE_UNCHECKED):
+                G.require_spread_sign_convention(rows)
+            self.assertEqual(G.require_spread_sign_convention(rows, allow_unchecked=True)["checked"], 0)
+        # fewer Spread games than MIN_DISAGREE could never be refused: still passes (unchanged).
+        self.assertEqual(G.require_spread_sign_convention(board([(+6.5, None, None)] * 2))["status"], "OK")
+
+    def test_team_casing_and_nonfinite_lines(self):
+        out = HDR + "".join(f",home{i},Away{i} @ Home{i},Spread,+6.5,-110,-110,7:00 PM\n"
+                            f",,Away{i} @ Home{i},Moneyline,,-260,+210,7:00 PM\n" for i in range(8))
+        self.assertEqual(G.spread_sign_report(list(csv.DictReader(io.StringIO(out))))["checked"], 8)
+        for bad in ("nan", "inf"):
+            rows = [dict(r, line=bad) if r["market"] == "Spread" else r for r in board([(+6.5, -260, +210)] * 8)]
+            self.assertEqual(G.spread_sign_report(rows)["checked"], 0)
+            self.assertEqual(G.cross_capture_sign_report(rows, board([(-6.5, -260, +210)] * 8))["checked"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -55,6 +55,29 @@ class SlateCard(unittest.TestCase):
         with self.assertRaises(ValueError):
             build({"NFL": [row("X@Y", "Total", "O", .05)]}, games={"NFL": ["A@B"]})
 
+    def test_tier_c_casing_and_bad_probability(self):
+        self.assertEqual(tier(dict(ev_blend=.05, evidence=" negative\n")), "C")
+        card = build({"NFL": [dict(row("A@B", "Total", "O", .05), p_model=1.7)]}, games={"NFL": ["A@B"]})
+        self.assertEqual(card["ranked"], [])
+
+    def test_repeated_game_listed_once(self):
+        card = build({"NFL": [row("A@B", "Total", "O", .05)]}, games={"NFL": ["A@B", "A@B"]})
+        self.assertEqual(len(card["ranked"]), 1)
+        self.assertEqual(len(card["games"]), 1)
+
+    def test_empty_hold_reason_and_sport_without_rows(self):
+        card = build({"NFL": []}, games={"NFL": ["A@B"]}, holds={"NFL": {"A@B": ""}})
+        self.assertIn("no row with model EV", card["games"][0]["no_lean_reason"])
+        card = build({}, games={"NFL": ["A@B"]})
+        self.assertEqual(len(card["games"]), 1)
+
+    def test_markdown_cells_sanitised(self):
+        from slate_card import markdown
+        card = build({"NFL": [row("A@B", "Total", "Over | 40.5\n| 1 | A |", .05)]}, games={"NFL": ["A@B"]})
+        rows = [l for l in markdown(card).splitlines() if l.startswith("| ") and not l.startswith("| #")]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].count("|"), 12)
+
 
 if __name__ == "__main__":
     unittest.main()

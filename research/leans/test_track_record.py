@@ -104,3 +104,26 @@ def test_table_asof_no_lookahead():
     assert tr.table_asof(good, T0) == {}
     with pytest.raises(ValueError):
         tr.table_asof(good, datetime(2026, 1, 2))  # naive time refused
+
+
+def test_nan_close_rejected():
+    with pytest.raises(ValueError):
+        tr.build_table(hist(60, -110, float("nan")))
+
+
+def test_family_alias_and_case_cannot_escape_retirement():
+    t = tr.build_table(hist(60, -150, -110, sport="CFB", fam="Moneyline", result="L"))
+    assert t[("CFB", "Moneyline")]["tag"] == "retired"
+    for m in ("ML", "Moneyline ", "moneyline", " ml"):
+        out = tr.adjust(dict(sport="CFB", market=m, ev_blend=.03, call="BET (paper 0.25u)"), t)
+        assert out["call"] == tr.RETIRED_CALL, m
+    t2 = tr.build_table(hist(30, -150, -110, fam="total", result="L") + hist(30, -150, -110, fam="Total ", result="L"))
+    assert list(t2) == [("NFL", "Total")] and t2[("NFL", "Total")]["tag"] == "retired"
+
+
+def test_asof_uses_settled_utc_when_present():
+    late = [dict(b, settled_utc="2026-01-05T00:00:00Z") for b in hist(60, -150, -110, result="L")]
+    assert tr.table_asof(late, "2026-01-04T00:00:00Z") == {}
+    assert tr.table_asof(late, "2026-01-05T00:00:01Z")[("NFL", "Spread")]["tag"] == "retired"
+    # no settled_utc: documented fallback to placed_utc
+    assert tr.table_asof(hist(60, -150, -110, result="L"), "2026-01-04T00:00:00Z")[("NFL", "Spread")]["tag"] == "retired"

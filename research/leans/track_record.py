@@ -9,8 +9,10 @@ A bet with odds_close None is NO_CLOSE: it counts in n but not in the CLV mean.
 
 n counts every bet in the history for a (sport, market_family), as the spec says.
 Results W/L/P give units at 1u; result None is reported as pending.
+market_family is normalised (whitespace, case; "ML" = "Moneyline") on history and on card lines alike.
 """
 from datetime import datetime
+import math
 import random
 
 # --- Fixed constants. Set 2026-12-26 BEFORE any results were seen; do not tune on outcomes. ---
@@ -26,7 +28,7 @@ RETIRED_CALL = "NO BET: market retired by track record"
 
 def _dec(a):
     a = float(a)
-    if -100 < a < 100:
+    if not math.isfinite(a) or -100 < a < 100:
         raise ValueError("BAD_AMERICAN_ODDS")
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
@@ -44,6 +46,18 @@ def clv(odds_placed, odds_close):
     if odds_close is None:
         return None
     return _dec(odds_placed) / _dec(odds_close) - 1
+
+
+from every_market import INVENTORY, grade  # same grade as the card (30/70 blended EV)
+
+_CANON = {f.casefold(): f for fams in INVENTORY.values() for f in fams}
+_CANON.update({"ml": "Moneyline", "moneyline": "Moneyline", "1h moneyline": "1H ML"})
+
+
+def family(f):
+    """Canonical market family: whitespace collapsed; inventory names matched case-insensitively; ML = Moneyline."""
+    f = " ".join(str(f).split())
+    return _CANON.get(f.casefold(), f)
 
 
 def bootstrap_ci(xs, seed=BOOT_SEED, b=BOOT_RESAMPLES, level=CI_LEVEL):
@@ -72,7 +86,7 @@ def build_table(history):
     for b in history:
         if b.get("result") not in ("W", "L", "P", None):
             raise ValueError("BAD_RESULT")
-        groups.setdefault((b["sport"], b["market_family"]), []).append(b)
+        groups.setdefault((b["sport"], family(b["market_family"])), []).append(b)
     table = {}
     for key, bets in groups.items():
         cl = [c for c in (clv(b["odds_placed"], b.get("odds_close")) for b in bets) if c is not None]
@@ -89,20 +103,22 @@ def build_table(history):
 
 
 def table_asof(history, asof_utc):
-    """No look-ahead: only bets with placed_utc strictly before asof_utc."""
+    """No look-ahead: only bets whose close/result were known strictly before asof_utc.
+    A bet with settled_utc (when its close and result were known) counts only if settled_utc < asof.
+    Without settled_utc it falls back to placed_utc < asof, which can admit a close/result learned after
+    asof: histories used for as-of tables should carry settled_utc."""
     asof = _utc(asof_utc)
-    return build_table([b for b in history if _utc(b["placed_utc"]) < asof])
-
-
-from every_market import grade  # same grade as the card (30/70 blended EV)
+    return build_table([b for b in history if _utc(b["placed_utc"]) < asof
+                        and (b.get("settled_utc") is None or _utc(b["settled_utc"]) < asof)])
 
 
 def adjust(card_line, table):
     """card_line needs sport, ev_blend (the card's 30/70 blended EV) and market_family (falls back to market).
     Returns a new dict. The factor scales the GRADE only; BET/NO BET stays the runners' rule, except that
     a retired family is no bet. A family absent from the table is "new" (factor 1.0)."""
-    fam = card_line.get("market_family") or card_line["market"]
-    row = table.get((card_line["sport"], fam))
+    fam = family(card_line.get("market_family") or card_line["market"])
+    row = table.get((card_line["sport"], fam)) or next(
+        (v for (s, f), v in table.items() if s == card_line["sport"] and family(f).casefold() == fam.casefold()), None)
     factor, tag = (row["factor"], row["tag"]) if row else (FACTOR_NEUTRAL, "new")
     out = dict(card_line, track_tag=tag, track_factor=factor, ev_adj=card_line["ev_blend"] * factor)
     if tag == "retired":

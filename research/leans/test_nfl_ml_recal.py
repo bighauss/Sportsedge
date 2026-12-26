@@ -25,6 +25,24 @@ class MLRecal(unittest.TestCase):
         self.assertEqual(a["pricing"], "ML1_SD11.1_UNVALIDATED_CHALLENGER")
         self.assertEqual(out[2], rows[2])
 
+    def test_team_matching_is_exact_after_strip(self):
+        for game, pick in (("A @ B", "B ML"), ("Dallas@Los Angeles", "Los Angeles ML"), ("Dallas @ Los Angeles", "Los Angeles")):
+            out = reprice([dict(game=game, market="Moneyline", pick=pick, odds=-150, p_model=.6, p_market=.58)],
+                          {game: (17.0, 24.0)}, weight=.3)
+            self.assertAlmostEqual(out[0]["p_model"], p_home_win(7.0), msg=pick)
+        out = reprice([dict(game="LA@LAC", market="Moneyline", pick="LA ML", odds=150, p_model=.4, p_market=.4)],
+                      {"LA@LAC": (17.0, 24.0)}, weight=.3)
+        self.assertAlmostEqual(out[0]["p_model"], 1 - p_home_win(7.0))
+
+    def test_unknown_team_and_bad_odds_refused(self):
+        with self.assertRaises(ValueError):
+            reprice([dict(game="BUF@KC", market="Moneyline", pick="Kansas City ML", odds=-150, p_model=.6, p_market=.58)],
+                    {"BUF@KC": (17.0, 24.0)}, weight=.3)
+        for o in (0, 50, -50):
+            with self.assertRaises(ValueError):
+                reprice([dict(game="A@B", market="Moneyline", pick="A ML", odds=o, p_model=.4, p_market=.4)],
+                        {"A@B": (24.0, 17.0)}, weight=.3)
+
 
 if __name__ == "__main__":
     unittest.main()
