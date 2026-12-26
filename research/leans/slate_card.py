@@ -6,7 +6,9 @@ requires market-weighted EV > 0 to list a play. It lists the LEAN-2 selection (l
 applied, owner price scope, model EV > 0, one per family, top 3 per game) for EVERY priced game, each with
 price, number and reason, and tiers it:
   A  market-weighted EV (the sport's existing card weight) > 0: model and price agree after weighting;
-  B  model-only EV > 0.
+  B  model-only EV > 0;
+  C  evidence-negative: the same kind of lean lost in a chronological backtest (row field evidence=NEGATIVE,
+     with evidence_note). Listed, never ranked above A/B.
 A game with no lean is still listed, with the reason (held rows / no positive EV / a given text such as
 "not projected"), so the denominator is whole.
 
@@ -18,6 +20,8 @@ from lean2 import select
 
 
 def tier(r):
+    if r.get("evidence") == "NEGATIVE":   # historical out-of-sample record says this kind of lean loses
+        return "C"
     return "A" if float(r["ev_blend"]) > 0 else "B"
 
 
@@ -34,7 +38,7 @@ def build(rows_by_sport, games, holds=None):
             leans = [dict(sport=sport, game=g, market=r["market"], pick=r["pick"], odds=r["odds"],
                           line=r.get("line"), reason=r.get("reason", ""), p_model=r["p_model"],
                           p_market=r["p_market"], ev_raw=r["ev_raw"], ev_blend=r["ev_blend"],
-                          tier=tier(r), stake_u=0.25, label="LEAN_UNVALIDATED") for r in picks.get(g, [])]
+                          tier=tier(r), evidence_note=r.get("evidence_note", ""), stake_u=0.25, label="LEAN_UNVALIDATED") for r in picks.get(g, [])]
             entry = dict(sport=sport, game=g, leans=leans)
             if not leans:
                 n = holds.get(sport, {}).get(g, 0)
@@ -43,7 +47,7 @@ def build(rows_by_sport, games, holds=None):
                                            if n else "no row with model EV > 0 inside owner price scope")
             out.append(entry)
             ranked += leans
-    ranked.sort(key=lambda x: (x["tier"] != "A", -float(x["ev_raw"])))
+    ranked.sort(key=lambda x: ("ABC".index(x["tier"]), -float(x["ev_raw"])))
     return {"schema": "sportsedge-lean3-slate-card-v1", "status": "PAPER / 0u / LEAN_UNVALIDATED",
             "games": out, "ranked": ranked}
 

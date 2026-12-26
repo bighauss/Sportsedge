@@ -40,6 +40,13 @@ class SlateCard(unittest.TestCase):
         top = [(x["game"], x["tier"]) for x in build({"NFL": rows}, games={"NFL": ["G1", "G2", "G3"]})["ranked"]]
         self.assertEqual(top, [("G3", "A"), ("G2", "A"), ("G1", "B")])
 
+    def test_evidence_negative_is_tier_c_and_ranked_last(self):
+        rows = [row("G1", "Total", "Over 44.5", .20, blend=.03, evidence="NEGATIVE", evidence_note="hist 45%"),
+                row("G2", "Total", "Under 40.5", .02, blend=-.01)]
+        card = build({"NFL": rows}, games={"NFL": ["G1", "G2"]})
+        self.assertEqual([(x["game"], x["tier"]) for x in card["ranked"]], [("G2", "B"), ("G1", "C")])
+        self.assertEqual(card["ranked"][1]["evidence_note"], "hist 45%")
+
     def test_unpriced_game_keeps_its_stated_reason(self):
         card = build({"CFB": []}, games={"CFB": ["X @ Y"]}, holds={"CFB": {"X @ Y": "not projected: weather fetch failed"}})
         self.assertEqual(card["games"][0]["no_lean_reason"], "not projected: weather fetch failed")
