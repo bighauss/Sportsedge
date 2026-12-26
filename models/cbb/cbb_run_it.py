@@ -108,7 +108,8 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
     Rows are de-duplicated on identity; the merged list is archived as `{name}.raw.json`,
     whose receipt lists every part."""
     start, end = parse_z(start_utc), parse_z(end_utc)
-    rows, seen, parts, i = [], set(), [], 0
+    if not start < end: raise Hold(f"{name.upper()}_EMPTY_OR_REVERSED_RANGE")
+    rows, seen, parts, i = [], {}, [], 0
     while start < end:
         stop = min(start + timedelta(days=days), end)
         q = urllib.parse.urlencode({**params, "startDateRange": utcz(start), "endDateRange": utcz(stop)})
@@ -116,9 +117,14 @@ def capture_chunked(name, base_url, params, start_utc, end_utc, private_dir, key
         if not isinstance(part, list): raise Hold(f"{name.upper()}_NOT_A_LIST")
         if len(part) >= PROVIDER_ROW_CAP: raise Hold(f"{name.upper()}_WINDOW_TRUNCATED_AT_PROVIDER_ROW_CAP")
         for r in part:
+            if not isinstance(r, dict): raise Hold(f"{name.upper()}_ROW_NOT_AN_OBJECT")
             ident = (r.get("gameId", r.get("id")), r.get("teamId"))
-            if ident not in seen:
-                seen.add(ident); rows.append(r)
+            if ident[0] is None: raise Hold(f"{name.upper()}_ROW_WITHOUT_IDENTITY")
+            if ident in seen:
+                # an identical repeat at a window edge is kept once; a differing repeat is never resolved silently
+                if seen[ident] != r: raise Hold(f"{name.upper()}_CONFLICTING_DUPLICATE")
+                continue
+            seen[ident] = r; rows.append(r)
         parts.append(rec); start = stop; i += 1
     merged = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
     _archive(private_dir, name, merged)

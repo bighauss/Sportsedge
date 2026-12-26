@@ -55,5 +55,33 @@ class CaptureChunked(unittest.TestCase):
                               get=lambda url, key=None: b'{"error":"x"}')
 
 
+    # Hostile pass (integration-final 2026-12-26): identity and range edge cases.
+    def test_conflicting_duplicate_identity_fails_closed(self):
+        # Same (gameId, teamId) returned by two windows with different content: never keep one silently.
+        def rows(s, e):
+            return [{"gameId": 7, "teamId": 1, "points": 70 if s.startswith("2026-11-01") else 71}]
+        with self.assertRaises(R.Hold) as cm:
+            self.run_capture(rows)
+        self.assertIn("CONFLICTING_DUPLICATE", str(cm.exception))
+
+    def test_rows_without_identity_fail_closed(self):
+        # Two distinct rows with no gameId/id used to collapse onto the key (None, None).
+        with self.assertRaises(R.Hold) as cm:
+            self.run_capture(lambda s, e: [{"teamId": 1, "points": 1}, {"teamId": 1, "points": 2}])
+        self.assertIn("ROW_WITHOUT_IDENTITY", str(cm.exception))
+
+    def test_non_object_row_fails_closed(self):
+        with self.assertRaises(R.Hold) as cm:
+            self.run_capture(lambda s, e: ["not-a-row"])
+        self.assertIn("ROW_NOT_AN_OBJECT", str(cm.exception))
+
+    def test_empty_or_reversed_range_fails_closed(self):
+        for start, end in (("2026-11-22T06:00:00Z", "2026-11-01T06:00:00Z"),
+                           ("2026-11-01T06:00:00Z", "2026-11-01T06:00:00Z")):
+            with self.subTest(start=start, end=end), self.assertRaises(R.Hold) as cm:
+                self.run_capture(lambda s, e: [], start=start, end=end)
+            self.assertIn("EMPTY_OR_REVERSED_RANGE", str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
