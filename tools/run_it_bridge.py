@@ -109,18 +109,24 @@ def canon_price(v):
 
 
 # Plausible DK line ranges per market family; outside -> refused, never "fixed".
+# Full-game bounds must not be applied to H1/H2: a real half total (68.5) was refused,
+# and a full-game total pasted onto a half (148.5) was kept. Half bands are the
+# ones already stated for this repair: total 35-140, team total 10-85, spread +/-40.
 CBB_LINE_BOUNDS = {"SPREAD": (-60, 60), "ALT_SPREAD": (-60, 60), "TOTAL": (80, 250), "ALT_TOTAL": (80, 250),
                    "TT_HOME": (20, 150), "TT_AWAY": (20, 150), "BOTH_TEAM_TOTAL": (20, 150)}
+CBB_HALF_LINE_BOUNDS = {"SPREAD": (-40, 40), "ALT_SPREAD": (-40, 40), "TOTAL": (35, 140), "ALT_TOTAL": (35, 140),
+                        "TT_HOME": (10, 85), "TT_AWAY": (10, 85), "BOTH_TEAM_TOTAL": (10, 85)}
 MILESTONE_BOUNDS = (0.5, 100)
 
 
-def _line_reason(market, line):
+def _line_reason(market, line, period="FG"):
     if market == "ML":
         return "ROW_LINE_INVALID" if line else None
     if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
         return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
     x = Decimal(line.strip())
-    lo, hi = CBB_LINE_BOUNDS.get(market, MILESTONE_BOUNDS)
+    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "H2") else CBB_LINE_BOUNDS
+    lo, hi = table.get(market, MILESTONE_BOUNDS)
     if not lo <= x <= hi:
         return "ROW_LINE_OUT_OF_RANGE"
     if (x * 2) % 1 != 0:
@@ -259,7 +265,7 @@ def _cbb_row_reason(r, now, request_cap):
         return "ROW_PLAYER_IDENTITY"
     if not one_sided and r["player"]:
         return "ROW_MARKET_IDENTITY"
-    why = _line_reason(m, r["line"])
+    why = _line_reason(m, r["line"], r["period"])
     if why:
         return why
     if not american_ok(r["price_a"]):

@@ -83,6 +83,10 @@ def price_rows(e, lines, params):
             r["status"] = "NO_PLAYER" if not cands else "AMBIGUOUS_PLAYER"
         else:
             m, f = e.project(cands[0], team)
+            att = m.get("att") if isinstance(m, dict) else None
+            if mk in U.PASS_MARKETS and att is not None and att < U.MIN_PASS_ATTEMPTS:
+                r["status"] = "BLOCKED_QB_ATTEMPT_SHARE"
+                out.append(r); continue
             try:
                 line = float(r["line"])
                 if not math.isfinite(line):

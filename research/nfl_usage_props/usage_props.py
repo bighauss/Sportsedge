@@ -41,6 +41,11 @@ MARKETS = {
     "rush_rec_yds": ("yards", ("ryd", "ycd")), "pass_rush_yds": ("yards", ("pyd", "ryd")),
     "anytime_td": ("td", ("rtd", "ctd")), "td_2plus": ("td", ("rtd", "ctd")),
 }
+# Passing means are prior attempt-share x team attempts. A QB who just took over
+# (or a cameo) lands near 1 attempt and must not be priced. Receiving and rushing
+# markets are not in this set. This is a refusal, not a new weight.
+PASS_MARKETS = {"pass_yds", "pass_tds", "pass_att", "pass_cmp", "pass_int", "pass_rush_yds"}
+MIN_PASS_ATTEMPTS = 15.0
 NO_MODEL = {"longest_rush": "NO_MODEL: not built in U1 (per-play pbp would allow it; no fitted max-of-plays model)",
             "longest_reception": "NO_MODEL: not built in U1 (per-play pbp would allow it; no fitted max-of-plays model)"}
 ALIASES = {  # capture/DK names (P2S-1 format) -> market
