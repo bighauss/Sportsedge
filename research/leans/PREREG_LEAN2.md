@@ -1,4 +1,4 @@
-# LEAN-1: daily Leans selection rule (PAPER, 0.25u, UNPROVEN)
+# LEAN-2 (supersedes LEAN-1): daily Leans selection rule (PAPER, 0.25u, UNPROVEN)
 
 **Owner go:** 2026-12-26 ~18:33Z ("Go and recalibrate this goes for every market and model"; "This goes for MLB CFB cbb nfl pga").
 **Locked:** 2026-12-26 18:34Z, before any LEAN-1 result. Rule code `research/leans/lean1.py`, sha256 `7ac27774174a243eef2212de7c623d705d30ceee3fc70e4662024aed5d346e4a`.
@@ -23,3 +23,20 @@ The owner-ruled card weights are **unchanged** (CFB 0.30; CBB pricing 0.25 / sel
 ## Not changed by LEAN-1
 - Thresholds, caps and weights.
 - No pick is added after its result is known, and the rule is not re-tuned on results. Any amendment is a new rule id with the exact diff attached.
+
+## Amendment A1: LEAN-1 becomes LEAN-2 (2026-12-26 ~18:52Z, before any lean was graded)
+**Owner, 18:50Z:** "I don't and never will do ALTS that are +226 +241 -333 I told you that already." This is the Dec 13 scope ruling (alts and long odds are parlay/SGP only) together with the Dec 26 ML band ("never a +300 dog or a −200 favorite").
+
+**Exact change:** `research/leans/lean2.py`, sha256 `776e371ad3a5f2ce99dfeda772486fcb83963930d3555d8b2c62beaad116006d`:
+```
++MIN_PRICE, MAX_PRICE = -179, 199
++def in_scope(r):
++    if r["market"].strip().lower().startswith("alt"): return False
++    a = float(r["odds"])
++    return MIN_PRICE <= a <= MAX_PRICE
+-        if float(r["ev_raw"]) <= 0: continue
++        if float(r["ev_raw"]) <= 0 or not in_scope(r): continue
+```
+**Also added:** `held_filter.py` drops the rows the runner withheld, so that step 1 ("after holds") is mechanical.
+
+**Grading:** every LEAN-1 entry is void and never graded. The latest LEAN-2 entry written before each kickoff is the one graded.

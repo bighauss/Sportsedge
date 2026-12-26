@@ -1,8 +1,15 @@
-"""LEAN-1 selection rule (locked 2026-12-26 ~18:34Z, before any LEAN-1 result). PAPER, 0.25u, UNPROVEN.
+"""LEAN-2 selection rule (LEAN-1 + owner scope: no alternate lines; price inside -179..+199). Supersedes LEAN-1 2026-12-26 ~18:52Z.
+LEAN-1 text: (locked 2026-12-26 ~18:34Z, before any LEAN-1 result). PAPER, 0.25u, UNPROVEN.
 Input: the runner's full evaluated candidate list (after owner price caps / ML band / holds).
 Rank by the model's own EV at the DK price (ev_raw); keep ev_raw > 0; at most one pick per market family; top 3 per game."""
 import json, sys
 TOP, STAKE = 3, 0.25
+MIN_PRICE, MAX_PRICE = -179, 199   # owner: alts/long odds are parlay/SGP only; never a -200 fav or +300 dog
+
+def in_scope(r):
+    if r["market"].strip().lower().startswith("alt"): return False
+    a = float(r["odds"])
+    return MIN_PRICE <= a <= MAX_PRICE
 
 def family(m):
     m = m.strip()
@@ -15,7 +22,7 @@ def family(m):
 def select(rows):
     by_game = {}
     for r in sorted(rows, key=lambda r: -float(r["ev_raw"])):
-        if float(r["ev_raw"]) <= 0: continue
+        if float(r["ev_raw"]) <= 0 or not in_scope(r): continue
         g = by_game.setdefault(r["game"], {"picks": [], "fams": set()})
         f = family(r["market"])
         if f in g["fams"] or len(g["picks"]) >= TOP: continue

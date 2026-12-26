@@ -1,6 +1,6 @@
 """LEAN-1 rule tests. Synthetic rows only."""
 import unittest
-from lean1 import select, family
+from lean2 import select, family
 
 
 def row(game, market, pick, ev, **k):
@@ -21,6 +21,12 @@ class Lean1(unittest.TestCase):
     def test_games_are_independent(self):
         out = select([row("G1", "Total", "O", .05), row("G2", "Total", "O", .04)])
         self.assertEqual(sorted(out), ["G1", "G2"])
+
+    def test_owner_scope_no_alts_and_price_band(self):
+        rows = [row("G", "Alt Total", "Over 51.5", .48, ), row("G", "Alt Spread", "A -3.5", .13),
+                dict(row("G", "ML", "A", .10), odds=164), dict(row("G", "1H Total", "Over", .09), odds=-185),
+                dict(row("G", "Total", "Under", .05), odds=205)]
+        self.assertEqual([r["pick"] for r in select(rows)["G"]], ["A"])
 
     def test_families(self):
         self.assertEqual(family("Alt Spread"), "FG side")
