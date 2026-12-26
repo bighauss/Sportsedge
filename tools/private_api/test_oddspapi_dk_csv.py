@@ -111,8 +111,8 @@ class Cli(unittest.TestCase):
             self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
             prov = json.loads(Path(out + ".provenance.json").read_text())
             self.assertEqual(set(prov["inputs"]), {"m.json", "f.json", "o.json"})
-            self.assertEqual((prov["inputs"]["o.json"]["observed_basis"], prov["observation_verified"]),
-                             ("RESPONSE_RECEIVED", True))
+            self.assertEqual(rows[0]["observed_utc"], "2026-12-26T14:15:20Z")
+            self.assertEqual(prov["inputs"]["o.json"]["response_utc"], "2026-12-26T14:15:20Z")
             with self.assertRaises(FileExistsError):
                 C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", out])
             o2 = env("o2.json", "odds", odds(BASE))

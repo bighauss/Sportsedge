@@ -50,17 +50,16 @@ class Observation(unittest.TestCase):
         return dict({"request_utc": "2026-12-26T18:30:00Z"}, **k)
 
     def test_response_time_is_the_observation(self):
-        t, basis = C.observation(self.env(response_utc="2026-12-26T18:30:59Z"), False)
-        self.assertEqual((t, basis), (dt.datetime(2026, 12, 26, 18, 30, 59, tzinfo=UTC), "RESPONSE_RECEIVED"))
+        t = C.observation(self.env(response_utc="2026-12-26T18:30:59Z"))
+        self.assertEqual(t, dt.datetime(2026, 12, 26, 18, 30, 59, tzinfo=UTC))
 
     def test_response_before_request_refused(self):
         with self.assertRaises(C.ConvertError):
-            C.observation(self.env(response_utc="2026-12-26T18:29:59Z"), False)
+            C.observation(self.env(response_utc="2026-12-26T18:29:59Z"))
 
-    def test_legacy_batch_clock_refused_unless_allowed_and_labelled(self):
+    def test_legacy_batch_clock_refused(self):
         with self.assertRaises(C.ConvertError):
-            C.observation(self.env(), False)
-        self.assertEqual(C.observation(self.env(), True)[1], "BATCH_CLOCK_UNVERIFIED")
+            C.observation(self.env())
 
     def test_minute_is_rounded_up_never_down(self):
         f = lambda s: C.ct_minute_up(dt.datetime.fromisoformat(s))
@@ -75,24 +74,29 @@ class Observation(unittest.TestCase):
     def test_response_after_cutoff_minute_now_fails_the_intake_cutoff(self):
         # Request 18:59:58Z, response 19:00:01Z: the old floor would read 12:59 PM; now 1:01 PM CT (19:01Z),
         # which a 19:00Z kickoff / as-of cutoff refuses.
-        t, _ = C.observation(self.env(request_utc="2026-12-26T18:59:58Z", response_utc="2026-12-26T19:00:01Z"), False)
+        t = C.observation(self.env(request_utc="2026-12-26T18:59:58Z", response_utc="2026-12-26T19:00:01Z"))
         self.assertEqual(C.ct_minute_up(t), "1:01 PM")
 
-    def test_cli_legacy_flag_labels_provenance(self):
+    def test_cli_refuses_legacy_envelope_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
-            def w(name, tool, body, **k):
+            def w(name, tool, body):
                 p = os.path.join(d, name)
-                Path(p).write_text(json.dumps(dict({"service": "oddspapi", "tool": tool, "http_status": 200,
-                                                    "request_utc": "2026-12-26T14:15:19Z", "body": json.dumps(body)}, **k)))
+                Path(p).write_text(json.dumps({"service": "oddspapi", "tool": tool, "http_status": 200,
+                                               "request_utc": "2026-12-26T14:15:19Z", "body": json.dumps(body)}))
                 return p
             m, f, o = w("m.json", "markets", list(CAT.values())), w("f.json", "fixtures", FIX), w("o.json", "odds", odds(BASE))
             with self.assertRaises(C.ConvertError):
                 C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", os.path.join(d, "a.csv")])
-            C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", os.path.join(d, "b.csv"),
-                    "--allow-legacy-batch-clock"])
-            prov = json.loads(Path(d, "b.csv.provenance.json").read_text())
-            self.assertEqual((prov["inputs"]["o.json"]["observed_basis"], prov["observation_verified"]),
-                             ("BATCH_CLOCK_UNVERIFIED", False))
+            self.assertFalse(os.path.exists(os.path.join(d, "a.csv")))
+            with self.assertRaises(SystemExit):   # the escape hatch is gone
+                C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", os.path.join(d, "b.csv"),
+                        "--allow-legacy-batch-clock"])
+
+    def test_fall_back_hour_rows_carry_the_exact_instant(self):
+        # 07:30:10Z on 2026-11-01 is the SECOND 1:30 AM CT (CST). The minute text alone would read 06:31Z.
+        t = dt.datetime(2026, 11, 1, 7, 30, 10, tzinfo=UTC)
+        rows, _ = C.fixture_rows(odds(BASE), CAT, FIX, t)
+        self.assertEqual({(r["capture_time_ct"], r["observed_utc"]) for r in rows}, {("1:31 AM", "2026-11-01T07:30:10Z")})
 
 
 if __name__ == "__main__":

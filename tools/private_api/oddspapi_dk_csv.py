@@ -23,8 +23,9 @@ market are a conflict: the market is refused, never guessed.
 
 capture_time_ct is when the response was received (envelope response_utc), rounded UP to the minute
 the intake reads, so a quote never looks earlier than it was observed. It is not DK's last change.
-Envelopes from before per-call receipts (no response_utc) carry only the batch's request clock: they
-are refused unless --allow-legacy-batch-clock, and then labelled BATCH_CLOCK_UNVERIFIED in provenance.
+Every row also carries observed_utc, the exact response instant, which the intake prefers: CT
+minute text is ambiguous in the fall-back hour. Envelopes from before per-call receipts (no
+response_utc) carry only the batch's request clock and are refused: no CSV is written from them.
 The output holds DK prices: write it to a private directory, never commit it. A sidecar
 <out>.provenance.json records the source, request time and sha256 of every input envelope.
 
@@ -35,7 +36,7 @@ import argparse, csv, datetime as dt, hashlib, io, json, os, sys
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
-COLS = ["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"]
+COLS = ["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct", "observed_utc"]
 SCOPE = {("spreads", "result"): "Spread", ("spreads", "p1+p2"): "1H Spread",
          ("totals", "result"): "Total", ("totals", "p1+p2"): "1H Total",
          ("moneyline", "result"): "Moneyline",
@@ -70,17 +71,15 @@ def ct_minute_up(observed_utc):
     return up.strftime("%I:%M %p").lstrip("0")   # the intake reads "8:15 AM"
 
 
-def observation(e, allow_legacy):
-    """(aware observed instant, basis) from an opened envelope."""
+def observation(e):
+    """Aware observed instant (the response receipt) from an opened envelope."""
     utc = lambda k: dt.datetime.strptime(e[k], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
     if e.get("response_utc"):
         req, resp = utc("request_utc"), utc("response_utc")
         if resp < req:
             raise ConvertError("RESPONSE_BEFORE_REQUEST")
-        return resp, "RESPONSE_RECEIVED"
-    if not allow_legacy:
-        raise ConvertError("NO_RESPONSE_RECEIPT: envelope has only the batch request clock")
-    return utc("request_utc"), "BATCH_CLOCK_UNVERIFIED"
+        return resp
+    raise ConvertError("NO_RESPONSE_RECEIPT: envelope has only the batch request clock")
 
 
 def fixture_rows(odds, catalog, fixtures, observed_utc):
@@ -98,6 +97,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
     if not dk.get("bookmakerIsActive") or dk.get("suspended"):
         return [], [(game, "DRAFTKINGS_INACTIVE_OR_SUSPENDED")]
     t = ct_minute_up(observed_utc)
+    exact = observed_utc.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     main, alts, report = {}, {}, []
     for mid, mk in dk.get("markets", {}).items():
         c = catalog.get(int(mid))
@@ -125,7 +125,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
             continue  # one-sided or inactive: left out
         line = "" if name == "Moneyline" else _line(c["handicap"])
         row = {"player": "", "team": team, "game": game, "line": line,
-               "over_price": str(pair[0]), "under_price": str(pair[1]), "capture_time_ct": t}
+               "over_price": str(pair[0]), "under_price": str(pair[1]), "capture_time_ct": t, "observed_utc": exact}
         if is_main == {True}:
             key = (name, team)
             if key not in main:
@@ -153,8 +153,6 @@ def main(argv=None):
     ap.add_argument("--fixtures", required=True)
     ap.add_argument("--odds", nargs="+", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--allow-legacy-batch-clock", action="store_true",
-                    help="accept envelopes without response_utc; their rows are labelled BATCH_CLOCK_UNVERIFIED")
     a = ap.parse_args(argv)
     paths = [a.markets, a.fixtures, *a.odds]
     if len(set(map(os.path.realpath, paths))) != len(paths):
@@ -163,10 +161,10 @@ def main(argv=None):
     env = {p: json.loads(b) for p, b in raw.items()}
     catalog = {m["marketId"]: m for m in body(env[a.markets])}
     fixtures = body(env[a.fixtures])
-    out_rows, report, labels, basis = [], [], {}, {}
+    out_rows, report, labels = [], [], {}
     for p in a.odds:
         e = env[p]
-        observed, basis[p] = observation(e, a.allow_legacy_batch_clock)
+        observed = observation(e)
         rows, rep = fixture_rows(body(e), catalog, fixtures, observed)
         for r in rows:
             if labels.setdefault(r["game"], p) != p:
@@ -184,9 +182,7 @@ def main(argv=None):
             "price_role": "gap fill after the owner/Muse capture (owner ruling 2026-12-26)",
             "inputs": {os.path.basename(p): {"sha256": hashlib.sha256(b).hexdigest(),
                                              "request_utc": env[p].get("request_utc"),
-                                             "response_utc": env[p].get("response_utc"),
-                                             "observed_basis": basis.get(p)} for p, b in raw.items()},
-            "observation_verified": all(v == "RESPONSE_RECEIVED" for v in basis.values()),
+                                             "response_utc": env[p].get("response_utc")} for p, b in raw.items()},
             "csv_sha256": hashlib.sha256(buf.getvalue().encode()).hexdigest(), "report": report}
     fd = os.open(a.out + ".provenance.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:

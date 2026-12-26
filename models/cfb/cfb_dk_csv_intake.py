@@ -76,7 +76,26 @@ def _alt_line(s):
 
 def capture_utc(date, hhmm_ct):
     t = dt.datetime.strptime(hhmm_ct.strip(), "%I:%M %p").time()
-    return dt.datetime.combine(dt.date.fromisoformat(date), t, CT).astimezone(dt.timezone.utc)
+    local = dt.datetime.combine(dt.date.fromisoformat(date), t, CT)
+    first, second = local.astimezone(dt.timezone.utc), local.replace(fold=1).astimezone(dt.timezone.utc)
+    if first != second:   # the repeated fall-back hour: minute text cannot say which
+        raise ValueError(f"AMBIGUOUS_CT_TIME {date} {hhmm_ct}")
+    return first
+
+
+def row_observed(date, r):
+    """Observation instant of a CSV row. A provider row's exact observed_utc wins, but only when it agrees
+    with the row's CT date and minute (rounded up), so a wrong --capture-date cannot backdate it."""
+    exact = (r.get("observed_utc") or "").strip()
+    if not exact:
+        return capture_utc(date, r["capture_time_ct"])
+    t = dt.datetime.strptime(exact, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    local = t.astimezone(CT)
+    up = local.replace(second=0) + (dt.timedelta(minutes=1) if local.second else dt.timedelta(0))
+    if local.date() != dt.date.fromisoformat(date) or \
+            up.strftime("%I:%M %p").lstrip("0") != r["capture_time_ct"].strip().lstrip("0"):
+        raise ValueError(f"OBSERVED_UTC_DISAGREES_WITH_CT {exact} {date} {r['capture_time_ct']}")
+    return t
 
 
 def convert(rows, games, capture_date, asof_utc=None):
@@ -124,7 +143,7 @@ def convert(rows, games, capture_date, asof_utc=None):
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 continue
             try:
-                observed = capture_utc(capture_date, r["capture_time_ct"])
+                observed = row_observed(capture_date, r)
             except (ValueError, AttributeError):
                 if r["market"] in IN_SCOPE:
                     raise
