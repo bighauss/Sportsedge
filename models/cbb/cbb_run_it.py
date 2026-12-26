@@ -1284,6 +1284,8 @@ def main(argv=None):
                    help="EXPERIMENTAL model weight in [0,1] (default 0.25; chronological test pending)")
     a.add_argument("--blowout-spread-abs", type=float)
     a.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "local"))
+    a.add_argument("--ratings-snapshots", help="owner-delivered Torvik/Haslametrics daily folders: CROSS-CHECK block "
+                                               "only (ratings_crosscheck.json + card.md section); never the card")
     x = a.parse_args(argv)
     if x.replay_evidence:
         if x.ledger: print("BLOCKED Hold: REPLAY_NEVER_WRITES_LEDGER", file=sys.stderr); return 2
@@ -1495,6 +1497,15 @@ def main(argv=None):
         f"team SD = total SD x {R1.TEAM_TOTAL_SD_FACTOR} in challenger_cbb_r1.json; preregistered forward test, "
         "research/cbb_r1/PREREG_CBB_R1.md.\n") + "\n## Source receipts\n\n" + "\n".join(
         f"- {r['source']}: sha256 {str(r['sha256']).replace('sha256:', '')[:16]}…" for r in receipts) + "\n"
+    if x.ratings_snapshots:   # cross-check only: computed after the card is written, never feeds it
+        import cbb_ratings_snapshots as RS
+        try:
+            block = RS.cross_check(card, names, RS.load(x.ratings_snapshots))
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            block = {"label": RS.LABEL, "status": "BLOCK_RATINGS_SNAPSHOTS", "reason": type(exc).__name__,
+                     "approved_stake_u": 0, "rows": []}
+        (out / "ratings_crosscheck.json").write_text(json.dumps(block, sort_keys=True, indent=1, allow_nan=False))
+        md += RS.render(block) if block["rows"] else f"\n## Ratings snapshot cross-check\n\n{block.get('status', 'NO_ROWS')}\n"
     (out / "cbb_card.md").write_text(md)
     _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger)
     print(f"slate {extra['slate_games']}, projected {card['projected_rows']}, priced {card['priced_market_rows']}")

@@ -155,3 +155,59 @@ is out of scope here.
 - **Live run** → one capture per source → each source CAPTURED or fails closed with a named state, as in §3.
 - **Repository suites** → per-directory pytest on `research`, `models`, `tools` and `sportsedge` → see the commit
   message and the lane report.
+
+## 7. Owner-delivered Torvik / Haslametrics daily snapshots (wired 2026-12-26, cross-check only)
+
+The owner's own job, which runs outside this repository and outside GitHub, pulls Torvik `team_results.csv` at
+06:21 CT and Haslametrics `ratings.xml` at 06:26 CT. No SportsEdge code fetches either site; the archiver stays
+`MANUAL_ONLY`. The importer is `models/cbb/cbb_ratings_snapshots.py`.
+
+**Handover.** Put each day's folders in a private location, such as a private Drive folder that is not shared
+beyond the owner, then copy them to a local private directory outside the repository. Never commit them. Each pull
+is one folder holding the original file and a `manifest.json`:
+
+```json
+{"source": "torvik_team_results", "vintage_date": "2026-12-27", "capture_utc": "2026-12-27T12:21:04Z",
+ "state": "CAPTURED", "late_pull": false, "raw_file": "2027_team_results.csv", "raw_sha256": "sha256:<64 hex>"}
+```
+
+Use `"source": "haslametrics_ratings"` for the Haslametrics file. A refusal is a manifest with any other `state`
+(for example `"BLOCKED_HTTP_403"`) and no raw file. `vintage_date` is the Central-time date of `capture_utc`. A
+late pull is shown by `late_pull: true` or by `"late-pull"` in `labels`. The importer also counts any capture after
+10:00 CT as late, even when it has no label. **Assumption:** these field names were not taken from the other
+agent's manifests, which were not available here. If the delivered manifests use other names, map them once or
+send one sample, and the reader will be adjusted. Until then, a manifest with other names reads as refused, never
+as usable.
+
+**Rules applied.**
+- The raw file's sha256 must match the manifest, or the pull is `REFUSED_RAW_SHA256_MISMATCH`.
+- The raw file is parsed again with the archiver's `parse_torvik` / `parse_haslametrics`. The delivered parsed
+  CSV is not read.
+- A game uses its own CT date's vintage only if the capture is not a late pull and `capture_utc` is before tip.
+- When the same-day vintage is missing, refused, late or after tip, the game may use the **prior** CT date's
+  vintage, including a late pull from that date, labelled `USED_PRIOR_DAY_VINTAGE` with a note naming the reason.
+  Nothing older is used; without a prior-day vintage the game gets `NO_DATA`.
+- When one date has duplicate pulls, the earliest pregame capture is kept. Every copy is flagged
+  `DUPLICATE_VINTAGE_n`, and the later captures are marked `SUPERSEDED_DUPLICATE_LATER_CAPTURE`.
+- Refusals and failed checks stay in the table, so the full set of attempted pulls is kept.
+
+```
+python models/cbb/cbb_ratings_snapshots.py import DELIVERED_DIR --out PRIVATE_DIR      # point-in-time table
+python models/cbb/cbb_run_it.py ... --ratings-snapshots DELIVERED_DIR                  # runner cross-check
+```
+
+**Consumed versus cross-check.** No official CBB number uses these snapshots. With `--ratings-snapshots`, the
+runner adds `ratings_crosscheck.json` and a section at the end of `cbb_card.md`. For each game the section shows
+the Torvik and Haslametrics margin and total (additive efficiency, HCA 2.0819 except at neutral sites) next to the
+DK line and the runner's own projection, plus a disagreement flag (margin ≥ 5.0, total ≥ 8.0, or Torvik and
+Haslametrics ≥ 5.0 apart; these are display thresholds, not fitted). `cbb_card.json`, the ledger, `receipts.json`,
+the challengers and the rest of `cbb_card.md` are byte-identical with and without the flag, which is tested. The
+CBB card model weight stays 0.
+
+**Forward tests: gaps recorded, preregistrations unchanged.**
+- **CBB-S1** (`research/cbb_struct_fix/FORWARD_PREREG.md`) names Torvik `2027_super_sked.csv`, game-level box
+  scores with possessions, as its only source. The daily team-ratings snapshots are a different file, so S1 cannot
+  read them without breaking its preregistration. It keeps its registered input.
+- **Rating stretch** (TEST_PLAN_V3) is not on `main` or on any branch this lane
+  can see, so its source rules could not be checked. Nothing was wired. The snapshots can feed it only if its
+  frozen text already names them.

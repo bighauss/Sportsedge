@@ -1,0 +1,71 @@
+name: Private API pull (manual, sealed, free plans only)
+
+# Owner go 2026-12-26. Manual only: no schedule, no push or PR trigger. Standard free runner.
+# Each response is sealed to tools/private_api/vault_public_key.txt in memory; no response is logged or
+# written in the clear. Only sealed files plus a data-free manifest are committed to the `vault` branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "endzone | fastball | birdie"
+        required: true
+        type: choice
+        options: [endzone, fastball, birdie]
+      calls:
+        description: 'JSON list, e.g. [{"tool":"get_schedule","params":{"season":2026}}] (max 20)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: private-api-vault
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install sealing library (same pin as full-suite)
+        run: python -m pip install --quiet "cryptography==46.0.4"
+      - name: Pull and seal
+        env:
+          SERVICE: ${{ inputs.service }}
+          CALLS: ${{ inputs.calls }}
+          ENDZONE_API_KEY: ${{ inputs.service == 'endzone' && secrets.ENDZONE_API_KEY || '' }}
+          FASTBALL_API_KEY: ${{ inputs.service == 'fastball' && secrets.FASTBALL_API_KEY || '' }}
+          BIRDIE_API_KEY: ${{ inputs.service == 'birdie' && secrets.BIRDIE_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          python tools/private_api/pull.py seal --service "$SERVICE" --calls "$CALLS" --out "$RUNNER_TEMP/vault"
+      - name: Commit sealed files to the vault branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          git init -q v && cd v
+          git config user.name "sportsedge-vault-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$url" vault >/dev/null; then
+            git fetch -q --depth 1 "$url" vault && git checkout -q -b vault FETCH_HEAD
+          else
+            git checkout -q --orphan vault
+            printf 'Sealed private API responses (libsodium sealed box). Not readable without the private key. PAPER/0u.\n' > README.md
+          fi
+          cp -r "$RUNNER_TEMP/vault/." .
+          git add -A
+          git commit -q -m "vault: sealed ${{ inputs.service }} pull ${GITHUB_RUN_ID}"
+          git push -q "$url" HEAD:vault
