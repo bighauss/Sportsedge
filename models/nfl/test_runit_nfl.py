@@ -148,6 +148,29 @@ class Runner(unittest.TestCase):
             with self.assertRaises(ValueError):
                 R.r2_base_projections(str(p), BOARD["games"][:2], "2025-01-01T00:00:00Z")
 
+    def test_r2_cutoff_uses_eastern_date_not_utc(self):
+        """An evening-ET run (after 00:00Z) must not train on that same ET day's games."""
+        import csv
+        hdr = ["game_id", "season", "game_type", "week", "gameday", "gametime", "away_team", "away_score",
+               "home_team", "home_score", "location", "away_rest", "home_rest", "spread_line", "total_line",
+               "roof", "temp", "wind", "away_qb_id", "home_qb_id"]
+        teams = ["BUF", "NYJ", "KC", "LV"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "h.csv")
+            with open(p, "w", newline="") as f:
+                w = csv.writer(f); w.writerow(hdr)
+                for wk in range(1, 13):
+                    for a, h in [(teams[wk % 4], teams[(wk + 1) % 4]), (teams[(wk + 2) % 4], teams[(wk + 3) % 4])]:
+                        w.writerow([f"2025_{wk}_{a}_{h}", 2025, "REG", wk, f"2025-09-{wk + 6:02d}", "13:00", a, 20, h, 24,
+                                    "Home", 7, 7, -3, 44, "outdoors", 60, 5, a + "QB", h + "QB"])
+                # Same ET day as the evening run: a blowout that must not leak into the fit.
+                w.writerow(["2025_13_NYJ_BUF", 2025, "REG", 13, "2025-12-01", "13:00", "NYJ", 0, "BUF", 70,
+                            "Home", 7, 7, -3, 44, "outdoors", 60, 5, "NYJQB", "BUFQB"])
+            morning, _ = R.r2_base_projections(str(p), BOARD["games"][:1], "2025-12-01T17:00:00Z")
+            evening, _ = R.r2_base_projections(str(p), BOARD["games"][:1], "2025-12-02T01:00:00Z")  # 20:00 ET Dec 1
+            for side in ("home_pts", "away_pts"):
+                self.assertAlmostEqual(morning["NYJ@BUF"][side], evening["NYJ@BUF"][side], places=9)
+
     def test_create_only_outputs_and_manifest(self):
         with tempfile.TemporaryDirectory() as d:
             b, p = Path(d, "b.json"), Path(d, "p.json")

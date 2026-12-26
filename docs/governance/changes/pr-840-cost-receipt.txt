@@ -1,0 +1,1 @@
+PR 840 cost receipt (2026-12-26 UTC). Public repository; the only workflow change repairs invalid YAML in agent-high-risk-governance.yml (runs-on ubuntu-latest, standard free runner for public repos); scheduled workflows stay disabled_manually; no paid API, larger runner, Codespaces or storage. Owner has no payment method on file. USD 0.
