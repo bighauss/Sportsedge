@@ -56,5 +56,15 @@ class Vault(unittest.TestCase):
             P.unseal(sealed, other)
 
 
+    def test_long_inline_calls_json_is_not_treated_as_a_path(self):
+        from unittest import mock
+        calls = [{"tool": "get_odds", "params": {"league": "ncaaf", "pad": "x" * 300}}]
+        with mock.patch.object(P, "run_seal", return_value={"calls": []}) as rs, \
+                mock.patch.dict("os.environ", {"ENDZONE_API_KEY": "K"}):
+            self.assertEqual(P.main(["seal", "--service", "endzone", "--calls", json.dumps(calls),
+                                     "--out", tempfile.mkdtemp()]), 0)
+        self.assertEqual(rs.call_args.args[1], calls)
+
+
 if __name__ == "__main__":
     unittest.main()
