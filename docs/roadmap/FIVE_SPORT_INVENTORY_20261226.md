@@ -6,7 +6,7 @@ Roadmap steps 1–2: inventory and deduplicate the existing work, and integrate 
 - **No** model weight, card, workflow run, billing or frozen-artifact change. The frozen v5 sha256 `72ccaad7…` is unchanged.
 
 ## 1. Offline integration tree
-Base: main `aa96f195`, then the merges below.
+Base: main `4145643c` (current main; it includes the Dec 21 merges `aa96f195` and `1d4a30c5`), then the merges below.
 
 | Order | PR | Head | Sport | Merge | Notes |
 |---|---|---|---|---|---|
