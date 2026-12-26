@@ -203,12 +203,16 @@ def apply_weather_reports(slate, reports, asof_utc):
         why = None
         try:
             cap, start = ts(rep["source_local_capture_utc"]), ts(rep["event_start_utc"])
+            if any(ts(g[k]) != start for k in ("kickoff", "scheduled_start") if k in g):
+                why = "event start mismatch"
+            elif not re.fullmatch(r"(?:sha256:)?[A-Fa-f0-9]{64}", str(rep.get("source_raw_sha256"))):
+                why = "missing or malformed source digest"
             fc = rep["event_hour_forecast"]
             wind, temp = float(fc["wind_speed_10m"]), float(fc["temperature_2m"])
         except (KeyError, TypeError, ValueError):
             why = "malformed receipt"
-        if why is None and (cap > asof or cap >= start):
-            why = "captured after asof or kickoff"
+        if why is None and (cap > asof or asof >= start):
+            why = "capture or run outside pregame window"
         if why is None and not (math.isfinite(wind) and math.isfinite(temp) and 0 <= wind <= 80 and -40 <= temp <= 130):
             why = "value out of range"
         if why is None and (rep.get("roof_status_owner_claim") != "OPEN" or g.get("roof") in ("dome", "closed")):
@@ -669,6 +673,14 @@ def main(argv=None):
         ap.error("--projections or --history required")
     res = run(board, base, load(a.adjustments) or [], config=load(a.config), asof_utc=a.asof_utc)
     res["forecast_audit"]["notes"].extend(notes)
+    res["forecast_audit"]["input_coverage"] = {
+        "projection_mode": "history" if a.history else "fixed",
+        "weather_file_supplied": bool(a.weather),
+        "weather_receipts_applied": sum(" from Open-Meteo receipt captured " in n for n in wx_notes) if a.history else 0,
+        "weather_receipts_refused": sum("weather not used (" in n for n in wx_notes),
+        "adjustments_file_supplied": bool(a.adjustments),
+        "games_with_defaults": sum(": defaulted " in n for n in notes),
+    }
     m = write_outputs(a.out, res, {"board": a.board, "projections": a.projections, "history": a.history,
                                    "weather": a.weather,
                                    "adjustments": a.adjustments, "config": a.config})

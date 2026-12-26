@@ -1235,13 +1235,13 @@ def _err_code(e):
     m = re.fullmatch(r"[A-Z][A-Z0-9_:]{2,80}", str(e))
     return f"{type(e).__name__}: {e}" if m else type(e).__name__
 
-def _write_receipt(out_dir, run_id, now, card, extra, errors, ledger_path):
+def _write_receipt(out_dir, run_id, now, card, extra, errors, ledger_path, sources=None):
     """run_receipt.json: what ran and what came out, including failures. Counts only; no provider bodies."""
     try:
         n_ledger = len(LG.read(ledger_path)) if ledger_path and Path(ledger_path).exists() else 0
     except Exception:  # a broken ledger is reported by the run itself
         n_ledger = None
-    rec = {"label": "PAPER_0U", "run_id": str(run_id), "date_ct": now.astimezone(CT).date().isoformat(),
+    rec = {"input_coverage": sources, "label": "PAPER_0U", "run_id": str(run_id), "date_ct": now.astimezone(CT).date().isoformat(),
            "generated_utc": utcz(now), "ok": not errors and card is not None,
            "rows_pulled": None if extra is None else {"board_rows": extra["board_rows"], "slate_games": extra["slate_games"],
                                                      "prior_finals_used": extra["prior_census"].get("finals")},
@@ -1504,10 +1504,14 @@ def main(argv=None):
         except (ValueError, OSError, KeyError, TypeError) as exc:
             block = {"label": RS.LABEL, "status": "BLOCK_RATINGS_SNAPSHOTS", "reason": type(exc).__name__,
                      "approved_stake_u": 0, "rows": []}
+        block["comparison_status_counts"] = dict(Counter(
+            src + "/" + info["status"] for row in block["rows"]
+            for src, info in row["sources"].items()))
         (out / "ratings_crosscheck.json").write_text(json.dumps(block, sort_keys=True, indent=1, allow_nan=False))
         md += RS.render(block) if block["rows"] else f"\n## Ratings snapshot cross-check\n\n{block.get('status', 'NO_ROWS')}\n"
     (out / "cbb_card.md").write_text(md)
-    _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger)
+    sources = {"receipt_counts": dict(Counter(r["source"] for r in receipts))}
+    _write_receipt(x.out, x.run_id, now, card, extra, [], x.ledger, sources)
     print(f"slate {extra['slate_games']}, projected {card['projected_rows']}, priced {card['priced_market_rows']}")
     return 0
 
