@@ -1,0 +1,31 @@
+{
+ "h0_per100": 5.093755507365485,
+ "seasons": {
+  "super_2022.csv": {
+   "hca_per100": 4.511958671741366,
+   "hca_points_at_mean_pace": 3.0989552344730407,
+   "n_games": 5474
+  },
+  "super_2023.csv": {
+   "hca_per100": 5.588926204232398,
+   "hca_points_at_mean_pace": 3.8306026064505825,
+   "n_games": 5714
+  },
+  "super_2024.csv": {
+   "hca_per100": 5.005284873504642,
+   "hca_points_at_mean_pace": 3.4569028169645213,
+   "n_games": 5726
+  },
+  "super_2025.csv": {
+   "hca_per100": 5.268852279983538,
+   "hca_points_at_mean_pace": 3.611933067163846,
+   "n_games": 5764
+  }
+ },
+ "sources_sha256": {
+  "super_2022.csv": "c889b5bb2d2a0185813d3060da6c29032f8caf5735a6872428e4de22cd8eafe1",
+  "super_2023.csv": "a7f18fcb8060e7f3cd041f1d103f8c69bc4ddadfd6c094d44ef23ac8339f878a",
+  "super_2024.csv": "81e86dc2e7cbd658b1c2ada8484a71bb244c04c6528eeb50f8e5aac2d9568a87",
+  "super_2025.csv": "0cd8b69ca41034b6ee6cfb22600785cb9b1b2bf4a714a89ee6722d9e59442562"
+ }
+}
