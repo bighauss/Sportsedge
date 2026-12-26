@@ -1151,6 +1151,62 @@ def merge_postseason(regular, post):
     return out
 
 
+CFBD_SOURCES = ("games", "advanced", "team_stats", "talent", "returning", "ratings", "teams", "venues",
+                "player_rushing", "player_passing", "player_receiving")
+
+
+def replay_cfbd(replay_dir, receipts_path, season, include_postseason=False, postseason=None):
+    """Re-use a saved, receipted CFBD capture instead of calling CFBD (no network).
+
+    For CFBD quota holds. Every source file in replay_dir must hash to the sha256 its original
+    receipt (receipts.json of the run that captured it) records, and keeps that receipt's observed
+    time, so the card shows the true vintage. postseason=(path, observed_utc, sha256): a fresher saved
+    /games?seasonType=postseason response that replaces the replayed one, checked the same way.
+    Any missing file, hash mismatch, wrong season or missing receipt fails closed."""
+    try:
+        recs = json.load(open(receipts_path))
+    except (OSError, ValueError):
+        raise Fail("CFBD_REPLAY_RECEIPTS_UNREADABLE") from None
+    recs = recs.get("receipts", recs) if isinstance(recs, dict) else recs
+    by_src = {}
+    for r in recs if isinstance(recs, list) else []:
+        if isinstance(r, dict) and r.get("provider") == "collegefootballdata.com":
+            if r.get("source") in by_src:
+                raise Fail(f"CFBD_REPLAY_DUPLICATE_RECEIPT:{r.get('source')}")
+            by_src[r.get("source")] = r
+    names = list(CFBD_SOURCES) + (["games_postseason"] if include_postseason else [])
+    out, raw, receipts = {}, {}, []
+
+    def take(name, path, observed, digest):
+        try:
+            b = open(path, "rb").read()
+        except OSError:
+            raise Fail(f"CFBD_REPLAY_MISSING:{name}") from None
+        if not digest or sha256(b) != digest:
+            raise Fail(f"CFBD_REPLAY_HASH_MISMATCH:{name}")
+        if _parse_vintage_ts(observed) is None:
+            raise Fail(f"CFBD_REPLAY_BAD_OBSERVED_TIME:{name}")
+        out[name], raw[name] = json.loads(b), b
+        receipts.append({"source": name, "provider": "collegefootballdata.com", "bytes": len(b),
+                         "sha256": digest, "observed_utc": observed, "replayed": True})
+
+    for name in names:
+        if name == "games_postseason" and postseason:
+            path, observed, digest = postseason
+            take(name, path, observed, digest)
+            continue
+        r = by_src.get(name)
+        if r is None:
+            raise Fail(f"CFBD_REPLAY_NO_RECEIPT:{name}")
+        take(name, os.path.join(replay_dir, name + ".json"), r.get("observed_utc"), r.get("sha256"))
+    seasons = {g.get("season") for g in out["games"] if isinstance(g, dict)}
+    if seasons != {season}:
+        raise Fail("CFBD_REPLAY_WRONG_SEASON")
+    if include_postseason:
+        out["games"] = merge_postseason(out["games"], out.pop("games_postseason"))
+    return out, raw, receipts
+
+
 def capture_cfbd(season, key, fetch=http_bytes, include_postseason=False):
     """Returns (parsed capture, raw bytes by source, receipts). Raw bytes are kept for the
     private archive; receipts (sha256, bytes, observed time) are public."""
@@ -2163,6 +2219,11 @@ def main(argv=None):
     a.add_argument("--ledger", metavar="PATH", help="alias of --freeze-ledger (run after --recheck)")
     a.add_argument("--fixture", help="offline CFBD capture JSON (tests only)")
     a.add_argument("--now", help="ISO UTC override (tests only)")
+    a.add_argument("--cfbd-replay", metavar="DIR",
+                   help="re-use a saved CFBD capture (private dir of a past live run) instead of calling CFBD")
+    a.add_argument("--cfbd-replay-receipts", metavar="PATH", help="receipts.json of the run that captured --cfbd-replay")
+    a.add_argument("--cfbd-postseason", nargs=3, metavar=("PATH", "OBSERVED_UTC", "SHA256"),
+                   help="with --cfbd-replay: a fresher saved postseason /games response, its capture time and sha256")
     a.add_argument("--include-postseason", action="store_true",
                    help="bowl season: also fetch CFBD postseason games (default: regular season only)")
     x = a.parse_args(argv)
@@ -2207,10 +2268,20 @@ def main(argv=None):
             receipts = [{"source": "fixture", "bytes": len(raw["fixture"]), "sha256": sha256(raw["fixture"]),
                          "observed_utc": now.isoformat()}]
         else:
-            key = os.environ.get("CFBD_API_KEY")
-            if not key: raise Fail("CFBD_API_KEY_ABSENT")
             if x.private_dir is None: raise Fail("PRIVATE_DIR_REQUIRED_FOR_LIVE_CAPTURE")
-            cap, raw, receipts = capture_cfbd(x.season, key, include_postseason=x.include_postseason)
+            if x.cfbd_replay:
+                if not x.cfbd_replay_receipts: raise Fail("CFBD_REPLAY_RECEIPTS_REQUIRED")
+                post = x.cfbd_postseason
+                if post:  # receipts store bare hex digests
+                    post = (post[0], post[1], post[2].removeprefix("sha256:"))
+                cap, raw, receipts = replay_cfbd(x.cfbd_replay, x.cfbd_replay_receipts, x.season,
+                                                 include_postseason=x.include_postseason, postseason=post)
+            elif x.cfbd_postseason:
+                raise Fail("CFBD_POSTSEASON_NEEDS_REPLAY")
+            else:
+                key = os.environ.get("CFBD_API_KEY")
+                if not key: raise Fail("CFBD_API_KEY_ABSENT")
+                cap, raw, receipts = capture_cfbd(x.season, key, include_postseason=x.include_postseason)
             # The advanced aggregate's own fetch time is the capture-level
             # vintage evidence for its (timestamp-less) rows.
             adv_obs = [_parse_vintage_ts(r.get("observed_utc")) for r in receipts
