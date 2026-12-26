@@ -1,0 +1,978 @@
+{
+  "started_utc": "2026-12-26T00:54:39.713353+00:00",
+  "grid_dev": [
+    {
+      "window": 10,
+      "layout": "OFF3_sep",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": 0.0037,
+        "ci95": [
+          -0.0507,
+          0.0613
+        ]
+      },
+      "margin": {
+        "delta": 0.0012,
+        "ci95": [
+          -0.1072,
+          0.1112
+        ]
+      },
+      "total": {
+        "delta": 0.0077,
+        "ci95": [
+          -0.1113,
+          0.1242
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "OFF3_sep",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0066,
+        "ci95": [
+          -0.0454,
+          0.0619
+        ]
+      },
+      "margin": {
+        "delta": 0.0056,
+        "ci95": [
+          -0.0999,
+          0.1119
+        ]
+      },
+      "total": {
+        "delta": 0.0103,
+        "ci95": [
+          -0.104,
+          0.1226
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "OFF3_sep",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0179,
+        "ci95": [
+          -0.0226,
+          0.061
+        ]
+      },
+      "margin": {
+        "delta": 0.0285,
+        "ci95": [
+          -0.0518,
+          0.1097
+        ]
+      },
+      "total": {
+        "delta": 0.0191,
+        "ci95": [
+          -0.0659,
+          0.1034
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "OFF3_composite",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": 0.0138,
+        "ci95": [
+          -0.0351,
+          0.0662
+        ]
+      },
+      "margin": {
+        "delta": 0.0273,
+        "ci95": [
+          -0.0647,
+          0.1239
+        ]
+      },
+      "total": {
+        "delta": 0.0195,
+        "ci95": [
+          -0.0816,
+          0.121
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "OFF3_composite",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0143,
+        "ci95": [
+          -0.0343,
+          0.0661
+        ]
+      },
+      "margin": {
+        "delta": 0.0279,
+        "ci95": [
+          -0.0631,
+          0.1233
+        ]
+      },
+      "total": {
+        "delta": 0.0201,
+        "ci95": [
+          -0.0803,
+          0.1207
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "OFF3_composite",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0179,
+        "ci95": [
+          -0.0266,
+          0.0653
+        ]
+      },
+      "margin": {
+        "delta": 0.033,
+        "ci95": [
+          -0.0503,
+          0.1199
+        ]
+      },
+      "total": {
+        "delta": 0.0248,
+        "ci95": [
+          -0.0685,
+          0.1169
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": -0.0057,
+        "ci95": [
+          -0.0437,
+          0.0358
+        ]
+      },
+      "margin": {
+        "delta": 0.0505,
+        "ci95": [
+          -0.0342,
+          0.1348
+        ]
+      },
+      "total": {
+        "delta": -0.0083,
+        "ci95": [
+          -0.0891,
+          0.071
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0033,
+        "ci95": [
+          -0.0393,
+          0.0363
+        ]
+      },
+      "margin": {
+        "delta": 0.0502,
+        "ci95": [
+          -0.031,
+          0.1302
+        ]
+      },
+      "total": {
+        "delta": -0.004,
+        "ci95": [
+          -0.0805,
+          0.0713
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.006,
+        "ci95": [
+          -0.0183,
+          0.0326
+        ]
+      },
+      "margin": {
+        "delta": 0.045,
+        "ci95": [
+          -0.0107,
+          0.1001
+        ]
+      },
+      "total": {
+        "delta": 0.0106,
+        "ci95": [
+          -0.0418,
+          0.0609
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": 0.0083,
+        "ci95": [
+          -0.0346,
+          0.0528
+        ]
+      },
+      "margin": {
+        "delta": -0.0131,
+        "ci95": [
+          -0.0954,
+          0.0709
+        ]
+      },
+      "total": {
+        "delta": -0.0216,
+        "ci95": [
+          -0.1128,
+          0.0684
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0095,
+        "ci95": [
+          -0.0315,
+          0.0518
+        ]
+      },
+      "margin": {
+        "delta": -0.0088,
+        "ci95": [
+          -0.0878,
+          0.0719
+        ]
+      },
+      "total": {
+        "delta": -0.0178,
+        "ci95": [
+          -0.1055,
+          0.0685
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0138,
+        "ci95": [
+          -0.0156,
+          0.0432
+        ]
+      },
+      "margin": {
+        "delta": 0.0099,
+        "ci95": [
+          -0.0453,
+          0.0648
+        ]
+      },
+      "total": {
+        "delta": -0.0006,
+        "ci95": [
+          -0.0634,
+          0.0613
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:EDSR",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0078,
+        "ci95": [
+          -0.0467,
+          0.0322
+        ]
+      },
+      "margin": {
+        "delta": 0.0464,
+        "ci95": [
+          -0.0325,
+          0.1258
+        ]
+      },
+      "total": {
+        "delta": -0.009,
+        "ci95": [
+          -0.0894,
+          0.0706
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:EDSR",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0017,
+        "ci95": [
+          -0.0241,
+          0.0285
+        ]
+      },
+      "margin": {
+        "delta": 0.0432,
+        "ci95": [
+          -0.0091,
+          0.0969
+        ]
+      },
+      "total": {
+        "delta": 0.008,
+        "ci95": [
+          -0.0458,
+          0.0604
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:RZ",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0141,
+        "ci95": [
+          -0.0553,
+          0.0273
+        ]
+      },
+      "margin": {
+        "delta": -0.0294,
+        "ci95": [
+          -0.102,
+          0.0497
+        ]
+      },
+      "total": {
+        "delta": -0.0179,
+        "ci95": [
+          -0.1005,
+          0.0653
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:RZ",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": -0.0018,
+        "ci95": [
+          -0.0304,
+          0.0274
+        ]
+      },
+      "margin": {
+        "delta": -0.0085,
+        "ci95": [
+          -0.0588,
+          0.0473
+        ]
+      },
+      "total": {
+        "delta": -0.0048,
+        "ci95": [
+          -0.0618,
+          0.0528
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:EDSR+PROE+EXPL+RZ",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0598,
+        "ci95": [
+          -0.1254,
+          0.0053
+        ]
+      },
+      "margin": {
+        "delta": -0.0634,
+        "ci95": [
+          -0.1822,
+          0.0582
+        ]
+      },
+      "total": {
+        "delta": -0.0806,
+        "ci95": [
+          -0.2147,
+          0.0598
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 10,
+      "layout": "level:EDSR+PROE+EXPL+RZ",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": -0.0206,
+        "ci95": [
+          -0.0678,
+          0.028
+        ]
+      },
+      "margin": {
+        "delta": 0.0127,
+        "ci95": [
+          -0.0767,
+          0.1015
+        ]
+      },
+      "total": {
+        "delta": -0.0331,
+        "ci95": [
+          -0.1349,
+          0.0722
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_sep",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": -0.0038,
+        "ci95": [
+          -0.0585,
+          0.0523
+        ]
+      },
+      "margin": {
+        "delta": 0.0542,
+        "ci95": [
+          -0.0521,
+          0.1638
+        ]
+      },
+      "total": {
+        "delta": -0.0421,
+        "ci95": [
+          -0.1643,
+          0.0724
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_sep",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0007,
+        "ci95": [
+          -0.0513,
+          0.0533
+        ]
+      },
+      "margin": {
+        "delta": 0.0556,
+        "ci95": [
+          -0.0444,
+          0.158
+        ]
+      },
+      "total": {
+        "delta": -0.0309,
+        "ci95": [
+          -0.146,
+          0.0771
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_sep",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0146,
+        "ci95": [
+          -0.0231,
+          0.0526
+        ]
+      },
+      "margin": {
+        "delta": 0.0574,
+        "ci95": [
+          -0.0146,
+          0.1299
+        ]
+      },
+      "total": {
+        "delta": 0.0062,
+        "ci95": [
+          -0.0735,
+          0.0824
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_composite",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": 0.0054,
+        "ci95": [
+          -0.0458,
+          0.0554
+        ]
+      },
+      "margin": {
+        "delta": 0.0545,
+        "ci95": [
+          -0.04,
+          0.1558
+        ]
+      },
+      "total": {
+        "delta": -0.0089,
+        "ci95": [
+          -0.1167,
+          0.0949
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_composite",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0062,
+        "ci95": [
+          -0.0444,
+          0.0556
+        ]
+      },
+      "margin": {
+        "delta": 0.0547,
+        "ci95": [
+          -0.0391,
+          0.1546
+        ]
+      },
+      "total": {
+        "delta": -0.0073,
+        "ci95": [
+          -0.1141,
+          0.0954
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "OFF3_composite",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0115,
+        "ci95": [
+          -0.034,
+          0.0565
+        ]
+      },
+      "margin": {
+        "delta": 0.0554,
+        "ci95": [
+          -0.029,
+          0.1439
+        ]
+      },
+      "total": {
+        "delta": 0.005,
+        "ci95": [
+          -0.0923,
+          0.0973
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": 0.0085,
+        "ci95": [
+          -0.0396,
+          0.0595
+        ]
+      },
+      "margin": {
+        "delta": 0.0953,
+        "ci95": [
+          0.0015,
+          0.1933
+        ]
+      },
+      "total": {
+        "delta": -0.0442,
+        "ci95": [
+          -0.1458,
+          0.0536
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0113,
+        "ci95": [
+          -0.0335,
+          0.059
+        ]
+      },
+      "margin": {
+        "delta": 0.0931,
+        "ci95": [
+          0.0054,
+          0.1839
+        ]
+      },
+      "total": {
+        "delta": -0.0344,
+        "ci95": [
+          -0.1303,
+          0.0567
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EDSR_YDS_off",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0187,
+        "ci95": [
+          -0.0079,
+          0.0473
+        ]
+      },
+      "margin": {
+        "delta": 0.0708,
+        "ci95": [
+          0.016,
+          0.127
+        ]
+      },
+      "total": {
+        "delta": 0.0048,
+        "ci95": [
+          -0.0543,
+          0.0608
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 1.0,
+      "team_score": {
+        "delta": -0.0031,
+        "ci95": [
+          -0.0474,
+          0.0393
+        ]
+      },
+      "margin": {
+        "delta": -0.0157,
+        "ci95": [
+          -0.0961,
+          0.0667
+        ]
+      },
+      "total": {
+        "delta": -0.0015,
+        "ci95": [
+          -0.0901,
+          0.0871
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0005,
+        "ci95": [
+          -0.0418,
+          0.0395
+        ]
+      },
+      "margin": {
+        "delta": -0.012,
+        "ci95": [
+          -0.0883,
+          0.0645
+        ]
+      },
+      "total": {
+        "delta": 0.0033,
+        "ci95": [
+          -0.0808,
+          0.0864
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "EXPL_PASS_off",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0056,
+        "ci95": [
+          -0.0199,
+          0.0304
+        ]
+      },
+      "margin": {
+        "delta": 0.0022,
+        "ci95": [
+          -0.046,
+          0.0514
+        ]
+      },
+      "total": {
+        "delta": 0.0197,
+        "ci95": [
+          -0.0329,
+          0.0712
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:EDSR",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0067,
+        "ci95": [
+          -0.0395,
+          0.0545
+        ]
+      },
+      "margin": {
+        "delta": 0.0787,
+        "ci95": [
+          -0.0141,
+          0.1751
+        ]
+      },
+      "total": {
+        "delta": -0.0349,
+        "ci95": [
+          -0.1294,
+          0.0597
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:EDSR",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0176,
+        "ci95": [
+          -0.0114,
+          0.0476
+        ]
+      },
+      "margin": {
+        "delta": 0.0619,
+        "ci95": [
+          0.0054,
+          0.1205
+        ]
+      },
+      "total": {
+        "delta": 0.0021,
+        "ci95": [
+          -0.0583,
+          0.0591
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:RZ",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": 0.0099,
+        "ci95": [
+          -0.0255,
+          0.0434
+        ]
+      },
+      "margin": {
+        "delta": 0.0158,
+        "ci95": [
+          -0.0516,
+          0.0854
+        ]
+      },
+      "total": {
+        "delta": 0.0271,
+        "ci95": [
+          -0.0427,
+          0.0989
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:RZ",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0112,
+        "ci95": [
+          -0.0104,
+          0.0327
+        ]
+      },
+      "margin": {
+        "delta": 0.0207,
+        "ci95": [
+          -0.0198,
+          0.0633
+        ]
+      },
+      "total": {
+        "delta": 0.0305,
+        "ci95": [
+          -0.0123,
+          0.0725
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:EDSR+PROE+EXPL+RZ",
+      "term_ridge": 10.0,
+      "team_score": {
+        "delta": -0.0263,
+        "ci95": [
+          -0.0848,
+          0.0341
+        ]
+      },
+      "margin": {
+        "delta": -0.0036,
+        "ci95": [
+          -0.1243,
+          0.1276
+        ]
+      },
+      "total": {
+        "delta": -0.0581,
+        "ci95": [
+          -0.1784,
+          0.0649
+        ]
+      },
+      "n_games": 854
+    },
+    {
+      "window": 32,
+      "layout": "level:EDSR+PROE+EXPL+RZ",
+      "term_ridge": 100.0,
+      "team_score": {
+        "delta": 0.0037,
+        "ci95": [
+          -0.0396,
+          0.0473
+        ]
+      },
+      "margin": {
+        "delta": 0.0377,
+        "ci95": [
+          -0.0472,
+          0.1313
+        ]
+      },
+      "total": {
+        "delta": -0.003,
+        "ci95": [
+          -0.0911,
+          0.0853
+        ]
+      },
+      "n_games": 854
+    }
+  ],
+  "finished_utc": "2026-12-26T00:55:33.568455+00:00"
+}

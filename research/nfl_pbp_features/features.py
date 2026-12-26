@@ -13,7 +13,7 @@ from pathlib import Path
 
 TEAM_ALIAS = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
 COLUMNS = ["game_id", "game_date", "posteam", "defteam", "down", "pass", "rush", "play_type",
-           "success", "yards_gained", "xpass", "yardline_100", "fixed_drive", "fixed_drive_result"]
+           "success", "yards_gained", "xpass", "yardline_100", "fixed_drive", "fixed_drive_result", "ydstogo", "score_differential", "qtr"]
 WINDOW = 10
 # stat -> (numerator key, denominator key, shrinkage k)
 STATS = {
@@ -32,7 +32,13 @@ FAMILIES = {
              ("expl_rush", "def", "opp"), ("expl_pass", "def", "opp")],
     "RZ": [("rz_td", "off", "team"), ("rz_td", "def", "opp")],
 }
-COUNT_KEYS = sorted({k for n, d, _ in STATS.values() for k in (n, d)})
+# V2 diagnostics: nflverse-model-free variants (no EPA / xpass inputs).
+STATS_MODEL_FREE = {
+    "ed_sr_yds": ("edy_succ", "edy_n", 100.0),   # 1st down >= 40% of ydstogo, 2nd down >= 60%
+    "npr": ("npr_pass", "npr_n", 100.0),         # neutral pass rate: downs 1-2, |score diff| <= 7, qtr <= 3
+}
+ALL_STATS = {**STATS, **STATS_MODEL_FREE}
+COUNT_KEYS = sorted({k for n, d, _ in ALL_STATS.values() for k in (n, d)})
 
 
 def sha256(path):
@@ -87,6 +93,13 @@ def team_game_counts(plays):
         if scrim and r["xpass"] is not None and r["pass"] is not None:
             inc += [("proe_n", 1.0), ("proe_sum", float(r["pass"]) - float(r["xpass"]))]
         yds = r["yards_gained"]
+        if scrim and r["down"] in (1, 2) and yds is not None and r.get("ydstogo") is not None:
+            need = (0.4 if r["down"] == 1 else 0.6) * r["ydstogo"]
+            inc += [("edy_n", 1.0), ("edy_succ", float(yds >= need))]
+        sdiff, qtr = r.get("score_differential"), r.get("qtr")
+        if (scrim and r["down"] in (1, 2) and r["pass"] is not None and sdiff is not None
+                and qtr is not None and abs(sdiff) <= 7 and qtr <= 3):
+            inc += [("npr_n", 1.0), ("npr_pass", float(r["pass"]))]
         if scrim and yds is not None:
             if r["rush"] == 1 and r["pass"] == 0:
                 inc += [("rush_n", 1.0), ("rush_expl", float(yds >= 10))]
@@ -108,7 +121,7 @@ def team_game_counts(plays):
     return tg
 
 
-def rolling_features(tg, window=WINDOW):
+def rolling_features(tg, window=WINDOW, k_scale=1.0, stats=STATS):
     """{(game_id, team): {"off": {stat: rate|None}, "def": {...}}}, strictly prior games only.
 
     League prior pools every team-game with date < target date (offense side; offense and
@@ -140,7 +153,8 @@ def rolling_features(tg, window=WINDOW):
                     for k in COUNT_KEYS:
                         pooled[k] += tg[(pg, team)][side][k]
                 vals = {}
-                for stat, (nk, dk, k) in STATS.items():
+                for stat, (nk, dk, k) in stats.items():
+                    k = k * k_scale
                     if lg[dk] <= 0:
                         vals[stat] = None
                         continue
