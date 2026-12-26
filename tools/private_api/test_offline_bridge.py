@@ -126,7 +126,6 @@ class Bridge(unittest.TestCase):
         self.assertEqual(len(b["props"])+len(b["skipped_props"]),len(raw))
         self.assertEqual(len(b["props"]),5)
 
-
 class OwnerCaptureStamps(unittest.TestCase):
     """Owner captures carry one capture time per file (screenshot clock / Muse stamp), not per row."""
     def setUp(self):
@@ -172,3 +171,9 @@ class OwnerCaptureStamps(unittest.TestCase):
                 "2026-12-26T20:00:00Z", "--asof-utc", NOW, "--out", str(self.d / "o"), "--board-out", str(self.d / "b")])
         g, = self.json.loads((self.d / "b").read_text())["games"]
         self.assertEqual((g["spread"], g["market_sources"]["spread"][0], g["ml_a"]), (9.0, "owner_capture", -436))
+
+    def test_no_first_match_when_player_has_two_games(self):
+        ez, _ = E.endzone_rows([p(), dict(p(), game_id="other")], NOW)
+        owner = {"player":"A", "market":"reception_yds"}
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            E.stamp_owner([owner], ez, NOW, "scheduled_start", E.same_offer)

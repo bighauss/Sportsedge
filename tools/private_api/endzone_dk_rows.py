@@ -190,13 +190,16 @@ def validate_owner(r, asof, start):
 
 def stamp_owner(capture, endzone, captured_utc, key, match):
     """Owner captures carry one capture time per file, not per row: stamp it (--captured-utc) and take the
-    start time and game id from the matching EndzoneAPI row. A row with no match keeps no start and is refused."""
+    start time and game id from the matching EndzoneAPI row. Unmatched rows need their own start time."""
     out = []
     for r in capture:
         r = dict(r)
         if not r.get("captured_at") and captured_utc:
             r["captured_at"] = captured_utc
-        m = next((b for b in endzone if match(r, b)), None)
+        matches = [b for b in endzone if match(r, b)]
+        if len(matches) > 1:
+            raise ValueError("ambiguous owner event, supply an explicit game_id")
+        m = matches[0] if matches else None
         if m:
             r.setdefault(key, m[key])
             if m.get("game_id"):
