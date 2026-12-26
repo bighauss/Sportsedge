@@ -1,0 +1,88 @@
+{
+ "census": {
+  "finals": 2459,
+  "no_possessions": 11,
+  "duplicate_game_id": 0,
+  "team_mismatch": 0
+ },
+ "n": 1334,
+ "by_week": {
+  "2026-11-17": {
+   "n": 316,
+   "model_minus_actual": 0.87,
+   "n_dk": 313,
+   "dk_minus_actual": -2.67,
+   "model_minus_dk": 3.76,
+   "pace_model_minus_actual": 1.47
+  },
+  "2026-11-24": {
+   "n": 328,
+   "model_minus_actual": 2.77,
+   "n_dk": 325,
+   "dk_minus_actual": -0.57,
+   "model_minus_dk": 3.22,
+   "pace_model_minus_actual": 1.66
+  },
+  "2026-12-01": {
+   "n": 312,
+   "model_minus_actual": 3.61,
+   "n_dk": 312,
+   "dk_minus_actual": 1.17,
+   "model_minus_dk": 2.43,
+   "pace_model_minus_actual": 1.05
+  },
+  "2026-12-08": {
+   "n": 243,
+   "model_minus_actual": 2.1,
+   "n_dk": 243,
+   "dk_minus_actual": -0.1,
+   "model_minus_dk": 2.21,
+   "pace_model_minus_actual": 1.2
+  },
+  "2026-12-15": {
+   "n": 135,
+   "model_minus_actual": -0.83,
+   "n_dk": 135,
+   "dk_minus_actual": -2.65,
+   "model_minus_dk": 1.82,
+   "pace_model_minus_actual": 0.58
+  }
+ },
+ "pooled": {
+  "model_minus_actual": [
+   2.031,
+   [
+    1.08,
+    2.797
+   ]
+  ],
+  "dk_minus_actual": [
+   -0.782,
+   [
+    -1.846,
+    0.131
+   ]
+  ],
+  "model_minus_dk": [
+   2.835,
+   [
+    2.427,
+    3.23
+   ]
+  ],
+  "pace_model_minus_actual": [
+   1.278,
+   [
+    1.062,
+    1.505
+   ]
+  ],
+  "mae_model": 13.249,
+  "mae_dk": 13.161,
+  "over_rate_vs_dk_actual": 0.5196,
+  "model_over_dk_share": 0.6212,
+  "sd_total_resid_model": 16.698,
+  "sd_total_resid_dk": 16.917,
+  "n_dk": 1328
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "2026-11-17": {
+  "n": 316,
+  "sd_margin_used": 10.47,
+  "sd_margin_realized": 11.22,
+  "sd_total_used": 14.47,
+  "sd_total_realized": 17.37
+ },
+ "2026-11-24": {
+  "n": 328,
+  "sd_margin_used": 10.78,
+  "sd_margin_realized": 10.25,
+  "sd_total_used": 14.38,
+  "sd_total_realized": 16.63
+ },
+ "2026-12-01": {
+  "n": 312,
+  "sd_margin_used": 10.65,
+  "sd_margin_realized": 10.01,
+  "sd_total_used": 14.61,
+  "sd_total_realized": 15.75
+ },
+ "2026-12-08": {
+  "n": 243,
+  "sd_margin_used": 10.55,
+  "sd_margin_realized": 10.39,
+  "sd_total_used": 14.59,
+  "sd_total_realized": 16.78
+ },
+ "2026-12-15": {
+  "n": 135,
+  "sd_margin_used": 10.54,
+  "sd_margin_realized": 10.33,
+  "sd_total_used": 14.81,
+  "sd_total_realized": 16.68
+ },
+ "pooled": {
+  "n": 1334,
+  "margin_cov50": 0.4978,
+  "margin_cov80": 0.7946,
+  "total_cov50": 0.443,
+  "total_cov80": 0.7541,
+  "sd_margin_realized": 10.5,
+  "sd_total_realized": 16.7,
+  "mean_sd_margin_used": 10.61,
+  "mean_sd_total_used": 14.54
+ }
+}

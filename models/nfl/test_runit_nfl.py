@@ -32,6 +32,16 @@ class Runner(unittest.TestCase):
         self.assertEqual(len(fd), 1)
         self.assertTrue(all(r["approved_stake_u"] == 0 for r in res["rows"]))
 
+    def test_props_labelled_market_scaled(self):  # audit D5, owner go Dec 19
+        res = self.run_it()
+        props = [r for r in res["rows"] if r.get("kind") == "prop" and r.get("model_p") is not None]
+        self.assertTrue(props)
+        self.assertTrue(all(r["forecast_basis"] == "MARKET_SCALED" for r in props))
+        self.assertTrue(all(r.get("forecast_basis") is None for r in res["rows"] if r.get("kind") == "game"))
+        for r in res["second_opinion"]:
+            want = "MARKET_SCALED_UNVALIDATED" if r.get("kind") == "prop" else "MODEL_ONLY_UNVALIDATED"
+            self.assertEqual(r["second_opinion_label"], want)
+
     def test_forecast_independent_of_market_prices(self):
         a = self.run_it()["forecast_audit"]["final"]
         b2 = copy.deepcopy(BOARD)
@@ -145,7 +155,8 @@ class Runner(unittest.TestCase):
             out = Path(d, "run1")
             R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
             m = json.loads((out / "manifest.json").read_text())
-            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py"})
+            self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py",
+                                                    "extra_markets.py"})
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):
