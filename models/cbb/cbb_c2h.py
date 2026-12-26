@@ -29,6 +29,8 @@ STATUS = "C2H_CHALLENGER_UNVALIDATED"
 OT_SCOPE = "OT_INCLUDED_ASSUMED"
 TIE_RULE = "TIE_PUSH_ASSUMED"
 HALF_MARKETS = ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY", "ML")
+# Same half bands as the bridge. A 2H total of 148.5 is a full-game number and must not be priced.
+HALF_LINE_BOUNDS = {"SPREAD": (-40, 40), "TOTAL": (35, 140), "TT_HOME": (10, 85), "TT_AWAY": (10, 85)}
 RES = ("HOME", "TIE", "AWAY")
 COMBO_SELECTIONS = {"WIN_BOTH_HALVES": ("HOME", "AWAY"), "COVER_BOTH_HALVES": ("HOME", "AWAY"),
                     "HIGHEST_SCORING_HALF": ("1H", "2H", "TIE"),
@@ -222,6 +224,10 @@ def price(board_rows, *, totals_order, fit=None):
             pa, pb = _american(b["price_a"]), _american(b["price_b"])
         except (TypeError, ValueError, KeyError):
             skip("PRICE_INVALID"); continue
+        if market != "ML":
+            lo, hi = HALF_LINE_BOUNDS[market]
+            if not math.isfinite(line) or not lo <= line <= hi:
+                skip("LINE_INVALID"); continue
         if market not in ("SPREAD", "ML"):
             order = totals_order(b)
             if order is None:

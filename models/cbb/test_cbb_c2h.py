@@ -76,6 +76,14 @@ class SecondHalf(unittest.TestCase):
         self.assertAlmostEqual(self.by[("TT_AWAY", 37.5)]["p_a"], 1 - Phi((37.5 - (mt - mm) / 2) / 8.012), places=12)
         self.assertEqual(self.skipped, [])
 
+    def test_full_game_number_on_a_half_is_not_priced(self):
+        b = FG + [row("TOTAL", "148.5", period="2H"), row("SPREAD", "40.5", period="2H"),
+                  row("TT_HOME", "9.5", period="2H"), row("TOTAL", "79.5", period="2H")]
+        rows, skipped = C.price(b, totals_order=ok)
+        self.assertEqual([s["reason"] for s in skipped], ["LINE_INVALID", "LINE_INVALID", "LINE_INVALID"])
+        self.assertEqual([r["market"] for r in rows], ["TOTAL"])
+        self.assertEqual(rows[0]["line"], 79.5)
+
     def test_whole_line_push_and_ml_tie(self):
         r = self.by[("SPREAD", -4.0)]
         self.assertAlmostEqual(r["p_a"] + r["p_b"] + r["p_push"], 1, places=12)

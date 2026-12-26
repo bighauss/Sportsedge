@@ -187,6 +187,18 @@ class CbbReconcile(unittest.TestCase):
         self.assertEqual(CbbRows.one(self, row("SPREAD", "99.5")), ["ROW_LINE_OUT_OF_RANGE"])
         self.assertEqual(CbbRows.one(self, row("TOTAL", "137.25")), ["ROW_LINE_INVALID"])
 
+    def test_half_lines_do_not_use_full_game_bounds(self):
+        # A real half total was refused, and a full-game total on a half row was kept.
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "68.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "68.5", period="FG")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "148.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TOTAL", "148.5", period="FG")), [])
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "25.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("SPREAD", "40.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="H1")), [])
+        self.assertEqual(CbbRows.one(self, row("TT_AWAY", "9.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
+        self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="FG")), ["ROW_LINE_OUT_OF_RANGE"])
+
     def test_equivalent_price_strings_canonical_output(self):
         # Re-review 1: comparison AND output canonical, so any order gives one receipt.
         rows = [row("TOTAL", "137.5", "-112", "-108"), row("TOTAL", "137.50", "-0112", "-108"), row()]
