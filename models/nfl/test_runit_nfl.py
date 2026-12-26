@@ -205,14 +205,33 @@ class Runner(unittest.TestCase):
             b, p = Path(d, "b.json"), Path(d, "p.json")
             b.write_text(json.dumps(BOARD)); p.write_text(json.dumps(BASE))
             out = Path(d, "run1")
-            R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out)])
+            R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "2026-11-29T17:00:00Z", "--out", str(out),
+                    "--allow-undated-board"])
             m = json.loads((out / "manifest.json").read_text())
             self.assertEqual(set(m["code_sha256"]), {"runit_nfl.py", "runit_ledger.py", "v22_configs.py", "nfl_game_model.py",
                                                     "extra_markets.py"})
             self.assertEqual(len((out / "ledger.jsonl").read_text().splitlines()), m["ledger_rows"])
             self.assertEqual(m["status"], "PAPER / 0u / NON_COUNTED")
             with self.assertRaises(FileExistsError):
-                R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "x", "--out", str(out)])
+                R.main(["--board", str(b), "--projections", str(p), "--asof-utc", "x", "--out", str(out),
+                        "--allow-undated-board"])
+
+
+class RepriceKeepsBlendedEv(unittest.TestCase):
+    """Audit 2026-12-26: reprice_r2 updated model_p/p_push/raw_ev but left the ledger's blended_ev stale,
+    which still orders the signal re-dedup. blended_ev must be recomputed from the repriced numbers."""
+
+    def test_blended_ev_recomputed(self):
+        import runit_ledger as L
+        g = {"AWY@HOM": {"away": "AWY", "home": "HOM", "spread": -3.0, "total": 44.0}}
+        rows = [dict(game="AWY@HOM", market=m, selection=sel, odds=-110, model_p=0.5, p_push=0.0,
+                     market_p=0.5, raw_ev=0.0, blended_ev=9.99)
+                for m, sel in (("Spread", "HOM -3"), ("Spread", "AWY +3"), ("Total", "Over 44"))]
+        R.reprice_r2(rows, g, {"AWY@HOM": (20.0, 24.0)})
+        for r in rows:
+            d, pw, pp, pk = L.dec(r["odds"]), r["model_p"], r["p_push"], r["market_p"]
+            bw = L.BLEND_MODEL * pw + (1 - L.BLEND_MODEL) * pk * (1 - pp)
+            self.assertAlmostEqual(r["blended_ev"], bw * (d - 1) - (1 - bw - pp), places=12)
 
 
 class CrossMarketDependencyHold(unittest.TestCase):
@@ -355,6 +374,51 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
         self.assertEqual(out[0]["home_rest"], 8)
         self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
+
+
+class AdversarialBoardFixes(unittest.TestCase):
+    """Adversarial intake findings #14-#16, 2026-12-26 (synthetic). Proposed patch, owner review."""
+    COLS = ("game_id,season,week,gameday,gametime,away_team,home_team,away_score,home_score,away_rest,home_rest,"
+            "spread_line,total_line,temp,wind,roof,location,away_qb_id,home_qb_id\n")
+
+    def hist(self, location="Home"):
+        teams = ["AAA", "BBB", "CCC", "DDD"]
+        rows = []
+        for wk in range(1, 16):
+            for i in range(2):
+                h, a = teams[(wk + i) % 4], teams[(wk + i + 1 + wk % 2) % 4]
+                if h == a:
+                    a = teams[(teams.index(h) + 2) % 4]
+                rows.append((f"g{wk}{i}", 2026, wk, f"2026-{9 + wk // 5:02d}-{1 + (wk % 5) * 5:02d}", "13:00", a, h,
+                             17, 27, 7, 7, "", "", "", "", "dome", "Home", a + "qb", h + "qb"))
+        rows.append(("up", 2026, 17, "2026-12-27", "13:00", "AAA", "BBB", "", "", 7, 7, "", "", "", "", "dome", location, "AAAqb", "BBBqb"))
+        p = Path(tempfile.mkdtemp()) / "games.csv"
+        p.write_text(self.COLS + "".join(",".join(map(str, r)) + "\n" for r in rows))
+        return str(p)
+
+    def test_undated_board_refused_with_cutoff(self):
+        board = {"games": [game("NYJ", "BUF", -3.5, 44.5)]}
+        with self.assertRaisesRegex(ValueError, "undated NFL board row"):
+            R.validate_board_clocks(board, "2026-12-27T17:00:00Z")
+        R.validate_board_clocks(board, "2026-12-27T17:00:00Z", allow_undated=True)   # legacy fixture opt-in
+        R.validate_board_clocks(board, None)
+
+    def test_neutral_site_read_from_schedule(self):
+        for location, want in (("Neutral", True), ("Home", False)):
+            out, notes = R.slate_inputs_from_history(self.hist(location), [{"away": "AAA", "home": "BBB"}],
+                                                     "2026-12-27T17:00:00Z")
+            self.assertIs(out[0]["neutral"], want)
+        out, _ = R.slate_inputs_from_history(self.hist("Neutral"), [{"away": "AAA", "home": "BBB", "neutral": False}],
+                                             "2026-12-27T17:00:00Z")
+        self.assertIs(out[0]["neutral"], False)   # board value wins
+
+    def test_reversed_orientation_not_projected(self):
+        h = self.hist()
+        base, notes = R.r2_base_projections(h, [{"away": "BBB", "home": "AAA"}], "2026-12-27T17:00:00Z")
+        self.assertNotIn("BBB@AAA", base)
+        self.assertTrue(any("orientation reversed, not projected" in n for n in notes))
+        base, _ = R.r2_base_projections(h, [{"away": "AAA", "home": "BBB"}], "2026-12-27T17:00:00Z")
+        self.assertIn("AAA@BBB", base)
 
 
 class HostileBoardInputs(unittest.TestCase):

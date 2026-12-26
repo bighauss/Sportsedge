@@ -4,13 +4,18 @@
  "base_commit": "61673a338068a882a0a69d4418adfc8f24c4b0fe",
  "protected_paths": [
   "models/cbb/cbb_capture_sign_guard.py",
-  "models/cbb/test_cbb_capture_sign_guard.py"
+  "models/cbb/test_cbb_capture_sign_guard.py",
+  "models/cfb/cfb_dk_csv_intake.py",
+  "models/cfb/test_cfb_dk_csv_intake.py",
+  "models/nfl/runit_nfl.py",
+  "models/nfl/test_runit_nfl.py"
  ],
  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
- "change_summary": "New CBB DK capture spread-sign guard (SPREAD_SIGN_CONVENTION_MISMATCH): in-file check (moneyline favourite must give points) and cross-capture check (home-spread sign vs an earlier capture of the same slate, |line| >= 2.5); refuse when >= 5 games and > 50% disagree. The Dec 2 close capture records Spread and ML from the away side and fails cross-capture 40/40; every other capture passes. Used by research/cbb_blowout/bo1_forward.dk_spreads only.",
+ "change_summary": "(1) New CBB DK capture spread-sign guard (SPREAD_SIGN_CONVENTION_MISMATCH; Dec 2 close capture fails cross-capture 40/40). (2) CFB DK CSV intake input guards from the 2026-12-26 break test: spread sign vs moneyline (SPREAD_SIGN_DISAGREES_ML), Alt Spread team column orientation, 36h max capture age with --asof-utc (CAPTURE_STALE), nonpositive totals refused, duplicate game labels refused, skipped rows reported. (3) NFL runner: reprice_r2 now recomputes blended_ev (was stale on 48/181 rows and ordered the signal re-dedup); neutral site filled from nflverse location; a board game listed opposite to the schedule is not projected; the CLI refuses undated board rows unless --allow-undated-board.",
  "assumptions": [
-  "New module only; no existing models/cbb file, model weight, price formula, risk cap, frozen file, workflow or schedule changed; v5 sha256 unchanged.",
-  "Synthetic test prices only; no private capture in the repo."
+  "No model weight, price formula, risk cap, frozen file, workflow or schedule changed; v5 sha256 unchanged; PAPER/0u.",
+  "Every repair has a test that fails before the fix and passes after; synthetic test prices only; no private capture in the repo.",
+  "The 36h capture-age bound and the undated-board refusal are fail-closed input rules chosen by the agent, open to owner review."
  ],
  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
  "permissions": {
@@ -22,7 +27,7 @@
   "merge_rights": "REPO_RULES_ONLY"
  },
  "baseline": {
-  "metric": "local pass count models/cbb/test_cbb_capture_sign_guard.py",
+  "metric": "local pass count of the evaluation test_command suites",
   "before": "0",
   "unit": "pass_count",
   "source_state": "SELF_REPORTED"
@@ -34,20 +39,20 @@
  },
  "evaluation": {
   "method": "DETERMINISTIC_REGRESSION",
-  "test_command": "python -m unittest discover -s models/cbb -p 'test_cbb_capture_sign_guard.py'",
+  "test_command": "python -m unittest discover -s models/cbb -p 'test_cbb_capture_sign_guard.py' && python -m unittest discover -s models/cfb -p 'test_cfb_dk_csv_intake.py' && python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'",
   "external_review_state": "NOT_VERIFIED",
   "unseen_data_verified": false
  },
  "rollback": {
   "target_base_sha": "61673a338068a882a0a69d4418adfc8f24c4b0fe",
   "strategy": "REVIEWED_REVERT_PR",
-  "verification_command": "python -m unittest discover -s models/cbb -p 'test_cbb_capture_sign_guard.py'"
+  "verification_command": "python -m unittest discover -s models/cbb -p 'test_cbb_capture_sign_guard.py' && python -m unittest discover -s models/cfb -p 'test_cfb_dk_csv_intake.py' && python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'"
  },
  "cost": {
   "currency": "USD",
   "measurement": "SELF_REPORTED",
   "usd": "0",
-  "receipt_sha256": "sha256:984ac8bbb934faff0e5a6e332676d67480df50bb3846518a9571f0618d26e163",
+  "receipt_sha256": "sha256:93411f148dd3cbeaf964a8dd4ba1d5f3189f0fd7df5865e2776b97f578fbf8f2",
   "outcome_per_dollar": null
  },
  "release_claims": {

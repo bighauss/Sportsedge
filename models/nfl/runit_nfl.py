@@ -160,7 +160,14 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
         hits = sorted((r for r in upcoming if G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == a
                        and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == h), key=lambda r: r["gameday"])
         if not hits:
-            notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
+            if any(G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == h
+                   and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == a for r in upcoming):
+                # the schedule says HOME@AWAY: projecting this orientation gives home field to the wrong team
+                g["schedule_orientation_reversed"] = True
+                notes.append(f"{x['away']}@{x['home']}: nflverse lists {x['home']}@{x['away']}; "
+                             "orientation reversed, not projected")
+            else:
+                notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
             out.append(g); continue
         r, filled = hits[0], []
         for k in ("away_rest", "home_rest"):
@@ -168,6 +175,8 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
                 g[k] = int(r[k]); filled.append(k)
         if g.get("roof") is None and r.get("roof"):
             g["roof"] = r["roof"]; filled.append("roof")
+        if g.get("neutral") is None and r.get("location"):   # nflverse location: Home | Neutral
+            g["neutral"] = r["location"] == "Neutral"; filled.append("neutral")
         for side, team in (("away", a), ("home", h)):
             key = side + "_qb_new"
             if g.get(key) is None:
@@ -255,6 +264,8 @@ def r2_base_projections(history_csv, slate, asof_utc):
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
     base, notes = {}, list(fill_notes)
     for x in slate:
+        if x.get("schedule_orientation_reversed"):
+            continue   # noted by slate_inputs_from_history; the game is left unprojected (NO_MODEL)
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
         g = {"home_team": h, "away_team": a, "neutral": bool(x.get("neutral", False)),
              "indoor": x.get("roof") in ("dome", "closed"), "wind": x.get("wind"), "temp": x.get("temp"),
@@ -311,8 +322,10 @@ def reprice_r2(rows, games_by_key, forecasts):
                 c = nd.cdf((line - T) / sd_t)
                 push, win = 0.0, (1 - c if over else c)
         d = L.dec(r["odds"])
+        bw = L.BLEND_MODEL * win + (1 - L.BLEND_MODEL) * r["market_p"] * (1 - push)
         r.update(model_p=win, p_push=push, pricing="R2_KEYWEIGHTED",
-                 raw_ev=win * (d - 1) - (1 - win - push))
+                 raw_ev=win * (d - 1) - (1 - win - push),
+                 blended_ev=bw * (d - 1) - (1 - bw - push))   # audit 2026-12-26: was left stale
     return rows
 
 
@@ -491,8 +504,10 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def validate_board_clocks(board, asof_utc, abbr=None):
-    """Enforce supplied clocks, retaining the legacy undated fixture interface."""
+def validate_board_clocks(board, asof_utc, abbr=None, allow_undated=False):
+    """Enforce supplied clocks. An undated DK row (no captured_at / kickoff / scheduled_start /
+    market_sources) is refused whenever a run cutoff is given, since no started-game check is possible;
+    allow_undated=True keeps the legacy undated fixture interface (run(), --allow-undated-board)."""
     def stamp(value):
         t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         if t.tzinfo is None:
@@ -514,6 +529,8 @@ def validate_board_clocks(board, asof_utc, abbr=None):
             if not any(k in row for k in ("captured_at", "market_sources", "scheduled_start", "kickoff")):
                 if "asof_utc" in board:
                     raise ValueError("dated board lacks row timestamps")
+                if asof_utc is not None and not allow_undated:
+                    raise ValueError("undated NFL board row: no started-game check possible")
                 continue
             now = now or stamp(asof_utc)
             for key in ("kickoff", "scheduled_start"):
@@ -555,7 +572,7 @@ def validate_board_clocks(board, asof_utc, abbr=None):
 
 
 def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_utc=None):
-    validate_board_clocks(board, asof_utc, abbr)
+    validate_board_clocks(board, asof_utc, abbr, allow_undated=True)   # library/fixture path; main() is strict
     cfg = dict(DEFAULT_CONFIG, **(config or {}))
     if cfg.get("game_cap_u") is not None:
         raise ValueError("game_cap_u must be None (owner ruling 2026-11-29)")
@@ -655,10 +672,12 @@ def main(argv=None):
     ap.add_argument("--weather", help="JSON {'AWAY@HOME': Open-Meteo pregame receipt} (sportsedge/data/open_meteo_pit.py)")
     ap.add_argument("--asof-utc", required=True)
     ap.add_argument("--out", required=True, help="new directory (must not exist)")
+    ap.add_argument("--allow-undated-board", action="store_true",
+                    help="legacy synthetic fixtures only: accept DK rows without capture/kickoff times")
     a = ap.parse_args(argv)
     load = lambda p: json.loads(Path(p).read_text()) if p else None
     board = load(a.board)
-    validate_board_clocks(board, a.asof_utc)
+    validate_board_clocks(board, a.asof_utc, allow_undated=a.allow_undated_board)
     wx_notes = []
     if a.weather:
         board["games"], wx_notes = apply_weather_reports(board.get("games", []), load(a.weather), a.asof_utc)

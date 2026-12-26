@@ -145,5 +145,45 @@ class FollowUps(unittest.TestCase):
         self.assertEqual((len(rows), refused), (2, []))
 
 
+class QuoteSanityAndOrientation(unittest.TestCase):
+    """Adversarial intake findings, 2026-12-26 (synthetic prices only)."""
+    def test_impossible_or_implausible_game_pairs_refused(self):
+        for snap in (dict(spread_home_odds=150, spread_away_odds=150), dict(total_over_odds=-400, total_under_odds=-400),
+                     dict(ml_home=50000), dict(ml_away=-6000), dict(spread_home_odds=105, spread_away_odds=-100)):
+            rows, refused = E.endzone_game_rows([tweak(lambda g: None, **snap)], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), snap)
+            self.assertTrue(any(k in refused[0]["reason"] for k in ("IMPLAUSIBLE_PRICE", "NOVIG_SUM")), refused)
+
+    def test_ordinary_wide_pairs_still_accepted(self):
+        for snap in (dict(ml_home=1200, ml_away=-3000), dict(spread_home_odds=-100, spread_away_odds=-100),
+                     dict(total_over_odds=-130, total_under_odds=-130)):
+            rows, refused = E.endzone_game_rows([tweak(lambda g: None, **snap)], ASOF)
+            self.assertEqual((len(rows), refused), (1, []), snap)
+
+    def test_impossible_prop_pair_refused(self):
+        for o, u in ((150, 150), (50000, -120)):
+            rows, refused = E.endzone_rows([dict(p(), over_odds=o, under_odds=u)], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), (o, u))
+
+    def owner_game(self, away, home, **kw):
+        g = dict(book="DK", away=away, home=home, spread=-9.5, sp_a=-107, sp_h=-112, total=53.5, o=-115, u=-104,
+                 ml_a=-436, ml_h=341, captured_at="2026-12-26T12:10:00Z", kickoff="2026-12-26T21:30:00.000Z")
+        g.update(kw)
+        return g
+
+    def test_matchup_listed_both_ways_refused(self):
+        gm, _ = E.endzone_game_rows([odds()], ASOF)   # CIN @ IND
+        with self.assertRaisesRegex(ValueError, "both orientations"):
+            E.build_board({"games": [self.owner_game("IND", "CIN")]}, gm, [], E._t(ASOF))
+        with self.assertRaisesRegex(ValueError, "both orientations"):
+            E.build_board({"games": [self.owner_game("CIN", "IND"), self.owner_game("IND", "CIN")]}, [], [], E._t(ASOF))
+        board = E.build_board({"games": [self.owner_game("CIN", "IND")]}, gm, [], E._t(ASOF))
+        self.assertEqual([(g["away"], g["home"]) for g in board["games"]], [("CIN", "IND")])
+
+    def test_owner_game_pair_sanity(self):
+        with self.assertRaisesRegex(ValueError, "NOVIG_SUM"):
+            E.build_board({"games": [self.owner_game("CIN", "IND", sp_a=150, sp_h=150)]}, [], [], E._t(ASOF))
+
+
 if __name__ == "__main__":
     unittest.main()
