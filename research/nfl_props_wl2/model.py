@@ -63,7 +63,7 @@ _CACHE = {}
 
 def _prior(by_season, season, week):
     key = (id(by_season), season, week)
-    if key not in _CACHE:
+    if key not in _CACHE or _CACHE[key][3] is not by_season:  # an id can be reused after GC
         prior = [r for r in by_season[season] if r["week"] < week]
         by_pid, team_weeks, lg = defaultdict(list), defaultdict(set), defaultdict(lambda: defaultdict(float))
         for r in prior:
@@ -71,8 +71,8 @@ def _prior(by_season, season, week):
             team_weeks[r["team"]].add(r["week"])
             for f in ("rec", "tgt", "recyd", "rushyd", "car", "comp", "att", "passyd", "passtd"):
                 lg[r["role"]][f] += r[f]
-        _CACHE[key] = (by_pid, team_weeks, lg)
-    return _CACHE[key]
+        _CACHE[key] = (by_pid, team_weeks, lg, by_season)
+    return _CACHE[key][:3]
 
 
 def rates(by_season, pid, team, target, role):
