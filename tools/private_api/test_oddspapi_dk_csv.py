@@ -55,7 +55,8 @@ class Rows(unittest.TestCase):
         self.assertEqual((by[("Moneyline", "", "")]["over_price"], by[("Moneyline", "", "")]["under_price"]), ("358", "-461"))
         self.assertEqual(by[("Team Total", "Cincinnati", "+32.5")]["over_price"], "-110")
         self.assertEqual(by[("Alt Spread", "", "-9.5")]["over_price"], "1000")
-        self.assertEqual(sp["capture_time_ct"], "8:15 AM")  # the pull's request time, in the intake's format
+        # 14:15:19Z is 8:15:19 CT: rounded UP to the minute, so the intake never reads it as earlier (Dot, Dec 26)
+        self.assertEqual(sp["capture_time_ct"], "8:16 AM")
         self.assertNotIn("racetopoints", json.dumps(rows))  # outside the owner pricing scope
 
     def test_one_sided_or_inactive_quote_is_left_out(self):
@@ -99,7 +100,8 @@ class Cli(unittest.TestCase):
             def env(name, tool, body):
                 p = os.path.join(d, name)
                 Path(p).write_text(json.dumps({"service": "oddspapi", "tool": tool, "http_status": 200,
-                                               "request_utc": "2026-12-26T14:15:19Z", "body": json.dumps(body)}))
+                                               "request_utc": "2026-12-26T14:15:19Z", "response_utc": "2026-12-26T14:15:20Z",
+                                               "body": json.dumps(body)}))
                 return p
             m, f, o = env("m.json", "markets", list(CAT.values())), env("f.json", "fixtures", FIX), env("o.json", "odds", odds(BASE))
             out = os.path.join(d, "dk.csv")
@@ -109,6 +111,8 @@ class Cli(unittest.TestCase):
             self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
             prov = json.loads(Path(out + ".provenance.json").read_text())
             self.assertEqual(set(prov["inputs"]), {"m.json", "f.json", "o.json"})
+            self.assertEqual(rows[0]["observed_utc"], "2026-12-26T14:15:20Z")
+            self.assertEqual(prov["inputs"]["o.json"]["response_utc"], "2026-12-26T14:15:20Z")
             with self.assertRaises(FileExistsError):
                 C.main(["--markets", m, "--fixtures", f, "--odds", o, "--out", out])
             o2 = env("o2.json", "odds", odds(BASE))

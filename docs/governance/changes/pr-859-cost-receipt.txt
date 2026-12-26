@@ -1,0 +1,1 @@
+PR 859 cost receipt (2026-12-26 UTC). Public repository. Pull-receipt timestamps, OddsPapi converter and CFB DK CSV intake time guards, with synthetic tests only. No provider call, workflow, schedule, runner, paid API, Codespaces or storage change. USD 0.

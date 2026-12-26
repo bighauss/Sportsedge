@@ -21,7 +21,11 @@ suspended, an unknown market id, a fixture missing from the fixtures response, o
 one game label are refused. An inactive or one-sided quote is left out. Two main-line quotes for one
 market are a conflict: the market is refused, never guessed.
 
-capture_time_ct is the pull's request time (when the prices were observed), not DK's last change.
+capture_time_ct is when the response was received (envelope response_utc), rounded UP to the minute
+the intake reads, so a quote never looks earlier than it was observed. It is not DK's last change.
+Every row also carries observed_utc, the exact response instant, which the intake prefers: CT
+minute text is ambiguous in the fall-back hour. Envelopes from before per-call receipts (no
+response_utc) carry only the batch's request clock and are refused: no CSV is written from them.
 The output holds DK prices: write it to a private directory, never commit it. A sidecar
 <out>.provenance.json records the source, request time and sha256 of every input envelope.
 
@@ -32,7 +36,7 @@ import argparse, csv, datetime as dt, hashlib, io, json, os, sys
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
-COLS = ["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"]
+COLS = ["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct", "observed_utc"]
 SCOPE = {("spreads", "result"): "Spread", ("spreads", "p1+p2"): "1H Spread",
          ("totals", "result"): "Total", ("totals", "p1+p2"): "1H Total",
          ("moneyline", "result"): "Moneyline",
@@ -55,6 +59,29 @@ def _line(x):
     return f"{x:+g}" if x else "0"
 
 
+def ct_minute_up(observed_utc):
+    """CT "h:mm AM" for the intake, rounded up to the minute; refuses a round-up across CT midnight
+    (the intake takes the date separately, so it would read a whole day early)."""
+    local = observed_utc.astimezone(CT)
+    up = local.replace(second=0, microsecond=0)
+    if up < local:
+        up += dt.timedelta(minutes=1)
+    if up.date() != local.date():
+        raise ConvertError("OBSERVATION_ROUNDS_ACROSS_CT_MIDNIGHT")
+    return up.strftime("%I:%M %p").lstrip("0")   # the intake reads "8:15 AM"
+
+
+def observation(e):
+    """Aware observed instant (the response receipt) from an opened envelope."""
+    utc = lambda k: dt.datetime.strptime(e[k], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    if e.get("response_utc"):
+        req, resp = utc("request_utc"), utc("response_utc")
+        if resp < req:
+            raise ConvertError("RESPONSE_BEFORE_REQUEST")
+        return resp
+    raise ConvertError("NO_RESPONSE_RECEIPT: envelope has only the batch request clock")
+
+
 def fixture_rows(odds, catalog, fixtures, observed_utc):
     """-> (csv rows, report). observed_utc: the pull's request time (aware datetime)."""
     fid = odds.get("fixtureId")
@@ -69,7 +96,8 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
         return [], [(game, "NO_DRAFTKINGS")]
     if not dk.get("bookmakerIsActive") or dk.get("suspended"):
         return [], [(game, "DRAFTKINGS_INACTIVE_OR_SUSPENDED")]
-    t = observed_utc.astimezone(CT).strftime("%I:%M %p").lstrip("0")  # the intake reads "8:15 AM"
+    t = ct_minute_up(observed_utc)
+    exact = observed_utc.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     main, alts, report = {}, {}, []
     for mid, mk in dk.get("markets", {}).items():
         c = catalog.get(int(mid))
@@ -97,7 +125,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
             continue  # one-sided or inactive: left out
         line = "" if name == "Moneyline" else _line(c["handicap"])
         row = {"player": "", "team": team, "game": game, "line": line,
-               "over_price": str(pair[0]), "under_price": str(pair[1]), "capture_time_ct": t}
+               "over_price": str(pair[0]), "under_price": str(pair[1]), "capture_time_ct": t, "observed_utc": exact}
         if is_main == {True}:
             key = (name, team)
             if key not in main:
@@ -136,7 +164,7 @@ def main(argv=None):
     out_rows, report, labels = [], [], {}
     for p in a.odds:
         e = env[p]
-        observed = dt.datetime.strptime(e["request_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        observed = observation(e)
         rows, rep = fixture_rows(body(e), catalog, fixtures, observed)
         for r in rows:
             if labels.setdefault(r["game"], p) != p:
@@ -153,7 +181,8 @@ def main(argv=None):
     prov = {"schema": "sportsedge-oddspapi-dk-csv-v1", "source": "oddspapi v4, bookmaker draftkings",
             "price_role": "gap fill after the owner/Muse capture (owner ruling 2026-12-26)",
             "inputs": {os.path.basename(p): {"sha256": hashlib.sha256(b).hexdigest(),
-                                             "request_utc": env[p].get("request_utc")} for p, b in raw.items()},
+                                             "request_utc": env[p].get("request_utc"),
+                                             "response_utc": env[p].get("response_utc")} for p, b in raw.items()},
             "csv_sha256": hashlib.sha256(buf.getvalue().encode()).hexdigest(), "report": report}
     fd = os.open(a.out + ".provenance.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:
