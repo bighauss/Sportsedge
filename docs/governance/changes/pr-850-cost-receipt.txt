@@ -1,0 +1,1 @@
+PR 850 cost receipt (2026-12-26 UTC). Public repository. Code, tests and docs only: 1 s spacing between OddsPapi calls in the existing manual pull and an offline converter. No workflow, schedule, runner, paid API, Codespaces or storage change; OddsPapi free plan blocks with HTTP 429 over quota. USD 0.

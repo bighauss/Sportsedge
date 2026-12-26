@@ -128,5 +128,22 @@ class OddsPapiGet(unittest.TestCase):
         wf = (Path(__file__).resolve().parents[2] / ".github/workflows/private-api-pull.yml").read_text()
         self.assertIn("ODDSPAPI_KEY: ${{ inputs.service == 'oddspapi' && secrets.ODDSPAPI_KEY || '' }}", wf)
 
+
+class Pacing(unittest.TestCase):
+    def test_oddspapi_calls_are_spaced_and_others_are_not(self):
+        def opener(req, timeout):
+            class R:
+                status = 200
+                def read(self): return b"{}"
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+            return R()
+        pub = Path(__file__).with_name("vault_public_key.txt").read_bytes().strip()
+        for service, want in (("oddspapi", [1.0, 1.0]), ("endzone", [])):
+            naps = []
+            with tempfile.TemporaryDirectory() as d:
+                P.run_seal(service, [{"tool": "odds", "params": {}}] * 3, d, pub, "K", opener, sleep=naps.append)
+            self.assertEqual(naps, want, service)
+
 if __name__ == "__main__":
     unittest.main()

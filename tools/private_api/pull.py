@@ -33,7 +33,7 @@ SERVICES = {
     # over the monthly quota returns HTTP 429 REQUEST_LIMIT_EXCEEDED (blocked, not billed); the key goes in
     # the apiKey query parameter. Terms: no resale or redistribution. The key is never stored in the envelope.
     "oddspapi": {"url": "https://api.oddspapi.io/v4/{tool}", "secret": "ODDSPAPI_KEY",
-                 "query_key": "apiKey", "method": "GET"},
+                 "query_key": "apiKey", "method": "GET", "min_interval_s": 1.0},
 }
 TOOL = re.compile(r"^[a-z][a-z0-9_]{1,60}$")
 MAX_CALLS = 20
@@ -116,7 +116,7 @@ def call(service, tool, params, key, opener=urllib.request.urlopen):
         return e.code, e.read()
 
 
-def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.urlopen, now=None):
+def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.urlopen, now=None, sleep=None):
     """Returns a public manifest (no data): per call tool, HTTP status, byte count, sha256 of the plaintext."""
     if service not in SERVICES:
         raise ValueError("unknown service")
@@ -127,7 +127,11 @@ def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.url
     out = Path(out) / service / stamp
     out.mkdir(parents=True, exist_ok=False)
     rows = []
+    gap = SERVICES[service].get("min_interval_s", 0)
+    sleep = sleep or __import__("time").sleep
     for i, c in enumerate(validate_calls(calls)):
+        if i and gap:
+            sleep(gap)  # OddsPapi rate-limits back-to-back calls to one endpoint (HTTP 429 RATE_LIMITED)
         status, body = call(service, c["tool"], c.get("params", {}), key, opener)
         envelope = json.dumps({"service": service, "tool": c["tool"], "params": c.get("params", {}),
                                "request_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "http_status": status,
