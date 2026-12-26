@@ -13,7 +13,7 @@ class Lean1(unittest.TestCase):
                 row("G", "Spread", "A -3.5", .05), row("G", "Alt Spread", "A -1.5", .02),
                 row("G", "1H Total", "Over 24.5", .04), row("G", "H TT", "Over 20.5", .03)]
         picks = [r["pick"] for r in select(rows)["G"]]
-        self.assertEqual(picks, ["Over 47.5", "A -3.5", "Over 24.5"])
+        self.assertEqual(picks, ["Over 48.5", "A -3.5", "Over 24.5"])  # alt rows never leans (LEAN-2)
 
     def test_non_positive_model_ev_never_a_lean(self):
         self.assertEqual(select([row("G", "Total", "Over", 0.0), row("G", "Spread", "A", -.02)]), {})
