@@ -27,6 +27,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -140,7 +141,11 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     from collections import Counter, deque, defaultdict
     import nfl_game_model as G
     rows = list(_csv.DictReader(open(history_csv)))
-    day = asof_utc[:10]
+    # nflverse gameday is the US Eastern date: compare in Eastern, or an evening game is dropped once UTC rolls over.
+    instant = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if instant.tzinfo is None:
+        raise ValueError("asof_utc must include a timezone")
+    day = instant.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
                    and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
     hist = defaultdict(lambda: deque(maxlen=window))

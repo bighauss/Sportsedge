@@ -280,6 +280,21 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertTrue(any("qb_new from nflverse listed starter" in n for n in notes))
         self.assertNotIn("away_qb_new", slate[0])            # input board is not mutated
 
+    def test_evening_game_kept_after_utc_date_rolls_past_local_gameday(self):
+        # LA@SEA 2026-12-25 20:15 ET is 2026-12-26 01:15 UTC; a 01:00 UTC asof is still pregame and the
+        # upcoming row must be found (before the fix it was dropped: gameday 12-25 < UTC date 12-26).
+        rows = [(f"g{i}", 2026, i, f"2026-11-0{i}", "13:00", "LA", f"X{i}", 20, 17, 7, 7, "outdoors", "q1", f"o{i}")
+                for i in range(1, 5)]
+        rows.append(("2026_16_LA_SEA", 2026, 16, "2026-12-25", "20:15", "LA", "SEA", "", "", 10, 10, "outdoors",
+                     "q2", "s1"))
+        slate = [{"away": "LA", "home": "SEA"}]
+        path = self.hist(rows)
+        before = R.slate_inputs_from_history(path, slate, "2026-12-25T23:00:00Z")
+        after = R.slate_inputs_from_history(path, slate, "2026-12-26T01:00:00Z")
+        self.assertFalse(any("no upcoming nflverse row" in n for n in after[1]), after[1])
+        self.assertEqual(after, before)
+        self.assertEqual((after[0][0]["away_rest"], after[0][0]["away_qb_new"]), (10, 1))
+
     def test_board_values_win_and_unknown_game_is_noted(self):
         rows = [("g9", 2026, 14, "2026-12-14", "20:15", "PIT", "JAX", "", "", 8, 8, "dome", "q2", "j1")]
         slate = [{"away": "PIT", "home": "JAX", "away_rest": 7, "roof": "outdoors", "away_qb_new": 0},
