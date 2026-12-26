@@ -27,12 +27,23 @@ import runit_nfl as R      # noqa: E402
 
 def kickoffs_from_history(history_csv, asof_utc):
     import csv
+    asof = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if asof.tzinfo is None:
+        asof = asof.replace(tzinfo=ZoneInfo("UTC"))
     out = {}
     for r in csv.DictReader(open(history_csv)):
-        if r.get("gameday", "") >= asof_utc[:10] and r.get("gametime") and r.get("away_score", "") == "":
-            t = datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=ZoneInfo("America/New_York"))
-            out.setdefault(f"{r['away_team']}@{r['home_team']}",
-                           t.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        if not r.get("gametime") or r.get("away_score", "") != "":
+            continue
+        t = datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=ZoneInfo("America/New_York"))
+        # Rusty Bill repair R1 (Dec 25 2026): compare the kickoff instant itself
+        # to as-of. The old filter compared the Eastern gameday string to a UTC
+        # date slice, returning games that had already kicked off (score not yet
+        # in the history file) as future kickoffs — the same defect family as
+        # the Dec 25 evening-inputs Eastern-date fix in the NFL game runner.
+        if t <= asof:
+            continue
+        out.setdefault(f"{r['away_team']}@{r['home_team']}",
+                       t.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return out
 
 

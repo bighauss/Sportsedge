@@ -2,7 +2,8 @@
 
 * SD constants: margin 12.5, total 17 (tighter fitted SDs overstated confidence). Applied by
   wrapping ``project`` for the duration of a build; the fitted SDs stay in the card context.
-* Blend: p_blend = w * p_model + (1 - w) * (1 - p_push) * p_market_no_vig. w default 0.25 is EXPERIMENTAL;
+* Blend: p_blend = w * p_model + (1 - w) * (1 - p_push) * p_market_no_vig. w default is 0.0 per the
+  Dec 21 2026 model-weight-0 ruling (Rusty Bill repair R4, Dec 25 2026; previously 0.25 EXPERIMENTAL);
   candidate weights below await a chronological test. Nothing here is validated.
 * Blowout guard: early-season ratings compress blowout margins (large-underdog spread bias),
   so spreads with |market line| > 15 are excluded from best plays (priced, but flagged).
@@ -21,7 +22,7 @@ CANDIDATE_BLEND_WEIGHTS = (0.0, 0.25, 0.5, 0.6, 0.75, 0.8, 0.9, 0.95, 1.0)  # mo
 DEFAULT_CONFIG = {
     "sd_margin": 12.5,
     "sd_total": 17.0,
-    "blend_weight_model": 0.25,          # EXPERIMENTAL
+    "blend_weight_model": 0.0,           # Dec 21 2026 ruling: model weight 0 (was 0.25 EXPERIMENTAL)
     "blowout_spread_abs": 15.0,
     "team_total_sd_factor": 1 / math.sqrt(2),
     "max_quote_age_hours": 24.0,         # alt rungs older than this at freeze are rejected (STALE_QUOTE)
