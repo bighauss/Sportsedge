@@ -38,6 +38,7 @@ def load(folder):
                     continue
                 n = lambda a: float(x[a] or 0)
                 rows.append(dict(team=x["team"], season=int(x["season"]), week=int(x["week"]),
+                                 game_id=f'{x["season"]}-{x["week"]}-{x["team"]}',
                                  pid=x["player_id"], name=x["player_name"], role=x["position"],
                                  snap=float(x["offense_pct"]), tgt=int(x["targets"]), car=int(x["carries"]),
                                  att=int(x["attempts"]), rec=n("receptions"), recyd=n("receiving_yards"),
