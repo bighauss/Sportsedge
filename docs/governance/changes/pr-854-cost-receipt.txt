@@ -1,0 +1,1 @@
+PR 854 cost receipt (2026-12-26 UTC). Public repository. Code and tests only: the CBB ratings snapshot importer reads the owner daily-job file layout. No workflow, schedule, runner, paid API, Codespaces or storage change. No site fetched. USD 0.

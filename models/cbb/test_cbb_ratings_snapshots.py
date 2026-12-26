@@ -40,6 +40,19 @@ def deliver(root, name, source, vintage, capture, *, state="CAPTURED", late=Fals
 TV, HS = "torvik_team_results", "haslametrics_ratings"
 
 
+def deliver_daily(root, kind, day, pulled, *, body=None, **over):
+    """The owner's real daily-job layout: flat <kind>_<day>.json beside <kind>_<day>.csv/.xml."""
+    body = body if body is not None else (torvik_bytes() if kind == "torvik" else hasla_bytes())
+    ext, url = (".csv", "https://barttorvik.com/2027_team_results.csv") if kind == "torvik" else \
+               (".xml", "https://haslametrics.com/ratings.xml")
+    (Path(root) / f"{kind}_{day}{ext}").write_bytes(body)
+    m = {"url": url, "pulled_at_utc": pulled, "as_of_local_date": day, "as_of_timezone": "America/Chicago",
+         "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(), "team_rows": len(TEAMS),
+         "evidence_state": "verified-by-pull", "route": "synthetic", "last_modified": "x"}
+    m.update(over)
+    (Path(root) / f"{kind}_{day}.json").write_text(json.dumps(m))
+
+
 class Importer(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.root = Path(self.tmp.name)
@@ -49,6 +62,33 @@ class Importer(unittest.TestCase):
 
     def pick(self, source=TV, tip=TIP):
         return RS.select(RS.load(self.root), source, tip)
+
+    def test_owner_daily_layout_imports_and_checks(self):
+        deliver_daily(self.root, "torvik", "2026-11-21", "2026-11-21T12:22:24Z")
+        deliver_daily(self.root, "haslametrics", "2026-11-21", "2026-11-21T12:26:39Z", file_as_of="November 19, 2026")
+        recs = {r["source"]: r for r in RS.load(self.root)}
+        self.assertEqual((recs[TV]["status"], recs[HS]["status"]), ("CAPTURED", "CAPTURED"))
+        self.assertEqual(len(recs[TV]["rows"]), len(TEAMS))
+        self.assertIn("FILE_AS_OF_2026-11-19", recs[HS]["flags"])  # the data inside is two days old
+        self.assertEqual(self.pick(TV)["status"], "USED_SAME_DAY")
+
+    def test_owner_daily_layout_fails_closed(self):
+        cases = {"RAW_SHA256_MISMATCH": dict(sha256="0" * 64), "TEAM_ROWS_MISMATCH": dict(team_rows=5),
+                 "URL_HOST_NOT_SOURCE": dict(url="https://example.com/2027_team_results.csv"),
+                 "AS_OF_DATE_NOT_FILE_DATE": dict(as_of_local_date="2026-11-20")}
+        for code, over in cases.items():
+            with tempfile.TemporaryDirectory() as d:
+                deliver_daily(d, "torvik", "2026-11-21", "2026-11-21T12:22:24Z", **over)
+                self.assertEqual(RS.load(d)[0]["status"], "REFUSED_" + code)
+        with tempfile.TemporaryDirectory() as d:  # wrong byte count is a mismatch too
+            deliver_daily(d, "torvik", "2026-11-21", "2026-11-21T12:22:24Z", bytes=1)
+            self.assertEqual(RS.load(d)[0]["status"], "REFUSED_RAW_SHA256_MISMATCH")
+        with tempfile.TemporaryDirectory() as d:
+            deliver_daily(d, "torvik", "2026-11-21", "2026-11-21T12:22:24Z", evidence_state="pull-failed")
+            self.assertEqual(RS.load(d)[0]["status"], "REFUSED_MANIFEST")
+        with tempfile.TemporaryDirectory() as d:  # pulled after 10:00 CT: counts from the next day only
+            deliver_daily(d, "torvik", "2026-11-21", "2026-11-21T17:00:00Z")
+            self.assertEqual(RS.load(d)[0]["status"], "CAPTURED_LATE_PULL")
 
     def test_freeze_boundary_and_prior_fallback(self):
         for src in (TV, HS):
