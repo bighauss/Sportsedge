@@ -1,0 +1,12 @@
+# input 2026_super_sked.csv sha256 0065b7733efe9402d184adca56e1c5ac72c5d7865ecce3fea7aa924cb5a64d24 (barttorvik, fetched 2026-12-26T21:17:13Z); loader tvk_pregame.pregame
+D1 games with projection+final: 5759
+mean total residual (all) 1.03
+P(OT) 0.0597  n_ot 344
+mean total resid regulation -0.18, OT games 19.70
+SD total resid all 17.467, regulation-only 16.605
+SD team resid 10.486; corr(ra,rb) 0.389
+team/total SD ratio 0.6003 (frozen config assumes 0.7071)
+|proj margin| [0,3): n 1484 P(OT) 0.073
+|proj margin| [3,6): n 1284 P(OT) 0.080
+|proj margin| [6,10): n 1227 P(OT) 0.057
+|proj margin| [10,99): n 1764 P(OT) 0.035

@@ -1,0 +1,59 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "torvik_loader": "tvk_pregame.pregame (last-column pre-game list)",
+ "inputs": {
+  "super_sked_sha256": "0065b7733efe9402d184adca56e1c5ac72c5d7865ecce3fea7aa924cb5a64d24",
+  "scoreboards_n": 43,
+  "scoreboards_manifest_sha256": "9e18e5cf7fa7348ddeec0a711b607a30bbac155ba007687d7631f47e021b79c9"
+ },
+ "joined": 1752,
+ "unmatched": 295,
+ "train_n": 825,
+ "hold_n": 927,
+ "s_t": 0.4706,
+ "s_m": 0.5396,
+ "cal_margin_b": 0.9865,
+ "cal_total": [
+  25.9754,
+  0.8296
+ ],
+ "cal_team": [
+  5.7949,
+  0.9256
+ ],
+ "train": {
+  "n": 825,
+  "sd_m1": 9.683,
+  "sd_t1": 10.551,
+  "sd_tt1": 7.188,
+  "mean_m1": -0.103,
+  "mean_t1": -0.0,
+  "mean_tt1": -0.0
+ },
+ "holdout": {
+  "n": 927,
+  "sd_m1": 9.374,
+  "sd_t1": 10.269,
+  "sd_tt1": 6.961,
+  "mean_m1": -0.484,
+  "mean_t1": 0.071,
+  "mean_tt1": 0.076
+ },
+ "holdout_coverage_at_train_sd": {
+  "margin": {
+   "0.674": 0.5286,
+   "1.0": 0.6936,
+   "1.645": 0.9126
+  },
+  "total": {
+   "0.674": 0.5113,
+   "1.0": 0.699,
+   "1.645": 0.9051
+  }
+ },
+ "normal_reference": {
+  "0.674": 0.5,
+  "1.0": 0.6827,
+  "1.645": 0.9
+ }
+}

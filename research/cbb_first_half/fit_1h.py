@@ -1,7 +1,9 @@
 """CBB first-half (1H) challenger constants, fitted on 2025-26 (PAPER / 0u, research only).
 
 Inputs (local, not committed):
-  * Torvik super_sked 2025-26 CSV (pre-game projections: col 8 team A, 14 team B, 20 proj A, 19 proj B);
+  * Torvik super_sked 2025-26 CSV; pre-game projections come from the frozen last-column list via
+    research/cbb_blowout/tvk_pregame.pregame (v2, 2026-12-26). The v1 fit read cols 20/19, which are
+    tempo and a current-rating projection (leak); fit_2025_26.json is that v1 output and is kept unchanged;
   * ESPN scoreboards with half linescores (every 3rd day, 2025-11-04 .. 2026-03-07).
 TRAIN = games before 2026-01-15; HOLD = from 2026-01-15 (calibration check only).
 
@@ -15,10 +17,13 @@ noisier projection) are conservative (too wide), not tight.
 
   python3 -I fit_1h.py SUPER_SKED.csv SCOREBOARD_DIR TORVIK_FORWARD_DIR OUT.json
 """
-import ast, csv, glob, json, math, statistics as st, sys
+import ast, csv, glob, hashlib, json, math, statistics as st, sys
 from datetime import date
+from pathlib import Path
 
-sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402  (shared ESPN/Torvik name norm)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cbb_blowout"))
+from tvk_pregame import LayoutError, pregame  # noqa: E402
+F = None  # Torvik forward module (shared ESPN/Torvik name norm), imported in main() from argv[3]
 SPLIT = date(2026, 1, 15)
 
 
@@ -26,10 +31,15 @@ def torvik(path):
     out = {}
     for r in csv.reader(open(path)):
         try:
-            if r[2].startswith("D2") or not r[19] or not r[20]:
+            if r[2].startswith("D2"):
+                continue
+            g = pregame(r)
+            if g is None:
                 continue
             m, d, y = (int(x) for x in r[1].split("/"))
-            out[(date(2000 + y, m, d), F.norm(r[8]), F.norm(r[14]))] = (float(r[20]), float(r[19]))
+            out[(date(2000 + y, m, d), F.norm(g[0]), F.norm(g[1]))] = (g[2], g[3])
+        except LayoutError:
+            raise
         except (ValueError, IndexError):
             continue
     return out
@@ -106,7 +116,17 @@ def summarize(rm, rt, rtt):
                 mean_m1=round(st.fmean(rm), 3), mean_t1=round(st.fmean(rt), 3), mean_tt1=round(st.fmean(rtt), 3))
 
 
+def input_pins(super_sked, sb_dir):
+    sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+    sb = sorted(glob.glob(f"{sb_dir}/sb_*.json"))
+    manifest = "".join(f"{sha(p)}  {Path(p).name}\n" for p in sb)
+    return dict(super_sked_sha256=sha(super_sked), scoreboards_n=len(sb),
+                scoreboards_manifest_sha256=hashlib.sha256(manifest.encode()).hexdigest())
+
+
 def main():
+    global F
+    sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402
     T = torvik(sys.argv[1]); rows, miss = join(T, halves(sys.argv[2]))
     tr = [r for r in rows if r["d"] < SPLIT]; ho = [r for r in rows if r["d"] >= SPLIT]
     c = fit(tr); s_tr = summarize(*resid(c, tr)); s_ho = summarize(*resid(c, ho))
@@ -114,7 +134,8 @@ def main():
     rm, rt, _ = resid(c, ho)
     for name, r, sd in (("margin", rm, s_tr["sd_m1"]), ("total", rt, s_tr["sd_t1"])):
         cover[name] = {str(z): round(sum(abs(x) <= z * sd for x in r) / len(r), 4) for z in (0.674, 1.0, 1.645)}
-    out = dict(status="RESEARCH_ONLY_PAPER_0U", joined=len(rows), unmatched=miss, train_n=len(tr), hold_n=len(ho),
+    out = dict(status="RESEARCH_ONLY_PAPER_0U", torvik_loader="tvk_pregame.pregame (last-column pre-game list)",
+               inputs=input_pins(sys.argv[1], sys.argv[2]), joined=len(rows), unmatched=miss, train_n=len(tr), hold_n=len(ho),
                s_t=round(c["s_t"], 4), s_m=round(c["s_m"], 4), cal_margin_b=round(c["cal_margin_b"], 4),
                cal_total=[round(x, 4) for x in c["cal_total"]], cal_team=[round(x, 4) for x in c["cal_team"]],
                train=s_tr, holdout=s_ho, holdout_coverage_at_train_sd=cover,

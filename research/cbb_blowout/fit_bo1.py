@@ -9,10 +9,18 @@ Rule (BO1), applied only to Nov-Dec non-conference games with |Torvik projected 
 DELTA and TAU are fitted on TRAIN seasons 2022-2025 (mean residual in the qualifying set); HOLD = season 2026
 (2025-26). Season key = the spring year of the season, as in Torvik's file names.
 
+Loader (v2, 2026-12-26): projections and finals from the frozen pre-game list via tvk_pregame.pregame. The v1
+loader read cols 20/19 (tempo and a current-rating projection) and mapped {winner: col 28, loser: col 27},
+which swaps the score whenever team A won (col 27 is A's score); its results file is kept unchanged.
+
   python3 -I fit_bo1.py OUT.json super_2022.csv super_2023.csv super_2024.csv super_2025.csv super_2026.csv
 """
 import csv, hashlib, json, re, statistics as st, sys
 from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tvk_pregame import LayoutError, pregame  # noqa: E402
 
 CUT = 15.0
 TRAIN, HOLD = (2022, 2023, 2024, 2025), (2026,)
@@ -22,17 +30,18 @@ def load(path):
     rows = []
     for r in csv.reader(open(path)):
         try:
-            if r[2].startswith("D2") or not r[19] or not r[20] or not r[27]:
+            if r[2].startswith("D2"):
+                continue
+            g = pregame(r)
+            if g is None:
                 continue
             m, d, y = (int(x) for x in r[1].split("/"))
-            a, b = r[8], r[14]
-            pa, pb = float(r[20]), float(r[19])
-            sc = {r[29]: float(r[28]), r[30]: float(r[27])}
-            if set(sc) != {a, b}:
-                continue
+            _, _, pa, pb, _, ya, yb = g
             c1, c2 = re.split(r" (?:at|vs\.) ", r[2])
             rows.append(dict(d=date(2000 + y, m, d), conf=c1 == c2, pm=pa - pb, pt=pa + pb,
-                             ym=sc[a] - sc[b], yt=sc[a] + sc[b]))
+                             ym=ya - yb, yt=ya + yb))
+        except LayoutError:
+            raise
         except (ValueError, IndexError):
             continue
     return rows
@@ -76,7 +85,7 @@ if __name__ == "__main__":
     data = {y: load(p) for y, p in seasons.items()}
     tr = [g for y in TRAIN for g in data[y]]
     f = fit(tr)
-    res = dict(status="RESEARCH_ONLY_PAPER_0U_NOT_ADOPTED", cut=CUT, train=TRAIN, hold=HOLD, fit=f,
+    res = dict(status="RESEARCH_ONLY_PAPER_0U_NOT_ADOPTED", torvik_loader="tvk_pregame.pregame (last-column pre-game list)", cut=CUT, train=TRAIN, hold=HOLD, fit=f,
                inputs={y: hashlib.sha256(open(p, "rb").read()).hexdigest() for y, p in sorted(seasons.items())},
                per_season={y: dict(fit(data[y]), **{"eval_with_train_fit": evaluate(data[y], f["delta"], f["tau"])})
                            for y in sorted(data)},

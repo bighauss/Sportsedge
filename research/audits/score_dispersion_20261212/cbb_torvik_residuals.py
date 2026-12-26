@@ -1,15 +1,19 @@
+# v2 2026-12-26: projections and finals from the frozen pre-game list (tvk_pregame.pregame). v1 read cols 20/19
+# (tempo, current-rating projection) and swapped A/B scores whenever team A won.
 import csv, ast, math, statistics as st, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cbb_blowout"))
+from tvk_pregame import LayoutError, pregame
 rows = list(csv.reader(open(sys.argv[1])))
 out = []
 for r in rows:
     try:
-        if r[2].startswith('D2') or not r[19] or not r[27]: continue
+        if r[2].startswith('D2'): continue
+        g = pregame(r)
+        if g is None: continue
         lst = ast.literal_eval(r[50]); mins = float(lst[1])
-        a, b = r[8], r[14]; pa, pb = float(r[20]), float(r[19])
-        win, lose = r[29], r[30]; sw, sl = float(r[28]), float(r[27])
-        sc = {win: sw, lose: sl}
-        if set(sc) != {a, b}: continue
-        out.append((pa, pb, sc[a], sc[b], mins))
+        out.append((g[2], g[3], g[5], g[6], mins))
+    except LayoutError: raise
     except Exception: pass
 n = len(out); print("D1 games with projection+final:", n)
 def sd(x): return st.pstdev(x)
