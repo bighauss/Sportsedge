@@ -29,8 +29,17 @@ BIAS_431 = "BIAS_SUSPECT_431 (bowl Over)"
 # Owner 2026-12-26 ("All"): R2 margins run ~0.65x the closing spread and the card rule lost on the
 # 2021-25 holdout (ML dogs -12% n=284, spread dogs -2% n=545, favourites -22..-26%); the model adds no
 # information beyond the close. Side markets are held; would-be bets are listed as leans that lost on test.
-NO_INFO = "NO_INFO_OVER_DK (2021-25 test: model underrates favourites)"
+NO_INFO = "NO_INFO_OVER_DK (2021-25 test: model adds nothing beyond the close)"
 NO_INFO_MARKETS = {"NFL": {"Spread", "Moneyline", "1H Spread", "1H ML"}, "CFB": {"Spread", "ML", "1H Spread", "1H ML"}}
+# Totals audit 2026-12-26: NFL model total = 0.66x the close (2021-25), no information beyond it (2026
+# significantly wrong-way), card rule -4.8% (Overs -10%); CFB totals run +4.35 high. Same hold as sides,
+# for every total and team-total market name (e.g. "Total", "1H Total", "A TT", "1H Team Total").
+NO_INFO_TOTALS = {"NFL", "CFB"}
+
+
+def no_info(sport, market):
+    return market in NO_INFO_MARKETS.get(sport, ()) or (
+        sport in NO_INFO_TOTALS and bool(re.search(r"\bTotal\b|\bTT\b", market)))
 PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
 BLEND_MODEL = 0.30   # NFL runit_ledger.BLEND_MODEL and CFB P_BLEND_MODEL (owner "Keep 30", 2026-12-26)
 EV_MAX = 0.25        # NFL runner: model-only EV above 25% is held as an outlier (held_outlier_ev_gt_25pct)
@@ -181,7 +190,7 @@ def build(rows_by_sport):
             else:
                 call = ("NO BET: model too far from DK (outlier)" if ev > EV_MAX else
                         "BET (paper 0.25u)" if ev >= EV_FLOOR and ev_blend > 0 else "NO BET: too close to DK")
-            lost_lean = call.startswith("BET") and market in NO_INFO_MARKETS.get(sport, ())
+            lost_lean = call.startswith("BET") and no_info(sport, market)
             if lost_lean:
                 call = "NO BET: " + NO_INFO
             g.setdefault(game, []).append(dict(market=market, pick=r["pick"], label=label(market, r["pick"]), odds=r["odds"],
@@ -222,7 +231,7 @@ def simple(card):
     lost = [(s, g, x) for s, games in card["games"].items() for g, lines in games.items() for x in lines
             if x.get("lost_lean")]
     if lost:
-        out.append("Held leans, not bets (NFL lost on the 2021-25 test; CFB same underdog pattern, untested):")
+        out.append("Held leans, not bets (NFL lost on the 2021-25 test; CFB same pattern, untested):")
         for s, g, x in sorted(lost, key=lambda b: -b[2]["ev_blend"]):
             gr, icon = grade(x["ev_blend"])
             out.append(f"{icon} {gr}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}")

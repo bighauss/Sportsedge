@@ -32,8 +32,8 @@ class EveryMarket(unittest.TestCase):
         lines = {x["pick"]: x for g in build({"CFB": rows})["games"]["CFB"].values() for x in g}
         self.assertEqual(lines["Over 24.5"]["flag"], "HELD")
         self.assertIn("BIAS_SUSPECT_431", lines["Over 24.5"]["call"])
-        self.assertTrue(lines["Under 20.5"]["call"].startswith("BET"))
-        self.assertTrue(lines["Over 40.5"]["call"].startswith("BET"))
+        self.assertTrue(lines["Under 20.5"]["call"].startswith("NO BET: NO_INFO_OVER_DK"))   # totals audit
+        self.assertTrue(lines["Over 40.5"]["call"].startswith("NO BET: NO_INFO_OVER_DK"))
 
     def test_inventory_lists_every_sport_and_unpriced_market(self):
         card = build({"NFL": [r("A@B", "Spread", "A +3", .5, .5)]})
@@ -49,8 +49,8 @@ class EveryMarket(unittest.TestCase):
 
     def test_too_close_is_no_bet(self):
         # projection 8.3 vs DK 8: model 52% vs DK 50% at -110 -> EV below the runner's 2% floor
-        rows = [r("A@B", "Total", "Over 8", .52, .50), r("C@D", "Total", "Over 8", .60, .50)]
-        g = build({"NFL": rows})["games"]["NFL"]
+        rows = [dict(r("A@B", "Total", "Over 8", .52, .50), sport="CBB"), dict(r("C@D", "Total", "Over 8", .60, .50), sport="CBB")]
+        g = build({"CBB": rows})["games"]["CBB"]
         self.assertEqual(g["A@B"][0]["call"], "NO BET: too close to DK")
         self.assertEqual(g["C@D"][0]["call"], "BET (paper 0.25u)")
 
@@ -137,7 +137,7 @@ class EveryMarket(unittest.TestCase):
             self.assertEqual(x["call"], "NO BET: OUT_OF_SCOPE: owner ruling, no alts", m)
             self.assertNotEqual(card["inventory"]["NFL"].get(m), "PRICED", m)
         for m in ("Halt Total", "Salt Spread"):   # word match only
-            self.assertTrue(build({"NFL": [r("A@B", m, "Over 40", .60, .50)]})["games"]["NFL"]["A@B"][0]["call"].startswith("BET"))
+            self.assertTrue(build({"CBB": [dict(r("A@B", m, "Over 40", .60, .50), sport="CBB")]})["games"]["CBB"]["A@B"][0]["call"].startswith("BET"))
         x = build({"NFL": [r("A@B", "Player props", "X Over 60.5 rec yds", .60, .50)]})["games"]["NFL"]["A@B"][0]
         self.assertEqual(x["call"], "LEAN (prop, not a bet)")
 
@@ -158,11 +158,12 @@ class EveryMarket(unittest.TestCase):
 
     def test_word_odds_and_bad_price_row(self):
         for o in ("EVEN", "\u2212110"):
-            x = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds=o)]})["games"]["NFL"]["A@B"][0]
+            x = build({"CBB": [dict(r("A@B", "Total", "Over 40", .60, .50, odds=o), sport="CBB")]})["games"]["CBB"]["A@B"][0]
             self.assertTrue(x["call"].startswith("BET"), o)
-        card = build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds="pk"), r("C@D", "Total", "Over 40", .60, .50)]})
-        self.assertEqual(card["games"]["NFL"]["A@B"][0]["call"], "NO BET: bad price")
-        self.assertTrue(card["games"]["NFL"]["C@D"][0]["call"].startswith("BET"))
+        card = build({"CBB": [dict(r("A@B", "Total", "Over 40", .60, .50, odds="pk"), sport="CBB"),
+                              dict(r("C@D", "Total", "Over 40", .60, .50), sport="CBB")]})
+        self.assertEqual(card["games"]["CBB"]["A@B"][0]["call"], "NO BET: bad price")
+        self.assertTrue(card["games"]["CBB"]["C@D"][0]["call"].startswith("BET"))
         markdown(card), simple(card)
         with self.assertRaises(ValueError):
             build({"NFL": [r("A@B", "Total", "Over 40", .60, .50, odds=50)]})
@@ -212,7 +213,7 @@ class PropRouting(unittest.TestCase):
 class NoInfoSides(unittest.TestCase):
     """Owner 2026-12-26 ("All"): R2 margins are ~0.65x DK's and the card rule lost on 2021-25 holdout
     (ML dogs -12%, spread dogs -2%, favs -22..-26%). NFL/CFB side markets are held; the would-be bets
-    are listed separately as leans that lost on test. Totals are unaffected."""
+    are listed separately as leans that lost on test. (Totals: see NoInfoTotals.)"""
 
     def test_nfl_side_held_and_listed_as_lost_lean(self):
         card = build({"NFL": [r("A@B", "Moneyline", "A ML", .45, .40, odds=+150),
@@ -220,7 +221,7 @@ class NoInfoSides(unittest.TestCase):
         lines = {l["market"]: l for l in card["games"]["NFL"]["A@B"]}
         self.assertTrue(lines["Moneyline"]["call"].startswith("NO BET: NO_INFO_OVER_DK"))
         self.assertTrue(lines["Moneyline"]["lost_lean"])
-        self.assertTrue(lines["Total"]["call"].startswith("BET"))
+        self.assertTrue(lines["Total"]["call"].startswith("NO BET: NO_INFO_OVER_DK"))   # totals audit
         out = simple(card)
         main, _, tail = out.partition("Held leans, not bets")
         self.assertNotIn("A ML", main)
@@ -232,3 +233,20 @@ class NoInfoSides(unittest.TestCase):
             x["sport"] = "CFB"
         for l in build({"CFB": rows})["games"]["CFB"]["A@B"]:
             self.assertTrue(l["call"].startswith("NO BET: NO_INFO_OVER_DK"), l)
+
+
+class NoInfoTotals(unittest.TestCase):
+    """Totals audit 2026-12-26: NFL model total = 0.66x the close on 2021-25, no information beyond it
+    (2026 significantly wrong-way), card rule -4.8% (Overs -10%); CFB totals +4.35 high. Same hold as sides."""
+
+    def test_nfl_totals_and_team_totals_held(self):
+        rows = [r("A@B", m, p, .60, .50) for m, p in (("Total", "Under 40"), ("1H Total", "1H Under 20"),
+                                                    ("A TT", "A TT Under 20.5"), ("1H Team Total", "A 1H TT Under 9.5"))]
+        for l in build({"NFL": rows})["games"]["NFL"]["A@B"]:
+            self.assertTrue(l["call"].startswith("NO BET: NO_INFO_OVER_DK"), l["market"])
+            self.assertTrue(l["lost_lean"])
+
+    def test_cbb_total_still_bets(self):
+        x = r("A@B", "Total", "Under 140", .60, .50)
+        x["sport"] = "CBB"
+        self.assertTrue(build({"CBB": [x]})["games"]["CBB"]["A@B"][0]["call"].startswith("BET"))
