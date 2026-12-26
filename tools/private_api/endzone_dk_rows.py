@@ -71,6 +71,8 @@ def endzone_rows(props, asof_utc):
                 raise ValueError("missing identity")
             if p.get("bookmaker") != "draftkings":
                 raise ValueError("not DraftKings")
+            if p.get("is_pregame") is False:
+                raise ValueError("provider marks the quote not pregame")
             mk = MARKET.get(p.get("market"))
             if mk is None:
                 raise ValueError("market not mapped")
@@ -144,6 +146,11 @@ def endzone_game_rows(odds_payloads, asof_utc):
                 raise ValueError("duplicate DraftKings books")
             if not snap:
                 raise ValueError("no DraftKings snapshot")
+            if snap.get("is_pregame") is False:
+                raise ValueError("provider marks the snapshot not pregame")
+            teams = (g.get("away_team"), g.get("home_team"))
+            if not all(isinstance(t, str) and t.strip() for t in teams) or teams[0].strip() == teams[1].strip():
+                raise ValueError("missing or self-matched team identity")
             cap, start = _t(snap["captured_at"]), _t(g["kickoff"])
             if asof >= start or not cap < start:
                 raise ValueError("captured at or after kickoff")
@@ -158,11 +165,19 @@ def endzone_game_rows(odds_payloads, asof_utc):
                    "ml_a": _price(snap["ml_away"]), "ml_h": _price(snap["ml_home"]),
                    "source": "endzoneapi_draftkings", "captured_at": snap["captured_at"], "kickoff": g["kickoff"],
                    "game_id": g.get("game_id")}
-            if not all(math.isfinite(row[k]) for k in ("spread", "total")):
+            if not all(math.isfinite(row[k]) for k in ("spread", "total")) or row["total"] <= 0:
                 raise ValueError("bad line")
         except (KeyError, TypeError, ValueError) as e:
             refused.append({"game": key, "reason": str(e)}); continue
         rows.append(row)
+    # one provider game id must name one event in every vintage; otherwise refuse all of its rows
+    ident = {}
+    for r in rows:
+        if r["game_id"]:
+            ident.setdefault(r["game_id"], set()).add((r["away"], r["home"], _t(r["kickoff"])))
+    bad = {gid for gid, s in ident.items() if len(s) > 1}
+    refused += [{"game": gid, "reason": "conflicting event identity across vintages"} for gid in sorted(bad)]
+    rows = [r for r in rows if r["game_id"] not in bad]
     return _latest(rows, lambda r: r["game_id"] or (r["away"], r["home"], r["kickoff"]),
                    refused), refused
 
