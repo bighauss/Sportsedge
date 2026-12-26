@@ -107,3 +107,15 @@ Positive yards are bucketed to the nearest positive integer (a positive draw bel
   unchanged, so the preregistered forward test above still scores frozen U1. Run the challenger in
   shadow with `cli.py --params research/nfl_usage_props/params_td_skill_20261214.json`. Promotion to
   frozen U1 needs its own forward test and the owner's word. A `fit_eval.py` refit does not fit `td_skill`.
+
+### Evidence bound (2026-12-16). Not a rerun, not a card
+The paired holdout in `td_skill_report.json` is unbound. This repo has
+`research/nfl_warehouse/warehouse.py` and does not have `receipts.jsonl` or the table bytes.
+`td_skill_eval.py` requires `--wh`. `load_warehouse` on an empty directory fails closed with
+`NO_DATA: stats_player_week_2019 has no capture before 2026-12-14T01:03:43Z` at freeze
+`2026-12-14T01:03:43Z`. Those holdout numbers were not regenerated and are not claimed as reproduced.
+The bound artifact is the synthetic pricing-mean sha256
+`66edcc48a11293afeeb419e20ec667e64704c202735c0b34b732064687f7d5ee` pinned in
+`tests/test_u1_td_773_synthetic_parity.py` (8-week league matching `test_td_skill_off_by_default`,
+params with no `td_skill`, canonical mean dicts identical at `4dc5ff47^` and HEAD). `{k_r: 3, k_c: 5}`
+on the HEAD copy moves at least one mean; that difference is not a holdout result. PAPER / 0u.
