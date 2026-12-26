@@ -85,3 +85,50 @@ class Bridge(unittest.TestCase):
             E.main(["--endzone-odds", str(d/"ez"), "--capture-board", str(d/"cap"),
                     "--out", str(d/"rows"), "--compare-out", str(d/"diff"), "--asof-utc", NOW])
             self.assertEqual(json.loads((d/"diff").read_text())["game_diffs"][0][1], "spread")
+
+
+class OwnerCaptureStamps(unittest.TestCase):
+    """Owner captures carry one capture time per file (screenshot clock / Muse stamp), not per row."""
+    def setUp(self):
+        import tempfile, json
+        self.json = json
+        self.d = Path(tempfile.mkdtemp())
+        (self.d / "ez").write_text(json.dumps({"data": {"props": [p("A")]}}))
+        (self.d / "odds").write_text(json.dumps(odds()))
+
+    def test_unstamped_capture_is_a_clear_refusal_not_a_crash(self):
+        (self.d / "cap").write_text(self.json.dumps([{"player": "A", "market": "reception_yds", "line": 49.5,
+                                                      "over": -115, "under": -105}]))
+        with self.assertRaisesRegex(ValueError, "missing captured_at"):
+            E.main(["--endzone", str(self.d / "ez"), "--capture", str(self.d / "cap"),
+                    "--asof-utc", NOW, "--out", str(self.d / "o")])
+
+    def test_captured_utc_stamps_rows_and_takes_start_from_endzone(self):
+        (self.d / "cap").write_text(self.json.dumps([{"player": "A", "market": "reception_yds", "line": 49.5,
+                                                      "over": -115, "under": -105}]))
+        E.main(["--endzone", str(self.d / "ez"), "--capture", str(self.d / "cap"), "--captured-utc",
+                "2026-12-26T20:00:00Z", "--asof-utc", NOW, "--out", str(self.d / "o"), "--compare-out", str(self.d / "c")])
+        rows = self.json.loads((self.d / "o").read_text())["rows"]
+        self.assertEqual([(r["source"], r["line"], r["game_id"]) for r in rows],
+                         [("owner_capture", 49.5, "2026_16_CIN_IND")])
+        self.assertEqual(self.json.loads((self.d / "c").read_text())["differ"], 1)
+
+    def test_capture_after_asof_or_unmatched_is_refused(self):
+        (self.d / "cap").write_text(self.json.dumps([{"player": "A", "market": "reception_yds", "line": 49.5,
+                                                      "over": -115, "under": -105}]))
+        with self.assertRaises(ValueError):
+            E.main(["--endzone", str(self.d / "ez"), "--capture", str(self.d / "cap"), "--captured-utc",
+                    "2026-12-26T20:45:00Z", "--asof-utc", NOW, "--out", str(self.d / "o")])
+        (self.d / "cap2").write_text(self.json.dumps([{"player": "Nobody", "market": "reception_yds", "line": 9.5,
+                                                       "over": -115, "under": -105}]))
+        with self.assertRaisesRegex(ValueError, "missing captured_at or scheduled_start"):
+            E.main(["--endzone", str(self.d / "ez"), "--capture", str(self.d / "cap2"), "--captured-utc",
+                    "2026-12-26T20:00:00Z", "--asof-utc", NOW, "--out", str(self.d / "o2")])
+
+    def test_screenshot_board_game_is_stamped_and_wins(self):
+        (self.d / "cb").write_text(self.json.dumps({"games": [{"book": "DK", "away": "CIN", "home": "IND", "spread": 9.0,
+                                                               "sp_a": -110, "sp_h": -110}]}))
+        E.main(["--endzone-odds", str(self.d / "odds"), "--capture-board", str(self.d / "cb"), "--captured-utc",
+                "2026-12-26T20:00:00Z", "--asof-utc", NOW, "--out", str(self.d / "o"), "--board-out", str(self.d / "b")])
+        g, = self.json.loads((self.d / "b").read_text())["games"]
+        self.assertEqual((g["spread"], g["market_sources"]["spread"][0], g["ml_a"]), (9.0, "owner_capture", -436))

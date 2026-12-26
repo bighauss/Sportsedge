@@ -158,8 +158,27 @@ GROUPS = (("spread", "sp_a", "sp_h"), ("total", "o", "u"), ("ml_a", "ml_h"))
 def validate_owner(r, asof, start):
     if r.get("book", "DK") != "DK" or r.get("bookmaker", "draftkings") != "draftkings":
         raise ValueError("non-DK owner input")
+    if not r.get("captured_at") or not r.get(start):
+        raise ValueError(f"owner row missing captured_at or {start}: {r.get('player') or (r.get('away'), r.get('home'))}")
     if not _t(r["captured_at"]) <= asof < _t(r[start]):
         raise ValueError("owner snapshot outside pregame window")
+
+
+def stamp_owner(capture, endzone, captured_utc, key, match):
+    """Owner captures carry one capture time per file, not per row: stamp it (--captured-utc) and take the
+    start time and game id from the matching EndzoneAPI row. A row with no match keeps no start and is refused."""
+    out = []
+    for r in capture:
+        r = dict(r)
+        if not r.get("captured_at") and captured_utc:
+            r["captured_at"] = captured_utc
+        m = next((b for b in endzone if match(r, b)), None)
+        if m:
+            r.setdefault(key, m[key])
+            if m.get("game_id"):
+                r.setdefault("game_id", m["game_id"])
+        out.append(r)
+    return out
 
 
 def build_board(cb, games, rows, asof):
@@ -246,6 +265,7 @@ def main(argv=None):
     ap.add_argument("--board-out", help="write an NFL runner board {games, props} (DK game rows + DK props)")
     ap.add_argument("--capture")
     ap.add_argument("--asof-utc", required=True)
+    ap.add_argument("--captured-utc", help="owner capture time (screenshot clock or Muse stamp), UTC Z; stamps owner rows without captured_at")
     ap.add_argument("--out", required=True)
     ap.add_argument("--compare-out")
     a = ap.parse_args(argv)
@@ -254,7 +274,7 @@ def main(argv=None):
         d = json.loads(Path(f).read_text())
         props += (d.get("data", d)).get("props", [])
     ez, refused = endzone_rows(props, a.asof_utc)
-    cap = _load_rows(a.capture) if a.capture else []
+    cap = stamp_owner(_load_rows(a.capture) if a.capture else [], ez, a.captured_utc, "scheduled_start", same_offer)
     asof = _t(a.asof_utc)
     for i, r in enumerate(cap):
         if any(same_offer(r, b) or same_offer(b, r) for b in cap[:i]):
@@ -273,6 +293,9 @@ def main(argv=None):
     if a.board_out or (a.compare_out and (a.capture_board or a.endzone_odds)):
         gm, grefused = endzone_game_rows([json.loads(Path(f).read_text()) for f in a.endzone_odds], a.asof_utc)
         cb = json.loads(Path(a.capture_board).read_text()) if a.capture_board else {}
+        pair = lambda g, b: (g.get("away"), g.get("home")) == (b["away"], b["home"])
+        cb = dict(cb, games=stamp_owner(cb.get("games", []), gm, a.captured_utc, "kickoff", pair),
+                  props=[dict(x, captured_at=x.get("captured_at") or a.captured_utc) for x in cb.get("props", [])])
         board = build_board(cb, gm, rows, asof)
         board["endzone_refused_games"] = grefused
         summary.update(board_props=len(board["props"]), skipped=len(board["skipped_props"]))
