@@ -48,9 +48,11 @@ class ConvertError(Exception):
     pass
 
 
-def body(env):
+def body(env, role=None):
     if env.get("service") != "oddspapi" or env.get("http_status") != 200:
         raise ConvertError(f"NOT_AN_OK_ODDSPAPI_RESPONSE {env.get('tool')} {env.get('http_status')}")
+    if role is not None and env.get("tool") != role:
+        raise ConvertError(f"UNEXPECTED_RESPONSE_ROLE want {role} got {env.get('tool')}")
     b = env["body"]
     return json.loads(b) if isinstance(b, str) else b
 
@@ -195,13 +197,20 @@ def main(argv=None):
         raise ConvertError("DUPLICATE_INPUT_FILE")
     raw = {p: open(p, "rb").read() for p in paths}
     env = {p: json.loads(b) for p, b in raw.items()}
-    catalog = {m["marketId"]: m for m in body(env[a.markets])}
-    fixtures = body(env[a.fixtures])
+    catalog = {}
+    for m in body(env[a.markets], "markets"):
+        if catalog.setdefault(m["marketId"], m) != m:
+            raise ConvertError(f"CATALOG_MARKET_ID_CONFLICT {m['marketId']}")
+    fixtures = body(env[a.fixtures], "fixtures")
     out_rows, report, labels = [], [], {}
     for p in a.odds:
         e = env[p]
         observed = observation(e)
-        rows, rep = fixture_rows(body(e), catalog, fixtures, observed)
+        b = body(e, "odds")
+        asked = (e.get("params") or {}).get("fixtureId")
+        if not asked or asked != b.get("fixtureId"):
+            raise ConvertError(f"ODDS_REQUEST_FIXTURE_MISMATCH asked {asked} got {b.get('fixtureId')}")
+        rows, rep = fixture_rows(b, catalog, fixtures, observed)
         for r in rows:
             if labels.setdefault(r["game"], p) != p:
                 raise ConvertError(f"GAME_IN_TWO_RESPONSES {r['game']}")
@@ -216,9 +225,10 @@ def main(argv=None):
         f.write(buf.getvalue())
     prov = {"schema": "sportsedge-oddspapi-dk-csv-v1", "source": "oddspapi v4, bookmaker draftkings",
             "price_role": "gap fill after the owner/Muse capture (owner ruling 2026-12-26)",
-            "inputs": {os.path.basename(p): {"sha256": hashlib.sha256(b).hexdigest(),
-                                             "request_utc": env[p].get("request_utc"),
-                                             "response_utc": env[p].get("response_utc")} for p, b in raw.items()},
+            "inputs": {role: {"file": os.path.basename(p), "sha256": hashlib.sha256(raw[p]).hexdigest(),
+                              "request_utc": env[p].get("request_utc"), "response_utc": env[p].get("response_utc")}
+                       for role, p in [("markets", a.markets), ("fixtures", a.fixtures)] +
+                       [(f"odds[{i}]", p) for i, p in enumerate(a.odds)]},
             "csv_sha256": hashlib.sha256(buf.getvalue().encode()).hexdigest(), "report": report}
     fd = os.open(a.out + ".provenance.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:

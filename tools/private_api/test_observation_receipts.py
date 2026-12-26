@@ -82,6 +82,7 @@ class Observation(unittest.TestCase):
             def w(name, tool, body):
                 p = os.path.join(d, name)
                 Path(p).write_text(json.dumps({"service": "oddspapi", "tool": tool, "http_status": 200,
+                                               "params": {"fixtureId": "F1"} if tool == "odds" else {},
                                                "request_utc": "2026-12-26T14:15:19Z", "body": json.dumps(body)}))
                 return p
             m, f, o = w("m.json", "markets", list(CAT.values())), w("f.json", "fixtures", FIX), w("o.json", "odds", odds(BASE))
