@@ -37,6 +37,29 @@ def _price(x):
     return int(a)
 
 
+def _line(x):
+    value = float(x)
+    if isinstance(x, bool) or not math.isfinite(value) or not (value * 2).is_integer():
+        raise ValueError("line must be on the half-point grid")
+    return value
+
+
+def _latest(rows, identity, refused):
+    groups = {}
+    for row in rows:
+        groups.setdefault(identity(row), []).append(row)
+    result = []
+    for key, group in groups.items():
+        newest = max(_t(r["captured_at"]) for r in group)
+        candidates = [r for r in group if _t(r["captured_at"]) == newest]
+        if any(r != candidates[0] for r in candidates[1:]):
+            refused.append({"identity": key, "reason": "conflicting latest quotes",
+                            "count": len(candidates)})
+            continue
+        result.append(candidates[0])
+    return result
+
+
 def endzone_rows(props, asof_utc):
     """Returns (rows, refused). asof_utc: run time; a row must be captured at or before it and before start."""
     asof = _t(asof_utc)
@@ -56,7 +79,7 @@ def endzone_rows(props, asof_utc):
                 raise ValueError("captured at or after scheduled start")
             if cap > asof:
                 raise ValueError("captured after the run's as-of time")
-            line = float(p["line"])
+            line = _line(p["line"])
             if not math.isfinite(line):
                 raise ValueError("bad line")
             o, u = _price(p["over_odds"]), _price(p["under_odds"])
@@ -66,12 +89,9 @@ def endzone_rows(props, asof_utc):
                      "line": line, "over": o, "under": u, "source": "endzoneapi_draftkings",
                      "captured_at": p["captured_at"], "scheduled_start": p["scheduled_start"]})
     # one row per player and market: the latest capture before start
-    best = {}
-    for r in rows:
-        k = (r["game_id"], r["player"].strip().casefold(), r["market"])
-        if k not in best or _t(r["captured_at"]) > _t(best[k]["captured_at"]):
-            best[k] = r
-    return sorted(best.values(), key=lambda r: (r["market"], r["player"])), refused
+    selected = _latest(rows, lambda r: (r["game_id"], r["player"].strip().casefold(),
+                                         r["market"]), refused)
+    return sorted(selected, key=lambda r: (r["market"], r["player"], str(r["game_id"]))), refused
 
 
 def same_offer(a, b):
@@ -83,7 +103,13 @@ def same_offer(a, b):
 def merge(capture, endzone):
     out = [dict(r, source=r.get("source", "owner_capture")) for r in capture]
     for r in capture:
-        if sum(same_offer(r, b) for b in endzone) > 1:
+        matches = [b for b in endzone if same_offer(r, b)]
+        for b in matches:
+            if r.get("gsis_id") and b.get("gsis_id") and r["gsis_id"] != b["gsis_id"]:
+                raise ValueError("conflicting player IDs")
+            if r.get("scheduled_start") and _t(r["scheduled_start"]) != _t(b["scheduled_start"]):
+                raise ValueError("conflicting prop event clocks")
+        if len(matches) > 1:
             raise ValueError("ambiguous owner prop requires game_id")
     return out + [b for b in endzone if not any(same_offer(r, b) for r in capture)]
 
@@ -114,6 +140,8 @@ def endzone_game_rows(odds_payloads, asof_utc):
         dk = [b for b in g.get("books", []) if b.get("bookmaker") == "draftkings"]
         snap = dk[0].get("latest") if dk else None
         try:
+            if len(dk) > 1:
+                raise ValueError("duplicate DraftKings books")
             if not snap:
                 raise ValueError("no DraftKings snapshot")
             cap, start = _t(snap["captured_at"]), _t(g["kickoff"])
@@ -121,11 +149,11 @@ def endzone_game_rows(odds_payloads, asof_utc):
                 raise ValueError("captured at or after kickoff")
             if cap > asof:
                 raise ValueError("captured after the run's as-of time")
-            if float(snap["spread_home"]) != -float(snap["spread_away"]):
+            if _line(snap["spread_home"]) != -_line(snap["spread_away"]):
                 raise ValueError("spread sides disagree")
             row = {"book": "DK", "away": g["away_team"], "home": g["home_team"],
                    "spread": float(snap["spread_home"]), "sp_a": _price(snap["spread_away_odds"]),
-                   "sp_h": _price(snap["spread_home_odds"]), "total": float(snap["total"]),
+                   "sp_h": _price(snap["spread_home_odds"]), "total": _line(snap["total"]),
                    "o": _price(snap["total_over_odds"]), "u": _price(snap["total_under_odds"]),
                    "ml_a": _price(snap["ml_away"]), "ml_h": _price(snap["ml_home"]),
                    "source": "endzoneapi_draftkings", "captured_at": snap["captured_at"], "kickoff": g["kickoff"],
@@ -135,12 +163,8 @@ def endzone_game_rows(odds_payloads, asof_utc):
         except (KeyError, TypeError, ValueError) as e:
             refused.append({"game": key, "reason": str(e)}); continue
         rows.append(row)
-    latest = {}
-    for row in rows:
-        key = row["game_id"] or (row["away"], row["home"], row["kickoff"])
-        if key not in latest or _t(row["captured_at"]) > _t(latest[key]["captured_at"]):
-            latest[key] = row
-    return list(latest.values()), refused
+    return _latest(rows, lambda r: r["game_id"] or (r["away"], r["home"], r["kickoff"]),
+                   refused), refused
 
 
 def merge_games(capture, endzone):
@@ -212,7 +236,7 @@ def build_board(cb, games, rows, asof):
             for k in group:
                 if src.get(k) is None:
                     raise ValueError("incomplete market, cannot mix sides")
-                value = float(src[k]) if k in ("spread", "total") else _price(src[k])
+                value = _line(src[k]) if k in ("spread", "total") else _price(src[k])
                 if not math.isfinite(value):
                     raise ValueError("bad game line")
                 if b and value != b[k]:
@@ -280,7 +304,7 @@ def main(argv=None):
         if any(same_offer(r, b) or same_offer(b, r) for b in cap[:i]):
             raise ValueError("duplicate owner offer")
         validate_owner(r, asof, "scheduled_start")
-        if not r["player"].strip() or not math.isfinite(float(r["line"])):
+        if not r["player"].strip() or not math.isfinite(_line(r["line"])):
             raise ValueError("invalid owner prop")
         r["over"], r["under"] = _price(r["over"]), _price(r["under"])
     rows = merge(cap, ez)

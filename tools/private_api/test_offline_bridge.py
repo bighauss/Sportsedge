@@ -86,6 +86,46 @@ class Bridge(unittest.TestCase):
                     "--out", str(d/"rows"), "--compare-out", str(d/"diff"), "--asof-utc", NOW])
             self.assertEqual(json.loads((d/"diff").read_text())["game_diffs"][0][1], "spread")
 
+    def test_conflicting_simultaneous_quotes(self):
+        for quotes in ([p(), p(line=51.5)], [p(line=51.5), p()]):
+            rows, refused = E.endzone_rows(quotes, NOW)
+            self.assertFalse(rows)
+            self.assertTrue(refused)
+        rows, refused = E.endzone_game_rows([odds(), odds(sh=8,sa=-8)], NOW)
+        self.assertFalse(rows)
+        self.assertTrue(refused)
+
+    def test_multi_book_duplicate_and_bad_grid(self):
+        g = odds()
+        g["data"]["books"] *= 2
+        self.assertFalse(E.endzone_game_rows([g], NOW)[0])
+        self.assertFalse(E.endzone_rows([p(line=True),p(line=1.25)], NOW)[0])
+
+    def test_owner_id_mismatch(self):
+        rows, _ = E.endzone_rows([p()], NOW)
+        with self.assertRaises(ValueError):
+            E.merge([dict(rows[0], gsis_id="different")], rows)
+
+    def test_all_supported_over_milestones_use_both_prices(self):
+        props = [p(mk="player_"+market, line=line)
+                 for market,line in (("pass_yds",210.5),("rush_yds",44.5),("reception_yds",48.5),
+                                     ("receptions",4.5),("pass_tds",1.5))]
+        b = self.board(props)
+        result = R.run(b, {"CIN@IND":{"away_pts":30., "home_pts":22., "source":"test",
+                                      "ratings_half_present":True}}, asof_utc=NOW)
+        offers = [x for x in result["rows"] if x["kind"] == "prop"]
+        self.assertEqual(len(offers),5)
+        self.assertEqual({r["line"] for r in offers},{211,45,49,5,2})
+        for r in offers:
+            self.assertEqual(r["vig_basis"], "two_sided_novig")
+            self.assertIsNotNone(r["model_p"])
+
+    def test_unmapped_runner_markets_are_accounted_for(self):
+        raw = [p(mk=market, line=1.5) for market in E.MARKET]
+        b = self.board(raw)
+        self.assertEqual(len(b["props"])+len(b["skipped_props"]),len(raw))
+        self.assertEqual(len(b["props"]),5)
+
 
 class OwnerCaptureStamps(unittest.TestCase):
     """Owner captures carry one capture time per file (screenshot clock / Muse stamp), not per row."""
