@@ -1,0 +1,256 @@
+{
+ "constants": {
+  "half_life_days": 120.0,
+  "ridge": 8.0
+ },
+ "freeze_utc": "2026-12-26T17:00:00Z",
+ "hfa": 3.361,
+ "inputs_sha256": {
+  "/tmp/claude-0/s/559198753695/scratchpad/bench/games_2024.json": "b893ef19c38725ab4b9cf32f8aaf366e5720b45ec35e386dbe2deaabdf6bf9e3",
+  "/tmp/claude-0/s/559198753695/scratchpad/bench/games_2025.json": "029419e839bd5af9cec0b31ee42896b5620418556361bb48369d3fd2ae33425e",
+  "/tmp/claude-0/s/559198753695/scratchpad/bench/games_2026.json": "50e209a3709962508d035906d820adc34893caf39001364adc7bafbe848f3861",
+  "/tmp/claude-0/s/559198753695/scratchpad/cfb_bowl_matrix_20261226/games_postseason_2026_raw.json": "0c3e436e0acd198d16a4f2e430c24c152a1eb0ba59ee1f51857b1abf5946185e"
+ },
+ "latest_train_start": "2026-12-25T00:00:00.000Z",
+ "note": "PAPER / 0u. Model margins only; no prices. Frozen before kickoff of every listed game.",
+ "projections": [
+  {
+   "away": "James Madison",
+   "cfbd_id": 401874418,
+   "home": "Pittsburgh",
+   "neutral": true,
+   "oa1_home_margin": -9.258,
+   "oa1_total": 53.95,
+   "owner_excluded": false,
+   "start_utc": "2026-12-26T19:00:00.000Z"
+  },
+  {
+   "away": "Illinois",
+   "cfbd_id": 401874419,
+   "home": "North Carolina",
+   "neutral": true,
+   "oa1_home_margin": 1.684,
+   "oa1_total": 47.294,
+   "owner_excluded": true,
+   "start_utc": "2026-12-26T20:30:00.000Z"
+  },
+  {
+   "away": "Marshall",
+   "cfbd_id": 401874420,
+   "home": "Central Michigan",
+   "neutral": true,
+   "oa1_home_margin": 1.478,
+   "oa1_total": 45.549,
+   "owner_excluded": false,
+   "start_utc": "2026-12-26T22:30:00.000Z"
+  },
+  {
+   "away": "Minnesota",
+   "cfbd_id": 401874422,
+   "home": "UCF",
+   "neutral": true,
+   "oa1_home_margin": 2.038,
+   "oa1_total": 48.679,
+   "owner_excluded": false,
+   "start_utc": "2026-12-27T00:30:00.000Z"
+  },
+  {
+   "away": "Army",
+   "cfbd_id": 401874423,
+   "home": "Virginia Tech",
+   "neutral": true,
+   "oa1_home_margin": -3.155,
+   "oa1_total": 50.792,
+   "owner_excluded": false,
+   "start_utc": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "away": "Duke",
+   "cfbd_id": 401915453,
+   "home": "Arizona",
+   "neutral": true,
+   "oa1_home_margin": 1.125,
+   "oa1_total": 49.5,
+   "owner_excluded": false,
+   "start_utc": "2026-12-28T22:00:00.000Z"
+  },
+  {
+   "away": "East Carolina",
+   "cfbd_id": 401874424,
+   "home": "South Carolina",
+   "neutral": true,
+   "oa1_home_margin": 2.395,
+   "oa1_total": 45.905,
+   "owner_excluded": false,
+   "start_utc": "2026-12-29T19:00:00.000Z"
+  },
+  {
+   "away": "Oklahoma State",
+   "cfbd_id": 401874425,
+   "home": "Clemson",
+   "neutral": true,
+   "oa1_home_margin": -2.932,
+   "oa1_total": 52.607,
+   "owner_excluded": false,
+   "start_utc": "2026-12-29T22:30:00.000Z"
+  },
+  {
+   "away": "Houston",
+   "cfbd_id": 401874426,
+   "home": "Oregon",
+   "neutral": true,
+   "oa1_home_margin": 3.514,
+   "oa1_total": 52.78,
+   "owner_excluded": false,
+   "start_utc": "2026-12-30T02:00:00.000Z"
+  },
+  {
+   "away": "Louisville",
+   "cfbd_id": 401874427,
+   "home": "Auburn",
+   "neutral": true,
+   "oa1_home_margin": -3.339,
+   "oa1_total": 53.031,
+   "owner_excluded": false,
+   "start_utc": "2026-12-30T16:30:00.000Z"
+  },
+  {
+   "away": "Penn State",
+   "cfbd_id": 401874428,
+   "home": "Kentucky",
+   "neutral": true,
+   "oa1_home_margin": -4.028,
+   "oa1_total": 48.385,
+   "owner_excluded": false,
+   "start_utc": "2026-12-30T20:00:00.000Z"
+  },
+  {
+   "away": "Miami",
+   "cfbd_id": 401874299,
+   "home": "Utah",
+   "neutral": true,
+   "oa1_home_margin": -1.296,
+   "oa1_total": 58.567,
+   "owner_excluded": false,
+   "start_utc": "2026-12-31T00:30:00.000Z"
+  },
+  {
+   "away": "Florida",
+   "cfbd_id": 401874429,
+   "home": "Nebraska",
+   "neutral": true,
+   "oa1_home_margin": 1.522,
+   "oa1_total": 47.248,
+   "owner_excluded": false,
+   "start_utc": "2026-12-31T17:00:00.000Z"
+  },
+  {
+   "away": "SMU",
+   "cfbd_id": 401874396,
+   "home": "UCLA",
+   "neutral": true,
+   "oa1_home_margin": 1.56,
+   "oa1_total": 49.494,
+   "owner_excluded": false,
+   "start_utc": "2026-12-31T19:00:00.000Z"
+  },
+  {
+   "away": "USC",
+   "cfbd_id": 401874430,
+   "home": "Ole Miss",
+   "neutral": true,
+   "oa1_home_margin": -0.432,
+   "oa1_total": 55.433,
+   "owner_excluded": false,
+   "start_utc": "2026-12-31T20:45:00.000Z"
+  },
+  {
+   "away": "Baylor",
+   "cfbd_id": 401874431,
+   "home": "Missouri",
+   "neutral": true,
+   "oa1_home_margin": -0.525,
+   "oa1_total": 47.924,
+   "owner_excluded": false,
+   "start_utc": "2027-01-01T00:30:00.000Z"
+  },
+  {
+   "away": "Iowa",
+   "cfbd_id": 401874320,
+   "home": "Notre Dame",
+   "neutral": true,
+   "oa1_home_margin": 5.425,
+   "oa1_total": 45.127,
+   "owner_excluded": false,
+   "start_utc": "2027-01-01T17:00:00.000Z"
+  },
+  {
+   "away": "BYU",
+   "cfbd_id": 401874342,
+   "home": "Georgia",
+   "neutral": true,
+   "oa1_home_margin": 7.93,
+   "oa1_total": 48.949,
+   "owner_excluded": false,
+   "start_utc": "2027-01-01T21:00:00.000Z"
+  },
+  {
+   "away": "Texas",
+   "cfbd_id": 401874321,
+   "home": "Wake Forest",
+   "neutral": true,
+   "oa1_home_margin": 3.727,
+   "oa1_total": 50.406,
+   "owner_excluded": false,
+   "start_utc": "2027-01-02T01:00:00.000Z"
+  },
+  {
+   "away": "Oklahoma",
+   "cfbd_id": 401874432,
+   "home": "Wisconsin",
+   "neutral": true,
+   "oa1_home_margin": 0.176,
+   "oa1_total": 39.603,
+   "owner_excluded": false,
+   "start_utc": "2027-01-02T17:00:00.000Z"
+  },
+  {
+   "away": "Memphis",
+   "cfbd_id": 401874433,
+   "home": "Louisiana Tech",
+   "neutral": true,
+   "oa1_home_margin": 0.606,
+   "oa1_total": 58.558,
+   "owner_excluded": false,
+   "start_utc": "2027-01-02T20:30:00.000Z"
+  },
+  {
+   "away": "Ohio",
+   "cfbd_id": 401923399,
+   "home": "North Dakota State",
+   "neutral": true,
+   "oa1_home_margin": 4.491,
+   "oa1_total": 48.197,
+   "owner_excluded": false,
+   "start_utc": "2027-01-02T21:30:00.000Z"
+  },
+  {
+   "away": "Iowa State",
+   "cfbd_id": 401874395,
+   "home": "LSU",
+   "neutral": true,
+   "oa1_home_margin": 5.638,
+   "oa1_total": 51.023,
+   "owner_excluded": false,
+   "start_utc": "2027-01-03T00:30:00.000Z"
+  }
+ ],
+ "schema": "sportsedge-oa1-forward-bowls-v1",
+ "skipped": [
+  [
+   401874417,
+   "kickoff not after freeze"
+  ]
+ ],
+ "train_games": 2775
+}
