@@ -39,11 +39,16 @@ def load(folder):
                 n = lambda a: float(x[a] or 0)
                 rows.append(dict(team=x["team"], season=int(x["season"]), week=int(x["week"]),
                                  game_id=f'{x["season"]}-{x["week"]}-{x["team"]}',
-                                 pid=x["player_id"], name=x["player_name"], role=x["position"],
+                                 pid=x["player_id"] or f"unresolved-{len(rows)}", name=x["player_name"], role=x["position"],
                                  snap=float(x["offense_pct"]), tgt=int(x["targets"]), car=int(x["carries"]),
                                  att=int(x["attempts"]), rec=n("receptions"), recyd=n("receiving_yards"),
                                  rushyd=n("rushing_yards"), comp=n("completions"), passyd=n("passing_yards"),
                                  passtd=n("passing_tds")))
+    tot = defaultdict(lambda: [0, 0])  # replay-identical team totals per game
+    for r in rows:
+        t = tot[r["game_id"]]; t[0] += r["att"]; t[1] += r["car"]
+    for r in rows:
+        r["t_att"], r["t_car"] = tot[r["game_id"]]
     return rows
 
 
