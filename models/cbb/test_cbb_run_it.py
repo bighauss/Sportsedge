@@ -603,7 +603,8 @@ class EVReporting(unittest.TestCase):
     def test_report_rows_and_ranking_equal_main(self):
         # #617 split: every field main emitted keeps main's value and order; the diagnostic is additive.
         main_keys = {"game_id", "market", "line", "side", "price", "captured_utc", "book", "independent_ev", "grid",
-                     "ev_basis", "state", "guard", "external_consensus", "approved_stake_u"}
+                     "ev_basis", "state", "guard", "external_consensus", "approved_stake_u",
+                     "card_ev", "model_prob", "push", "market_novig"}
         with tempfile.TemporaryDirectory() as d:
             card, names, extra = run(d)
             rows = R.ev_report_rows(card, extra)

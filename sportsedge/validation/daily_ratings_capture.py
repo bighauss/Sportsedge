@@ -23,6 +23,18 @@ def _utc(value):
     return value.astimezone(timezone.utc)
 
 
+def _parse_utc(value):
+    """Receipt stamps use a Z suffix. Python 3.10 fromisoformat rejects that suffix."""
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str):
+        text = value[:-1] + "+00:00" if value.endswith("Z") else value
+        parsed = datetime.fromisoformat(text)
+    else:
+        raise TypeError("RATINGS_CLOCK_TYPE")
+    return _utc(parsed)
+
+
 def _stamp(value):
     return value.isoformat().replace("+00:00", "Z")
 
@@ -230,7 +242,7 @@ def eligible_bytes(body, receipt, *, source, season, decision, kickoff, max_age_
             or receipt.get("url") != expected["url"] or receipt.get("state") != "CAPTURED"):
         raise ValueError("RATINGS_RECEIPT_SCOPE_MISMATCH")
     try:
-        observed, started = (_utc(datetime.fromisoformat(receipt[k])) for k in
+        observed, started = (_parse_utc(receipt[k]) for k in
                              ("observed_utc", "request_started_utc"))
     except (KeyError, ValueError, TypeError):
         raise ValueError("RATINGS_RECEIPT_CLOCK_INVALID") from None

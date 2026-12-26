@@ -97,6 +97,7 @@ def result(row, g, pstats):
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     if not (_valid_score(hp) and _valid_score(ap)): return None, "SCORE_INVALID"
+    if hp == ap: return None, "TIED_FINAL_IMPOSSIBLE"
     m, pick = row.get("market") or "", row.get("pick") or ""
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"

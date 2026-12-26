@@ -28,6 +28,16 @@ import cfb_ledger as ledger  # noqa: E402
 KO = dt.datetime(2026, 12, 26, 20, 0, tzinfo=dt.timezone.utc)
 
 
+def _espn_final(home, away):
+    sys.path.insert(0, str(ROOT / "models" / "common"))
+    import second_source as SS
+    raw = json.dumps({"events": [{"id": "9001", "date": "2026-12-26T20:00Z", "competitions": [
+        {"status": {"type": {"completed": True}},
+         "competitors": [{"homeAway": "home", "score": str(home)},
+                         {"homeAway": "away", "score": str(away)}]}]}]}).encode()
+    return SS.espn_events([raw])
+
+
 def _om_payload(hours=6, wind=10.0, rain=0.0, snow=0.0):
     return {
         "hourly": {
@@ -292,8 +302,12 @@ class HostileRunItSettlement(unittest.TestCase):
                 },
                 now=dt.datetime(2026, 12, 26, 18, 0, tzinfo=dt.timezone.utc),
             )
-            census = RG.grade(lp, [self._game()], [], [], now=dt.datetime(2026, 12, 27, 2, 0, tzinfo=dt.timezone.utc))
-            self.assertEqual(census.get("ungraded:ODDS_INVALID"), 1)
+            census = RG.grade(
+                lp, [self._game(startDate="2026-12-26T20:00:00.000Z")], [], [],
+                now=dt.datetime(2026, 12, 27, 2, 0, tzinfo=dt.timezone.utc),
+                second_source=_espn_final(35, 28),
+            )
+            self.assertEqual(census.get("held:INVALID_ODDS"), 1)
             self.assertEqual(census.get("graded"), 1)
 
 

@@ -125,7 +125,7 @@ def _line_reason(market, line, period="FG"):
     if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
         return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
     x = Decimal(line.strip())
-    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "H2") else CBB_LINE_BOUNDS
+    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "1H", "H2") else CBB_LINE_BOUNDS
     lo, hi = table.get(market, MILESTONE_BOUNDS)
     if not lo <= x <= hi:
         return "ROW_LINE_OUT_OF_RANGE"

@@ -24,7 +24,7 @@ TOKENS = {
     "grok-bot": "grok-bot-test-token-x",
     "rocky": "rocky-test-token-xxxx",
 }
-PINNED_DISPATCHER_RESULT_SHA256 = "4c8471f3c0b614f949bb64e9f2e8e2b51bf8912e8882912133eb2b6a350007ad"
+PINNED_DISPATCHER_RESULT_SHA256 = "b00c24fabf515e240692df73310476766a541625ac8c42b0567f0dc812716123"
 CBB_CARD_SHA256 = "d4a52585f925270f1022ec2a34c999e7e51288705e89105d7b7baf8201a19680"
 CBB_CANONICAL_SHA256 = "50c348302f9b5301e4a8f37a0ac3f035705db031ff76fa767328bf73f62f45f6"
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,7 +59,7 @@ def _command(checkout: Path, agent_id: str, home: Path):
     token = TOKENS.get(agent_id, "not-a-token")
     kept = ",".join(repr(key) for key in KEPT)
     script = (
-        "import io,json,os,pwd,sys\n"
+        "import io,json,os,pathlib,pwd,sys\n"
         "real_home = pwd.getpwuid(os.getuid()).pw_dir\n"
         "forbidden = os.path.abspath(os.path.join(real_home, '.local', 'share', 'sportsedge', 'runit'))\n"
         "def blocked(path):\n"
@@ -76,6 +76,7 @@ def _command(checkout: Path, agent_id: str, home: Path):
         "        raise PermissionError('OPERATOR_STORE_BLOCKED')\n"
         "    return real_open(file, *args, **kwargs)\n"
         "io.open = guard_open\n"
+        "pathlib._NormalAccessor.open = staticmethod(guard_open)\n"
         "real_scan = os.scandir\n"
         "def guard_scan(path='.'):\n"
         "    if blocked(path):\n"

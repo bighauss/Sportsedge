@@ -49,3 +49,21 @@ Not run: the full repository suite, GitHub Actions, any walk-forward against Dra
 - **HOLD — NOT APPROVED:** merging to `main`, calling any engine official, PGA production, NBA, NHL, CLV, staking. Release is not eligible. CI was not run, on purpose.
 
 0 markets validated. 0 units. Frozen engines not edited.
+
+## Resume — remaining 21 pull requests
+
+All 31 open PR heads are now in this local branch. The second wave merged clean except #780, which conflicted in two files. Resolution:
+
+- CBB coverage keeps the admitted-board count and `coverage_inventory`, and also records `input_board_rows`.
+- CFB grading keeps an invalid score as `SCORE_INVALID`, a real tie as `TIED_FINAL_IMPOSSIBLE` (not a push), and invalid odds as `held:INVALID_ODDS` with no grade row. A valid row still grades once a second source agrees.
+
+Repairs after the merge, each with a test:
+
+- Half bounds apply to period `1H` as well as `H1` and `H2`. The bridge rewrites `H1` to `1H` before the check, so a 68.5 half total was still refused.
+- Ratings receipts stamped with `Z` now parse on Python 3.10. That clock rejection was already red on main and was withholding the synthetic CBB card.
+- The replay guard no longer binds `open` as a method, which had made `Path.read_bytes` crash.
+- The CBB report test now treats `card_ev`, `model_prob`, `push`, and `market_novig` as main's fields. The only added diagnostics remain the market-blind pair.
+- The NFL replay pin moved from `4c8471f3…` to `b00c24fa…` because the integrated tree's receipt is not the #784 branch receipt. It is still 0 units and the card is empty. Both isolated processes matched.
+
+Tests after these repairs: 105 passed (`test_cbb_run_it`, replay, CFB grade, CFB hostile settlement and weather, ratings capture, CBB reconcile). Frozen blobs unchanged. Still not pushed. Still 0 markets validated.
+
