@@ -1,8 +1,11 @@
 # RUN IT — how a coding agent runs the cards (Dec 13, 2026). PAPER / 0u.
 
-Agents without a shell use `docs/RUN_IT_BRIDGE.md` (issue-comment queue). Agents with a shell
-(Claude Code, Codex, Muse) do exactly this when the owner says **run it**. Every output that carries
-DK prices stays in a private folder (0700 dir / 0600 files) outside the repo; public posts give counts only.
+For the current owner-controlled access boundary and returning-agent checks, start with
+the [shared resource inventory](integrations/SHARED_RESOURCE_INVENTORY.md#returning-agent-handoff).
+The commands below document native runner interfaces; they do not authorize live calls or establish
+Control Center readiness. Never use the legacy public issue-comment bridge for private captures,
+odds, cards, credentials, or provider output. Any example key setup below is for the authorized
+runner only, never for distributing values to agents. Publish only approved counts and hold reasons.
 
 ## 0. Before anything
 - Note the board capture time from the screenshot's DK "Server Time" or Muse's capture stamp, and convert it to UTC.
