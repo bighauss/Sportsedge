@@ -1,0 +1,65 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 852,
+  "base_commit": "4bb1a129e3f3c19c8663f8c4b07f3bf797acf154",
+  "protected_paths": [
+    "models/cfb/cfb_injury_intake.py",
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/test_cfb_injury_intake.py",
+    "models/cfb/test_cfb_run_it_replay.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CFB --cfbd-replay re-uses a saved private CFBD capture, hash-bound to its original receipts with their original observed times, so bowl runs make zero CFBD calls during the CFBD hold; --cfbd-postseason swaps in a fresher saved postseason file. CFB injury intake applies one QB penalty per team and lists, without applying, a QB marked starter false.",
+  "assumptions": [
+    "No frozen file, model weight, risk cap, workflow or schedule changed; v5 sha256 72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f.",
+    "Replay is opt-in; the live CFBD path and its refusals are unchanged.",
+    "Replayed season data is as old as its receipts say (2026-12-19); the card shows that vintage."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "local pass count models/cfb 423 (pre-patch)",
+    "before": "423",
+    "unit": "pass_count",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cfb -p 'test_cfb_run_it_replay.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "4bb1a129e3f3c19c8663f8c4b07f3bf797acf154",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cfb -p 'test_cfb_run_it_replay.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "SELF_REPORTED",
+    "usd": "0",
+    "receipt_sha256": "sha256:b0e162ba69cdfecec9fc9d25e5e4213b6801533ece7591dda6bcbd49ca9c9ee4",
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

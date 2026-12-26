@@ -1,0 +1,1 @@
+PR 852 cost receipt (2026-12-26 UTC). Public repository. Code and tests only: CFB replay of a saved, receipted CFBD capture (no CFBD calls) and one QB penalty per team in the CFB injury intake. No workflow, schedule, runner, paid API, Codespaces or storage change. USD 0.

@@ -28,6 +28,21 @@ class T(unittest.TestCase):
         self.assertEqual(INJ.role_for("CB", False), "DB"); self.assertEqual(INJ.role_for("OT", None), "OL")
         self.assertIsNone(INJ.role_for("K", True))
 
+    def test_backup_qb_listed_and_one_qb_penalty_per_team(self):
+        self.assertIsNone(INJ.role_for("QB", False))
+        two = dict(DOC, injuries=[{"team": "Michigan", "player": "Q One", "position": "QB", "status": "OUT"},
+                                  {"team": "Michigan", "player": "Q Two", "position": "QB", "status": "OUT"}])
+        (_, projs, _, ctx), _ = go(two)
+        self.assertEqual([r["player"] for r in ctx["injuries"]], ["Q One"])
+        (_, one, _, _), _ = go(dict(two, injuries=two["injuries"][:1]))
+        self.assertEqual(projs[0]["margin"], one[0]["margin"])  # the second QB does not stack
+        backup = dict(DOC, injuries=[{"team": "Michigan", "player": "Q Two", "position": "QB",
+                                      "status": "OUT", "starter": False}])
+        (_, b, _, ctx), _ = go(backup)
+        (_, base, _, _), _ = go(dict(DOC, injuries=[]))
+        self.assertEqual(ctx["injuries"], [])
+        self.assertEqual(b[0]["margin"], base[0]["margin"])
+
     def test_only_out_applied_and_sources_shown(self):
         (card, projs, wh, ctx), i = go()
         self.assertEqual([(r["player"], r["role"]) for r in ctx["injuries"]], [("Q One", "QB")])

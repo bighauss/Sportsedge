@@ -18,8 +18,10 @@ Manual file (models/cfb/injuries/<YYYY-MM-DD>.json), see models/cfb/injuries/REA
                  "status": "OUT", "starter": true, "source": "team release"}]}
 
 Rules: only status OUT is applied. Questionable/doubtful/probable are listed, never applied.
-Role comes only from the position field: QB -> QB; WR/RB/TE -> STAR_SKILL only if starter is
-true; OL positions -> OL; DB positions -> DB; anything else is listed but not applied. Never guessed.
+Role comes only from the position field: QB -> QB (unless starter is false: a backup QB is listed,
+not applied); WR/RB/TE -> STAR_SKILL only if starter is true; OL positions -> OL; DB positions -> DB;
+anything else is listed but not applied. Never guessed. A team takes at most one QB penalty: a
+second OUT quarterback on the same team is listed, not applied, with that reason in its source note.
 The manual file overrides any inline intake entry for the same team+player.
 """
 from __future__ import annotations
@@ -38,7 +40,7 @@ class InjuryFileError(ValueError):
 
 def role_for(position, starter):
     p = str(position or "").strip().upper()
-    if p == "QB": return "QB"
+    if p == "QB": return None if starter is False else "QB"
     if p in SKILL: return "STAR_SKILL" if starter is True else None
     if p in OL: return "OL"
     if p in DB: return "DB"
@@ -120,6 +122,13 @@ def merge(intake, manual, path, resolve=lambda t: t):
         if not team: row["unmatched_team"] = True
         if r.get("impact") is not None and row["applied"]: row["impact"] = r["impact"]
         listed[(row["team"], row["player"])] = row          # manual overrides inline
+    qb_teams = set()
+    for row in listed.values():  # one QB penalty per team; the first applied row keeps it
+        if row.get("applied") and row.get("role") == "QB":
+            if row["team"] in qb_teams:
+                row["applied"] = False
+                row["source"] = f"{row.get('source', '')} [QB penalty already applied for this team]"
+            qb_teams.add(row["team"])
     out["injuries_listed"] = list(listed.values())
     out["injuries"] = [{k: v for k, v in r.items() if k in ("team", "player", "role", "status", "impact", "source")}
                        for r in out["injuries_listed"] if r["applied"]]
