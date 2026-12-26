@@ -16,7 +16,7 @@ Anyone who can read that folder can open every file on the vault branch.
 calls.json: [{"tool": "get_schedule", "params": {...}}, ...], at most MAX_CALLS per run.
 """
 import argparse, base64, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Only free plans; terms read 2026-12-26 (research and model use allowed, no redistribution).
@@ -116,13 +116,25 @@ def call(service, tool, params, key, opener=urllib.request.urlopen):
         return e.code, e.read()
 
 
-def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.urlopen, now=None, sleep=None):
-    """Returns a public manifest (no data): per call tool, HTTP status, byte count, sha256 of the plaintext."""
+def _utc_s(t, up=False):
+    """Whole-second UTC text. up=True rounds a fractional second up, so a completion time is never early."""
+    if up and t.microsecond:
+        t = t.replace(microsecond=0) + timedelta(seconds=1)
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.urlopen, now=None, sleep=None,
+             clock=None):
+    """Returns a public manifest (no data): per call tool, HTTP status, byte count, sha256 of the plaintext.
+
+    Each envelope records its own request_utc (clock just before the call, rounded down) and response_utc
+    (clock after the body was read, rounded up); batch_utc is the run's start, which names the folder."""
     if service not in SERVICES:
         raise ValueError("unknown service")
     if not key:
         raise ValueError(f"missing secret {SERVICES[service]['secret']}")
-    now = now or datetime.now(timezone.utc)
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    now = now or clock()
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     out = Path(out) / service / stamp
     out.mkdir(parents=True, exist_ok=False)
@@ -132,9 +144,12 @@ def run_seal(service, calls, out, public_key_b64, key, opener=urllib.request.url
     for i, c in enumerate(validate_calls(calls)):
         if i and gap:
             sleep(gap)  # OddsPapi rate-limits back-to-back calls to one endpoint (HTTP 429 RATE_LIMITED)
+        sent = clock()
         status, body = call(service, c["tool"], c.get("params", {}), key, opener)
+        done = clock()
         envelope = json.dumps({"service": service, "tool": c["tool"], "params": c.get("params", {}),
-                               "request_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "http_status": status,
+                               "batch_utc": _utc_s(now), "request_utc": _utc_s(sent),
+                               "response_utc": _utc_s(done, up=True), "http_status": status,
                                "body_b64": base64.b64encode(body).decode()}).encode()
         name = f"{i:02d}_{c['tool']}.sealed"
         (out / name).write_bytes(seal(envelope, public_key_b64))

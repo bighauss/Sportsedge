@@ -21,7 +21,10 @@ suspended, an unknown market id, a fixture missing from the fixtures response, o
 one game label are refused. An inactive or one-sided quote is left out. Two main-line quotes for one
 market are a conflict: the market is refused, never guessed.
 
-capture_time_ct is the pull's request time (when the prices were observed), not DK's last change.
+capture_time_ct is when the response was received (envelope response_utc), rounded UP to the minute
+the intake reads, so a quote never looks earlier than it was observed. It is not DK's last change.
+Envelopes from before per-call receipts (no response_utc) carry only the batch's request clock: they
+are refused unless --allow-legacy-batch-clock, and then labelled BATCH_CLOCK_UNVERIFIED in provenance.
 The output holds DK prices: write it to a private directory, never commit it. A sidecar
 <out>.provenance.json records the source, request time and sha256 of every input envelope.
 
@@ -55,6 +58,31 @@ def _line(x):
     return f"{x:+g}" if x else "0"
 
 
+def ct_minute_up(observed_utc):
+    """CT "h:mm AM" for the intake, rounded up to the minute; refuses a round-up across CT midnight
+    (the intake takes the date separately, so it would read a whole day early)."""
+    local = observed_utc.astimezone(CT)
+    up = local.replace(second=0, microsecond=0)
+    if up < local:
+        up += dt.timedelta(minutes=1)
+    if up.date() != local.date():
+        raise ConvertError("OBSERVATION_ROUNDS_ACROSS_CT_MIDNIGHT")
+    return up.strftime("%I:%M %p").lstrip("0")   # the intake reads "8:15 AM"
+
+
+def observation(e, allow_legacy):
+    """(aware observed instant, basis) from an opened envelope."""
+    utc = lambda k: dt.datetime.strptime(e[k], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    if e.get("response_utc"):
+        req, resp = utc("request_utc"), utc("response_utc")
+        if resp < req:
+            raise ConvertError("RESPONSE_BEFORE_REQUEST")
+        return resp, "RESPONSE_RECEIVED"
+    if not allow_legacy:
+        raise ConvertError("NO_RESPONSE_RECEIPT: envelope has only the batch request clock")
+    return utc("request_utc"), "BATCH_CLOCK_UNVERIFIED"
+
+
 def fixture_rows(odds, catalog, fixtures, observed_utc):
     """-> (csv rows, report). observed_utc: the pull's request time (aware datetime)."""
     fid = odds.get("fixtureId")
@@ -69,7 +97,7 @@ def fixture_rows(odds, catalog, fixtures, observed_utc):
         return [], [(game, "NO_DRAFTKINGS")]
     if not dk.get("bookmakerIsActive") or dk.get("suspended"):
         return [], [(game, "DRAFTKINGS_INACTIVE_OR_SUSPENDED")]
-    t = observed_utc.astimezone(CT).strftime("%I:%M %p").lstrip("0")  # the intake reads "8:15 AM"
+    t = ct_minute_up(observed_utc)
     main, alts, report = {}, {}, []
     for mid, mk in dk.get("markets", {}).items():
         c = catalog.get(int(mid))
@@ -125,6 +153,8 @@ def main(argv=None):
     ap.add_argument("--fixtures", required=True)
     ap.add_argument("--odds", nargs="+", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--allow-legacy-batch-clock", action="store_true",
+                    help="accept envelopes without response_utc; their rows are labelled BATCH_CLOCK_UNVERIFIED")
     a = ap.parse_args(argv)
     paths = [a.markets, a.fixtures, *a.odds]
     if len(set(map(os.path.realpath, paths))) != len(paths):
@@ -133,10 +163,10 @@ def main(argv=None):
     env = {p: json.loads(b) for p, b in raw.items()}
     catalog = {m["marketId"]: m for m in body(env[a.markets])}
     fixtures = body(env[a.fixtures])
-    out_rows, report, labels = [], [], {}
+    out_rows, report, labels, basis = [], [], {}, {}
     for p in a.odds:
         e = env[p]
-        observed = dt.datetime.strptime(e["request_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        observed, basis[p] = observation(e, a.allow_legacy_batch_clock)
         rows, rep = fixture_rows(body(e), catalog, fixtures, observed)
         for r in rows:
             if labels.setdefault(r["game"], p) != p:
@@ -153,7 +183,10 @@ def main(argv=None):
     prov = {"schema": "sportsedge-oddspapi-dk-csv-v1", "source": "oddspapi v4, bookmaker draftkings",
             "price_role": "gap fill after the owner/Muse capture (owner ruling 2026-12-26)",
             "inputs": {os.path.basename(p): {"sha256": hashlib.sha256(b).hexdigest(),
-                                             "request_utc": env[p].get("request_utc")} for p, b in raw.items()},
+                                             "request_utc": env[p].get("request_utc"),
+                                             "response_utc": env[p].get("response_utc"),
+                                             "observed_basis": basis.get(p)} for p, b in raw.items()},
+            "observation_verified": all(v == "RESPONSE_RECEIVED" for v in basis.values()),
             "csv_sha256": hashlib.sha256(buf.getvalue().encode()).hexdigest(), "report": report}
     fd = os.open(a.out + ".provenance.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:
