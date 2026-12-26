@@ -4,13 +4,17 @@
   "base_commit": "1400ae3e3ff45ad92fd552c0d1a9ac976b246d12",
   "protected_paths": [
     "models/cfb/cfb_dk_csv_intake.py",
-    "models/cfb/test_cfb_dk_csv_intake.py"
+    "models/cfb/cfb_run_it.py",
+    "models/cfb/test_cfb_dk_csv_intake.py",
+    "models/cfb/test_cfb_run_it.py",
+    "models/nfl/runit_nfl.py",
+    "models/nfl/test_runit_nfl.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "Other agent's football-844 patch applied as delivered: CFB DK CSV intake refuses prices between -99 and +99, off-grid lines, ambiguous repeat matchups, rows after --asof-utc and games at or after kickoff, writes output once; NFL board owner props must match a board game's teams, kickoff and game id. RUNBOOK updated.",
+  "change_summary": "Other agent's football-844-integrated patch applied as delivered (supersedes football-844): CFB DK CSV intake guards (prices -99..+99, off-grid lines, ambiguous repeat matchups, --asof-utc cutoff, write-once output); cfb_run_it verifies p_blend against P_BLEND_MODEL and shows the actual pricing weight (0.30 on main); NFL runner validate_board_clocks refuses captures after the cutoff and started events; owner board props and extra markets must match the verified game. RUNBOOK updated.",
   "assumptions": [
     "No frozen file, model weight, risk cap, workflow or schedule changed; v5 sha256 72ccaad75b066315f31137f40556321b7057a28119760a6a0b1c2e28da78e02f.",
-    "Guards only refuse inputs; no pricing or probability formula changed.",
+    "Guards only refuse inputs or check arithmetic; no pricing formula or weight value changed (CFB P_BLEND_MODEL stays 0.30, as on main).",
     "--asof-utc is optional for legacy intake; the RUNBOOK passes it on every live run."
   ],
   "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
@@ -23,8 +27,8 @@
     "merge_rights": "REPO_RULES_ONLY"
   },
   "baseline": {
-    "metric": "local per-directory pass count (tools 398 + models 1786)",
-    "before": "2184",
+    "metric": "local per-directory pass count (tools 399 + models 1789)",
+    "before": "2188",
     "unit": "pass_count",
     "source_state": "SELF_REPORTED"
   },
