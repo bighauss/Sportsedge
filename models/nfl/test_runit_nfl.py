@@ -288,3 +288,35 @@ class SlateInputsFromHistory(unittest.TestCase):
         self.assertEqual((out[0]["away_rest"], out[0]["roof"], out[0]["away_qb_new"]), (7, "outdoors", 0))
         self.assertEqual(out[0]["home_rest"], 8)
         self.assertTrue(any("NE@BUF: no upcoming nflverse row" in n for n in notes))
+
+
+class HostileBoardInputs(unittest.TestCase):
+    """Hostile pass (integration-final 2026-12-26): duplicate, malformed and conflicting board rows."""
+
+    def rows_for(self, board, gm="NYJ@BUF"):
+        res = R.run(board, copy.deepcopy(BASE))
+        return res, [r for r in res["rows"] if r["game"] == gm]
+
+    def test_exact_duplicate_game_kept_once_with_denominator(self):
+        b = copy.deepcopy(BOARD); b["games"].append(game("NYJ", "BUF", -3.5, 44.5))
+        res, rr = self.rows_for(b)
+        self.assertEqual(sum(r.get("reject_reason") == "duplicate_offer" for r in rr), 12)
+        self.assertTrue(any(r.get("model_p") is not None for r in rr))
+
+    def test_conflicting_duplicate_game_is_held_not_first_wins(self):
+        # Two DK rows for the same game with different lines: neither may be priced silently.
+        b = copy.deepcopy(BOARD); b["games"].append(game("NYJ", "BUF", -7.5, 40.5))
+        res, rr = self.rows_for(b)
+        self.assertEqual(len(rr) - sum(r["kind"] == "prop" for r in rr), 24)  # both originals kept in the denominator
+        self.assertTrue(all(r["status"] == "rejected_input" for r in rr if r["kind"] == "game"))
+        self.assertTrue(all(r["reject_reason"] == "conflicting_duplicate_offer" for r in rr if r["kind"] == "game"))
+        for card in (res["card"], res["experimental_card"]):
+            self.assertFalse([r for r in card if r["game"] == "NYJ@BUF"])
+
+    def test_malformed_prices_never_priced(self):
+        for bad in ("-110", float("nan"), float("inf"), True, 50, None):
+            with self.subTest(bad=bad):
+                b = copy.deepcopy(BOARD); b["games"][0]["sp_a"] = bad
+                _, rr = self.rows_for(b)
+                self.assertTrue(rr)
+                self.assertTrue(all(r["status"] == "rejected_input" for r in rr))

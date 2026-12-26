@@ -15,6 +15,7 @@ No quotes or private data live in this file.
 """
 from __future__ import annotations
 
+import json
 import math
 from statistics import NormalDist
 
@@ -280,13 +281,23 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
     one rejected row per known original offer; only a malformed input collapses to one row."""
     rows, proj, mtot = [], {}, {}
     seen_games, rejected_offer_rows, malformed_games = set(), 0, 0
+    # Same game offered twice with different content (e.g. a stale and a fresh capture): which one is
+    # current is unknown, so every copy is held instead of letting the first row win.
+    variants = {}
+    for g in games:
+        if isinstance(g, dict):
+            variants.setdefault(f"{g.get('away')}@{g.get('home')}", set()).add(
+                json.dumps(g, sort_keys=True, default=repr))
+    conflicting = {gm for gm, v in variants.items() if len(v) > 1}
     for i, g in enumerate(games):
         h1_absent = _h1_absent(g)
         reason = _bad_game(g, with_h1=not h1_absent)
         well_formed = not reason
         gm = f"{g.get('away')}@{g.get('home')}" if isinstance(g, dict) else f"game input #{i}"
         if not reason:
-            if gm in seen_games:
+            if gm in conflicting:
+                reason = "conflicting_duplicate_offer"
+            elif gm in seen_games:
                 reason = "duplicate_offer"
             elif gm not in projections:
                 reason = "missing_input:projection"
