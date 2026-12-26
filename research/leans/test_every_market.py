@@ -36,6 +36,13 @@ class EveryMarket(unittest.TestCase):
             self.assertIn(f"## {sport}", md)
         self.assertIn("## CBB\n\nNo games priced on this card.", md)
 
+    def test_too_close_is_no_bet(self):
+        # projection 8.3 vs DK 8: model 52% vs DK 50% at -110 -> EV below the runner's 2% floor
+        rows = [r("A@B", "Total", "Over 8", .52, .50), r("C@D", "Total", "Over 8", .60, .50)]
+        g = build({"NFL": rows})["games"]["NFL"]
+        self.assertEqual(g["A@B"][0]["call"], "NO BET: too close to DK")
+        self.assertEqual(g["C@D"][0]["call"], "BET (paper 0.25u)")
+
     def test_bad_probability_refused(self):
         with self.assertRaises(ValueError):
             build({"NFL": [r("A@B", "Spread", "A +3", 1.2, .5)]})

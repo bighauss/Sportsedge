@@ -10,6 +10,7 @@ import json
 import sys
 
 PRICED = "PRICED"
+EV_FLOOR = 0.02   # the NFL/CFB runners' existing minimum EV ("below_2pct"); not a new threshold
 INVENTORY = {
     "NFL": {"Spread": PRICED, "Total": PRICED, "Moneyline": PRICED, "1H Spread": PRICED, "1H Total": PRICED,
             "1H ML": PRICED, "Team Total": PRICED, "1H Team Total": PRICED,
@@ -51,10 +52,12 @@ def build(rows_by_sport):
         g = games.setdefault(sport, {})
         for (game, market), (gap, r) in best.items():
             flag = "HELD" if r.get("held") else ("C" if r.get("evidence") == "NEGATIVE" else "")
+            ev = float(r["p_model"]) * _dec(r["odds"]) - 1
+            call = ("NO BET: " + ("held by guard" if flag == "HELD" else "lost in backtest")) if flag else \
+                ("BET (paper 0.25u)" if ev >= EV_FLOOR else "NO BET: too close to DK")
             g.setdefault(game, []).append(dict(market=market, pick=r["pick"], odds=r["odds"],
                                                p_model=float(r["p_model"]), p_market=float(r["p_market"]),
-                                               gap_pts=gap * 100, ev=float(r["p_model"]) * _dec(r["odds"]) - 1,
-                                               flag=flag, reason=str(r.get("reason", "")).split(";")[0]))
+                                               gap_pts=gap * 100, ev=ev, flag=flag, call=call, reason=str(r.get("reason", "")).split(";")[0]))
         for lines in g.values():
             lines.sort(key=lambda x: -x["gap_pts"])
     inv = {s: dict(m) for s, m in INVENTORY.items()}
@@ -77,10 +80,10 @@ def markdown(card):
         if not card["games"].get(sport):
             out += ["No games priced on this card.", ""]
         for game, lines in card["games"].get(sport, {}).items():
-            out += [f"### {game}", "", "| Market | Model likes | DK | Model % | DK % | Gap | EV | Flag | Model number |",
+            out += [f"### {game}", "", "| Market | Model likes | DK | Model % | DK % | Gap | EV | Call | Model number |",
                     "|---|---|---|---|---|---|---|---|---|"]
             out += [f"| {x['market']} | {x['pick']} | {int(float(x['odds'])):+} | {x['p_model']:.0%} | {x['p_market']:.0%} | "
-                    f"{x['gap_pts']:+.0f} | {x['ev']:+.1%} | {x['flag']} | {x['reason']} |" for x in lines]
+                    f"{x['gap_pts']:+.0f} | {x['ev']:+.1%} | {x['call']} | {x['reason']} |" for x in lines]
             out.append("")
         unpriced = [f"{f}: {s}" for f, s in fams.items() if s != PRICED]
         if unpriced:
