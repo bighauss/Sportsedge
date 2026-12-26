@@ -69,13 +69,21 @@ def _key(b):
 def price(board_rows, *, totals_order, fit=None):
     """Return (rows, skipped). Side a = home (SPREAD) or over (TOTAL/TT)."""
     fit = fit or load_fit()
-    anchors = {}
+    anchors, ambiguous = {}, set()
     for b in board_rows:
         if b.get("sport") == "CBB" and b.get("period", "FG") == "FG" and b.get("market") in ("SPREAD", "TOTAL"):
             try:
-                anchors.setdefault(_key(b), {}).setdefault(b["market"], float(b["line"]))
+                v = float(b["line"])
             except (TypeError, ValueError):
-                pass
+                continue
+            # Rusty Bill repair R2 (Dec 25 2026): two DISTINCT FG lines for the
+            # same game+market make the anchor ambiguous — the old setdefault
+            # silently resolved first-wins. Identical duplicates stay fine.
+            cur = anchors.setdefault(_key(b), {})
+            if b["market"] in cur and cur[b["market"]] != v:
+                ambiguous.add(_key(b))
+            else:
+                cur[b["market"]] = v
     rows, skipped = [], []
     for b in board_rows:
         if b.get("sport") != "CBB" or b.get("period") != "1H":
@@ -87,6 +95,8 @@ def price(board_rows, *, totals_order, fit=None):
 
         if market not in MARKETS:
             skip("NO_MODEL_C1H_SCOPE"); continue
+        if _key(b) in ambiguous:
+            skip("FG_ANCHOR_AMBIGUOUS"); continue
         a = anchors.get(_key(b), {})
         if "SPREAD" not in a or "TOTAL" not in a:
             skip("NO_FG_ANCHOR"); continue
