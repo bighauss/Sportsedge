@@ -1,0 +1,163 @@
+{
+ "label": "HOLDOUT_LATER_HALF_SCORED_ONCE_PAPER_0U",
+ "sport": "CFB",
+ "params_sha256": "ef6fc29a22decf49adadaa9e6195d18d40c88915bb43584f39298c0ffa75f395",
+ "n": 2173,
+ "date_range": [
+  "2025-09-02",
+  "2026-12-19"
+ ],
+ "games": 2173,
+ "results": {
+  "BLEND": {
+   "n": 2173,
+   "ll_challenger": 0.53057,
+   "ll_dk": 0.53057,
+   "ll_model": 0.60144,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": -0.0,
+    "ci95": [
+     -0.0,
+     0.0
+    ],
+    "p_one_sided": 0.16798,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": -0.0,
+    "ci95": [
+     -0.0,
+     0.0
+    ],
+    "p_one_sided": 0.18698,
+    "n": 2173,
+    "clusters": 158
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.07087,
+    "ci95": [
+     -0.08342,
+     -0.05809
+    ],
+    "p_one_sided": 0.0001,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "per_market": {
+    "ML": {
+     "mean": -0.0,
+     "ci95": [
+      -0.0,
+      0.0
+     ],
+     "p_one_sided": 0.17491,
+     "n": 2173,
+     "clusters": 2173
+    }
+   },
+   "holm_p": 0.50394,
+   "verdict": "FAIL"
+  },
+  "MISS": {
+   "n": 2173,
+   "ll_challenger": 0.53024,
+   "ll_dk": 0.53057,
+   "ll_model": 0.60144,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": -0.00033,
+    "ci95": [
+     -0.00138,
+     0.00076
+    ],
+    "p_one_sided": 0.27747,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": -0.00033,
+    "ci95": [
+     -0.00149,
+     0.00087
+    ],
+    "p_one_sided": 0.29177,
+    "n": 2173,
+    "clusters": 158
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.07119,
+    "ci95": [
+     -0.08374,
+     -0.0583
+    ],
+    "p_one_sided": 0.0001,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "per_market": {
+    "ML": {
+     "mean": -0.00033,
+     "ci95": [
+      -0.00133,
+      0.00075
+     ],
+     "p_one_sided": 0.28936,
+     "n": 2173,
+     "clusters": 2173
+    }
+   },
+   "holm_p": 0.55494,
+   "verdict": "FAIL"
+  },
+  "PLATT": {
+   "n": 2173,
+   "ll_challenger": 0.59051,
+   "ll_dk": 0.53057,
+   "ll_model": 0.60144,
+   "d_ll_vs_dk_game_cluster": {
+    "mean": 0.05994,
+    "ci95": [
+     0.0477,
+     0.07212
+    ],
+    "p_one_sided": 1.0,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "d_ll_vs_dk_date_cluster": {
+    "mean": 0.05994,
+    "ci95": [
+     0.03883,
+     0.0853
+    ],
+    "p_one_sided": 1.0,
+    "n": 2173,
+    "clusters": 158
+   },
+   "d_ll_vs_model_game_cluster": {
+    "mean": -0.01093,
+    "ci95": [
+     -0.01806,
+     -0.00349
+    ],
+    "p_one_sided": 0.0016,
+    "n": 2173,
+    "clusters": 2173
+   },
+   "per_market": {
+    "ML": {
+     "mean": 0.05994,
+     "ci95": [
+      0.04767,
+      0.07205
+     ],
+     "p_one_sided": 1.0,
+     "n": 2173,
+     "clusters": 2173
+    }
+   },
+   "holm_p": 1.0,
+   "verdict": "FAIL"
+  }
+ }
+}
