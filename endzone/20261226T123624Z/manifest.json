@@ -1,0 +1,15 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261226T123624Z",
+ "calls": [
+  {
+   "file": "00_get_player_props.sealed",
+   "tool": "get_player_props",
+   "http_status": 200,
+   "body_bytes": 6202,
+   "plaintext_sha256": "0cfb9a35095be512cb5906988ccdc319a2496b0bf86fe29fad034d94e05165f3"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
