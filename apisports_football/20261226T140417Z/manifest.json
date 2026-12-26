@@ -1,0 +1,15 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "apisports_football",
+ "request_utc": "20261226T140417Z",
+ "calls": [
+  {
+   "file": "00_status.sealed",
+   "tool": "status",
+   "http_status": 200,
+   "body_bytes": 305,
+   "plaintext_sha256": "f0e79baea14f3734371785a6aa3c9a1bf3520cdc96ecde15f01946aca0be2ecc"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
