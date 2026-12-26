@@ -51,3 +51,21 @@ NFL window jobs (before the first Sunday window):
 - Paths in "Integration commands" above are workspace paths. In the repo the scripts are under `research/crosscheck/`; `pull_nfelo.py` and `pull_dratings.py` need `beautifulsoup4` and `lxml`.
 - **Known defect, not yet fixed:** in `hasla_torvik_divergence.py` the aliases `siu edwardsville`→`siue` and `siue`→`siu edwardsville` point opposite ways, so SIU Edwardsville never matches across the two systems. The script lists it as unmatched (visible, not silent). Nothing prices from this file.
 - This puller is the shared Haslametrics puller named in `research/cbb_hasla/PREREG_CBB_HASLA_BLEND.md`. Committing it is that test plan's start condition.
+
+### Offline peer comparison next to the canonical CBB card
+
+After a CBB run, feed its private `cbb_card.json` into
+`python -m research.crosscheck.cbb_peer_card --card ... --torvik ... --torvik-receipt ... --hasla ... --hasla-receipt ... --crosswalk ... --crosswalk-receipt ... --out ...`.
+The explicitly reviewed local crosswalk uses `cbbd_team_id,torvik_team,hasla_team`
+with exact source names (no fuzzy joins). The source/receipt pairs require
+`source` of `torvik`, `haslametrics`, or `cbb_peer_exact_crosswalk`, respectively,
+a SHA-256 of the supplied CSV bytes, and UTC `observed_utc` (or existing
+Haslametrics `pulled_at_utc`), no later than the card freeze and at most 24 hours
+old. These receipts bind bytes and the declared observation, not provider
+publication time or authenticity. Do not fabricate them.
+
+The sidecar uses the existing margin comparison, with zero HCA on a confirmed
+neutral venue. It shows missing/ambiguous coverage and never reads quotes,
+changes the card, blends a forecast, sizes a stake, or enrolls H1. The first
+card tip is not proof of the first full slate tip required for H1. Use only
+privately and do not run a late refresh as pregame evidence.
