@@ -1,0 +1,68 @@
+{
+ "holdout_2025_fit_2023_2024": {
+  "Completions": {
+   "n": 410,
+   "logloss_wl1_dist": 0.6921,
+   "logloss_wl2_dist": 0.6798,
+   "logloss_gamma_alternative": null,
+   "mean_p_over_wl2": 0.4117,
+   "freq_over": 0.4146
+  },
+  "Pass Attempts": {
+   "n": 410,
+   "logloss_wl1_dist": 0.6845,
+   "logloss_wl2_dist": 0.6741,
+   "logloss_gamma_alternative": null,
+   "mean_p_over_wl2": 0.408,
+   "freq_over": 0.4098
+  },
+  "Passing TDs": {
+   "n": 403,
+   "logloss_wl1_dist": 0.6878,
+   "logloss_wl2_dist": 0.6877,
+   "logloss_gamma_alternative": null,
+   "mean_p_over_wl2": 0.4473,
+   "freq_over": 0.4615
+  },
+  "Passing Yards": {
+   "n": 410,
+   "logloss_wl1_dist": 0.6929,
+   "logloss_wl2_dist": 0.6826,
+   "logloss_gamma_alternative": 0.7042,
+   "mean_p_over_wl2": 0.5004,
+   "freq_over": 0.4829
+  },
+  "Receiving Yards": {
+   "n": 2080,
+   "logloss_wl1_dist": 0.6932,
+   "logloss_wl2_dist": 0.6602,
+   "logloss_gamma_alternative": 0.6707,
+   "mean_p_over_wl2": 0.3904,
+   "freq_over": 0.3764
+  },
+  "Receptions": {
+   "n": 2110,
+   "logloss_wl1_dist": 0.6765,
+   "logloss_wl2_dist": 0.6563,
+   "logloss_gamma_alternative": null,
+   "mean_p_over_wl2": 0.3864,
+   "freq_over": 0.3773
+  },
+  "Rush + Rec Yards": {
+   "n": 2443,
+   "logloss_wl1_dist": 0.693,
+   "logloss_wl2_dist": 0.6632,
+   "logloss_gamma_alternative": 0.6732,
+   "mean_p_over_wl2": 0.3899,
+   "freq_over": 0.384
+  },
+  "Rushing Yards": {
+   "n": 939,
+   "logloss_wl1_dist": 0.693,
+   "logloss_wl2_dist": 0.6752,
+   "logloss_gamma_alternative": 0.6873,
+   "mean_p_over_wl2": 0.3858,
+   "freq_over": 0.4047
+  }
+ }
+}
