@@ -22,11 +22,14 @@ That observation is in-sample. The same weeks were examined by earlier prop lane
 | Item | Rule |
 |---|---|
 | Outcome | Receiving yards from nflverse player stats, confirmed by a second box-score source (two-source grading). Otherwise the row is held. Pushes are void. |
-| Primary measure | Over-frequency gap = observed Over rate − mean DK no-vig P(Over), over **all** eligible rows. Reported with a game-clustered bootstrap 95% CI, 10,000 resamples. |
+| Primary measure | Over-frequency gap = observed Over rate − mean DK no-vig P(Over), over **all** eligible rows. Reported with a game-clustered bootstrap 95% CI, 10,000 resamples: games drawn with replacement using `numpy.random.default_rng(20261226)`, percentile interval. The log-loss CI uses the same seed and resamples. |
 | Secondary measures | Log loss of p vs DK no-vig over all eligible rows; the paper selections' win/loss and units at the DK price (descriptive only). |
 | Sample | Scored once at **n = 300 eligible rows**, or at the end of Week 18 if that comes first. If fewer than 150 rows exist at the end of Week 18, the result is INSUFFICIENT_N, not a pass. |
 | Pass | CI lower bound > 0 **and** the log-loss gap's upper CI < 0. |
 | Retire | Retired if the upper CI of the gap is < +0.03 (the committed shift is not supported), or on any FAIL. |
+
+## Amendment log
+- 2026-12-26, before the first forward slate: the bootstrap seed was stated (owner requirement). No rule, threshold or sample size changed.
 
 ## Power (feasibility)
 Each NFL Sunday captures roughly 60–100 two-sided Receiving Yards rows, so n = 300 takes about 3–5 full-slate captures.
