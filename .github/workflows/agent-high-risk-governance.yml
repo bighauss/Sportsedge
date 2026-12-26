@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   contract-tests:
@@ -59,9 +60,32 @@ jobs:
           git -c protocol.file.allow=never fetch --no-tags origin "refs/pull/${PR_NUM}/head"
           actual="$(git rev-parse FETCH_HEAD)"
           if [[ "$actual" != "$EXPECTED_HEAD" ]]; then
-            echo "::error::PR head advanced during fetch; rerun on current head"
+            echo "refs/pull/${PR_NUM}/head=${actual} != expected ${EXPECTED_HEAD}; fetching exact commit object"
+            git -c protocol.file.allow=never fetch --no-tags origin "${EXPECTED_HEAD}"
+            actual="$(git rev-parse FETCH_HEAD)"
+          fi
+          if [[ "$actual" != "$EXPECTED_HEAD" ]]; then
+            echo "::error::PR head mismatch after exact-SHA fetch (expected=${EXPECTED_HEAD}, fetched=${actual}); rerun on current head"
             exit 2
           fi
+      - name: Enforce open PR count limit (<= 40)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          open_count="$(python3 -c '
+import json, os, urllib.request
+req = urllib.request.Request(
+    f"https://api.github.com/repos/{os.environ["REPO"]}/pulls?state=open&per_page=100",
+    headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ["GH_TOKEN"]}"},
+)
+with urllib.request.urlopen(req, timeout=20) as resp:
+    data = json.loads(resp.read().decode("utf-8"))
+print(len(data))
+')"
+          python -m tools.agent_change_governance --check-open-pr-limit --open-pr-count "$open_count" --max-open-prs 40
       - name: Require manifest for protected models, frozen baselines, risk or workflows
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
