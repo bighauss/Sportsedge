@@ -361,6 +361,19 @@ def reprice_r2(rows, games_by_key, forecasts):
         r.update(model_p=win, p_push=push, pricing="R2_KEYWEIGHTED",
                  raw_ev=win * (d - 1) - (1 - win - push),
                  blended_ev=bw * (d - 1) - (1 - bw - push))   # audit 2026-12-26: was left stale
+        # Legacy qualification was computed before R2 repricing. Rebuild only
+        # numerical admission here; hard input/contradiction/provenance holds
+        # must never be reclassified. Policy and signal dedup follow in run().
+        if r.get("status") in (None, "on_card", "deduped_same_signal",
+                               "held_outlier_ev_gt_25pct", "negative_ev",
+                               "below_2pct", "nonpositive_blended_ev"):
+            eligible = L.EV_MIN <= r["raw_ev"] <= L.EV_MAX and r["blended_ev"] > 0
+            r["qualifies"] = eligible
+            r["status"] = ("on_card" if eligible else
+                           "held_outlier_ev_gt_25pct" if r["raw_ev"] > L.EV_MAX else
+                           "negative_ev" if r["raw_ev"] <= 0 else
+                           "below_2pct" if r["raw_ev"] < L.EV_MIN else
+                           "nonpositive_blended_ev")
     return rows
 
 
@@ -622,6 +635,7 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     props, bad_props = split_book(board.get("props", []), cfg["book"])
     rows, summary = L.build_ledger([g for _, g in games], [p for _, p in props], forecasts,
                                    abbr or board.get("abbr", {}), cfg["legacy_note_rounding"])
+    native_rows = list(rows)  # preserve the ledger_summary cohort before extensions
     for kind, bad in (("game", bad_games), ("prop", bad_props)):
         for i, x in bad:
             rows.append(dict(game=(f"{x.get('away')}@{x.get('home')}" if kind == "game" and isinstance(x, dict)
@@ -645,6 +659,27 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
     apply_policy(rows, gk, forecasts, faudit["base"])
+    if cfg["pricing"] == "R2_KEYWEIGHTED":
+        # The native display and summary were ranked on legacy values. Recount
+        # the same native cohort after final pricing, policy and dedup.
+        from collections import Counter
+        for r in native_rows:
+            r["on_image"], r["display_rank"] = False, None
+        per_game, rank_index = {}, 0
+        for r in sorted((r for r in native_rows if r.get("card_eligible")),
+                        key=lambda r: -r["raw_ev"]):
+            if rank_index >= L.IMAGE_TOP_N:
+                break
+            if r["kind"] == "prop":
+                if per_game.get(r["game"], 0) >= L.IMAGE_MAX_PROPS_PER_GAME:
+                    continue
+                per_game[r["game"]] = per_game.get(r["game"], 0) + 1
+            rank_index += 1
+            r["on_image"], r["display_rank"] = True, rank_index
+        summary.update(status_counts=dict(Counter(r["status"] for r in native_rows)),
+                       qualifies=sum(bool(r.get("qualifies")) for r in native_rows),
+                       card_eligible=sum(bool(r.get("card_eligible")) for r in native_rows),
+                       on_image=sum(bool(r.get("on_image")) for r in native_rows))
     # validated card: market-first EV > 0, no policy hold (usually empty at weight 0)
     card = sorted([r for r in rows if r.get("model_p") is not None and r.get("card_ev", -1) > 0
                    and not r.get("policy_holds") and r.get("status") != "filtered_contradicts_projection"],
@@ -693,13 +728,23 @@ def write_outputs(out_dir, result, input_files):
     with open(out / "ledger.jsonl", "x") as f:
         for r in result["rows"]:
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
-    with open(out / "manifest.json", "x") as f:
-        json.dump(manifest, f, indent=2, sort_keys=True, default=str)
     with open(out / "experimental_card.json", "x") as f:   # carries DK prices: private output dir only
         json.dump({"label": EXPERIMENTAL_LABEL, "status": "PAPER / 0u / NON_COUNTED",
                    "weight": result["config"]["experimental_card_weight"], "plays": result["experimental_card"],
                    "withheld": [dict(row=x, reason=w) for x, w in result["experimental_withheld"]]},
                   f, indent=1, sort_keys=True, default=str)
+    # The completion receipt binds the actual unrounded probability ledger and
+    # card bytes. Publish the manifest only after both outputs are closed.
+    manifest["outputs_sha256"] = {
+        name: _sha((out / name).read_bytes())
+        for name in ("ledger.jsonl", "experimental_card.json")
+    }
+    pending_manifest = out / ".manifest.pending"
+    with open(pending_manifest, "x", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, sort_keys=True, default=str)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(pending_manifest, out / "manifest.json")
     return manifest
 
 
