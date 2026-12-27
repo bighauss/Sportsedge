@@ -124,14 +124,16 @@ def test_the_other_side_of_the_quote_counts_for_the_price_scope():
 
 # -- policy ---------------------------------------------------------------------------------------
 def test_policy_gap_is_measured_given_no_push_and_signed_from_the_picked_side():
-    g, r = game(), dict(kind="game", market="Spread", selection="BUF -3", model_p=.45, p_push=.1, market_p=.52, odds=-115, game="NYJ@BUF")
+    g, r = game(), dict(kind="game", market="Spread", selection="BUF -3", model_p=.45, p_push=.1, market_p=.52, odds=-115, game="NYJ@BUF", pricing="R2_KEYWEIGHTED")
     c = R.policy_candidate(r, g, (20, 24), {"ratings_half_present": False})
     assert (c["p_model"], c["market_line"], c["model_line"], c["points_gap"]) == pytest.approx((.5, -3, -4, -1))
     assert c["ratings_half_present"] is False
     c = R.policy_candidate(dict(r, selection="NYJ +3"), g, (20, 24), None)
     assert (c["market_line"], c["model_line"], c["points_gap"], c["ratings_half_present"]) == (3, 4, 1, None)
     c = R.policy_candidate(dict(r, market="Total", selection="Over 44", p_push=None), g, (20, 27), None)
-    assert (c["p_model"], c["points_gap"]) == (.45, 3)
+    assert (c["p_model"], c["points_gap"]) == (None, 3)              # no push chance on an R2 row is not a usable pair
+    assert R.policy_candidate(dict(r, pricing=None), g, (20, 24), None)["p_model"] == .45       # not R2 priced: unchanged
+    assert R.policy_candidate(r, g, (20, 24), None, r2=False)["p_model"] == .45                 # V3 run: unchanged
     assert "points_gap" not in R.policy_candidate(dict(r, market="Moneyline", selection="BUF ML"), g, (20, 27), None)
     assert "points_gap" not in R.policy_candidate(r, None, (20, 27), None)
     assert R.policy_candidate(dict(r, model_p=None), g, (20, 24), None)["p_model"] is None

@@ -147,7 +147,7 @@ class Holds(unittest.TestCase):
     def test_gap_hold_uses_the_chance_given_no_push(self):
         """The no-vig price is a chance given no push. On a line of 3 the model's raw win chance is not."""
         rows = [dict(game="NYJ@BUF", kind="game", market="Alt Spread", selection=s, odds=-110, model_p=p, p_push=.10,
-                     market_p=.5, raw_ev=.05, blended_ev=.01, status="on_card", qualifies=True)
+                     market_p=.5, raw_ev=.05, blended_ev=.01, status="on_card", qualifies=True, pricing="R2_KEYWEIGHTED")
                 for s, p in (("BUF -3", .57), ("NYJ +3", .37))]          # .633 and .411 given no push
         R.apply_policy(rows, {}, {}, {})
         self.assertEqual([r["policy_holds"] for r in rows], [["GAP_HOLD_GT_12PP"], []])
