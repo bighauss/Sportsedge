@@ -327,19 +327,31 @@ def _keyweighted_pmf(mu, sd, w):
     return {k: v / tot for k, v in vals.items()}
 
 
+def _first_half_margin_pmf(mu):
+    """Integer 1H margin on the ledger's own SD_1H, with the tie mass set to its own H1_TIE."""
+    pm = _keyweighted_pmf(mu, L.SD_1H, {})
+    keep = (1 - L.H1_TIE) / (1 - pm[0])
+    return {k: L.H1_TIE if k == 0 else v * keep for k, v in pm.items()}
+
+
+MARGIN_MARKETS = {"Spread": "spread", "Moneyline": None, "1H Spread": "h1_spread", "1H ML": None}
+
+
 def reprice_r2(rows, games_by_key, forecasts):
-    """Full-game spreads: key-number-weighted margin PMF (SD/weights fit 2016-20,
-    PR #601). Totals: fitted SD with integer push. EV recomputed with push refund."""
+    """Spread and moneyline come from ONE margin PMF per period: full game key-number-weighted
+    (SD/weights fit 2016-20, PR #601), first half _first_half_margin_pmf. Totals: fitted SD with
+    integer push. EV recomputed with push refund."""
     w = {int(k): v for k, v in R2_DIST["key_weights"].items()}
     sd_m, sd_t = R2_DIST["sd_margin_fit_2016_2020"], R2_DIST["sd_total_fit_2016_2020"]
     for r in rows:
-        if r.get("model_p") is None or r["market"] not in ("Spread", "Total") or r["game"] not in forecasts:
+        if r.get("model_p") is None or r["market"] not in ("Total", *MARGIN_MARKETS) or r["game"] not in forecasts:
             continue
         g, (ap, hp) = games_by_key[r["game"]], forecasts[r["game"]]
-        if r["market"] == "Spread":
-            pm = _keyweighted_pmf(hp - ap, sd_m, w)
+        if r["market"] in MARGIN_MARKETS:
+            pm = _first_half_margin_pmf((hp - ap) * .5) if r["market"].startswith("1H") else _keyweighted_pmf(hp - ap, sd_m, w)
             home = r["selection"].startswith(g["home"] + " ")
-            need = -g["spread"]   # home covers if margin > need; away covers if margin < need
+            line_key = MARGIN_MARKETS[r["market"]]
+            need = -g[line_key] if line_key else 0.0   # moneyline = spread of 0; home covers if margin > need; away covers if margin < need
             if home:
                 win = sum(v for k, v in pm.items() if k > need + 1e-9)
             else:
