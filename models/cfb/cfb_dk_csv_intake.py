@@ -22,7 +22,13 @@ flipped with its prices swapped. Fail closed:
     are withheld (SPREAD_SIGN_DISAGREES_ML Spread); when at least SIGN_MIN_DISAGREE checked games
     disagree and they are more than half of the checked games, the whole file is refused
     (SPREAD_SIGN_CONVENTION_MISMATCH, exit 2), the rule of models/cbb/cbb_capture_sign_guard.py;
-  * one CFBD game under two DK labels -> DUPLICATE_GAME_LABEL (exit 2).
+  * one CFBD game under two DK labels, both with supported rows -> DUPLICATE_GAME_LABEL (exit 2); a label with
+    no supported row is reported NO_SUPPORTED_MARKET and cannot poison another label;
+  * lines must be plain decimal half points ("3", "3.0", "-3.50"; never "1e1" or "-3.5000000000000001");
+    equal lines and equal implied prices (+100 / -100) are one quote; a Spread price without its line is
+    NO_LINE; a Moneyline row with a nonzero line is withheld (MONEYLINE_LINE_NOT_EMPTY); the sign hold also
+    withholds the 1H Spread; a game with nothing two-sided read is NO_PRICE, not OK;
+  * the CSV header must hold every required column exactly once (BAD_HEADER, exit 2).
 An Alt Spread row whose team column names a side is read for that side (line and over_price are that
 team's); a team that is not in the game drops the ladder. Rows that cannot be read (a one-sided main
 market, a main Spread/Total/Moneyline row with a team, a Team Total for a team not in the game, a
@@ -47,6 +53,7 @@ import os
 import re
 import sys
 import unicodedata
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 CT = ZoneInfo("America/Chicago")
@@ -56,6 +63,7 @@ ALT_SCOPE = {"Alt Spread", "Alt Total"}
 DK_TO_CFBD = {"Miami FL": "Miami", "Miami OH": "Miami (OH)", "Appalachian State": "App State"}
 MAX_CAPTURE_AGE = dt.timedelta(hours=36)   # vs --asof-utc; a bowl-day capture taken the evening before passes
 SIGN_MIN_DISAGREE = 5
+REQUIRED_COLUMNS = ("team", "game", "market", "line", "over_price", "under_price", "capture_time_ct")
 
 
 class IntakeError(Exception):
@@ -83,14 +91,20 @@ def odds(s):
 
 
 def _alt_line(s):
+    # plain decimal text only, exact half points: "3", "3.0", "-3.50"; never "1e1" or a float that rounds to .5
     s = (s or "").strip().replace("\u2212", "-")
-    try:
-        x = float(s)
-    except ValueError:
-        raise IntakeError("BAD_ALT_LINE:" + s) from None
-    if x != x or x in (float("inf"), float("-inf")) or not (x * 2).is_integer():
+    if not re.fullmatch(r"[+-]?\d+(\.\d+)?", s) or (Decimal(s) * 2) % 1 != 0:
         raise IntakeError("BAD_ALT_LINE:" + s)
-    return x
+    return float(Decimal(s)) + 0.0
+
+
+def _same_price(p, q):
+    """American prices equal as implied probabilities: +100 and -100 are one even-money price."""
+    return p == q or (p is not None and q is not None and _implied(p) == _implied(q))
+
+
+def _same_quote(v, w):
+    return v[0] == w[0] and _same_price(v[1], w[1]) and _same_price(v[2], w[2])
 
 
 def _total_line(s):
@@ -153,6 +167,12 @@ def convert(rows, games, capture_date, asof_utc=None):
             report.append((label, "AMBIGUOUS_CFBD_GAME" if matches else "NO_CFBD_GAME"))
             continue
         g = matches[0]
+        if not any(r["market"] in IN_SCOPE or r["market"] in ALT_SCOPE for r in rs):
+            # no supported row: this label cannot conflict with another label's prices; keep it in the census
+            report.append((label, "NO_SUPPORTED_MARKET"))
+            report += [(label, f"MARKET_NOT_READ {m!r}") for m in dict.fromkeys(
+                r["market"] for r in rs if norm(r["market"]) in NEAR_MISS)]
+            continue
         if g["id"] in seen_ids:
             raise IntakeError(f"DUPLICATE_GAME_LABEL {seen_ids[g['id']]!r} and {label!r} are one CFBD game")
         seen_ids[g["id"]] = label
@@ -168,7 +188,7 @@ def convert(rows, games, capture_date, asof_utc=None):
             continue
         refusal = "CAPTURED_AFTER_KICKOFF"
         latest = None
-        q, alt_bad, notes = {}, set(), []
+        q, alt_bad, notes, ml_bad = {}, set(), [], False
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
                 if norm(r["market"]) in NEAR_MISS and f"MARKET_NOT_READ {r['market']!r}" not in notes:
@@ -207,7 +227,7 @@ def convert(rows, games, capture_date, asof_utc=None):
                     elif team:
                         raise IntakeError(f"TEAM_ROW:{team}")
                     k, v = (r["market"], ln), (ln, o, u)
-                    if k in q and q[k] != v:
+                    if k in q and not _same_quote(q[k], v):
                         raise IntakeError(f"CONFLICTING_DUPLICATE:{ln:g}")
                     q[k] = v
                 except IntakeError as e:
@@ -217,8 +237,20 @@ def convert(rows, games, capture_date, asof_utc=None):
                 continue
             if team and r["market"] != "Team Total":
                 notes.append(f"TEAM_ROW_NOT_READ {r['market']} {team}")
-            k, v = (r["market"], norm(team)), (r["line"].strip(), odds(r["over_price"]), odds(r["under_price"]))
-            if k in q and q[k] != v:
+            raw_line = r["line"].strip()
+            if r["market"] == "Moneyline":
+                if raw_line and _alt_line(raw_line) != 0:
+                    notes.append(f"MONEYLINE_LINE_NOT_EMPTY {raw_line}")
+                    ml_bad = True
+                ln = None
+            elif not raw_line:
+                ln = None
+            elif r["market"] in ("Total", "1H Total", "Team Total"):
+                ln = _total_line(raw_line)
+            else:
+                ln = _alt_line(raw_line)
+            k, v = (r["market"], norm(team)), (ln, odds(r["over_price"]), odds(r["under_price"]))
+            if k in q and not _same_quote(q[k], v):
                 raise IntakeError(f"CONFLICTING_DUPLICATE {label} {r['market']} {team}")
             q[k] = v
         if q is None:
@@ -234,7 +266,10 @@ def convert(rows, games, capture_date, asof_utc=None):
                 notes.append(f"ONE_SIDED {market}")
             if not v or v[1] is None or v[2] is None:
                 return
-            line, home_p, away_p = _alt_line(v[0]) if v[0] else None, v[1], v[2]
+            if keys[0] and v[0] is None:   # a spread price without its line is no quote
+                notes.append(f"NO_LINE {market}")
+                return
+            line, home_p, away_p = v[0], v[1], v[2]
             if flip:
                 home_p, away_p = away_p, home_p
                 if sign_line and line is not None:
@@ -244,20 +279,21 @@ def convert(rows, games, capture_date, asof_utc=None):
 
         two("Spread", ("spread", "spreadHomeOdds", "spreadAwayOdds"), True)
         two("1H Spread", ("h1Spread", "h1HomeOdds", "h1AwayOdds"), True)
-        two("Moneyline", (None, "homeMoneyline", "awayMoneyline"), False)
+        if not ml_bad:
+            two("Moneyline", (None, "homeMoneyline", "awayMoneyline"), False)
         for market, keys in (("Total", ("overUnder", "overOdds", "underOdds")),
                              ("1H Total", ("h1Total", "h1Over", "h1Under"))):
             v = q.get((market, ""))
-            if v and v[0] and v[1] is not None and v[2] is not None:
-                L.update(dict(zip(keys, (_total_line(v[0]), v[1], v[2]))))
+            if v and v[0] is not None and v[1] is not None and v[2] is not None:
+                L.update(dict(zip(keys, v)))
             elif v:
-                notes.append(f"{'NO_LINE' if not v[0] else 'ONE_SIDED'} {market}")
+                notes.append(f"{'NO_LINE' if v[0] is None else 'ONE_SIDED'} {market}")
         for side, team in (("home", g["homeTeam"]), ("away", g["awayTeam"])):
             v = q.get(("Team Total", norm(team)))
-            if v and v[0] and v[1] is not None and v[2] is not None:
-                L.update({f"{side}TT": _total_line(v[0]), f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
+            if v and v[0] is not None and v[1] is not None and v[2] is not None:
+                L.update({f"{side}TT": v[0], f"{side}TTOver": v[1], f"{side}TTUnder": v[2]})
             elif v:
-                notes.append(f"{'NO_LINE' if not v[0] else 'ONE_SIDED'} Team Total {team}")
+                notes.append(f"{'NO_LINE' if v[0] is None else 'ONE_SIDED'} Team Total {team}")
         notes += sorted({f"TEAM_TOTAL_TEAM_NOT_IN_GAME {r['team'].strip()}" for r in rs if r["market"] == "Team Total"
                          and norm(DK_TO_CFBD.get(r["team"].strip(), r["team"].strip()))
                          not in (norm(g["homeTeam"]), norm(g["awayTeam"]))})
@@ -274,13 +310,21 @@ def convert(rows, games, capture_date, asof_utc=None):
                 L[key] = sorted(ladder)
         # Spread sign vs Moneyline favourite (CFBD orientation): the favourite must lay the points
         hm, am = L.get("homeMoneyline"), L.get("awayMoneyline")
-        if L.get("spread") and hm is not None and am is not None and hm != am:
+        # (implied probabilities, so +100 / -100 is a pick'em, not a favourite); a disagreement is a hold on
+        # every spread of the game (1H uses the same sign convention), not proof of either orientation
+        if L.get("spread") and hm is not None and am is not None and _implied(hm) != _implied(am):
             sign_checked += 1
             if (L["spread"] < 0) != (_implied(hm) > _implied(am)):
                 sign_bad += 1
-                for k in ("spread", "spreadHomeOdds", "spreadAwayOdds", "altSpreads"):
+                for k in ("spread", "spreadHomeOdds", "spreadAwayOdds", "altSpreads",
+                          "h1Spread", "h1HomeOdds", "h1AwayOdds"):
                     L.pop(k, None)
                 notes.append("SPREAD_SIGN_DISAGREES_ML Spread")
+        if set(L) <= {"awayTeam", "homeTeam", "cfbd_game_id", "captured_at"}:
+            # nothing two-sided was read: an empty fixture is NO_PRICE, never OK
+            report.append((label, "NO_PRICE"))
+            report += [(label, n) for n in notes]
+            continue
         lines.append(L)
         report.append((label, "FLIPPED_TO_CFBD" if flip else "OK"))
         report += [(label, n) for n in notes]
@@ -317,6 +361,10 @@ def main(argv=None):
     x = a.parse_args(argv)
     raw = open(x.csv, "rb").read()
     try:
+        header = next(csv.reader(raw.decode("utf-8-sig").splitlines()), [])
+        missing = [c for c in REQUIRED_COLUMNS if c not in header]
+        if missing or len(set(header)) != len(header):
+            raise IntakeError(f"BAD_HEADER missing={missing} duplicate={sorted({c for c in header if header.count(c) > 1})}")
         games = json.load(open(x.cfbd_games)) if x.cfbd_games else fetch_games(x.season, x.season_type)
         lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date, x.asof_utc)
     except IntakeError as e:

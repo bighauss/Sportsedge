@@ -248,6 +248,29 @@ def grade(ev_blend):
     return g, ("🔥" if g >= 90 else "🟢" if g >= 70 else "🟡")
 
 
+EVERY_GAME_SKIP = ("NO BET: OUT_OF_SCOPE", "NO BET: NO_MODEL", "NO BET: outside owner price range",
+                   "NO BET: held by guard", "NO BET: " + BIAS_431, "LEAN")
+
+
+def every_game(card):
+    """Owner 2026-12-27 ("produce bets for every game"): one pick per game, the line with the highest 30/70
+    blended EV among game markets inside the owner's price range. Alts, props, unmodelled or
+    unrecognised markets, runner-guard holds and the bowl-Over hold never qualify. Each pick keeps its own
+    call, so a pick that is not a BET is a lean. Sorted by blended EV within sport."""
+    out = []
+    for sport, games in card["games"].items():
+        rows = []
+        for g, lines in games.items():
+            ok = [x for x in lines if not x["call"].startswith(EVERY_GAME_SKIP) and x.get("odds") is not None
+                  and not ALT_RE.search(_key(x["market"])) and canonical_family(sport, x["market"]) is not None
+                  and family_status(sport, x["market"]) == PRICED
+                  and math.isfinite(float(x["ev_blend"]))]
+            if ok:
+                rows.append((sport, g, max(ok, key=lambda x: (x["ev_blend"], str(x["pick"])))))
+        out += sorted(rows, key=lambda t: -t[2]["ev_blend"])
+    return out
+
+
 def simple(card):
     """Owner view: only BET lines, each as icon, grade, pick, DK price. Details stay in markdown()."""
     out = ["SportsEdge bets (paper 0.25u, not proven): 🔥 90+  🟢 70-89  🟡 under 70", ""]
@@ -275,6 +298,13 @@ def simple(card):
         for s, g, x in sorted(leans, key=lambda b: -b[2]["ev_blend"]):
             gr, icon = grade(x["ev_blend"])
             out.append(f"{icon} {gr}  {_cell(x['pick'])}  ({_show(x['odds'])})  {_cell(g)}")
+        out.append("")
+    picks = every_game(card)
+    if picks:
+        out.append("Every game, one pick (owner 2026-12-27; leans unless listed above as a bet, unproven):")
+        for s, g, x in picks:
+            gr, icon = grade(x["ev_blend"])
+            out.append(f"{icon} {max(gr, 1)}  {_cell(x['label'])}  ({_show(x['odds'])})  {_cell(g)}  [{s}]")
         out.append("")
     no = [s for s, f in card["inventory"].items() if not any(
         x["call"].startswith("BET") for lines in card["games"].get(s, {}).values() for x in lines)]

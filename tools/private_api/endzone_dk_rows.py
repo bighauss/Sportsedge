@@ -15,7 +15,7 @@ PROPS.json: the opened body of a get_player_props call ({"data": {"props": [...]
 ROWS.json: card rows already built from the owner's capture ({rows:[...]} or a list).
 The output feeds research/experimental_card/card.py --props unchanged. PAPER/0u.
 """
-import argparse, json, math, os, sys
+import argparse, json, math, os, re, sys
 from datetime import datetime
 from pathlib import Path
 
@@ -34,6 +34,8 @@ def _t(s):
 
 
 def _price(x):
+    if isinstance(x, bool) or (isinstance(x, str) and not re.fullmatch(r"\s*[+-]?\d+\s*", x)):
+        raise ValueError("bad price")   # "1.1e2", "110.0", "0x6e": an American price is written as an integer
     a = float(x)
     if not math.isfinite(a) or not a.is_integer() or -100 < a < 100:
         raise ValueError("bad price")
@@ -56,6 +58,32 @@ def pair_sanity(a, b):
     over = _imp(a) + _imp(b) - 1
     if not OVERROUND_RANGE[0] <= over <= OVERROUND_RANGE[1]:
         raise ValueError(f"NOVIG_SUM_OUT_OF_RANGE: overround {over:.3f}")
+
+
+# Owner rule: NO ALTS EVER. An alternate line that loses its marker would be read as the main line.
+ALT_RE = re.compile(r"(?<![a-z])alt(?:ernate|\.)?(?=[^a-z]|$|spread|total|line|tt|ml)", re.I)   # as every_market
+ALT_TEXT_KEYS = ("market", "market_type", "market_name", "type", "line_type", "spread_type", "name", "label")
+ALT_FLAG_KEYS = ("alt", "is_alt", "alternate", "is_alternate", "alternate_line", "is_alternate_line")
+
+
+def refuse_alt(*objs):
+    for o in objs:
+        if not isinstance(o, dict):
+            continue
+        if any(isinstance(o.get(k), str) and ALT_RE.search(o[k]) for k in ALT_TEXT_KEYS) or \
+                any(o.get(k) not in (None, False, 0, "", "false", "False") for k in ALT_FLAG_KEYS):
+            raise ValueError("NO ALTS: alternate line marker (owner rule, alternate lines are never admitted)")
+
+
+def spread_sign_check(spread, ml_home, ml_away):
+    """The favourite lays the points (home spread is the home line); implied probabilities, so +100/-100 is even."""
+    ph, pa = _imp(ml_home), _imp(ml_away)
+    if spread != 0 and ph != pa and (spread < 0) != (ph > pa):
+        raise ValueError("SPREAD_SIGN_DISAGREES_ML: spread favourite is the moneyline underdog")
+
+
+def _team(t):
+    return t.strip().casefold() if isinstance(t, str) else t
 
 
 def _line(x):
@@ -216,6 +244,7 @@ def endzone_game_rows(odds_payloads, asof_utc):
                 raise ValueError("no DraftKings snapshot")
             if snap.get("is_pregame") is False:
                 raise ValueError("provider marks the snapshot not pregame")
+            refuse_alt(g, dk[0], snap)
             teams = (g.get("away_team"), g.get("home_team"))
             if not all(isinstance(t, str) and t.strip() for t in teams) or \
                     teams[0].strip().casefold() == teams[1].strip().casefold():
@@ -240,6 +269,7 @@ def endzone_game_rows(odds_payloads, asof_utc):
                 raise ValueError("bad line")
             for _, a, b in PAIRS:
                 pair_sanity(row[a], row[b])
+            spread_sign_check(row["spread"], row["ml_h"], row["ml_a"])
         except (KeyError, TypeError, ValueError, OverflowError) as e:
             refused.append({"game": key, "reason": str(e)}); continue
         rows.append(row)
@@ -304,16 +334,21 @@ def build_board(cb, games, rows, asof):
         validate_owner(x, asof, "scheduled_start")
         if x.get("book") != "DK":
             raise ValueError("missing board book")
+        refuse_alt(x)
+        if x.get("under") is not None:
+            pair_sanity(_price(x["odds"]), _price(x["under"]))
         _price(x["odds"])
     by_id = {}
     seen, seen_teams = set(), set()
     for g in merge_games(cb.get("games", []), games):
         pair = (g["away"], g["home"])
-        if pair in seen or pair[0] == pair[1]:
-            raise ValueError("ambiguous matchup")
-        if frozenset(pair) in seen_teams:
+        key = (_team(pair[0]), _team(pair[1]))   # "IND " / "ind" name one team: no case/space bypass
+        refuse_alt(g)
+        if frozenset(key) in seen_teams and key not in seen:
             raise ValueError(f"matchup listed in both orientations: {pair[1]}@{pair[0]} and {pair[0]}@{pair[1]}")
-        seen.add(pair); seen_teams.add(frozenset(pair))
+        if key in seen or key[0] == key[1]:
+            raise ValueError("ambiguous matchup")
+        seen.add(key); seen_teams.add(frozenset(key))
         validate_owner(g, asof, "kickoff")
         matches = [b for b in games if (b["away"], b["home"]) == pair]
         if len(matches) > 1:
@@ -415,7 +450,9 @@ def main(argv=None):
         validate_owner(r, asof, "scheduled_start")
         if not r["player"].strip() or not math.isfinite(_line(r["line"])):
             raise ValueError("invalid owner prop")
+        refuse_alt(r)
         r["over"], r["under"] = _price(r["over"]), _price(r["under"])
+        pair_sanity(r["over"], r["under"])
     rows = merge(cap, ez)
     outputs = [(a.out, {"rows": rows, "refused": refused, "asof_utc": a.asof_utc})]
     summary = {"rows": len(rows), "from_capture": len(cap), "from_endzone": len(rows) - len(cap), "refused": len(refused)}

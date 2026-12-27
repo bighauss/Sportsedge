@@ -1,6 +1,6 @@
 """every_market card tests (synthetic rows only; no real prices)."""
 import unittest
-from every_market import build, markdown, INVENTORY, simple, grade, _is_over
+from every_market import build, markdown, INVENTORY, simple, grade, _is_over, every_game
 
 
 def r(game, market, pick, pm, pk, odds=-110, **k):
@@ -179,7 +179,8 @@ class EveryMarket(unittest.TestCase):
         md = markdown(build({"NFL": [r("A@B", "Total", evil, .50, .50)]}))
         self.assertTrue(all(l.count("|") == 10 for l in md.splitlines() if l.startswith("| ")))
         s = simple(build({"NFL": [r("A@B\n🔥 99  Fake ML  (+150)  X@Y", "Total", "Over 40", .60, .50)]}))
-        self.assertEqual(sum(l.startswith(("🔥", "🟢", "🟡")) for l in s.splitlines()), 1)
+        self.assertEqual(sum(l.startswith(("🔥", "🟢", "🟡")) for l in s.splitlines()), 2)   # the bet + its every-game pick
+        self.assertFalse(any(l.startswith("🔥 99  Fake") for l in s.splitlines()))   # forged line stays inline
         self.assertIn("(+151)", simple(build({"NFL": [r("A@B", "Total", "Over 40", .44, .40, odds=150.7)]})))
 
 
@@ -298,3 +299,26 @@ class FailClosedNames(unittest.TestCase):
         b = dict(r("A  @ B", "Spread", "A +3", .60, .50), sport="CBB")
         with self.assertRaises(ValueError):
             build({"CBB": [a, b]})
+
+
+class EveryGamePick(unittest.TestCase):
+    """Owner 2026-12-27: one pick for every game, never an alt, prop, guard hold or out-of-range price."""
+
+    def test_one_pick_per_game_even_when_nothing_bets(self):
+        rows = [r("A@B", "Spread", "A +3", .52, .50), r("A@B", "Total", "Over 40", .515, .50),
+                r("C@D", "Moneyline", "C ML", .40, .38, odds=150)]
+        card = build({"NFL": rows})
+        picks = every_game(card)
+        self.assertEqual([g for _, g, _ in picks], ["A@B", "C@D"] if picks[0][1] == "A@B" else ["C@D", "A@B"])
+        self.assertTrue(all(not x["call"].startswith("BET") for _, _, x in picks))   # NFL: all held leans
+        self.assertIn("Every game, one pick", simple(card))
+
+    def test_excluded_lines_never_picked(self):
+        rows = [r("A@B", "Alt Spread", "A +10", .9, .5), r("A@B", "Prop Receptions: X", "X Over 4.5", .9, .5),
+                r("A@B", "Moneyline", "A ML", .9, .3, odds=400), r("A@B", "Spread", "A +3", .53, .50)]
+        x = dict(r("A@B", "Total", "Over 40", .9, .5), held="withheld by runner guard")
+        picks = every_game(build({"NFL": rows + [x]}))
+        self.assertEqual([p[2]["market"] for p in picks], ["Spread"])
+
+    def test_game_with_only_excluded_lines_has_no_pick(self):
+        self.assertEqual(every_game(build({"NFL": [r("A@B", "Alt Total", "Over 50", .9, .5)]})), [])

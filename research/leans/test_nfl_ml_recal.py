@@ -43,6 +43,38 @@ class MLRecal(unittest.TestCase):
                 reprice([dict(game="A@B", market="Moneyline", pick="A ML", odds=o, p_model=.4, p_market=.4)],
                         {"A@B": (24.0, 17.0)}, weight=.3)
 
+    def test_names_normalised_strip_collapse_casefold(self):
+        # Dot #687 8102506884: spaces around "@" or inside names must never flip or default the side.
+        for game, pick in (("A  @  B", "b ml"), ("Dallas @ Los  Angeles", "  los angeles   ML "),
+                           ("Dallas@Los Angeles", "Los   Angeles")):
+            out = reprice([dict(game=game, market="Moneyline", pick=pick, odds=-150, p_model=.6, p_market=.58)],
+                          {game: (17.0, 24.0)}, weight=.3)
+            self.assertAlmostEqual(out[0]["p_model"], p_home_win(7.0), msg=(game, pick))
+        out = reprice([dict(game="A @ B", market="Moneyline", pick="A ML", odds=150, p_model=.4, p_market=.4)],
+                      {"A@B": (17.0, 24.0)}, weight=.3)    # projection keyed without spaces still prices the row
+        self.assertAlmostEqual(out[0]["p_model"], 1 - p_home_win(7.0))
+
+    def test_unknown_pick_never_defaults_to_away(self):
+        for pick in ("C ML", "", "A B ML", "AB"):
+            with self.assertRaises(ValueError, msg=pick):
+                reprice([dict(game="A @ B", market="Moneyline", pick=pick, odds=150, p_model=.4, p_market=.4)],
+                        {"A @ B": (17.0, 24.0)}, weight=.3)
+        with self.assertRaises(ValueError):    # same name both sides: ambiguous, refused
+            reprice([dict(game="A@a", market="Moneyline", pick="A ML", odds=150, p_model=.4, p_market=.4)],
+                    {"A@a": (17.0, 24.0)}, weight=.3)
+
+    def test_period_moneyline_refused_not_repriced_with_full_game_sd(self):
+        base = dict(game="A@B", odds=150, p_model=.4, p_market=.4, ev_raw=.0, ev_blend=.0)
+        for extra in (dict(market="Moneyline", period="1H", pick="A ML"), dict(market="Moneyline", period="Q1", pick="A ML"),
+                      dict(market="Moneyline", pick="A 1H ML"), dict(market="1H Moneyline", pick="A 1H ML")):
+            with self.assertRaises(ValueError, msg=extra):
+                reprice([dict(base, **extra)], {"A@B": (17.0, 24.0)}, weight=.3)
+        r = dict(base, market="1H ML", pick="A 1H ML")    # runner's 1H ML family: passed through untouched
+        self.assertEqual(reprice([r], {"A@B": (17.0, 24.0)}, weight=.3), [r])
+        for per in (None, "", "FG", "Full Game", "full"):
+            out = reprice([dict(base, market="Moneyline", period=per, pick="A ML")], {"A@B": (17.0, 24.0)}, weight=.3)
+            self.assertEqual(out[0]["pricing"], "ML1_SD11.1_UNVALIDATED_CHALLENGER", msg=per)
+
 
 if __name__ == "__main__":
     unittest.main()

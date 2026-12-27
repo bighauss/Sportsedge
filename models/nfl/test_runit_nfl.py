@@ -170,7 +170,8 @@ class Runner(unittest.TestCase):
                         hs = 30 if h in ("BUF", "KC") else 17
                         w.writerow([f"2025_{wk}_{a}_{h}", 2025, "REG", wk, f"2025-09-{wk + 6:02d}", "13:00", a, 20, h, hs,
                                     "Home", 7, 7, -3, 44, "outdoors", 60, 5, a + "QB", h + "QB"])
-            base, notes = R.r2_base_projections(str(p), BOARD["games"][:2], "2025-12-01T17:00:00Z")
+            base, notes = R.r2_base_projections(str(p), [dict(g, neutral=False) for g in BOARD["games"][:2]],
+                                                 "2025-12-01T17:00:00Z")
             self.assertEqual(set(base), {"NYJ@BUF", "LV@KC"})
             self.assertGreater(base["NYJ@BUF"]["home_pts"], base["NYJ@BUF"]["away_pts"])
             self.assertTrue(base["NYJ@BUF"]["source"].startswith("R2_"))
@@ -195,8 +196,8 @@ class Runner(unittest.TestCase):
                 # Same ET day as the evening run: a blowout that must not leak into the fit.
                 w.writerow(["2025_13_NYJ_BUF", 2025, "REG", 13, "2025-12-01", "13:00", "NYJ", 0, "BUF", 70,
                             "Home", 7, 7, -3, 44, "outdoors", 60, 5, "NYJQB", "BUFQB"])
-            morning, _ = R.r2_base_projections(str(p), BOARD["games"][:1], "2025-12-01T17:00:00Z")
-            evening, _ = R.r2_base_projections(str(p), BOARD["games"][:1], "2025-12-02T01:00:00Z")  # 20:00 ET Dec 1
+            morning, _ = R.r2_base_projections(str(p), [dict(BOARD["games"][0], neutral=False)], "2025-12-01T17:00:00Z")
+            evening, _ = R.r2_base_projections(str(p), [dict(BOARD["games"][0], neutral=False)], "2025-12-02T01:00:00Z")  # 20:00 ET Dec 1
             for side in ("home_pts", "away_pts"):
                 self.assertAlmostEqual(morning["NYJ@BUF"][side], evening["NYJ@BUF"][side], places=9)
 
@@ -410,7 +411,8 @@ class AdversarialBoardFixes(unittest.TestCase):
             self.assertIs(out[0]["neutral"], want)
         out, _ = R.slate_inputs_from_history(self.hist("Neutral"), [{"away": "AAA", "home": "BBB", "neutral": False}],
                                              "2026-12-27T17:00:00Z")
-        self.assertIs(out[0]["neutral"], False)   # board value wins
+        self.assertIs(out[0]["neutral"], False)   # board value is kept, but disagreeing with the schedule is a hold
+        self.assertIs(out[0]["schedule_venue_conflict"], True)
 
     def test_reversed_orientation_not_projected(self):
         h = self.hist()
@@ -501,3 +503,94 @@ class WeatherReceipts(unittest.TestCase):
         (g,), notes = R.apply_weather_reports([{"away": "KC", "home": "DEN"}], {}, "2026-12-27T16:00:00Z")
         self.assertEqual(g, {"away": "KC", "home": "DEN"})
         self.assertEqual(notes, [])
+
+
+class ReviewDot866(unittest.TestCase):
+    """Independent review of #866 (ChatGPT "Dot") and break test round 3, 2026-12-27. Synthetic only."""
+    NOW = "2026-12-27T17:00:00Z"
+    KO = "2026-12-27T18:00:00Z"   # 13:00 ET, the "up" row of AdversarialBoardFixes.hist
+
+    def hist(self, extra=(), location="Home"):
+        h = AdversarialBoardFixes().hist(location)
+        if extra:
+            with open(h, "a") as f:
+                f.write("".join(",".join(map(str, r)) + "\n" for r in extra))
+        return h
+
+    def test_strict_direct_clocks_need_capture_and_start(self):
+        g = game("NYJ", "BUF", -3.5, 44.5)
+        for row in (dict(g, captured_at=self.NOW),                               # capture only
+                    dict(g, kickoff=self.KO),                                    # kickoff only
+                    dict(g, market_sources={}),                                  # NFL-2: empty sources
+                    dict(g, market_sources={}, captured_at=self.NOW),
+                    dict(g, market_sources={"spread": ["owner", self.NOW]})):     # sources but no start
+            with self.subTest(row=sorted(set(row) - set(g))), self.assertRaises(ValueError):
+                R.validate_board_clocks({"games": [row]}, self.NOW)
+        R.validate_board_clocks({"games": [dict(g, kickoff=self.KO, captured_at=self.NOW)]}, self.NOW)
+        R.validate_board_clocks({"games": [dict(g, kickoff=self.KO,
+                                                market_sources={"spread": ["owner", self.NOW]})]}, self.NOW)
+        # the legacy opt-in keeps undated rows, and still checks every clock a row does carry
+        R.validate_board_clocks({"games": [dict(g, market_sources={})]}, self.NOW, allow_undated=True)
+        with self.assertRaises(ValueError):
+            R.validate_board_clocks({"games": [dict(g, captured_at="2026-12-27T17:30:00Z")]}, self.NOW,
+                                    allow_undated=True)
+
+    def test_later_rematch_does_not_hide_reversed_orientation(self):   # break test round 3 NFL-1
+        h = self.hist([("w18", 2026, 18, "2027-01-03", "13:00", "BBB", "AAA", "", "", 6, 10, "", "", "", "",
+                        "outdoors", "Neutral", "BBBqb", "AAAqb")])
+        out, notes = R.slate_inputs_from_history(h, [{"away": "BBB", "home": "AAA"}], self.NOW)
+        self.assertIs(out[0].get("schedule_orientation_reversed"), True)
+        self.assertNotIn("roof", out[0])
+        # with the board kickoff, the week-18 game is the one meant, in its own orientation
+        out, _ = R.slate_inputs_from_history(h, [{"away": "BBB", "home": "AAA", "kickoff": "2027-01-03T18:00:00Z"}],
+                                             self.NOW)
+        self.assertNotIn("schedule_orientation_reversed", out[0])
+        self.assertEqual((out[0]["roof"], out[0]["neutral"]), ("outdoors", True))
+
+    def test_mismatched_exact_game_id_or_start_not_filled(self):
+        h = self.hist()
+        for extra in (dict(game_id="2026_16_AAA_BBB"),                   # a different nflverse id
+                      dict(kickoff="2026-12-27T21:25:00Z"),                          # same day, other kickoff
+                      dict(scheduled_start="2026-12-28T18:00:00Z")):                 # other day
+            with self.subTest(extra=extra):
+                out, notes = R.slate_inputs_from_history(h, [dict({"away": "AAA", "home": "BBB"}, **extra)], self.NOW)
+                self.assertIs(out[0].get("schedule_identity_mismatch"), True)
+                self.assertNotIn("roof", out[0])
+                base, _ = R.r2_base_projections(h, [dict({"away": "AAA", "home": "BBB"}, **extra)], self.NOW)
+                self.assertNotIn("AAA@BBB", base)
+        out, _ = R.slate_inputs_from_history(h, [{"away": "AAA", "home": "BBB", "kickoff": self.KO}], self.NOW)
+        self.assertEqual(out[0]["roof"], "dome")
+        # two same-orientation rows on the nearest date: ambiguous, not the first hit
+        h2 = self.hist([("up2", 2026, 17, "2026-12-27", "16:25", "AAA", "BBB", "", "", 7, 7, "", "", "", "",
+                         "outdoors", "Home", "AAAqb", "BBBqb")])
+        out, _ = R.slate_inputs_from_history(h2, [{"away": "AAA", "home": "BBB"}], self.NOW)
+        self.assertIs(out[0].get("schedule_identity_mismatch"), True)
+        out, _ = R.slate_inputs_from_history(h2, [{"away": "AAA", "home": "BBB", "kickoff": "2026-12-27T21:25:00Z"}],
+                                             self.NOW)
+        self.assertEqual(out[0]["roof"], "outdoors")
+
+    def test_caller_neutral_disagreeing_with_schedule_is_held(self):
+        for location, board in (("Neutral", False), ("Home", True)):
+            with self.subTest(location=location):
+                h = self.hist(location=location)
+                out, notes = R.slate_inputs_from_history(h, [{"away": "AAA", "home": "BBB", "neutral": board}], self.NOW)
+                self.assertIs(out[0].get("schedule_venue_conflict"), True)
+                base, _ = R.r2_base_projections(h, [{"away": "AAA", "home": "BBB", "neutral": board}], self.NOW)
+                self.assertNotIn("AAA@BBB", base)
+        out, _ = R.slate_inputs_from_history(self.hist(location="Neutral"),
+                                             [{"away": "AAA", "home": "BBB", "neutral": True}], self.NOW)
+        self.assertNotIn("schedule_venue_conflict", out[0])
+
+    def test_unknown_location_is_held_not_home(self):
+        for location in ("", "TBD"):
+            with self.subTest(location=location):
+                h = self.hist(location=location)
+                out, _ = R.slate_inputs_from_history(h, [{"away": "AAA", "home": "BBB"}], self.NOW)
+                self.assertIsNone(out[0].get("neutral"))
+                base, notes = R.r2_base_projections(h, [{"away": "AAA", "home": "BBB"}], self.NOW)
+                self.assertNotIn("AAA@BBB", base)
+                self.assertTrue(any("venue unknown" in n for n in notes), notes)
+        base, _ = R.r2_base_projections(self.hist(location=""), [{"away": "AAA", "home": "BBB", "neutral": False}],
+                                        self.NOW)
+        self.assertIn("AAA@BBB", base)   # a board-declared venue is known
+

@@ -5,16 +5,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cbb_blowout"))
 from tvk_pregame import LayoutError, pregame
 rows = list(csv.reader(open(sys.argv[1])))
-out = []
+ver = {}  # one game per source (id, date, team pair): exact duplicates collapse, conflicting versions HOLD
 for r in rows:
     try:
         if r[2].startswith('D2'): continue
         g = pregame(r)
         if g is None: continue
         lst = ast.literal_eval(r[50]); mins = float(lst[1])
-        out.append((g[2], g[3], g[5], g[6], mins))
+        v, k = (g[2], g[3], g[5], g[6], mins), (r[0], r[1], r[8], r[14])
+        ver[k] = v if ver.get(k, v) == v else None
     except LayoutError: raise
     except Exception: pass
+out = [v for v in ver.values() if v is not None]
 n = len(out); print("D1 games with projection+final:", n)
 def sd(x): return st.pstdev(x)
 ra = [x[2]-x[0] for x in out]; rb = [x[3]-x[1] for x in out]

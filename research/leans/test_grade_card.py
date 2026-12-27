@@ -114,9 +114,10 @@ def test_missing_close_still_graded_without_clv():
     assert r["odds_close"] is None and r["close_reason"] == "NO_CLOSE" and r["result"] == "W"
     r = one(bet_line("Total", "Over 41.5"), [crow("Total", 41.5, "", -110)], both(*SCORE))
     assert r["close_reason"] == "NO_CLOSE_PRICE"
-    r = one(bet_line("Total", "Over 41.5"), [crow("Total", 41.5, -110, -110, obs="2026-12-20T14:00:00+00:00")],
-            both(*SCORE))
-    assert r["close_reason"] == "CLOSE_BEFORE_PLACED"
+    # GC-4 (2026-12-26): a close observed before the card was placed is pending, not graded
+    rows, pending = gc.grade_card(card(bet_line("Total", "Over 41.5")),
+                                  [crow("Total", 41.5, -110, -110, obs="2026-12-20T14:00:00+00:00")], *both(*SCORE))
+    assert rows == [] and pending[0]["status"] == "CLOSE_BEFORE_PLACED"
     with pytest.raises(ValueError, match="CLOSE_MISSING_OBSERVED_UTC"):
         gc.grade_card(card(bet_line("Total", "Over 41.5")), [crow("Total", 41.5, -110, -110, obs="")], *both(*SCORE))
 
@@ -211,8 +212,147 @@ def test_rows_feed_track_record_and_summary_has_no_prices():
     assert {r["label"]: r["result"] for r in rows} == {"MIA +4.5": "W", "Under 41.5": "L"}
     assert {"sport", "market_family", "placed_utc", "settled_utc", "odds_placed", "odds_close", "result"} <= set(rows[0])
     t = tr.build_table(rows)
-    assert t[("CBB", "Spread")]["n_with_close"] == 1 and t[("CBB", "Total")]["no_close"] == 1
+    assert t[("CBB", "Spread")]["n_with_close"] == 1
+    # moved Total (41.5 -> 42.5) now keeps a Normal-SD close EV: in the denominator, not in the same-line subset
+    assert t[("CBB", "Total")]["no_close"] == 0 and t[("CBB", "Total")]["n_with_close"] == 1
+    assert t[("CBB", "Total")]["n_unmoved"] == 0
     s = gc.summary(rows, pending)
     assert "1-1-0" in s and f"{0.25 * (100 / 105 - 1):+.2f}u" in s
     assert "-105" not in s and "+103" not in s and "103" not in s and "-125" not in s
     assert "Mean line CLV: -0.50 pts over 2" in s
+
+
+# --- 2026-12-26 repair: no-vig close EV, moved-line probability CLV, prop VOID guard ---
+from statistics import NormalDist
+
+
+def test_close_ev_uses_both_close_prices():
+    r = one(bet_line("Spread", "MIA +4.5", odds=105), [crow("Spread", -4.5, -120, 100)], both(*SCORE))
+    q_away, q_home = 1 / tr._dec(100), 1 / tr._dec(-120)
+    assert r["p_novig_close"] == pytest.approx(q_away / (q_away + q_home)) == pytest.approx(r["p_close"])
+    assert r["close_ev_method"] == "SAME_LINE" and r["close_ev_reason"] is None
+    assert tr.close_ev(r["odds_placed"], r["p_close"]) == pytest.approx(r["p_close"] * tr._dec(105) - 1)
+    assert tr.close_ev(r["odds_placed"], r["p_close"]) < 0 < tr.clv(r["odds_placed"], r["odds_close"])  # vig
+    r = one(bet_line("Total", "Over 41.5"), [crow("Total", 41.5, -110, "")], both(*SCORE))   # one side only
+    assert r["odds_close"] == -110 and r["p_close"] is None and r["close_ev_reason"] == "NO_OTHER_SIDE_PRICE"
+
+
+def test_moved_line_gets_normal_probability_clv():
+    N = NormalDist()
+    r = one(bet_line("Spread", "MIA +4.5"), [crow("Spread", -3.5, -110, -110)], both(*SCORE))   # NFL
+    assert r["odds_close"] is None and r["close_reason"] == "LINE_MOVED" and r["line_clv_pts"] == 1.0
+    assert r["p_novig_close"] == pytest.approx(.5) and r["sd"] == 13.5
+    assert r["p_close"] == pytest.approx(N.cdf(1.0 / 13.5)) and r["close_ev_method"] == "NORMAL_SD"
+    c = lambda *ls: card(*ls, sport="CBB")
+    rows, _ = gc.grade_card(c(bet_line("Total", "Over 41.5")), [crow("Total", 43.5, -120, 100)], *both(*SCORE))
+    z = N.inv_cdf((1 / tr._dec(-120)) / (1 / tr._dec(-120) + 1 / tr._dec(100)))
+    assert rows[0]["sd"] == 17.0 and rows[0]["p_close"] == pytest.approx(N.cdf(z + 2 / 17.0))
+    rows, _ = gc.grade_card(c(bet_line("Total", "Under 41.5")), [crow("Total", 43.5, -110, -110)], *both(*SCORE))
+    assert rows[0]["p_close"] == pytest.approx(N.cdf(-2 / 17.0)) and rows[0]["p_close"] < .5
+    # a moved family with no documented SD keeps its row but no close EV, with the reason counted
+    r = one(bet_line("NYJ TT", "Over 23.5"), [crow("Team Total", 22.5, -110, -110, team="NYJ")], both(*SCORE))
+    assert r["p_close"] is None and r["close_ev_reason"] == "LINE_MOVED_NO_SD" and r["p_novig_close"] == .5
+    t = tr.build_table([r, one(bet_line("Spread", "MIA +4.5"), [crow("Spread", -3.5, -110, -110)], both(*SCORE))])
+    assert t[("NFL", "Spread")]["n_with_close"] == 1 and t[("NFL", "Team Total")]["exclusions"] == {
+        "LINE_MOVED_NO_SD": 1}
+
+
+def test_moved_sd_constants_match_repo_models():
+    import importlib.util, pathlib, re as _re, json as _json
+    root = pathlib.Path(__file__).resolve().parents[2]
+    assert gc.MOVED_SD[("NFL", "Spread")] == float(_re.search(r"SD_MARGIN = ([\d.]+)",
+                                                   (root / "models/nfl/key_number_margin.py").read_text()).group(1))
+    nfl = _json.loads((root / "models/nfl/game_model_r2/dist.json").read_text())
+    assert gc.MOVED_SD[("NFL", "Total")] == round(nfl["sd_total_fit_2016_2020"], 2)
+    cfb = (root / "models/cfb/sportsedge_cfb_model.py").read_text()
+    assert "SD_MARGIN, SD_TOTAL, SD_TT, SD_1H = 15.5, 15.0" in cfb
+    assert (gc.MOVED_SD[("CFB", "Spread")], gc.MOVED_SD[("CFB", "Total")]) == (15.5, 15.0)
+    cbb = (root / "models/cbb/cbb_pricing.py").read_text()
+    assert '"sd_margin": 12.5' in cbb and '"sd_total": 17.0' in cbb
+    assert (gc.MOVED_SD[("CBB", "Spread")], gc.MOVED_SD[("CBB", "Total")]) == (12.5, 17.0)
+
+
+def test_summary_reports_close_ev_unmoved_subset_and_exclusions_without_prices():
+    close = [crow("Spread", -3.5, -125, 103), crow("Total", 41.5, -110, -110)]
+    rows, _ = gc.grade_card(card(bet_line("Spread", "MIA +4.5", odds=-105), bet_line("Total", "Over 41.5"),
+                                 bet_line("NYJ TT", "Over 23.5")), close, *both(*SCORE))
+    s = gc.summary(rows)
+    assert "Mean close EV (no-vig): " in s and "over 2 (1 moved line, Normal SD)" in s
+    assert "Same-line subset: " in s and "over 1" in s
+    assert "Excluded from close EV: NO_CLOSE 1" in s
+    assert "-105" not in s and "103" not in s and "-125" not in s and "-110" not in s
+
+
+PROP_MARKETS = ("Player props", "Anytime TD", "Player Rush Yds", "Player Points", "Passing Yards")
+
+
+@pytest.mark.parametrize("market", PROP_MARKETS)
+def test_props_refused_until_no_play_maps_to_void(market):
+    """Guard: props are refused today. Whoever enables prop grading must settle a DK no-play (player
+    inactive / did not record a play) as PROP_NO_PLAY_RESULT = "VOID" -- never "L" -- and add that test."""
+    assert gc.PROP_NO_PLAY_RESULT == "VOID"
+    try:
+        gc.family(market)
+    except ValueError as e:
+        assert "UNSUPPORTED_MARKET" in str(e)
+    else:
+        pytest.fail(f"{market!r} became gradeable: map DK no-play to VOID (never a loss) and test it first")
+    with pytest.raises(ValueError, match="UNSUPPORTED_MARKET"):
+        gc.grade_card(card(bet_line(market, "X Over 50.5")), [], *both(*SCORE))
+    r = tr.build_table([dict(sport="NFL", market_family=market, placed_utc=PLACED, odds_placed=-110,
+                             odds_close=None, result=gc.PROP_NO_PLAY_RESULT)])[("NFL", market)]
+    assert r["L"] == 0 and r["V"] == 1 and r["units"] == 0
+
+
+# --- break-test round 3 (2026-12-26): GC-1 .. GC-6 ---
+
+@pytest.mark.parametrize("market", ["Team Total 1H", "First Half TT", "TT 1st Half", "NYJ 1H TT", "NYJ TT 2H",
+                                    "NYJ TT Q1", "NYJ Team Total 2nd Half", "1H NYJ TT"])
+def test_gc1_period_team_totals_refused(market):
+    with pytest.raises(ValueError, match="UNSUPPORTED_MARKET"):
+        gc.family(market)
+    assert gc.family("NYJ TT") == gc.family("NYJ Team Total") == gc.family("Team Total") == "Team Total"
+
+
+def test_gc2_line_id_is_utc_normalised():
+    x = bet_line("Total", "Over 41.5")
+    assert gc.line_id("NFL", G, x, "2026-12-20T15:00:00+00:00") == gc.line_id("NFL", G, x, "2026-12-20T09:00:00-06:00")
+    assert gc.line_id("NFL", G, x, "2026-12-20T15:00:00+00:00") != gc.line_id("NFL", G, x, "2026-12-20T15:00:01Z")
+
+
+def test_gc3_same_bytes_under_two_labels_is_one_source():
+    a = res(*SCORE, "srcA", "c" * 64)
+    b = res(*SCORE, "srcB", "C" * 64)          # same digest, different case
+    rows, pending = gc.grade_card(card(bet_line("Total", "Over 41.5")), [crow("Total", 41.5, -110, -110)], a, b)
+    assert rows == [] and pending[0]["status"] == "ONE_SOURCE"
+
+
+def test_gc4_close_before_placed_is_pending_not_graded():
+    early = [crow("Total", 41.5, -110, -110, obs="2026-12-20T14:00:00+00:00")]
+    rows, pending = gc.grade_card(card(bet_line("Total", "Over 41.5")), early, *both(*SCORE))
+    assert rows == [] and pending[0]["status"] == "CLOSE_BEFORE_PLACED"
+    ra, rb = both(*SCORE)
+    for r in (ra, rb):
+        r[G]["kickoff_utc"] = "2026-12-20T14:30:00+00:00"   # game started before the card was placed
+    with pytest.raises(ValueError, match="PLACED_AFTER_KICKOFF"):
+        gc.grade_card(card(bet_line("Total", "Over 41.5")), [crow("Total", 41.5, -110, -110)], ra, rb)
+    rb[G]["kickoff_utc"] = "2026-12-20T18:00:00+00:00"
+    with pytest.raises(ValueError, match="KICKOFF_DISAGREE"):
+        gc.grade_card(card(bet_line("Total", "Over 41.5")), [crow("Total", 41.5, -110, -110)], ra, rb)
+    for r in (ra, rb):
+        r[G]["kickoff_utc"] = "2026-12-20T18:00:00+00:00"
+    rows, _ = gc.grade_card(card(bet_line("Total", "Over 41.5")), [crow("Total", 41.5, -110, -110)], ra, rb)
+    assert rows[0]["result"] == "W"
+
+
+@pytest.mark.parametrize("market", ["Spread", "Total", "Moneyline", "1H Spread", "1H Total", "1H Moneyline"])
+def test_gc5_team_named_close_row_outside_team_total_refused(market):
+    with pytest.raises(ValueError, match="CLOSE_TEAM_ROW"):
+        gc.close_index([crow(market, "+3", -110, -110, team="MIA")])
+    gc.close_index([crow("Alt Spread", "+10.5", 250, -330, team="MIA")])   # markets grade_card never reads: ignored
+
+
+@pytest.mark.parametrize("game", ["X @ X", "NYJ @ nyj", " NYJ  @ NYJ "])
+def test_gc6_self_matched_game_refused(game):
+    with pytest.raises(ValueError, match="BAD_GAME_LABEL"):
+        gc.parse_pick(game, dict(market="Spread", pick="NYJ -3"))

@@ -17,7 +17,7 @@ noisier projection) are conservative (too wide), not tight.
 
   python3 -I fit_1h.py SUPER_SKED.csv SCOREBOARD_DIR TORVIK_FORWARD_DIR OUT.json
 """
-import ast, csv, glob, hashlib, json, math, statistics as st, sys
+import ast, csv, glob, hashlib, io, json, math, statistics as st, sys
 from datetime import date
 from pathlib import Path
 
@@ -27,9 +27,17 @@ F = None  # Torvik forward module (shared ESPN/Torvik name norm), imported in ma
 SPLIT = date(2026, 1, 15)
 
 
-def torvik(path):
+def read_inputs(super_sked, sb_dir):
+    """Read every input exactly once; parsing and input_pins both use these bytes (no re-read, no re-glob)."""
+    sbs = [(Path(p).name, open(p, "rb").read()) for p in sorted(glob.glob(f"{sb_dir}/sb_*.json"))]
+    return open(super_sked, "rb").read(), sbs
+
+
+def torvik(sked):
+    """{(date, norm A, norm B): (proj A, proj B)} from super_sked bytes. A key seen with different projections
+    maps to None (HOLD) whatever the row order; exact duplicates collapse."""
     out = {}
-    for r in csv.reader(open(path)):
+    for r in csv.reader(io.StringIO(sked.decode("utf-8"))):
         try:
             if r[2].startswith("D2"):
                 continue
@@ -37,7 +45,8 @@ def torvik(path):
             if g is None:
                 continue
             m, d, y = (int(x) for x in r[1].split("/"))
-            out[(date(2000 + y, m, d), F.norm(g[0]), F.norm(g[1]))] = (g[2], g[3])
+            k, v = (date(2000 + y, m, d), F.norm(g[0]), F.norm(g[1])), (g[2], g[3])
+            out[k] = v if out.get(k, v) == v else None
         except LayoutError:
             raise
         except (ValueError, IndexError):
@@ -45,20 +54,29 @@ def torvik(path):
     return out
 
 
-def halves(sb_dir):
-    for p in sorted(glob.glob(f"{sb_dir}/sb_*.json")):
-        for e in json.load(open(p))["events"]:
-            c = e["competitions"][0]
-            if not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
-                continue
-            side = {x["homeAway"]: x for x in c["competitors"]}
-            ls = {k: [float(l["value"]) for l in v.get("linescores", [])] for k, v in side.items()}
-            if any(len(v) < 2 for v in ls.values()):
-                continue
-            names = lambda x: {F.norm(x["team"].get(k, "")) for k in ("location", "shortDisplayName", "displayName")} - {""}
-            d = date.fromisoformat(e["date"][:10])
-            yield dict(d=d, hn=names(side["home"]), an=names(side["away"]), h1h=ls["home"][0], h1a=ls["away"][0],
-                       fh=float(side["home"]["score"]), fa=float(side["away"]["score"]), ot=len(ls["home"]) > 2)
+def half(e):
+    c = e["competitions"][0]
+    if not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
+        return None
+    side = {x["homeAway"]: x for x in c["competitors"]}
+    ls = {k: [float(l["value"]) for l in v.get("linescores", [])] for k, v in side.items()}
+    if any(len(v) < 2 for v in ls.values()):
+        return None
+    names = lambda x: {F.norm(x["team"].get(k, "")) for k in ("location", "shortDisplayName", "displayName")} - {""}
+    d = date.fromisoformat(e["date"][:10])
+    return dict(id=e["id"], d=d, hn=names(side["home"]), an=names(side["away"]), h1h=ls["home"][0], h1a=ls["away"][0],
+                fh=float(side["home"]["score"]), fa=float(side["away"]["score"]), ot=len(ls["home"]) > 2)
+
+
+def halves(sbs):
+    """One record per ESPN event id over all (name, bytes) scoreboards; copies that differ are refused."""
+    ev = {}
+    for name, b in sbs:
+        for e in json.loads(b)["events"]:
+            g = half(e)
+            if ev.setdefault(e["id"], g) != g:
+                raise ValueError(f"SCOREBOARD_EVENT_CONFLICT id={e['id']} file={name}")
+    return [g for g in ev.values() if g is not None]
 
 
 def join(T, G):
@@ -69,11 +87,11 @@ def join(T, G):
             for x in g["hn"]:
                 for y in g["an"]:
                     if (dd, x, y) in T:
-                        pa, pb = T[(dd, x, y)]; hit.append(("h_is_A", pa, pb))
+                        hit.append(("h_is_A",) + T[(dd, x, y)] if T[(dd, x, y)] else None)
                     if (dd, y, x) in T:
-                        pa, pb = T[(dd, y, x)]; hit.append(("a_is_A", pa, pb))
+                        hit.append(("a_is_A",) + T[(dd, y, x)] if T[(dd, y, x)] else None)
         u = set(hit)
-        if len(u) != 1:
+        if len(u) != 1 or None in u:                                         # ambiguous, unmatched or HELD
             miss += 1; continue
         k, pa, pb = u.pop()
         ph, pa_ = (pa, pb) if k == "h_is_A" else (pb, pa)
@@ -116,18 +134,19 @@ def summarize(rm, rt, rtt):
                 mean_m1=round(st.fmean(rm), 3), mean_t1=round(st.fmean(rt), 3), mean_tt1=round(st.fmean(rtt), 3))
 
 
-def input_pins(super_sked, sb_dir):
-    sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
-    sb = sorted(glob.glob(f"{sb_dir}/sb_*.json"))
-    manifest = "".join(f"{sha(p)}  {Path(p).name}\n" for p in sb)
-    return dict(super_sked_sha256=sha(super_sked), scoreboards_n=len(sb),
+def input_pins(sked, sbs):
+    """Pins of the exact bytes returned by read_inputs (the bytes parsed), not of the files as they are now."""
+    sha = lambda b: hashlib.sha256(b).hexdigest()
+    manifest = "".join(f"{sha(b)}  {name}\n" for name, b in sbs)
+    return dict(super_sked_sha256=sha(sked), scoreboards_n=len(sbs),
                 scoreboards_manifest_sha256=hashlib.sha256(manifest.encode()).hexdigest())
 
 
 def main():
     global F
     sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402
-    T = torvik(sys.argv[1]); rows, miss = join(T, halves(sys.argv[2]))
+    sked, sbs = read_inputs(sys.argv[1], sys.argv[2])
+    T = torvik(sked); rows, miss = join(T, halves(sbs))
     tr = [r for r in rows if r["d"] < SPLIT]; ho = [r for r in rows if r["d"] >= SPLIT]
     c = fit(tr); s_tr = summarize(*resid(c, tr)); s_ho = summarize(*resid(c, ho))
     cover = {}
@@ -135,7 +154,7 @@ def main():
     for name, r, sd in (("margin", rm, s_tr["sd_m1"]), ("total", rt, s_tr["sd_t1"])):
         cover[name] = {str(z): round(sum(abs(x) <= z * sd for x in r) / len(r), 4) for z in (0.674, 1.0, 1.645)}
     out = dict(status="RESEARCH_ONLY_PAPER_0U", torvik_loader="tvk_pregame.pregame (last-column pre-game list)",
-               inputs=input_pins(sys.argv[1], sys.argv[2]), joined=len(rows), unmatched=miss, train_n=len(tr), hold_n=len(ho),
+               inputs=input_pins(sked, sbs), joined=len(rows), unmatched=miss, train_n=len(tr), hold_n=len(ho),
                s_t=round(c["s_t"], 4), s_m=round(c["s_m"], 4), cal_margin_b=round(c["cal_margin_b"], 4),
                cal_total=[round(x, 4) for x in c["cal_total"]], cal_team=[round(x, 4) for x in c["cal_team"]],
                train=s_tr, holdout=s_ho, holdout_coverage_at_train_sd=cover,
