@@ -155,3 +155,63 @@ def test_conflicting_final_event_is_held(tmp_path):
 def test_multiplicity_holds_are_prospective_only(tmp_path):
     o = run(tmp_path, MAIN + [TOTAL_1H, TOTAL_1H], 40, 33, d="20261220")
     assert o["census"]["GRADED"] == 2 and "DUPLICATE_QUOTE" not in o["census"]
+
+
+def run_multi(tmp, per_date, dates):
+    """per_date: {YYYYMMDD: (capture rows or None, finals events or None)}; same frozen fit as run()."""
+    for i, (d, (rows, events)) in enumerate(per_date.items()):
+        if rows is not None:
+            cap = tmp / "receipts" / "files" / f"r{i}"; cap.mkdir(parents=True)
+            with open(cap / f"cbb_lines_{d}_morning.csv", "w", newline="") as f:
+                w = csv.writer(f); w.writerow(["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"])
+                w.writerows(rows)
+        if events is not None:
+            (tmp / "espn").mkdir(exist_ok=True)
+            (tmp / "espn" / f"cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json").write_text(json.dumps({"events": events}))
+    fit = tmp / "fit.json"; fit.write_text(json.dumps({"s_m": 0.5, "s_t": 0.5, "train": {"sd_m1": 10, "sd_t1": 10, "sd_tt1": 7}}))
+    subprocess.run([sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), dates],
+                   check=True, capture_output=True)
+    return json.loads((tmp / "o.json").read_text())
+
+
+CAP = MAIN + [TOTAL_1H]
+
+
+@pytest.mark.parametrize("dates", ["20990101,20990102", "20990102,20990101"])
+def test_conflicting_final_across_dates_is_held_in_any_order(tmp_path, dates):
+    """#687 review (1): contradictory half scores for one event id in two date files were first-wins."""
+    o = run_multi(tmp_path, {"20990101": (CAP, [final("1", 40, 33)]), "20990102": (CAP, [final("1", 30, 33)])}, dates)
+    assert o["census"].get("GRADED", 0) == 0 and o["census"]["CONFLICTING_FINAL"] == 2
+
+
+def test_event_graded_before_cutoff_is_not_graded_again_after(tmp_path):
+    """#687 review (2): keep the original pre-cutoff grade; refuse the prospective duplicate, no regrade."""
+    o = run_multi(tmp_path, {"20261220": (CAP, [final("1", 40, 33)]), "20990101": (CAP, [final("1", 40, 33)])},
+                  "20261220,20990101")
+    assert o["census"]["GRADED"] == 1 and o["census"]["DUPLICATE_EVENT"] == 1 and o["all"]["games"] == 1
+
+
+def test_identical_event_matched_on_two_prospective_dates_is_held(tmp_path):
+    """Which capture was pregame is ambiguous: hold the event on both dates, independent of order."""
+    o = run_multi(tmp_path, {"20990101": (CAP, [final("1", 40, 33)]), "20990102": (CAP, [final("1", 40, 33)])},
+                  "20990102,20990101")
+    assert o["census"].get("GRADED", 0) == 0 and o["census"]["EVENT_ON_MULTIPLE_DATES"] == 1
+
+
+def test_unmatched_earlier_final_does_not_suppress_later_fixture(tmp_path):
+    """#687 worker: an event id seen (but not matched to any capture game) on an earlier date blocked the later one."""
+    other = [["", "Gamma", "Delta @ Gamma", "Spread", "-3", "-110", "-110", "09:00 AM"]]
+    o = run_multi(tmp_path, {"20990101": (other, [final("1", 40, 33)]), "20990102": (CAP, [final("1", 40, 33)])},
+                  "20990101,20990102")
+    assert o["census"]["GRADED"] == 1 and "DUPLICATE_EVENT" not in o["census"]
+
+
+def test_total_quote_with_redundant_team_counts_once(tmp_path):
+    """#687 review (3): a 1H Total listed with a blank and a redundant team field is one quote."""
+    o = run(tmp_path, MAIN + [TOTAL_1H, ["", "Alpha"] + TOTAL_1H[2:]], 40, 33)
+    assert o["census"]["GRADED"] == 1 and o["census"]["DUPLICATE_QUOTE"] == 1
+
+
+def test_equivalent_numeric_odds_text_is_not_a_conflict(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H, TOTAL_1H[:5] + ["-110.0", "-110", "09:05 AM"]], 40, 33)
+    assert o["census"]["GRADED"] == 1 and o["census"]["DUPLICATE_QUOTE"] == 1

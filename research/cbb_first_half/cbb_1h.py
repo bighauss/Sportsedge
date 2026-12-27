@@ -15,6 +15,10 @@ A4 (proposed, prospective from GUARD_FROM): a morning capture refused by models/
 (full-game Spread signed against the Moneyline favourite, or unreadable) is held whole under its census code.
 A4 multiplicity (same dates): a repeated date, an identical repeated quote (book/market/team/line/prices) or an
 identical repeated final event id counts once; conflicting duplicate quotes or finals are held, never first-wins.
+Finals are checked for conflicts across every listed date file before grading. After grading, a prospective event
+already graded on a pre-GUARD_FROM date is dropped (the original grade stands), and one graded on two prospective
+dates is held on both (which capture was pregame is ambiguous). Quote identity: 1H Total ignores the team field;
+prices compare as numbers.
 
   python3 -I cbb_1h.py FIT.json SCRATCH TORVIK_FORWARD_DIR OUT.json [YYYYMMDD,YYYYMMDD,...] [RECEIPT_LOG]
 """
@@ -66,7 +70,22 @@ EXCLUDED = {F.norm(x) for x in ("Tennessee", "Tennessee Volunteers", "Illinois",
             "Northern Illinois", "Southern Illinois", "SIU Edwardsville", "SIUE", "Eastern Illinois", "Western Illinois",
             "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul", "Northwestern", "Chicago State")}
 rows, cen = [], defaultdict(int)
-seen_dates, seen_events = set(), set()
+seen_dates = set()
+_sigs = defaultdict(set)   # A4 preflight: every final for an event id across all listed date files
+for d in (dict.fromkeys(DATES) if max(DATES) >= GUARD_FROM else ()):   # pre-A4-only runs read nothing extra
+    try:
+        for e in halves(f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"):
+            _sigs[e["id"]].add((e["h"], e["a"], frozenset(e["hn"]), frozenset(e["an"])))
+    except FileNotFoundError:
+        pass
+CONFLICT_IDS = {k for k, v in _sigs.items() if len(v) > 1}
+
+
+def _px(o):
+    try:
+        return float(o)
+    except ValueError:
+        return o
 for d in DATES:
     if d >= GUARD_FROM and d in seen_dates:
         cen["REPEATED_DATE"] += 1; continue
@@ -109,19 +128,17 @@ for d in DATES:
         games = halves(espn)
     except FileNotFoundError:
         cen["NO_ESPN_FINALS"] += 1; continue
-    if d >= GUARD_FROM:   # A4: one final per event id; conflicting copies are held
+    if d >= GUARD_FROM:   # A4: one final per event id; ids with conflicting finals in any listed file are held
         by_id = defaultdict(list)
         for e in games:
             by_id[e["id"]].append(e)
         games = []
         for eid, es in by_id.items():
-            if len({(x["h"], x["a"], frozenset(x["hn"]), frozenset(x["an"])) for x in es}) > 1:
+            if eid in CONFLICT_IDS:
                 cen["CONFLICTING_FINAL"] += len(es); continue
             if len(es) > 1:
                 cen["DUPLICATE_EVENT"] += len(es) - 1
-            if eid in seen_events:
-                cen["DUPLICATE_EVENT"] += 1; continue
-            seen_events.add(eid); games.append(es[0])
+            games.append(es[0])
     for e in games:
         ks = [(x, y) for x in e["hn"] for y in e["an"] if (x, y) in g]
         if len(set(ks)) != 1:
@@ -140,17 +157,17 @@ for d in DATES:
             if d >= GUARD_FROM:   # A4: identical repeated quote counts once; conflicting prices hold the quote
                 by_q = defaultdict(set)
                 for t_, l_, po_, pu_ in quotes:
-                    by_q[(t_, l_)].add((po_, pu_))
+                    by_q[("" if mk == "1H Total" else t_, l_)].add((_px(po_), _px(pu_)))
                 n_q = defaultdict(int)
                 for t_, l_, _, _ in quotes:
-                    n_q[(t_, l_)] += 1
+                    n_q[("" if mk == "1H Total" else t_, l_)] += 1
                 kept = []
                 for qk, prices in by_q.items():
                     if len(prices) > 1:
                         cen["CONFLICTING_QUOTE"] += n_q[qk]; continue
                     if n_q[qk] > 1:
                         cen["DUPLICATE_QUOTE"] += n_q[qk] - 1
-                    kept.append((*qk, *next(iter(prices))))
+                    kept.append((*qk, *(str(x) for x in next(iter(prices)))))
                 quotes = kept
             for team, line, po, pu in quotes:
                 try:
@@ -178,8 +195,26 @@ for d in DATES:
                 if mk != "1H Spread" and y == line:
                     cen["PUSH"] += 1; continue
                 p = p / (1 - push) if push < 1 else p
-                rows.append(dict(game=f"{d}:{e['id']}", mk=mk, p=min(max(p, 1e-4), 1 - 1e-4), pm=pm, y=float(won)))
+                rows.append(dict(game=f"{d}:{e['id']}", eid=e["id"], d=d, mk=mk, p=min(max(p, 1e-4), 1 - 1e-4), pm=pm, y=float(won)))
                 cen["GRADED"] += 1
+
+# A4 post-filter (order-independent): judge each prospective event by every date on which it was actually graded.
+_pre = {r["eid"] for r in rows if r["d"] < GUARD_FROM}
+_dates = defaultdict(set)
+for r in rows:
+    if r["d"] >= GUARD_FROM:
+        _dates[r["eid"]].add(r["d"])
+_drop = set()
+for eid, ds in _dates.items():
+    if eid in _pre:
+        cen["DUPLICATE_EVENT"] += len(ds); _drop.add(eid)
+    elif len(ds) > 1:
+        cen["EVENT_ON_MULTIPLE_DATES"] += 1; _drop.add(eid)
+if _drop:
+    kept_rows = [r for r in rows if not (r["d"] >= GUARD_FROM and r["eid"] in _drop)]
+    cen["GRADED"] -= len(rows) - len(kept_rows); rows = kept_rows
+    if not cen["GRADED"]:
+        del cen["GRADED"]
 
 
 def ll(p, y): return -(y * math.log(p) + (1 - y) * math.log(1 - p))
