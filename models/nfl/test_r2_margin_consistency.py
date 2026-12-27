@@ -50,9 +50,10 @@ def test_ev_is_recomputed_from_the_final_probability():
         assert r["raw_ev"] == pytest.approx(r["model_p"] * (d - 1) - (1 - r["model_p"] - r["p_push"]))
 
 
-def _policy_row(market, model_p, p_push, market_p, selection="BBB ML", odds=-120):
+def _policy_row(market, model_p, p_push, market_p, selection="BBB ML", odds=-120, **extra):
     r = L._row("AAA@BBB", market, selection, odds, model_p, p_push, market_p, "")
-    r.update(qualifies=True, status="on_card")
+    r.update(qualifies=True, status="on_card", pricing="R2_KEYWEIGHTED")
+    r.update(extra)
     game = dict(away="AAA", home="BBB", spread=-3.0, total=44.0)   # spreads also need a game and a forecast
     R.apply_policy([r], {"AAA@BBB": game}, {"AAA@BBB": (20.0, 24.0)}, {})
     return r
@@ -78,3 +79,18 @@ def test_moneyline_note_shows_the_final_win_probability():
         for t in ("AAA", "BBB"):
             r = priced(m, -3.0)["Moneyline", t]
             assert r["note"] == f"win% {r['model_p']:.0%}"
+
+
+def test_gap_hold_on_rows_r2_did_not_price_is_unchanged():
+    # frozen V3 pricing never sets "pricing", so its policy records must stay exactly as they were
+    r = _policy_row("1H ML", .658454, .07, .550562, pricing=None)
+    assert r["card_eligible"] and r["policy"]["general"]["effective_model_p"] == "0.658454"
+
+
+@pytest.mark.parametrize("p,push", [(.5, 1), (.5, 1.5), (.5, float("inf")), (.5, float("nan")), (.5, -.1), (.5, "0.1"),
+                                    (.5, True), (.5, None), (.95, .10), (float("nan"), .1), ("0.5", .1), (-.1, .1)])
+def test_impossible_probabilities_are_held(p, push):
+    r = L._row("AAA@BBB", "Moneyline", "BBB ML", -120, .5, 0, .5, "")
+    r.update(qualifies=True, status="on_card", pricing="R2_KEYWEIGHTED", model_p=p, p_push=push)
+    R.apply_policy([r], {}, {}, {})
+    assert "INVALID_WIN_PUSH_P" in r["policy_holds"] and not r["card_eligible"] and r["approved_stake_u"] == 0
