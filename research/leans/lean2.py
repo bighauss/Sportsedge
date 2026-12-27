@@ -4,11 +4,11 @@ Input: the runner's full evaluated candidate list (after owner price caps / ML b
 Rank by the model's own EV at the DK price (ev_raw); keep ev_raw > 0; at most one pick per market family; top 3 per game.
 Fail-closed: a row with non-finite ev_raw, p_model/p_market outside [0, 1], or an unparseable price is never a lean;
 any market with the word alt/alternate is out of scope; equal EV ties break by pick text (order-independent)."""
-import json, math, re, sys
+import json, math, sys
 TOP, STAKE = 3, 0.25
 MIN_PRICE, MAX_PRICE = -179, 199   # owner: alts/long odds are parlay/SGP only; never a -200 fav or +300 dog
 
-ALT_RE = re.compile(r"\balt(ernate)?\b", re.I)
+from every_market import ALT_RE   # one alt rule for both cards: also "AltSpread", "Alt_Spread"; not "Baltimore TT"
 
 def _odds(a):
     if isinstance(a, str):
