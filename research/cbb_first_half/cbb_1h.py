@@ -11,12 +11,18 @@ post-capture input enters it.
   1H team = (mu_t1 +/- mu_m1) / 2.  Normal with continuity (whole lines push) and fitted TRAIN SDs.
 Market = DK 1H two-sided price, multiplicative no-vig. Graded with ESPN half linescores.
 Raw captures are local; only aggregates are printed.
+A4 (proposed, prospective from GUARD_FROM): a morning capture refused by models/cbb/cbb_capture_sign_guard.py
+(full-game Spread signed against the Moneyline favourite, or unreadable) is held whole under its census code.
 
   python3 -I cbb_1h.py FIT.json SCRATCH TORVIK_FORWARD_DIR OUT.json [YYYYMMDD,YYYYMMDD,...] [RECEIPT_LOG]
 """
 import csv, glob, json, math, random, statistics as st, sys
 from collections import defaultdict
+from pathlib import Path
 sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from models.cbb import cbb_capture_sign_guard as SG  # noqa: E402
+GUARD_FROM = "20261227"   # A4 is prospective: slates graded before this date keep their original grade
 
 C = json.load(open(sys.argv[1])); S = sys.argv[2]
 SM, STT = C["s_m"], C["s_t"]; SD = dict(m=C["train"]["sd_m1"], t=C["train"]["sd_t1"], tt=C["train"]["sd_tt1"])
@@ -68,7 +74,13 @@ for d in DATES:
     if OK is not None and name not in OK:
         cen["NO_COMMENT_RECEIPT_BEFORE_CUTOFF"] += 1; continue
     g = defaultdict(dict); clash = set()
-    for r in csv.DictReader(open(mf[0], encoding="utf-8-sig")):
+    cap = list(csv.DictReader(open(mf[0], encoding="utf-8-sig")))
+    if d >= GUARD_FROM:
+        try:
+            SG.require_spread_sign_convention(cap, source=name)
+        except SG.SpreadSignConventionMismatch as x:   # flipped or unreadable sign convention: hold, never price
+            cen[str(x).split(":", 1)[0]] += 1; continue
+    for r in cap:
         if (r.get("player") or "").strip() or " @ " not in r["game"]:
             continue
         aw, hm = (F.norm(x.strip()) for x in r["game"].split(" @ ", 1))

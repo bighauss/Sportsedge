@@ -14,17 +14,17 @@ def team(loc, score, h1):
             "linescores": [{"value": h1}, {"value": score - h1}]}
 
 
-def run(tmp, rows, h1h, h1a, receipt=None):
+def run(tmp, rows, h1h, h1a, receipt=None, d="20990101"):
     cap = tmp / "receipts" / "files" / "x"; cap.mkdir(parents=True)
-    with open(cap / "cbb_lines_20990101_morning.csv", "w", newline="") as f:
+    with open(cap / f"cbb_lines_{d}_morning.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"])
         w.writerows(rows)
     (tmp / "espn").mkdir()
     ev = {"id": "1", "competitions": [{"status": {"type": {"state": "post", "completed": True}},
           "competitors": [dict(team("Alpha", 80, h1h), homeAway="home"), dict(team("Beta", 70, h1a), homeAway="away")]}]}
-    (tmp / "espn" / "cbb_2099-01-01_final.json").write_text(json.dumps({"events": [ev]}))
+    (tmp / "espn" / f"cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json").write_text(json.dumps({"events": [ev]}))
     fit = tmp / "fit.json"; fit.write_text(json.dumps({"s_m": 0.5, "s_t": 0.5, "train": {"sd_m1": 10, "sd_t1": 10, "sd_tt1": 7}}))
-    args = [sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), "20990101"]
+    args = [sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), d]
     if receipt is not None:
         (tmp / "log").write_text(receipt); args.append(str(tmp / "log"))
     subprocess.run(args, check=True, capture_output=True)
@@ -81,3 +81,37 @@ def test_identical_duplicate_anchor_still_grades(tmp_path):
     rows = MAIN + [MAIN[1], ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
     o = run(tmp_path, rows, 40, 33)
     assert o["census"]["GRADED"] == 1 and "CONFLICTING_FG_ANCHOR" not in o["census"]
+
+
+def ml_games(home_spread, n=5):
+    """n synthetic games with a blank-team (home) Spread and a home-favourite Moneyline (-260/+210)."""
+    return [r for i in range(n) for r in (["", "", f"Away{i} @ Home{i}", "Spread", str(home_spread), "-110", "-110", "09:00 AM"],
+                                          ["", "", f"Away{i} @ Home{i}", "Moneyline", "", "-260", "+210", "09:00 AM"])]
+
+
+ALPHA_1H = MAIN + [["", "", "Beta @ Alpha", "Moneyline", "", "-500", "+380", "09:00 AM"],
+                   ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+
+
+def test_flipped_spread_sign_capture_is_refused_not_priced(tmp_path):
+    """Spread signed against the Moneyline favourite in >= 5 games: the whole capture is held, never priced."""
+    o = run(tmp_path, ALPHA_1H + ml_games(+6.5), 40, 33)
+    assert o["census"] == {"SPREAD_SIGN_CONVENTION_MISMATCH": 1}
+
+
+def test_convention_capture_still_grades_under_guard(tmp_path):
+    o = run(tmp_path, ALPHA_1H + ml_games(-6.5), 40, 33)
+    assert o["census"] == {"GRADED": 1}
+
+
+def test_unreadable_sign_capture_is_held(tmp_path):
+    """>= 5 Spread games with no two-priced Moneyline to check: refused as SPREAD_SIGN_UNCHECKED."""
+    rows = MAIN + [["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]]
+    rows += [r for r in ml_games(-6.5) if r[3] == "Spread"]
+    assert run(tmp_path, rows, 40, 33)["census"] == {"SPREAD_SIGN_UNCHECKED": 1}
+
+
+def test_sign_guard_is_prospective_only(tmp_path):
+    """A4 is prospective: slates before GUARD_FROM keep their original (unguarded) grading."""
+    o = run(tmp_path, ALPHA_1H + ml_games(+6.5), 40, 33, d="20261220")
+    assert o["census"].get("SPREAD_SIGN_CONVENTION_MISMATCH", 0) == 0 and o["census"]["GRADED"] == 1
