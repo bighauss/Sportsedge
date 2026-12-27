@@ -56,4 +56,4 @@ def test_window_is_last_eight_team_games():
 
 
 def test_groups():
-    assert [M.group("DB", "FS"), M.group("DB", "CB"), M.group("RB", "FB"), M.group("OL", "G"), M.group("QB", "QB")] == ["S", "DB", "RB", None, None]
+    assert [M.group("DB", "FS"), M.group("DB", "CB"), M.group("RB", "FB"), M.group("OL", "G"), M.group("QB", "QB")] == ["S", "DB", "FB", None, None]

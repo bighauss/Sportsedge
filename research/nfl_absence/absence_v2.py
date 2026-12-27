@@ -7,15 +7,15 @@ from collections import defaultdict
 
 WINDOW = 8
 TEAM = {"LAR": "LA", "OAK": "LV", "SD": "LAC", "STL": "LA"}
-OFFENSE, DEFENSE = ("RB", "WR", "TE"), ("DL", "LB", "DB", "S")
+OFFENSE, DEFENSE = ("RB", "FB", "WR", "TE"), ("DL", "LB", "DB", "S")
 
 
 def group(position, depth_position=None):
-    """The rule's groups; None means unmodelled (QB, OL, K, P, LS)."""
+    """The rule's eight groups; None means unmodelled (QB, OL, K, P, LS)."""
     if depth_position in ("S", "FS", "SS"):
         return "S"
-    if "FB" in (position, depth_position):
-        return "RB"                       # fullbacks are in the RB group (8121974823)
+    if depth_position == "FB":
+        return "FB"
     return position if position in OFFENSE + DEFENSE else None
 
 

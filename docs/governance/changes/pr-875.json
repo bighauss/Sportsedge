@@ -1,14 +1,14 @@
 {
   "schema": "sportsedge-high-risk-agent-change-v1",
   "pr_number": 875,
-  "base_commit": "207a52d1f32d45cb48bd233f9b473e745cfcd373",
+  "base_commit": "c016b48960a3f8cb9872664fe5eb86351ae25749",
   "protected_paths": [
     ".github/workflows/full-suite.yml",
     "models/nfl/runit_nfl.py",
     "models/nfl/test_r2_margin_consistency.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "NFL paper runner: spread and moneyline are priced from one margin distribution per period, so the same win has one probability. Full game uses the existing key-number distribution; first half uses an integer margin on the existing SD with the existing tie rate. The model-versus-market gap hold now compares win probability given no push on both sides, on spread and moneyline rows and full-game totals priced by R2 only, so frozen V3 output is byte-identical; impossible win or push values are held; its limit is unchanged. No constant added or refitted; forecasts, limits, holds, frozen files and stake unchanged. Also carries research files the runner does not import: the FIX 4 v3 touchdown share model and the FIX 3 absence rule. One workflow line: the full suite also installs pandas and pyarrow (same line as #868), which the touchdown test needs. PAPER/0u.",
+  "change_summary": "NFL paper runner: spread and moneyline are priced from one margin distribution per period, so the same win has one probability. Full game uses the existing key-number distribution; first half uses an integer margin on the existing SD with the existing tie rate. The model-versus-market gap hold now compares win probability given no push on both sides, on spread and moneyline rows and full-game totals priced by R2 only, so frozen V3 output is byte-identical; impossible win or push values are held; its limit is unchanged. No constant added or refitted; forecasts, limits, existing hold thresholds, frozen files and stake unchanged. Also carries research files the runner does not import: the FIX 4 v3 touchdown share model and the FIX 3 absence rule v2 at its pinned frozen-text build (ca36e872). One workflow line: the full suite also installs pandas and pyarrow (same line as #868), which the touchdown test needs. PAPER/0u.",
   "assumptions": [
     "No model weight, EV limit, risk cap, frozen file or schedule changed; one free pip install line added to the full-suite workflow; PAPER/0u.",
     "The new regression tests are pytest functions, so the unittest command below runs only the existing runner tests; CI and python -m pytest run the new ones.",
@@ -41,7 +41,7 @@
     "unseen_data_verified": false
   },
   "rollback": {
-    "target_base_sha": "207a52d1f32d45cb48bd233f9b473e745cfcd373",
+    "target_base_sha": "c016b48960a3f8cb9872664fe5eb86351ae25749",
     "strategy": "REVIEWED_REVERT_PR",
     "verification_command": "python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'"
   },
