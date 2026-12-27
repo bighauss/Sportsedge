@@ -728,13 +728,23 @@ def write_outputs(out_dir, result, input_files):
     with open(out / "ledger.jsonl", "x") as f:
         for r in result["rows"]:
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
-    with open(out / "manifest.json", "x") as f:
-        json.dump(manifest, f, indent=2, sort_keys=True, default=str)
     with open(out / "experimental_card.json", "x") as f:   # carries DK prices: private output dir only
         json.dump({"label": EXPERIMENTAL_LABEL, "status": "PAPER / 0u / NON_COUNTED",
                    "weight": result["config"]["experimental_card_weight"], "plays": result["experimental_card"],
                    "withheld": [dict(row=x, reason=w) for x, w in result["experimental_withheld"]]},
                   f, indent=1, sort_keys=True, default=str)
+    # The completion receipt binds the actual unrounded probability ledger and
+    # card bytes. Publish the manifest only after both outputs are closed.
+    manifest["outputs_sha256"] = {
+        name: _sha((out / name).read_bytes())
+        for name in ("ledger.jsonl", "experimental_card.json")
+    }
+    pending_manifest = out / ".manifest.pending"
+    with open(pending_manifest, "x", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, sort_keys=True, default=str)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(pending_manifest, out / "manifest.json")
     return manifest
 
 
