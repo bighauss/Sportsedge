@@ -7,7 +7,7 @@
     "models/cfb/test_cfb_paper_card.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "CFB paper card priced quotes with raw model EV only (an effective 100% model weight) while the runner uses the owner's Keep-30 blend (P_BLEND_MODEL 0.30). Adds pricing_model_weight, p_blend, ev_blend and a blend-based paper lean beside the unchanged raw fields. The blend lean is held as HOLD_GAP_OVER_12 when the raw model/no-vig gap exceeds 12 points, the same RISK_POLICY limit the runner applies. The Markdown card shows the blend weight, blend lean or hold, and blend EV per model. No model weight, price formula, risk cap, frozen file, workflow or schedule changed. PAPER/0u.",
+  "change_summary": "CFB paper card priced quotes with raw model EV only (an effective 100% model weight) while the runner uses the owner's Keep-30 blend (P_BLEND_MODEL 0.30). Adds pricing_model_weight, p_blend, ev_blend and a blend-based paper lean beside the unchanged raw fields. The blend lean is held as HOLD_GAP_OVER_12 when the raw model/no-vig gap exceeds 12 points, the same RISK_POLICY limit the runner applies. The Markdown card shows the blend weight, blend lean or hold, and blend EV per model. The blend lean is also held for non-DraftKings books, overrounds outside the runner's sanity band, and moneyline leans outside the owner's -179..+199 band (or any price over +250). No model weight, price formula, risk cap, frozen file, workflow or schedule changed. PAPER/0u.",
   "assumptions": [
     "Weight read from sportsedge_cfb_model.P_BLEND_MODEL; no new constant; v5 unchanged; PAPER/0u.",
     "Repair has tests that fail before the fix and pass after; synthetic prices only; no private capture in the repo.",

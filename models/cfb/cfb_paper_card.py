@@ -35,6 +35,7 @@ from models.cfb import cfb_ledger as ledger
 from models.cfb import cfb_pregame_assembler as assembler
 from models.cfb import sportsedge_cfb_model as runit
 from models.cfb.cfb_capture_store import CaptureRefused, utc, stamp
+from models.common import owner_price_scope as OS
 
 CARD_SCHEMA = "sportsedge-cfb-paper-card-v1"
 QUOTE_SCHEMA = "sportsedge-cfb-operator-quotes-v1"
@@ -230,6 +231,23 @@ def model_side_probs(fc, q):
 # RISK_POLICY.md: a model/market gap over 12 percentage points, raw or blended, is HOLD.
 # Same limit as cfb_run_it.MAX_MODEL_MARKET_GAP; the raw gap is always the larger one.
 MAX_MODEL_MARKET_GAP = 0.12
+# Same quote-sanity band as cfb_run_it.OVERROUND_RANGE.
+OVERROUND_RANGE = (-0.005, 0.25)
+
+
+def _blend_hold(q, pa, na, vig, lean):
+    """Reason the blend lean is withheld, else None. The raw model record is never changed."""
+    if str(q.get("book", "")).strip().casefold() != "draftkings":
+        return "HOLD_NOT_DK"
+    if not OVERROUND_RANGE[0] <= vig <= OVERROUND_RANGE[1]:
+        return "HOLD_OVERROUND"
+    if abs(pa - na) > MAX_MODEL_MARKET_GAP + 1e-9:
+        return "HOLD_GAP_OVER_12"
+    if lean is not None:
+        price = q["price_a"] if lean == q["side_a"] else q["price_b"]
+        if OS.refusal([price], moneyline=q["market"] == "ML"):
+            return "HOLD_OWNER_ML_BAND" if q["market"] == "ML" else "HOLD_OWNER_MAX_PRICE"
+    return None
 
 
 def _lean(q, eva, evb):
@@ -250,8 +268,8 @@ def price_quote(q, forecasts):
         pa, pb = model_side_probs(fc, q)
         eva, evb = pa * decimal_odds(q["price_a"]) - 1, pb * decimal_odds(q["price_b"]) - 1
         ba, bb = w * pa + (1 - w) * na, w * pb + (1 - w) * nb
-        hold = "HOLD_GAP_OVER_12" if abs(pa - na) > MAX_MODEL_MARKET_GAP + 1e-9 else None
         bea, beb = ba * decimal_odds(q["price_a"]) - 1, bb * decimal_odds(q["price_b"]) - 1
+        hold = _blend_hold(q, pa, na, vig, _lean(q, bea, beb))
         row["models"][mid] = {"status": "PRICED", "p_model_a": round(pa, 6), "p_model_b": round(pb, 6),
                               "ev_a": round(eva, 6), "ev_b": round(evb, 6),
                               "paper_lean_unvalidated": _lean(q, eva, evb),

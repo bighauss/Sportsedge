@@ -781,7 +781,8 @@ class PricingBlendTests(unittest.TestCase):
     FC = {"status": "PROJECTED", "p_home_win": 0.80, "margin_home": 7.0, "sd_margin": 14.0,
           "total": 50.0, "sd_total": 13.0}
     # Synthetic prices only.
-    Q = {"market": "ML", "line": None, "price_a": -150, "price_b": 130, "side_a": "Home U", "side_b": "Away U"}
+    Q = {"market": "ML", "line": None, "price_a": -150, "price_b": 130, "side_a": "Home U", "side_b": "Away U",
+         "book": "draftkings"}
 
     def test_blend_weight_is_runner_weight(self):
         self.assertEqual(runit.P_BLEND_MODEL, 0.30)
@@ -823,6 +824,7 @@ class PricingBlendTests(unittest.TestCase):
         sys.path.insert(0, str(Path(card_mod.__file__).parent))
         import cfb_run_it
         self.assertEqual(card_mod.MAX_MODEL_MARKET_GAP, cfb_run_it.MAX_MODEL_MARKET_GAP)
+        self.assertEqual(card_mod.OVERROUND_RANGE, cfb_run_it.OVERROUND_RANGE)
 
     def _md(self, p_home):
         q = {**self.Q, "price_a": -110, "price_b": -110, "book": "draftkings",
@@ -841,6 +843,39 @@ class PricingBlendTests(unittest.TestCase):
     def test_render_shows_gap_hold(self):
         md = self._md(0.80)
         self.assertIn("m blend 30% model: HOLD_GAP_OVER_12", md)
+
+    def _blend(self, p_home=0.62, **q):
+        quote = {**self.Q, "price_a": -110, "price_b": -110, "book": "draftkings", **q}
+        return card_mod.price_quote(quote, {"m": {**self.FC, "p_home_win": p_home}})["models"]["m"]
+
+    def test_dk_in_band_control_leans(self):
+        m = self._blend()
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "Home U")
+
+    def test_non_dk_book_holds_blend_lean(self):
+        m = self._blend(book="fanduel")
+        self.assertEqual(m["blend_hold"], "HOLD_NOT_DK")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["paper_lean_unvalidated"], "Home U")    # raw record unchanged
+
+    def test_overround_out_of_range_holds(self):
+        m = self._blend(price_a=-400, price_b=-400)                 # overround 0.60
+        self.assertEqual(m["blend_hold"], "HOLD_OVERROUND")
+        m = self._blend(price_a=120, price_b=120)                   # overround -0.09
+        self.assertEqual(m["blend_hold"], "HOLD_OVERROUND")
+
+    def test_ml_lean_outside_owner_band_holds(self):
+        # Home -200 / away +170: gap within 12 points, blend lean Home at -200 is outside -179..+199.
+        m = self._blend(p_home=0.74, price_a=-200, price_b=170)
+        self.assertEqual(m["blend_hold"], "HOLD_OWNER_ML_BAND")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+
+    def test_spread_lean_not_held_by_ml_band(self):
+        fc = {**self.FC, "margin_home": 3.0}
+        quote = {**self.Q, "market": "SPREAD", "line": -1.5, "price_a": -110, "price_b": -110, "book": "draftkings"}
+        m = card_mod.price_quote(quote, {"m": fc})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
 
     def test_pass_forecast_has_no_blend(self):
         row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
