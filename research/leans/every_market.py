@@ -62,7 +62,7 @@ INVENTORY = {
 }
 
 
-ALT_RE = re.compile(r"\balt(ernate)?\b", re.I)
+ALT_RE = re.compile(r"(?<![a-z])alt(?:ernate|\.)?(?=[^a-z]|$|spread|total|line|tt|ml)", re.I)   # "AltSpread", "Alt_Spread"; not "Baltimore TT"
 OVER_RE = re.compile(r"(?<![a-z])(?:over(?![a-z])|o(?=\s*\d))", re.I)   # "Over 40.5", "O 40.5", "o40.5"; not "Overton"
 _UNSET = ("", "false", "0", "no", "none", "ok")
 ALT_STATUS = "OUT_OF_SCOPE: owner ruling, no alts"
@@ -74,7 +74,9 @@ def _set(v):
 
 
 def _key(s):
-    return unicodedata.normalize("NFC", str(s)).strip()
+    """NFKC, zero-width removed, whitespace collapsed (break test EM-5: "A  @ B" was a second offer)."""
+    s = re.sub(r"[\u200b-\u200d\u2060\ufeff]", "", unicodedata.normalize("NFKC", str(s)))
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def _cell(s):
@@ -85,7 +87,7 @@ def _cell(s):
 def _is_over(r):
     d = r.get("direction")
     if d is not None and str(d).strip():
-        return str(d).strip().casefold() == "over"
+        return str(d).strip().casefold() in ("over", "o", "ov")
     return bool(OVER_RE.search(str(r["pick"])))
 
 
@@ -128,16 +130,45 @@ def _show(a):
 
 PROP_STAT_RE = re.compile(r"\b(receptions?|receiving|rushing|rush|passing|pass|completions?|attempts|interceptions?|"
                           r"touchdowns?|anytime|scorer|longest|rebounds|assists|threes|3pm|steals|blocks|"
-                          r"turnovers|pra|strikeouts|player props?)\b", re.I)
+                          r"turnovers|pra|strikeouts|player props?|points|pts|yds|yards|sacks|tackles|tds?|first td)\b", re.I)
 
 
 def family_status(sport, market):
     """A prop row ("Prop <Market>: <player>", or any market naming a player stat) maps to its sport's
     "Player props" family, so a bare "Receptions" row can no longer default to PRICED and BET.
     Other unlisted markets keep the existing default (PRICED)."""
-    if market.startswith(PROP_PREFIX) or PROP_STAT_RE.search(market):
+    market = _key(market)
+    if market.casefold().startswith(PROP_PREFIX.casefold()) or PROP_STAT_RE.search(market) or ":" in market:
         return INVENTORY[sport].get("Player props", "NO_MODEL: player props")
-    return INVENTORY[sport].get(market, PRICED)
+    fam = canonical_family(sport, market)
+    if fam is None:
+        return UNRECOGNISED   # fail closed (break test 2026-12-27 EM-1..3): unknown names never default to PRICED
+    return INVENTORY[sport].get(fam, PRICED)
+
+
+UNRECOGNISED = "NO_MODEL: unrecognised market name"
+TT_RE = re.compile(r"(?<![a-z])tt(?![a-z])|team[ _]?total", re.I)
+HALF_RE = re.compile(r"(?<![a-z0-9])(1h|1st[ _]?half|first[ _]?half|h1)(?![a-z])", re.I)
+
+
+def canonical_family(sport, market):
+    """Map a market name to its INVENTORY family, or None. Team totals ("Marshall TT", "IND 1H 1H TT",
+    "1H Team Total") map by shape; everything else must match a family name after casefold and the
+    aliases ML/Moneyline/Money Line, Totals, Point Spread, First Half/1st Half -> 1H."""
+    m = _key(market).replace("_", " ")
+    half = bool(HALF_RE.search(m))
+    if TT_RE.search(m):
+        return "1H Team Total" if half else "Team Total"
+    m = HALF_RE.sub("1H", m).casefold()
+    m = re.sub(r"money ?line", "ml", m)
+    m = re.sub(r"\btotals\b", "total", m)
+    m = re.sub(r"\bpoint spread\b", "spread", m)
+    m = re.sub(r"\s+", " ", m).strip()
+    for fam in INVENTORY[sport]:
+        f = re.sub(r"money ?line", "ml", fam.casefold())
+        if f == m:
+            return fam
+    return None
 
 
 def build(rows_by_sport):

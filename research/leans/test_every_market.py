@@ -1,6 +1,6 @@
 """every_market card tests (synthetic rows only; no real prices)."""
 import unittest
-from every_market import build, markdown, INVENTORY, simple, grade
+from every_market import build, markdown, INVENTORY, simple, grade, _is_over
 
 
 def r(game, market, pick, pm, pk, odds=-110, **k):
@@ -136,8 +136,9 @@ class EveryMarket(unittest.TestCase):
             x = card["games"]["NFL"]["A@B"][0]
             self.assertEqual(x["call"], "NO BET: OUT_OF_SCOPE: owner ruling, no alts", m)
             self.assertNotEqual(card["inventory"]["NFL"].get(m), "PRICED", m)
-        for m in ("Halt Total", "Salt Spread"):   # word match only
-            self.assertTrue(build({"CBB": [dict(r("A@B", m, "Over 40", .60, .50), sport="CBB")]})["games"]["CBB"]["A@B"][0]["call"].startswith("BET"))
+        for m in ("Halt Total", "Salt Spread"):   # not read as alts; unrecognised names fail closed (2026-12-27)
+            self.assertEqual(build({"CBB": [dict(r("A@B", m, "Over 40", .60, .50), sport="CBB")]})["games"]["CBB"]["A@B"][0]["call"],
+                             "NO BET: NO_MODEL: unrecognised market name")
         x = build({"NFL": [r("A@B", "Player props", "X Over 60.5 rec yds", .60, .50)]})["games"]["NFL"]["A@B"][0]
         self.assertEqual(x["call"], "LEAN (prop, not a bet)")
 
@@ -264,3 +265,36 @@ class NoInfoAliases(unittest.TestCase):
                 x = dict(r("A@B", m, "A +3", .60, .50), sport=sport)
                 line = build({sport: [x]})["games"][sport]["A@B"][0]
                 self.assertFalse(line["call"].startswith("BET"), (sport, m, line["call"]))
+
+
+class FailClosedNames(unittest.TestCase):
+    """Break test round 3 (2026-12-27): EM-1b/EM-2/EM-3/EM-4/EM-5."""
+
+    def call(self, sport, market, pick="A +3", **kw):
+        x = dict(r("A@B", market, pick, .60, .50), sport=sport, **kw)
+        return build({sport: [x]})["games"][sport]["A@B"][0]["call"]
+
+    def test_unknown_and_alias_names_never_bet_in_cbb(self):
+        for m in ("AltSpread", "Alt_Spread", "Player Points: X", "Points", "PROP Points: X", "Rec Yds: X",
+                  "Sacks: X", "First TD: X", "Winning Margin", "Q1 Total", "Game O/U"):
+            self.assertFalse(self.call("CBB", m).startswith("BET"), m)
+
+    def test_cbb_aliases_still_priced(self):
+        for m in ("Moneyline", "ML", "money line", "Spread", "SPREAD", "Total", "totals", "1H Spread",
+                  "1st Half Total", "First Half ML", "A TT", "Team Total"):
+            self.assertTrue(self.call("CBB", m).startswith("BET"), m)
+
+    def test_team_name_with_alt_letters_is_not_alt(self):
+        self.assertTrue(self.call("CBB", "Baltimore TT", pick="Baltimore TT Under 20.5").startswith("BET"))
+
+    def test_cfb_bowl_over_hold_reads_short_direction(self):
+        for d in ("O", "o", "OV"):
+            c = self.call("CBB", "Total", pick="Over 140.5", direction=d)
+            self.assertTrue(c.startswith("BET"), d)   # CBB has no bowl hold
+        self.assertTrue(_is_over({"direction": "O", "pick": "x"}))
+
+    def test_whitespace_variant_game_is_duplicate(self):
+        a = dict(r("A @ B", "Spread", "A +3", .60, .50), sport="CBB")
+        b = dict(r("A  @ B", "Spread", "A +3", .60, .50), sport="CBB")
+        with self.assertRaises(ValueError):
+            build({"CBB": [a, b]})
