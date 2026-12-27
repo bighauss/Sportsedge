@@ -235,7 +235,12 @@ MAX_MODEL_MARKET_GAP = 0.12
 OVERROUND_RANGE = (-0.005, 0.25)
 
 
-def _blend_hold(q, pa, na, vig, lean):
+# Owner ruling Dec 12 2026 (#431): every bowl Over lean is withheld until the preregistered totals fix
+# passes (research/cfb_bias/PREREG_CFB_TOTALS_FIX.md). Same code as cfb_run_it.BIAS_431_REASON.
+BIAS_431 = "BIAS_SUSPECT_431"
+
+
+def _blend_hold(q, pa, na, vig, lean, postseason=False):
     """Reason the blend lean is withheld, else None. The raw model record is never changed."""
     if str(q.get("book", "")).strip().casefold() != "draftkings":
         return "HOLD_NOT_DK"
@@ -243,6 +248,8 @@ def _blend_hold(q, pa, na, vig, lean):
         return "HOLD_OVERROUND"
     if abs(pa - na) > MAX_MODEL_MARKET_GAP + 1e-9:
         return "HOLD_GAP_OVER_12"
+    if postseason and q["market"] == "TOTAL" and lean == "OVER":
+        return BIAS_431
     if lean is not None:
         price = q["price_a"] if lean == q["side_a"] else q["price_b"]
         if OS.refusal([price], moneyline=q["market"] == "ML"):
@@ -256,7 +263,7 @@ def _lean(q, eva, evb):
     return None
 
 
-def price_quote(q, forecasts):
+def price_quote(q, forecasts, *, postseason=False):
     na, nb, vig = novig(q["price_a"], q["price_b"])
     row = {**q, "market_novig_a": round(na, 6), "market_novig_b": round(nb, 6), "overround": round(vig, 6),
            "pricing_model_weight": runit.P_BLEND_MODEL, "models": {}, **PAPER}
@@ -269,7 +276,7 @@ def price_quote(q, forecasts):
         eva, evb = pa * decimal_odds(q["price_a"]) - 1, pb * decimal_odds(q["price_b"]) - 1
         ba, bb = w * pa + (1 - w) * na, w * pb + (1 - w) * nb
         bea, beb = ba * decimal_odds(q["price_a"]) - 1, bb * decimal_odds(q["price_b"]) - 1
-        hold = _blend_hold(q, pa, na, vig, _lean(q, bea, beb))
+        hold = _blend_hold(q, pa, na, vig, _lean(q, bea, beb), postseason)
         row["models"][mid] = {"status": "PRICED", "p_model_a": round(pa, 6), "p_model_b": round(pb, 6),
                               "ev_a": round(eva, 6), "ev_b": round(evb, 6),
                               "paper_lean_unvalidated": _lean(q, eva, evb),
@@ -309,7 +316,7 @@ def build_card(capture_dir, *, frozen_utc, quotes=(), ratings_dirs=(), weather_d
             reasons = [rec["status"] + ":" + r for r in rec["reasons"]]
             ff, rf = baselines.pass_forecast(fid, reasons), baselines.pass_forecast(rid, reasons)
         forecasts = {fid: ff, rid: rf}
-        priced = [price_quote(q, forecasts) for q in eligible_quotes(quotes, rec["cfbd_game_id"], kickoff, frozen)]
+        priced = [price_quote(q, forecasts, postseason=slate["season_type"] == "postseason") for q in eligible_quotes(quotes, rec["cfbd_game_id"], kickoff, frozen)]
         missing = sorted(set(MARKETS) - {q["market"] for q in priced})
         games.append({**rec, "forecasts": forecasts, "quotes": priced,
                       "markets_without_prefreeze_quote": missing,

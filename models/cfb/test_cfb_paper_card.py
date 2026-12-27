@@ -877,6 +877,32 @@ class PricingBlendTests(unittest.TestCase):
         m = card_mod.price_quote(quote, {"m": fc})["models"]["m"]
         self.assertIsNone(m["blend_hold"])
 
+    TOT = {"market": "TOTAL", "line": 50.5, "price_a": -110, "price_b": -110, "side_a": "OVER",
+           "side_b": "UNDER", "book": "draftkings"}
+
+    def test_bowl_over_blend_lean_held_as_bias_431(self):
+        fc = {**self.FC, "total": 54.0}           # model above the line: blend leans Over
+        m = card_mod.price_quote(self.TOT, {"m": fc}, postseason=True)["models"]["m"]
+        self.assertEqual(m["blend_hold"], "BIAS_SUSPECT_431")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["paper_lean_unvalidated"], "OVER")    # raw record unchanged
+
+    def test_regular_season_over_and_bowl_under_not_held(self):
+        over = {**self.FC, "total": 54.0}
+        m = card_mod.price_quote(self.TOT, {"m": over})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "OVER")
+        under = {**self.FC, "total": 47.0}
+        m = card_mod.price_quote(self.TOT, {"m": under}, postseason=True)["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "UNDER")
+
+    def test_bias_reason_code_matches_runner(self):
+        import sys
+        sys.path.insert(0, str(Path(card_mod.__file__).parent))
+        import cfb_run_it
+        self.assertTrue(cfb_run_it.BIAS_431_REASON.startswith(card_mod.BIAS_431 + ":"))
+
     def test_pass_forecast_has_no_blend(self):
         row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
         self.assertEqual(row["models"]["m"], {"status": "PASS"})
