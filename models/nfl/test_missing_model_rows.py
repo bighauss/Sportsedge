@@ -33,3 +33,12 @@ def test_priced_rows_still_dedupe_best_first():
     a, b = row(.56, .08), row(.55, .05)
     R.apply_policy([b, a], GAMES, FORECASTS, BASE)
     assert (a["status"], b["status"]) == ("on_card", "deduped_same_signal")
+
+
+@pytest.mark.parametrize("p,push", [(1.0, 0.0), (.5000000005, .5)])
+@pytest.mark.parametrize("market_p", [.5, .95])
+def test_certain_win_at_the_edge_of_the_probability_check_is_held(p, push, market_p):
+    # ChatGPT's two boundary cases on #875 (comment 8125028261)
+    r = dict(row(p, .05), market="Moneyline", selection="AAA ML", p_push=push, market_p=market_p, pricing="R2_KEYWEIGHTED")
+    R.apply_policy([r], GAMES, FORECASTS, BASE)
+    assert r["policy_holds"] and not r["card_eligible"]
