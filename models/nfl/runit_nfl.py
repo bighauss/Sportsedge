@@ -373,6 +373,8 @@ def reprice_r2(rows, games_by_key, forecasts):
         r.update(model_p=win, p_push=push, pricing="R2_KEYWEIGHTED",
                  raw_ev=win * (d - 1) - (1 - win - push),
                  blended_ev=bw * (d - 1) - (1 - bw - push))   # audit 2026-12-26: was left stale
+        if r["market"] == "Moneyline":
+            r["note"] = f"win% {win:.0%}"
         # Legacy qualification was computed before R2 repricing. Rebuild only
         # numerical admission here; hard input/contradiction/provenance holds
         # must never be reclassified. Policy and signal dedup follow in run().
@@ -471,7 +473,9 @@ def split_book(items, book):
 
 def policy_candidate(row, game, forecast, base_meta):
     fam = FAMILY.get(row["market"], "PROP" if row["kind"] == "prop" else row["market"])
-    c = {"market_family": fam, "p_model": row.get("model_p"), "p_market_novig": row.get("market_p"),
+    p, push = row.get("model_p"), row.get("p_push") or 0.0
+    # DK no-vig is a chance of winning given no push; compare the model on the same basis
+    c = {"market_family": fam, "p_model": p if p is None or push >= 1 else p / (1 - push), "p_market_novig": row.get("market_p"),
          "price_american": row.get("odds"), "event_id": row["game"],
          "ratings_half_present": (base_meta or {}).get("ratings_half_present")}
     if game and forecast and fam in ("SPREAD", "TOTAL"):

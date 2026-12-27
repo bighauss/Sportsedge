@@ -53,7 +53,8 @@ def test_ev_is_recomputed_from_the_final_probability():
 def _policy_row(market, model_p, p_push, market_p, selection="BBB ML", odds=-120):
     r = L._row("AAA@BBB", market, selection, odds, model_p, p_push, market_p, "")
     r.update(qualifies=True, status="on_card")
-    R.apply_policy([r], {}, {}, {})
+    game = dict(away="AAA", home="BBB", spread=-3.0, total=44.0)   # spreads also need a game and a forecast
+    R.apply_policy([r], {"AAA@BBB": game}, {"AAA@BBB": (20.0, 24.0)}, {})
     return r
 
 
