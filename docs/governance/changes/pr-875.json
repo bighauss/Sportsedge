@@ -3,13 +3,14 @@
   "pr_number": 875,
   "base_commit": "48c1521174998087bc9ba9771224e4be82b3d84b",
   "protected_paths": [
+    ".github/workflows/full-suite.yml",
     "models/nfl/runit_nfl.py",
     "models/nfl/test_r2_margin_consistency.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "NFL paper runner: spread and moneyline are priced from one margin distribution per period, so the same win has one probability. Full game uses the existing key-number distribution; first half uses an integer margin on the existing SD with the existing tie rate. No constant added or refitted; forecasts, limits, holds, frozen files and stake unchanged. Also carries research files the runner does not import: the FIX 4 v3 touchdown share model and the FIX 3 absence rule. PAPER/0u.",
+  "change_summary": "NFL paper runner: spread and moneyline are priced from one margin distribution per period, so the same win has one probability. Full game uses the existing key-number distribution; first half uses an integer margin on the existing SD with the existing tie rate. No constant added or refitted; forecasts, limits, holds, frozen files and stake unchanged. Also carries research files the runner does not import: the FIX 4 v3 touchdown share model and the FIX 3 absence rule. One workflow line: the full suite also installs pandas and pyarrow (same line as #868), which the touchdown test needs. PAPER/0u.",
   "assumptions": [
-    "No model weight, EV limit, risk cap, frozen file, workflow or schedule changed; PAPER/0u.",
+    "No model weight, EV limit, risk cap, frozen file or schedule changed; one free pip install line added to the full-suite workflow; PAPER/0u.",
     "The new regression tests are pytest functions, so the unittest command below runs only the existing runner tests; CI and python -m pytest run the new ones.",
     "The full-game distribution still puts about 3 percent on a tie, more than real games; that is unchanged and disclosed."
   ],
