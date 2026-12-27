@@ -396,6 +396,8 @@ def test_gc9_void_rows_counted_and_kept_out_of_price_clv():
     s = gc.summary([v, w])
     assert "1-0-0-1V" in s or "1-0-0, 1 void" in s
     assert "over 1 with a DK close" in s
+    lv = dict(v, line_clv_pts=1.5)
+    assert "Mean line CLV: n/a" in gc.summary([lv])   # independent re-check of #870: line CLV skipped VOID too
 
 
 def test_gc10_half_ml_tie_is_pending_not_push():

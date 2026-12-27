@@ -380,7 +380,7 @@ def summary(rows, pending=()):
             excl[why] = excl.get(why, 0) + 1
     cl = [clv(r["odds_placed"], r["odds_close"]) for r in rows
           if r["odds_close"] is not None and r["result"] != PROP_NO_PLAY_RESULT]
-    lc = [r["line_clv_pts"] for r in rows if r.get("line_clv_pts") is not None]
+    lc = [r["line_clv_pts"] for r in rows if r.get("line_clv_pts") is not None and r["result"] != PROP_NO_PLAY_RESULT]
     out = [f"SportsEdge graded (paper {STAKE}u, not proven): {res.count('W')}-{res.count('L')}-{res.count('P')}"
            f"{f'-{res.count(PROP_NO_PLAY_RESULT)}V' if PROP_NO_PLAY_RESULT in res else ''}, "
            f"units {units:+.2f}u",
