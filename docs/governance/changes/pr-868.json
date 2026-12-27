@@ -103,7 +103,7 @@
     "tools/test_agent_change_governance.py"
   ],
   "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
-  "change_summary": "Working-machinery repairs from the Dec 25-27 audit across five sports: Run It bridge crash on NFL requests, NFL weather receipts folder, CFB injury age and coverage, CBB reversed boards and name matching, MLB odds guard and guarded card entry, PGA snapshot and market gates, grading and forecast log fixes, change-gate census. Plus new research simulators that feed no official card. No model weight, frozen file, graded record, preregistration, workflow or schedule changed. PAPER/0u.",
+  "change_summary": "Working-machinery repairs from the Dec 25-27 audit across five sports: Run It bridge crash on NFL requests, NFL weather receipts folder, CFB injury age and coverage, CBB reversed boards and name matching, MLB odds guard and guarded card entry, PGA snapshot and market gates, grading and forecast log fixes, change-gate census. Plus new research simulators that feed no official card. No model weight, frozen file, graded record, preregistration or schedule changed. One workflow line changed: the full suite now also installs pandas and pyarrow, which the simulators' tests need. PAPER/0u.",
   "assumptions": [
     "No model weight, frozen file, graded record or preregistration changed; PAPER/0u.",
     "Every repair has a test that fails without it; test prices are made up; no private capture or per-game price in the diff.",
