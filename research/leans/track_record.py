@@ -191,10 +191,13 @@ def build_table(history):
 
 def table_asof(history, asof_utc):
     """No look-ahead: only bets whose close/result were known strictly before asof_utc.
-    A bet with settled_utc (when its close and result were known) counts only if settled_utc < asof.
-    Without settled_utc it falls back to placed_utc < asof, which can admit a close/result learned after
-    asof: histories used for as-of tables should carry settled_utc."""
+    A graded bet (result set) counts only if its settled_utc (when its close and result were known) < asof;
+    a graded bet without settled_utc raises MISSING_SETTLED_UTC (no placed_utc fallback: its result may have
+    been learned after asof). A pending bet (result None) needs no settled_utc and counts as pending."""
     asof = _utc(asof_utc)
+    for b in history:
+        if b.get("result") is not None and not str(b.get("settled_utc") or "").strip():
+            raise ValueError(f"MISSING_SETTLED_UTC {b.get('line_id', '')}")
     return build_table([b for b in history if _utc(b["placed_utc"]) < asof
                         and (b.get("settled_utc") is None or _utc(b["settled_utc"]) < asof)])
 
