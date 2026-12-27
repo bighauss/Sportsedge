@@ -33,6 +33,7 @@ from models.cfb import cfb_baselines as baselines
 from models.cfb import cfb_capture_store as store
 from models.cfb import cfb_ledger as ledger
 from models.cfb import cfb_pregame_assembler as assembler
+from models.cfb import sportsedge_cfb_model as runit
 from models.cfb.cfb_capture_store import CaptureRefused, utc, stamp
 
 CARD_SCHEMA = "sportsedge-cfb-paper-card-v1"
@@ -226,22 +227,31 @@ def model_side_probs(fc, q):
     return p, 1 - p
 
 
+def _lean(q, eva, evb):
+    if max(eva, evb) > 0:
+        return q["side_a"] if eva >= evb else q["side_b"]
+    return None
+
+
 def price_quote(q, forecasts):
     na, nb, vig = novig(q["price_a"], q["price_b"])
     row = {**q, "market_novig_a": round(na, 6), "market_novig_b": round(nb, 6), "overround": round(vig, 6),
-           "models": {}, **PAPER}
+           "pricing_model_weight": runit.P_BLEND_MODEL, "models": {}, **PAPER}
+    w = runit.P_BLEND_MODEL  # owner "Keep 30" (2026-12-26): same blend as the runner
     for mid, fc in forecasts.items():
         if fc["status"] != "PROJECTED":
             row["models"][mid] = {"status": "PASS"}
             continue
         pa, pb = model_side_probs(fc, q)
         eva, evb = pa * decimal_odds(q["price_a"]) - 1, pb * decimal_odds(q["price_b"]) - 1
-        lean = None
-        if max(eva, evb) > 0:
-            lean = q["side_a"] if eva >= evb else q["side_b"]
+        ba, bb = w * pa + (1 - w) * na, w * pb + (1 - w) * nb
+        bea, beb = ba * decimal_odds(q["price_a"]) - 1, bb * decimal_odds(q["price_b"]) - 1
         row["models"][mid] = {"status": "PRICED", "p_model_a": round(pa, 6), "p_model_b": round(pb, 6),
                               "ev_a": round(eva, 6), "ev_b": round(evb, 6),
-                              "paper_lean_unvalidated": lean}
+                              "paper_lean_unvalidated": _lean(q, eva, evb),
+                              "p_blend_a": round(ba, 6), "p_blend_b": round(bb, 6),
+                              "ev_blend_a": round(bea, 6), "ev_blend_b": round(beb, 6),
+                              "paper_lean_blend_unvalidated": _lean(q, bea, beb)}
     return row
 
 

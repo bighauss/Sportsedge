@@ -774,3 +774,37 @@ class CaptureToolTests(NetworkOff):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PricingBlendTests(unittest.TestCase):
+    """Owner "Keep 30" (2026-12-26): the card's paper lean uses the 30/70 blend, like the runner."""
+    FC = {"status": "PROJECTED", "p_home_win": 0.80, "margin_home": 7.0, "sd_margin": 14.0,
+          "total": 50.0, "sd_total": 13.0}
+    # Synthetic prices only.
+    Q = {"market": "ML", "line": None, "price_a": -150, "price_b": 130, "side_a": "Home U", "side_b": "Away U"}
+
+    def test_blend_weight_is_runner_weight(self):
+        self.assertEqual(runit.P_BLEND_MODEL, 0.30)
+        row = card_mod.price_quote(self.Q, {"m": self.FC})
+        self.assertEqual(row["pricing_model_weight"], runit.P_BLEND_MODEL)
+
+    def test_blend_probabilities_and_ev(self):
+        row = card_mod.price_quote(self.Q, {"m": self.FC})
+        m, w = row["models"]["m"], runit.P_BLEND_MODEL
+        na, nb, _ = card_mod.novig(-150, 130)
+        self.assertAlmostEqual(m["p_blend_a"], w * 0.80 + (1 - w) * na, places=6)
+        self.assertAlmostEqual(m["p_blend_b"], w * 0.20 + (1 - w) * nb, places=6)
+        self.assertAlmostEqual(m["ev_blend_a"], m["p_blend_a"] * card_mod.decimal_odds(-150) - 1, places=5)
+        self.assertAlmostEqual(m["p_blend_a"] + m["p_blend_b"], 1.0, places=6)
+
+    def test_blend_lean_can_differ_from_raw_lean(self):
+        # Raw 0.55 at -110 is positive EV; the blend 0.30*0.55 + 0.70*0.50 = 0.515 is not.
+        fc = {**self.FC, "p_home_win": 0.55}
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": fc})["models"]["m"]
+        self.assertEqual(m["paper_lean_unvalidated"], "Home U")           # raw: 0.55*1.909-1 > 0
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])               # blend 0.515: EV < 0
+
+    def test_pass_forecast_has_no_blend(self):
+        row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
+        self.assertEqual(row["models"]["m"], {"status": "PASS"})
