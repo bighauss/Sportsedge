@@ -23,7 +23,7 @@ prices compare as numbers.
 
   python3 -I cbb_1h.py FIT.json SCRATCH TORVIK_FORWARD_DIR OUT.json [YYYYMMDD,YYYYMMDD,...] [RECEIPT_LOG]
 """
-import csv, glob, json, math, random, statistics as st, sys
+import csv, glob, hashlib, json, math, random, statistics as st, sys
 from collections import defaultdict
 from pathlib import Path
 sys.path.insert(0, sys.argv[3]); import forward as F  # noqa: E402
@@ -47,8 +47,12 @@ def imp(o):
 
 
 def halves(path):
+    return _halves(json.load(open(path)))
+
+
+def _halves(doc):
     out = []
-    for e in json.load(open(path))["events"]:
+    for e in doc["events"]:
         c = e["competitions"][0]
         if not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
             continue
@@ -87,17 +91,28 @@ def admit(d):
     return mf[0], None
 
 
+_FINALS, FINALS_SHA256 = {}, {}
+
+
 def finals(d):
-    """halves() of date d; on a prospective date an unreadable file returns None instead of crashing the cohort."""
+    """halves() of date d. On a prospective date the file is read ONCE (bytes hashed into FINALS_SHA256) and the same
+    parse serves the preflight and grading; an unreadable file (not a regular readable file, or bad JSON) returns None."""
     path = f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"
     if d < GUARD_FROM:
         return halves(path)
-    try:
-        return halves(path)
-    except FileNotFoundError:
-        raise
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError):
-        return None
+    if d not in _FINALS:
+        try:
+            with open(path, "rb") as fh:
+                raw = fh.read()
+            FINALS_SHA256[d] = hashlib.sha256(raw).hexdigest()
+            _FINALS[d] = _halves(json.loads(raw))
+        except FileNotFoundError as x:
+            _FINALS[d] = x
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            _FINALS[d] = None
+    if isinstance(_FINALS[d], FileNotFoundError):
+        raise _FINALS[d]
+    return _FINALS[d]
 
 
 _sigs = defaultdict(set)   # A4 preflight: every final for an event id across the ADMITTED listed dates
@@ -273,6 +288,6 @@ def boot(rs, reps=2000, seed=20261212):
 
 
 out = dict(status="EXPLORATORY_NOT_COUNTED_PAPER_0U" if OK is None else "FORWARD_SHADOW_PAPER_0U", dates=DATES, constants=dict(s_m=SM, s_t=STT, **{f"sd_{k}": v for k, v in SD.items()}),
-           census=dict(cen), all=agg(rows), ll_diff_model_minus_market_95ci=boot(rows),
+           census=dict(cen), **({"finals_sha256": FINALS_SHA256} if FINALS_SHA256 else {}), all=agg(rows), ll_diff_model_minus_market_95ci=boot(rows),
            by_market={m: agg([r for r in rows if r["mk"] == m]) for m in sorted({r["mk"] for r in rows})})
 json.dump(out, open(sys.argv[4], "w"), indent=1); print(json.dumps(out, indent=1))

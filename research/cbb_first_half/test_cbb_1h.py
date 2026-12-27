@@ -1,6 +1,6 @@
 """Synthetic end-to-end check of the CBB 1H grader (no live provider data). Needs the Torvik forward module
 (research/torvik_pace_forward/forward.py, branch claude/torvik-pace-forward-20261205): set TORVIK_FORWARD_DIR."""
-import csv, json, os, subprocess, sys
+import csv, io, json, os, subprocess, sys
 from pathlib import Path
 import pytest
 
@@ -238,4 +238,35 @@ def test_malformed_final_on_unadmitted_date_does_not_crash(tmp_path):
 def test_malformed_final_on_admitted_prospective_date_is_reported_not_crash(tmp_path):
     o = run_multi(tmp_path, {"20990101": (CAP, [final("1", 40, 33)]), "20990102": (CAP, None)}, "20990101,20990102",
                   raw={"20990102": "{not json"})
+    assert o["census"]["GRADED"] == 1 and o["census"]["UNREADABLE_FINALS"] == 1
+
+
+def test_finals_file_is_read_once_so_an_inter_read_change_cannot_pick_a_score(tmp_path, monkeypatch):
+    """#687 review of 4bf85f9: preflight and grading read the same finals file twice; a second read with
+    contradictory copies of one event id was graded first-wins. One read must serve both."""
+    import builtins, runpy
+    run_multi(tmp_path, {"20990101": (CAP, [final("1", 40, 33)])}, "20990101")   # lay out files
+    path = str(tmp_path / "espn" / "cbb_2099-01-01_final.json")
+    bad = json.dumps({"events": [final("1", 30, 33), final("1", 40, 33)]})
+    real_open, reads = builtins.open, []
+
+    def spy(f, *a, **k):
+        if str(f) == path:
+            reads.append(1)
+            if len(reads) > 1:
+                return io.StringIO(bad)
+        return real_open(f, *a, **k)
+    monkeypatch.setattr(builtins, "open", spy)
+    monkeypatch.setattr(sys, "argv", ["cbb_1h.py", str(tmp_path / "fit.json"), str(tmp_path), FDIR, str(tmp_path / "o2.json"), "20990101"])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    runpy.run_path(str(HERE / "cbb_1h.py"), run_name="__main__")
+    monkeypatch.setattr(builtins, "open", real_open)
+    o = json.loads((tmp_path / "o2.json").read_text())
+    assert len(reads) == 1 and o["census"]["GRADED"] == 1
+    assert len(o["finals_sha256"]["20990101"]) == 64   # exact bytes graded are identified in the output
+
+
+def test_finals_path_that_is_a_directory_is_reported_not_crash(tmp_path):
+    (tmp_path / "espn" / "cbb_2099-01-02_final.json").mkdir(parents=True)
+    o = run_multi(tmp_path, {"20990101": (CAP, [final("1", 40, 33)]), "20990102": (CAP, None)}, "20990101,20990102")
     assert o["census"]["GRADED"] == 1 and o["census"]["UNREADABLE_FINALS"] == 1
