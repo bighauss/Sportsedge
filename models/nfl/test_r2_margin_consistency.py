@@ -48,3 +48,32 @@ def test_ev_is_recomputed_from_the_final_probability():
     for r in priced(4.0, -3.0).values():
         d = L.dec(r["odds"])
         assert r["raw_ev"] == pytest.approx(r["model_p"] * (d - 1) - (1 - r["model_p"] - r["p_push"]))
+
+
+def _policy_row(market, model_p, p_push, market_p, selection="BBB ML", odds=-120):
+    r = L._row("AAA@BBB", market, selection, odds, model_p, p_push, market_p, "")
+    r.update(qualifies=True, status="on_card")
+    R.apply_policy([r], {}, {}, {})
+    return r
+
+
+# DK no-vig is a chance of winning given no push, so the gap check must compare that (#687 8122384965, 8122402519)
+@pytest.mark.parametrize("market,p,push,mkt,held", [
+    ("1H ML", .658454, .07, .550562, True),                  # conditional gap 15.7 points, raw 10.8
+    ("Moneyline", .75711187, .02027978, .65116279, True),    # conditional gap 12.2, raw 10.6
+    ("Spread", .62, .10, .55, True),                         # push on a whole-number spread: 13.9, raw 7.0
+    ("Moneyline", .60, .03, .55, False),                     # conditional gap 6.9
+    ("Spread", .66, 0.0, .55, False),                        # no push: 11.0, unchanged
+    ("Spread", .68, 0.0, .55, True),                         # no push: 13.0, unchanged
+])
+def test_gap_hold_compares_chances_given_no_push(market, p, push, mkt, held):
+    r = _policy_row(market, p, push, mkt, "BBB -3" if market == "Spread" else "BBB ML")
+    gap_holds = [h for h in r["policy_holds"] if "GAP" in h.upper() or "12" in h]
+    assert bool(gap_holds) is held and r["card_eligible"] is not held, r["policy_holds"]
+
+
+def test_moneyline_note_shows_the_final_win_probability():
+    for m in MARGINS:
+        for t in ("AAA", "BBB"):
+            r = priced(m, -3.0)["Moneyline", t]
+            assert r["note"] == f"win% {r['model_p']:.0%}"
