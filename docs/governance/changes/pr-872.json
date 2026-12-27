@@ -1,0 +1,63 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 872,
+  "base_commit": "4eed9654449a26c10c3c403083ac1ee785692885",
+  "protected_paths": [
+    "models/cfb/cfb_paper_card.py",
+    "models/cfb/test_cfb_paper_card.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CFB paper card priced quotes with raw model EV only (an effective 100% model weight) while the runner uses the owner's Keep-30 blend (P_BLEND_MODEL 0.30). Adds pricing_model_weight, p_blend, ev_blend and a blend-based paper lean beside the unchanged raw fields. No model weight, price formula, risk cap, frozen file, workflow or schedule changed. PAPER/0u.",
+  "assumptions": [
+    "Weight read from sportsedge_cfb_model.P_BLEND_MODEL; no new constant; v5 unchanged; PAPER/0u.",
+    "Repair has tests that fail before the fix and pass after; synthetic prices only; no private capture in the repo.",
+    "Raw model fields are kept so existing card consumers are unaffected."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmPNAC2o1dVLpUKZR1V",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "local pass count of the evaluation test_command suites",
+    "before": "0",
+    "unit": "pass_count",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cfb -p 'test_cfb_paper_card.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "4eed9654449a26c10c3c403083ac1ee785692885",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cfb -p 'test_cfb_paper_card.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "SELF_REPORTED",
+    "usd": "0",
+    "receipt_sha256": "sha256:2815b4418bf5ed9b1f257f3b59b5951a3515006c2c24ac4b5c624e524ffc9137",
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
