@@ -25,9 +25,10 @@ with the sport's Normal SD in MOVED_SD (close_ev_method NORMAL_SD; a continuous 
 no push mass). Otherwise p_close None and close_ev_reason says why (NO_CLOSE, NO_CLOSE_PRICE, BAD_CLOSE_PRICE,
 NO_OTHER_SIDE_PRICE, BAD_CLOSE_LINE, LINE_MOVED_NO_SD).
 
-Results: two JSON maps {game: {home_pts, away_pts, h1_home, h1_away, source, fetched_utc, sha256}}.
-A game graded only when both sources have it, name different sources, and agree on every score field both
-give; any disagreement -> DISAGREE (pending); missing in one (or a needed 1H field missing) -> ONE_SOURCE
+Results: two JSON maps {game: {home_pts, away_pts, h1_home, h1_away, status, source, fetched_utc, sha256}}.
+A game graded only when both sources have it, name different sources, both give status "FINAL", and agree on
+every score field both give; any other or missing status (postponed, in progress, ...) -> NOT_FINAL (pending);
+any disagreement -> DISAGREE (pending); missing in one (or a needed 1H field missing) -> ONE_SOURCE
 (pending). Pending lines are returned, never appended (a later run can settle them).
 
 Fail closed: a pick text that does not match its market's exact every_market format, a team not in the
@@ -234,6 +235,8 @@ def final_score(game, fam, res_a, res_b):
         return None, "ONE_SOURCE", [], []   # the same source twice is not independent
     if str(a.get("sha256", "")).strip().casefold() == str(b.get("sha256", "")).strip().casefold():
         return None, "ONE_SOURCE", [], []   # the same bytes under two labels are not independent
+    if any(not isinstance(s.get("status"), str) or s["status"].strip().upper() != "FINAL" for s in (a, b)):
+        return None, "NOT_FINAL", [], []   # postponed / in-progress / unlabeled scores are not a result
     for f in SCORE_FIELDS:
         if a.get(f) is not None and b.get(f) is not None and a[f] != b[f]:
             return None, "DISAGREE", [], []

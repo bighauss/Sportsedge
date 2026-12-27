@@ -25,9 +25,11 @@ def crow(market, line, over, under, team="", obs="2026-12-21T17:55:00+00:00", ga
                 under_price=str(under), capture_time_ct="11:55 AM", observed_utc=obs)
 
 
-def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G):
-    return {game: dict(home_pts=home, away_pts=away, h1_home=h1h, h1_away=h1a, source=source,
-                       fetched_utc=fetched, sha256=sha)}
+def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G, status="FINAL"):
+    d = dict(home_pts=home, away_pts=away, h1_home=h1h, h1_away=h1a, source=source, fetched_utc=fetched, sha256=sha)
+    if status is not None:
+        d["status"] = status
+    return {game: d}
 
 
 def both(home, away, h1h, h1a, **k):
@@ -356,3 +358,27 @@ def test_gc5_team_named_close_row_outside_team_total_refused(market):
 def test_gc6_self_matched_game_refused(game):
     with pytest.raises(ValueError, match="BAD_GAME_LABEL"):
         gc.parse_pick(game, dict(market="Spread", pick="NYJ -3"))
+
+
+@pytest.mark.parametrize("status", [None, "", "POSTPONED", "CANCELED", "IN_PROGRESS", "HALFTIME", "SCHEDULED",
+                                    "FINAL?", 1, True])
+def test_gc7_both_sources_must_say_final(status):
+    # matching scores from two independent sources are not a result until both say the game is final
+    ln, close = bet_line("Spread", "MIA +4"), [crow("Spread", -4, -110, -110)]
+    a, _ = both(*SCORE)
+    b = res(*SCORE, "srcB", SHA_B, status=status)
+    for x, y in ((a, b), (b, a)):
+        rows, pending = gc.grade_card(card(ln), close, x, y)
+        assert rows == [] and pending[0]["status"] == "NOT_FINAL"
+    nf = res(*SCORE, "srcA", SHA_A, status=status)
+    rows, pending = gc.grade_card(card(ln), close, nf, b)
+    assert rows == [] and pending[0]["status"] == "NOT_FINAL"
+
+
+@pytest.mark.parametrize("status", ["FINAL", "final", " Final "])
+def test_gc7_final_status_grades(status):
+    ln, close = bet_line("Spread", "MIA +4"), [crow("Spread", -4, -110, -110)]
+    a = res(*SCORE, "srcA", SHA_A, status=status)
+    b = res(*SCORE, "srcB", SHA_B, status="FINAL")
+    rows, pending = gc.grade_card(card(ln), close, a, b)
+    assert not pending and rows[0]["result"] == "P"
