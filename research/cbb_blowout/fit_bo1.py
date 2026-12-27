@@ -15,7 +15,7 @@ which swaps the score whenever team A won (col 27 is A's score); its results fil
 
   python3 -I fit_bo1.py OUT.json super_2022.csv super_2023.csv super_2024.csv super_2025.csv super_2026.csv
 """
-import csv, hashlib, json, re, statistics as st, sys
+import csv, hashlib, io, json, re, statistics as st, sys
 from datetime import date
 from pathlib import Path
 
@@ -26,9 +26,16 @@ CUT = 15.0
 TRAIN, HOLD = (2022, 2023, 2024, 2025), (2026,)
 
 
-def load(path):
-    rows = []
-    for r in csv.reader(open(path)):
+def read_seasons(paths):
+    """{season: bytes}, each file read once; load() parses and the output pins hash these same bytes."""
+    return {int(re.search(r"(\d{4})", p.rsplit("/", 1)[-1]).group(1)): open(p, "rb").read() for p in paths}
+
+
+def load(sked):
+    """Games from super_sked bytes; one per source game (id, date, team pair). Exact duplicate rows collapse;
+    a source game seen with different versions is dropped (HOLD) whatever the row order."""
+    ver = {}
+    for r in csv.reader(io.StringIO(sked.decode("utf-8"))):
         try:
             if r[2].startswith("D2"):
                 continue
@@ -38,13 +45,14 @@ def load(path):
             m, d, y = (int(x) for x in r[1].split("/"))
             _, _, pa, pb, _, ya, yb = g
             c1, c2 = re.split(r" (?:at|vs\.) ", r[2])
-            rows.append(dict(d=date(2000 + y, m, d), conf=c1 == c2, pm=pa - pb, pt=pa + pb,
-                             ym=ya - yb, yt=ya + yb))
+            g = dict(d=date(2000 + y, m, d), conf=c1 == c2, pm=pa - pb, pt=pa + pb, ym=ya - yb, yt=ya + yb)
+            k = (r[0], r[1], r[8], r[14])
+            ver[k] = g if ver.get(k, g) == g else None
         except LayoutError:
             raise
         except (ValueError, IndexError):
             continue
-    return rows
+    return [g for g in ver.values() if g is not None]
 
 
 def qualifies(g, cut=CUT):
@@ -81,12 +89,12 @@ def evaluate(rows, delta, tau):
 
 if __name__ == "__main__":
     out, paths = sys.argv[1], sys.argv[2:]
-    seasons = {int(re.search(r"(\d{4})", p.rsplit("/", 1)[-1]).group(1)): p for p in paths}
-    data = {y: load(p) for y, p in seasons.items()}
+    raw = read_seasons(paths)
+    data = {y: load(b) for y, b in raw.items()}
     tr = [g for y in TRAIN for g in data[y]]
     f = fit(tr)
     res = dict(status="RESEARCH_ONLY_PAPER_0U_NOT_ADOPTED", torvik_loader="tvk_pregame.pregame (last-column pre-game list)", cut=CUT, train=TRAIN, hold=HOLD, fit=f,
-               inputs={y: hashlib.sha256(open(p, "rb").read()).hexdigest() for y, p in sorted(seasons.items())},
+               inputs={y: hashlib.sha256(b).hexdigest() for y, b in sorted(raw.items())},
                per_season={y: dict(fit(data[y]), **{"eval_with_train_fit": evaluate(data[y], f["delta"], f["tau"])})
                            for y in sorted(data)},
                conference_nov_dec_control={y: dict(n=len(c), fav_bias=round(st.mean((g["ym"] - g["pm"]) * fav(g) for g in c), 3) if c else None)

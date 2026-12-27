@@ -22,7 +22,7 @@ Fitted on TRAIN, for k in {1H, 2H_OT, 2H_REG}:
 
   python3 -I fit_2h.py SUPER_SKED.csv SCOREBOARD_DIR OUT.json
 """
-import csv, glob, hashlib, json, math, statistics as st, sys
+import csv, glob, hashlib, io, json, math, statistics as st, sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -34,9 +34,25 @@ SPLIT = date(2026, 1, 15)
 Z = (0.674, 1.0, 1.645)
 
 
-def torvik(path):
-    out = defaultdict(list)
-    for r in csv.reader(open(path)):
+def read_inputs(super_sked, sb_dir):
+    """Read every input exactly once; parsing and input_pins both use these bytes (no re-read, no re-glob)."""
+    sbs = [(Path(p).name, open(p, "rb").read()) for p in sorted(glob.glob(f"{sb_dir}/sb_*.json"))]
+    return open(super_sked, "rb").read(), sbs
+
+
+def input_pins(sked, sbs):
+    """Pins of the exact bytes returned by read_inputs (the bytes parsed), not of the files as they are now."""
+    sha = lambda b: hashlib.sha256(b).hexdigest()
+    return dict(super_sked_sha256=sha(sked), scoreboards_n=len(sbs), scoreboards_manifest_sha256=hashlib.sha256(
+        "".join(f"{sha(b)}  {name}\n" for name, b in sbs).encode()).hexdigest())
+
+
+def torvik(sked):
+    """{(date, final A, final B): [(proj A, proj B), ...]} from super_sked bytes. A source game (id, date, team
+    pair) seen with different versions is HELD: each of its keys gets None, so no other game can absorb its
+    ESPN event, whatever the row order. Exact duplicates collapse."""
+    ver = defaultdict(set)
+    for r in csv.reader(io.StringIO(sked.decode("utf-8"))):
         try:
             if r[2].startswith("D2"):
                 continue
@@ -44,31 +60,44 @@ def torvik(path):
             if g is None:
                 continue
             m, d, y = (int(x) for x in r[1].split("/"))
-            out[(date(2000 + y, m, d), g[5], g[6])].append((g[2], g[3]))
+            ver[(r[0], r[1], r[8], r[14])].add((date(2000 + y, m, d), g[5], g[6], g[2], g[3]))
         except LayoutError:
             raise
         except (ValueError, IndexError):
             continue
+    out = defaultdict(list)
+    for vs in ver.values():
+        for d, sa, sb, pa, pb in vs:
+            out[(d, sa, sb)].append((pa, pb) if len(vs) == 1 else None)
     return out
 
 
-def halves(sb_dir):
-    seen = set()
-    for p in sorted(glob.glob(f"{sb_dir}/sb_*.json")):
-        for e in json.load(open(p))["events"]:
-            c = e["competitions"][0]
-            if e["id"] in seen or not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
-                continue
-            side = {x["homeAway"]: x for x in c["competitors"]}
-            ls = {k: [float(l["value"]) for l in v.get("linescores", [])] for k, v in side.items()}
-            if any(len(v) < 2 for v in ls.values()) or len(ls["home"]) != len(ls["away"]):
-                continue
-            fh, fa = float(side["home"]["score"]), float(side["away"]["score"])
-            if sum(ls["home"]) != fh or sum(ls["away"]) != fa:
-                continue
-            seen.add(e["id"])
-            yield dict(id=e["id"], d=date.fromisoformat(e["date"][:10]), h1h=ls["home"][0], h1a=ls["away"][0],
-                       h2h=ls["home"][1], h2a=ls["away"][1], fh=fh, fa=fa, ot=len(ls["home"]) > 2)
+def half(e):
+    c = e["competitions"][0]
+    if not (c["status"]["type"]["state"] == "post" and c["status"]["type"].get("completed")):
+        return None
+    side = {x["homeAway"]: x for x in c["competitors"]}
+    ls = {k: [float(l["value"]) for l in v.get("linescores", [])] for k, v in side.items()}
+    if any(len(v) < 2 for v in ls.values()) or len(ls["home"]) != len(ls["away"]):
+        return None
+    fh, fa = float(side["home"]["score"]), float(side["away"]["score"])
+    if sum(ls["home"]) != fh or sum(ls["away"]) != fa:
+        return None
+    # team identity is not used by this join, but a copy naming other teams is a different observation
+    teams = tuple(side[k].get("team", {}).get(f) for k in ("home", "away") for f in ("location", "shortDisplayName", "displayName"))
+    return dict(id=e["id"], d=date.fromisoformat(e["date"][:10]), h1h=ls["home"][0], h1a=ls["away"][0],
+                h2h=ls["home"][1], h2a=ls["away"][1], fh=fh, fa=fa, ot=len(ls["home"]) > 2, teams=teams)
+
+
+def halves(sbs):
+    """One record per ESPN event id over all (name, bytes) scoreboards; copies that differ are refused."""
+    ev = {}
+    for name, b in sbs:
+        for e in json.loads(b)["events"]:
+            g = half(e)
+            if ev.setdefault(e["id"], g) != g:
+                raise ValueError(f"SCOREBOARD_EVENT_CONFLICT id={e['id']} file={name}")
+    return [g for g in ev.values() if g is not None]
 
 
 def join(T, G):
@@ -76,11 +105,11 @@ def join(T, G):
     for g in G:
         hit = set()
         for dd in (g["d"], date.fromordinal(g["d"].toordinal() - 1)):    # ESPN UTC date vs Torvik local date
-            for pa, pb in T.get((dd, g["fh"], g["fa"]), []):              # Torvik A is ESPN home
-                hit.add((pa, pb))
-            for pa, pb in T.get((dd, g["fa"], g["fh"]), []):              # Torvik A is ESPN away
-                hit.add((pb, pa))
-        if len(hit) != 1:
+            for v in T.get((dd, g["fh"], g["fa"]), []):                   # Torvik A is ESPN home
+                hit.add(v)
+            for v in T.get((dd, g["fa"], g["fh"]), []):                   # Torvik A is ESPN away
+                hit.add(v and v[::-1])
+        if len(hit) != 1 or None in hit:                                  # ambiguous, unmatched or HELD
             miss += 1; continue
         ph, pa = hit.pop()
         rows.append(dict(g, ph=ph, pa=pa))
@@ -143,13 +172,11 @@ def cover(res, sd):
 
 
 def main():
-    rows, miss = join(torvik(sys.argv[1]), halves(sys.argv[2]))
+    sked, sbs = read_inputs(sys.argv[1], sys.argv[2])
+    rows, miss = join(torvik(sked), halves(sbs))
     tr = [r for r in rows if r["d"] < SPLIT]; ho = [r for r in rows if r["d"] >= SPLIT]
     cal = calib(tr)
-    sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
-    sb = sorted(glob.glob(f"{sys.argv[2]}/sb_*.json"))
-    pins = dict(super_sked_sha256=sha(sys.argv[1]), scoreboards_n=len(sb), scoreboards_manifest_sha256=hashlib.sha256(
-        "".join(f"{sha(p)}  {Path(p).name}\n" for p in sb).encode()).hexdigest())
+    pins = input_pins(sked, sbs)
     out = dict(status="RESEARCH_ONLY_PAPER_0U", model="C2H", torvik_loader="tvk_pregame.pregame (last-column pre-game list)",
                inputs=pins, ot_scope="OT_INCLUDED_ASSUMED",
                join="ESPN_UTC_DATE_OR_PRIOR_DAY_PLUS_FINAL_SCORE_PAIR_UNIQUE_ONLY", joined=len(rows), unmatched=miss,
