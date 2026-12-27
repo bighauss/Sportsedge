@@ -25,9 +25,9 @@ def crow(market, line, over, under, team="", obs="2026-12-21T17:55:00+00:00", ga
                 under_price=str(under), capture_time_ct="11:55 AM", observed_utc=obs)
 
 
-def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G):
+def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G, status="FINAL"):
     return {game: dict(home_pts=home, away_pts=away, h1_home=h1h, h1_away=h1a, source=source,
-                       fetched_utc=fetched, sha256=sha)}
+                       fetched_utc=fetched, sha256=sha, status=status)}
 
 
 def both(home, away, h1h, h1a, **k):
@@ -42,6 +42,7 @@ def one(line, close, score):
 
 
 # NYJ 24 MIA 20 full game; 1H NYJ 10 MIA 10
+# 1H ML ties were expected to be P here; they are now pending (test_gc10, Item D review 2026-12-27).
 SCORE = (24, 20, 10, 10)
 
 
@@ -65,8 +66,6 @@ SCORE = (24, 20, 10, 10)
     ("1H Total", "Over 19.5", crow("1H Total", 19.5, -110, -110), "W"),
     ("1H Total", "Under 19.5", crow("1H Total", 19.5, -110, -110), "L"),
     ("1H Total", "Over 20", crow("1H Total", 20, -110, -110), "P"),
-    ("1H ML", "MIA", crow("1H Moneyline", "", 120, -140), "P"),          # 1H tie = push
-    ("1H ML", "MIA 1H ML", crow("1H Moneyline", "", 120, -140), "P"),
 ])
 def test_each_market_wlp(market, pick, close, result):
     r = one(bet_line(market, pick), [close], both(*SCORE))
@@ -356,3 +355,51 @@ def test_gc5_team_named_close_row_outside_team_total_refused(market):
 def test_gc6_self_matched_game_refused(game):
     with pytest.raises(ValueError, match="BAD_GAME_LABEL"):
         gc.parse_pick(game, dict(market="Spread", pick="NYJ -3"))
+
+
+# GC7-GC10: Item D review (data worker, 2026-12-27) of main 4eed965. A postponed, cancelled or in-progress game
+# must never settle; bad score types are refused by name; VOID rows stay out of price CLV.
+@pytest.mark.parametrize("status", ["POSTPONED", "CANCELLED", "IN_PROGRESS", "SCHEDULED", "", None])
+def test_gc7_non_final_game_never_settles(status):
+    for line, close in [(bet_line("Spread", "MIA +4"), crow("Spread", -4, -110, -110)),   # would be a P
+                        (bet_line("Spread", "MIA +4.5"), crow("Spread", -4.5, -110, -110))]:   # would be a W
+        rows, pending = gc.grade_card(card(line), [close], *both(*SCORE, status=status))
+        assert rows == [] and pending[0]["status"] == "NOT_FINAL"
+
+
+def test_gc7_status_missing_in_one_source_or_disagreeing_is_pending():
+    a, b = both(*SCORE)
+    del b[G]["status"]
+    rows, pending = gc.grade_card(card(bet_line("Spread", "MIA +4.5")), [crow("Spread", -4.5, -110, -110)], a, b)
+    assert rows == [] and pending[0]["status"] == "NOT_FINAL"
+    a, b = both(*SCORE)
+    b[G]["status"] = "POSTPONED"
+    rows, pending = gc.grade_card(card(bet_line("Spread", "MIA +4.5")), [crow("Spread", -4.5, -110, -110)], a, b)
+    assert rows == [] and pending[0]["status"] == "NOT_FINAL"
+
+
+def test_gc7_final_status_any_case_settles():
+    r = one(bet_line("Spread", "MIA +4.5"), [crow("Spread", -4.5, -110, -110)], both(*SCORE, status=" final "))
+    assert r["result"] == "W"
+
+
+@pytest.mark.parametrize("bad", [True, False, -1, 20.5, "20", float("nan")])
+def test_gc8_bad_score_type_refused_by_name(bad):
+    with pytest.raises(ValueError, match="RESULT_BAD_SCORE"):
+        gc.grade_card(card(bet_line("Spread", "MIA +4.5")), [crow("Spread", -4.5, -110, -110)],
+                      *both(24, bad, 10, 10))
+
+
+def test_gc9_void_rows_counted_and_kept_out_of_price_clv():
+    v = dict(result="VOID", odds_placed=-110, odds_close=-120, p_close=None, line_clv_pts=None)
+    w = dict(result="W", odds_placed=-110, odds_close=-120, p_close=None, line_clv_pts=None)
+    s = gc.summary([v, w])
+    assert "1-0-0-1V" in s or "1-0-0, 1 void" in s
+    assert "over 1 with a DK close" in s
+
+
+def test_gc10_half_ml_tie_is_pending_not_push():
+    # DK 1H moneyline tie rule not verified (some period MLs are 3-way): never guess a push.
+    rows, pending = gc.grade_card(card(bet_line("1H ML", "NYJ")), [crow("1H Moneyline", "", -120, 100)],
+                                  *both(*SCORE))   # 1H 10-10
+    assert rows == [] and pending[0]["status"] == "HALF_ML_TIE_RULE_UNVERIFIED"

@@ -25,10 +25,14 @@ with the sport's Normal SD in MOVED_SD (close_ev_method NORMAL_SD; a continuous 
 no push mass). Otherwise p_close None and close_ev_reason says why (NO_CLOSE, NO_CLOSE_PRICE, BAD_CLOSE_PRICE,
 NO_OTHER_SIDE_PRICE, BAD_CLOSE_LINE, LINE_MOVED_NO_SD).
 
-Results: two JSON maps {game: {home_pts, away_pts, h1_home, h1_away, source, fetched_utc, sha256}}.
-A game graded only when both sources have it, name different sources, and agree on every score field both
-give; any disagreement -> DISAGREE (pending); missing in one (or a needed 1H field missing) -> ONE_SOURCE
-(pending). Pending lines are returned, never appended (a later run can settle them).
+Results: two JSON maps {game: {home_pts, away_pts, h1_home, h1_away, status, source, fetched_utc, sha256}}.
+A game graded only when both sources have it, name different sources, both say status FINAL (any case), and
+agree on every score field both give; any disagreement -> DISAGREE (pending); missing in one (or a needed 1H
+field missing) -> ONE_SOURCE (pending); status missing or not FINAL in either (postponed, cancelled, in
+progress) -> NOT_FINAL (pending: no VOID is inferred, DK postponement rules are not encoded). A score that is
+not a non-negative int (bool, float, str, negative) raises RESULT_BAD_SCORE. A 1H ML tie is pending
+HALF_ML_TIE_RULE_UNVERIFIED (the DK period-ML tie rule is not verified). Pending lines are returned, never
+appended (a later run can settle them).
 
 Fail closed: a pick text that does not match its market's exact every_market format, a team not in the
 game, or an unsupported BET market (e.g. 1H Team Total) raises UNKNOWN_PICK_FORMAT / UNKNOWN_TEAM /
@@ -234,6 +238,13 @@ def final_score(game, fam, res_a, res_b):
         return None, "ONE_SOURCE", [], []   # the same source twice is not independent
     if str(a.get("sha256", "")).strip().casefold() == str(b.get("sha256", "")).strip().casefold():
         return None, "ONE_SOURCE", [], []   # the same bytes under two labels are not independent
+    if any(str(s.get("status") or "").strip().upper() != "FINAL" for s in (a, b)):
+        return None, "NOT_FINAL", [], []
+    for s in (a, b):
+        for f in SCORE_FIELDS:
+            v = s.get(f)
+            if v is not None and (type(v) is not int or v < 0):
+                raise ValueError(f"RESULT_BAD_SCORE {game} {f}")
     for f in SCORE_FIELDS:
         if a.get(f) is not None and b.get(f) is not None and a[f] != b[f]:
             return None, "DISAGREE", [], []
@@ -267,7 +278,7 @@ def settle(p, score):
     if fam in ("Spread", "1H Spread"):
         return _wlp(mine - theirs + p["line"])
     if fam in ("Moneyline", "1H ML"):
-        return _wlp(mine - theirs)   # a tie (incl. 1H ML) is a push
+        return _wlp(mine - theirs)   # full-game tie is a push; a 1H ML tie never reaches here (pending)
     pts = home + away if fam in ("Total", "1H Total") else mine
     return _wlp(pts - p["line"] if p["dir"] == "over" else p["line"] - pts)
 
@@ -303,6 +314,8 @@ def grade_card(card, close_rows, res_a, res_b):
                 if mc["close_reason"] == "CLOSE_BEFORE_PLACED":
                     status = "CLOSE_BEFORE_PLACED"
                 obs = mc["observed"]
+                if not status and p["family"] == "1H ML" and score["h1_home"] == score["h1_away"]:
+                    status = "HALF_ML_TIE_RULE_UNVERIFIED"
                 if status:
                     pending.append(dict(sport=sport, game=game_key(game), label=lab, status=status))
                     continue
@@ -365,9 +378,11 @@ def summary(rows, pending=()):
         if r.get("p_close") is None or r["result"] == PROP_NO_PLAY_RESULT:
             why = "VOID" if r["result"] == PROP_NO_PLAY_RESULT else r.get("close_ev_reason") or "NO_CLOSE"
             excl[why] = excl.get(why, 0) + 1
-    cl = [clv(r["odds_placed"], r["odds_close"]) for r in rows if r["odds_close"] is not None]
+    cl = [clv(r["odds_placed"], r["odds_close"]) for r in rows
+          if r["odds_close"] is not None and r["result"] != PROP_NO_PLAY_RESULT]
     lc = [r["line_clv_pts"] for r in rows if r.get("line_clv_pts") is not None]
-    out = [f"SportsEdge graded (paper {STAKE}u, not proven): {res.count('W')}-{res.count('L')}-{res.count('P')}, "
+    out = [f"SportsEdge graded (paper {STAKE}u, not proven): {res.count('W')}-{res.count('L')}-{res.count('P')}"
+           f"{f'-{res.count(PROP_NO_PLAY_RESULT)}V' if PROP_NO_PLAY_RESULT in res else ''}, "
            f"units {units:+.2f}u",
            f"Mean close EV (no-vig): {sum(e for e, _ in ev) / len(ev):+.1%} over {len(ev)} "
            f"({len(ev) - len(same)} moved line{'' if len(ev) - len(same) == 1 else 's'}, Normal SD)" if ev else
@@ -377,7 +392,7 @@ def summary(rows, pending=()):
            f"Mean price CLV (raw, with vig): {sum(cl) / len(cl):+.1%} over {len(cl)} with a DK close" if cl else
            "Mean price CLV (raw, with vig): n/a (no bet has a same-line DK close)",
            f"Mean line CLV: {sum(lc) / len(lc):+.2f} pts over {len(lc)}" if lc else "Mean line CLV: n/a",
-           f"No close: {len(rows) - len(cl)}"]
+           f"No close: {len(rows) - len(cl) - res.count(PROP_NO_PLAY_RESULT)}"]
     if pending:
         st = {}
         for p in pending:
