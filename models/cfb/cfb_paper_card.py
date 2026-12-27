@@ -227,6 +227,11 @@ def model_side_probs(fc, q):
     return p, 1 - p
 
 
+# RISK_POLICY.md: a model/market gap over 12 percentage points, raw or blended, is HOLD.
+# Same limit as cfb_run_it.MAX_MODEL_MARKET_GAP; the raw gap is always the larger one.
+MAX_MODEL_MARKET_GAP = 0.12
+
+
 def _lean(q, eva, evb):
     if max(eva, evb) > 0:
         return q["side_a"] if eva >= evb else q["side_b"]
@@ -245,13 +250,15 @@ def price_quote(q, forecasts):
         pa, pb = model_side_probs(fc, q)
         eva, evb = pa * decimal_odds(q["price_a"]) - 1, pb * decimal_odds(q["price_b"]) - 1
         ba, bb = w * pa + (1 - w) * na, w * pb + (1 - w) * nb
+        hold = "HOLD_GAP_OVER_12" if abs(pa - na) > MAX_MODEL_MARKET_GAP + 1e-9 else None
         bea, beb = ba * decimal_odds(q["price_a"]) - 1, bb * decimal_odds(q["price_b"]) - 1
         row["models"][mid] = {"status": "PRICED", "p_model_a": round(pa, 6), "p_model_b": round(pb, 6),
                               "ev_a": round(eva, 6), "ev_b": round(evb, 6),
                               "paper_lean_unvalidated": _lean(q, eva, evb),
                               "p_blend_a": round(ba, 6), "p_blend_b": round(bb, 6),
                               "ev_blend_a": round(bea, 6), "ev_blend_b": round(beb, 6),
-                              "paper_lean_blend_unvalidated": _lean(q, bea, beb)}
+                              "blend_hold": hold,
+                              "paper_lean_blend_unvalidated": None if hold else _lean(q, bea, beb)}
     return row
 
 

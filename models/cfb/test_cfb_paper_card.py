@@ -805,6 +805,25 @@ class PricingBlendTests(unittest.TestCase):
         self.assertEqual(m["paper_lean_unvalidated"], "Home U")           # raw: 0.55*1.909-1 > 0
         self.assertIsNone(m["paper_lean_blend_unvalidated"])               # blend 0.515: EV < 0
 
+    def test_gap_over_12_points_holds_blend_lean(self):
+        # RISK_POLICY: model/market gap over 12 points, raw or blended, is HOLD. Model .80 vs no-vig .50.
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": self.FC})["models"]["m"]
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["blend_hold"], "HOLD_GAP_OVER_12")
+
+    def test_gap_at_12_points_is_not_held(self):
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": {**self.FC, "p_home_win": 0.62}})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "Home U")
+
+    def test_gap_limit_matches_runner(self):
+        import sys
+        sys.path.insert(0, str(Path(card_mod.__file__).parent))
+        import cfb_run_it
+        self.assertEqual(card_mod.MAX_MODEL_MARKET_GAP, cfb_run_it.MAX_MODEL_MARKET_GAP)
+
     def test_pass_forecast_has_no_blend(self):
         row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
         self.assertEqual(row["models"]["m"], {"status": "PASS"})
