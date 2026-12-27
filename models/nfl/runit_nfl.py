@@ -506,6 +506,9 @@ def apply_policy(rows, games_by_key, forecasts, base_audit, r2=True):
         if r.get("model_p") is None:
             r["policy"] = None
             r["card_eligible"] = False
+            if r.get("qualifies") or r.get("status") == "deduped_same_signal":
+                # nothing priced it, so it must not claim a signal in rededupe_after_holds
+                r["qualifies"], r["status"], r["reject_reason"] = False, "NO_MODEL", "missing model probability"
             continue
         c = policy_candidate(r, games_by_key.get(r["game"]), forecasts.get(r["game"]),
                              base_audit.get(r["game"]), r2)
