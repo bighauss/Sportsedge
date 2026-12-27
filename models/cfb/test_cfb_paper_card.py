@@ -824,6 +824,24 @@ class PricingBlendTests(unittest.TestCase):
         import cfb_run_it
         self.assertEqual(card_mod.MAX_MODEL_MARKET_GAP, cfb_run_it.MAX_MODEL_MARKET_GAP)
 
+    def _md(self, p_home):
+        q = {**self.Q, "price_a": -110, "price_b": -110, "book": "draftkings",
+             "captured_utc": "2026-12-26T12:00:00Z"}
+        row = card_mod.price_quote(q, {"m": {**self.FC, "p_home_win": p_home}})
+        card = {"season": 2026, "week": 17, "frozen_utc": "2026-12-26T13:00:00Z",
+                "games": [{"away_team": "Away U", "home_team": "Home U", "kickoff_utc": "2026-12-27T01:00:00Z",
+                           "status": "READY", "reasons": [], "forecasts": {}, "quotes": [row]}]}
+        return card_mod.render_md(card)
+
+    def test_render_shows_blend_lean_and_weight(self):
+        md = self._md(0.62)
+        self.assertIn("m blend 30% model: lean Home U", md)
+        self.assertIn("EV blend", md)
+
+    def test_render_shows_gap_hold(self):
+        md = self._md(0.80)
+        self.assertIn("m blend 30% model: HOLD_GAP_OVER_12", md)
+
     def test_pass_forecast_has_no_blend(self):
         row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
         self.assertEqual(row["models"]["m"], {"status": "PASS"})

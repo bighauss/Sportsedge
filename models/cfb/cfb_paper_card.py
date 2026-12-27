@@ -352,6 +352,14 @@ def render_md(card) -> str:
             line = "" if q["line"] is None else (f" {q['line']:g}" if q["market"] == "TOTAL" else f" {q['line']:+g}")
             out.append(f"  - {q['book']} {q['market']}{line} {q['price_a']:+d}/{q['price_b']:+d} "
                        f"no-vig {q['market_novig_a']:.3f} @ {q['captured_utc']}")
+            w = q.get("pricing_model_weight")
+            for mid, m in q.get("models", {}).items():
+                if w is None or m.get("status") != "PRICED" or "ev_blend_a" not in m:
+                    continue
+                verdict = m["blend_hold"] or (f"lean {m['paper_lean_blend_unvalidated']}"
+                                              if m["paper_lean_blend_unvalidated"] else "no lean")
+                out.append(f"    - {mid} blend {w:.0%} model: {verdict} "
+                           f"(EV blend {m['ev_blend_a']*100:+.1f}% / {m['ev_blend_b']*100:+.1f}%, unvalidated)")
         if not g["quotes"]:
             out.append("  - NO_QUOTE")
         out.append("")
