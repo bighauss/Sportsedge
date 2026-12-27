@@ -1,0 +1,5 @@
+{"steps": [
+ {"name": "market registry", "script": "sportsedge/registry/build_registry.py", "args": ["{out}/market_registry.csv"],
+  "inputs": {},
+  "outputs": {"market_registry.csv": "d690246469f5f7ed9d02839e9f2aadc499f4b653b2b78b2a38da711e6e480e2b"}}
+]}

@@ -1,0 +1,280 @@
+{
+ "attribution": "SportsDataverse data releases (github.com/sportsdataverse/sportsdataverse-data), CC BY 4.0. ESPN-derived tables; pbp is cfbfastR (CFBD-derived). Raw files are never committed.",
+ "downloaded": "2026-12-26",
+ "files": {
+  "drives_2016.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2016.parquet",
+   "sha256": "25e52fd190b4f18d31dac3626d13f54e3fc8e9cdcdeaae56dccca0a505a4b10f"
+  },
+  "drives_2017.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2017.parquet",
+   "sha256": "58457a77a1cb5c45b7d301b5367e37f68faef6c6bcf69ffc4d27c28bba409eb2"
+  },
+  "drives_2018.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2018.parquet",
+   "sha256": "13341af78f465dd494951f2dfb7d8ae1773bac51a02c2a6b8d7009ab1319af6a"
+  },
+  "drives_2019.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2019.parquet",
+   "sha256": "db07bb2c7f51126439f4b18f0caf6a91abf56acc0f7fc2118194b5491a0401c4"
+  },
+  "drives_2020.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2020.parquet",
+   "sha256": "998bf73d9c1702db4217dc7961e5f8576f6840b365783bd2d0c594b77d957d3c"
+  },
+  "drives_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2021.parquet",
+   "sha256": "e88322362b69ac14c092a8c73091b93c61cd72431d740d5abc982a71a0bd7cd8"
+  },
+  "drives_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2022.parquet",
+   "sha256": "f06d3af2ee6bf7bd62148a2eed4fc4b554081818cb047f19c49ac12f88659129"
+  },
+  "drives_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2023.parquet",
+   "sha256": "bbd1b70dcc2fd6df3a64d3346089a3c0f20a51101fa290c6d25a2c4614bdf3a5"
+  },
+  "drives_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2024.parquet",
+   "sha256": "5d731e261813435c4efef5480ce80645397860df76b22af0ccbbdf26416eafd5"
+  },
+  "drives_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2025.parquet",
+   "sha256": "ad10b3f6b3e8466dd21a7ffc1b607341afae730166de3d68e7da9886b66f217f"
+  },
+  "drives_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_drives/drives_2026.parquet",
+   "sha256": "11cb20b59b9a8628c5cab694d2b6cba918e27a73ce59c391e5b2b423cb9d7290"
+  },
+  "ls_2016.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2016.parquet",
+   "sha256": "864552902a0b7aac4143773ed41a712846f04be6cf013d0238b8cf01fd65cf40"
+  },
+  "ls_2017.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2017.parquet",
+   "sha256": "7e552cb80550439b03367f7f902ceb7f4fc2273f4797b53df554aa126f07da52"
+  },
+  "ls_2018.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2018.parquet",
+   "sha256": "f2e2937dbf996d3b811d1e72667f3cee8e6ca6903637a36cd5392f99780247ce"
+  },
+  "ls_2019.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2019.parquet",
+   "sha256": "beef00ba2ffe7f7986f40a71360a09966051ab8b5cb8af4b61884cde7f84d571"
+  },
+  "ls_2020.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2020.parquet",
+   "sha256": "0298def5ccc32b4343cd1d5bb9781416950a1b4888bc6c2b3739e6da3b73fd88"
+  },
+  "ls_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2021.parquet",
+   "sha256": "caa5217790a9c0faf679b8bcd0a19d8d5541bd2bd33de24ecdf72ffc64797d24"
+  },
+  "ls_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2022.parquet",
+   "sha256": "2c16ff25b16334e95fbd59478656f9a08569aad1a45ac8dd5235efedc6a22121"
+  },
+  "ls_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2023.parquet",
+   "sha256": "fe4c6960450ea96ce53b31223578c662de14bff70e943bf7a2fffd4df6cfba50"
+  },
+  "ls_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2024.parquet",
+   "sha256": "e182783fa57f151ff772c5e1f24b6d21397263cb56ccdd579d073c935513d717"
+  },
+  "ls_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2025.parquet",
+   "sha256": "9713cd5629f18d357b23a4435f4777f75c91a56917f0dfb39f3cc62d7e3d7315"
+  },
+  "ls_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_linescores/linescores_2026.parquet",
+   "sha256": "55dfaa1746b6aed1bdd5bfdb0e5a31bae22968f1250f5656830a22a9751d6962"
+  },
+  "pbox_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2021.parquet",
+   "sha256": "6273461ffc8d0fc90cd4ad5325312aff1518e1dda6b83272f15ec677317bdab5"
+  },
+  "pbox_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2022.parquet",
+   "sha256": "7594aa4bd9741d382fcfd74d4bf440666709109109f75b82f8626372ff5a3313"
+  },
+  "pbox_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2023.parquet",
+   "sha256": "f4cff89a296c1c55ec18af65d4dc6d8bd7bbeb48ceac4b7c4fd6f328727ff95a"
+  },
+  "pbox_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2024.parquet",
+   "sha256": "bb1a274fc97796555595a867b8827617e1d6d85118c591180d23a5e52cc1f187"
+  },
+  "pbox_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2025.parquet",
+   "sha256": "815293ae94f09864e08a2792fcbbe4ce01802dc7cb6f66d09ad8d52ac1f47d71"
+  },
+  "pbox_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_player_box/player_box_2026.parquet",
+   "sha256": "772af34d3679ef2a87d819f7757cbb9e9968dcd753e36526d78dae0ce3546497"
+  },
+  "sched_2016.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2016.parquet",
+   "sha256": "725208887d00c7229d41b828ad4d4a7ad6deb83f3e0fb6d4402637a5f25fc698"
+  },
+  "sched_2017.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2017.parquet",
+   "sha256": "869442322c56e58ea2eca916d5a5e0355b0e8291d938f7fef8acc756a2d91857"
+  },
+  "sched_2018.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2018.parquet",
+   "sha256": "8f08ba163192fea53d7085684edd5f63158844e23d7c14a74335a3fa087199ed"
+  },
+  "sched_2019.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2019.parquet",
+   "sha256": "d74cc693c4e30bc1a2b6e33fdc68f1d5db89c9a9732c7900ad71513b7511046c"
+  },
+  "sched_2020.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2020.parquet",
+   "sha256": "759eb5cbada266927303b357313b1dea35aab32069b43c6957f87bb466d89edd"
+  },
+  "sched_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2021.parquet",
+   "sha256": "c61e1adc0ffc37317d9286925bfe99fe27249f7c42da8d39cc7981eab8fbeb82"
+  },
+  "sched_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2022.parquet",
+   "sha256": "e1a9fc8629442208dc3bf2106e8f0f58c5c7500a2f66119751d2d1c1dc57b6af"
+  },
+  "sched_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2023.parquet",
+   "sha256": "12fd4f7d57b5cceac154701191d7beaab4b380f456d85636a2851fbd306d4cf0"
+  },
+  "sched_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2024.parquet",
+   "sha256": "3b0ca0bddd40f2010508bbadfaa9a01deb6a9a2df9d0de879cd5eb3f91ca8eab"
+  },
+  "sched_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2025.parquet",
+   "sha256": "4b3b9f2a5fb073293d4e7eccb7f480d5fb8e266b69476c2f11bf95a87b7820a4"
+  },
+  "sched_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_schedules/cfb_schedules_2026.parquet",
+   "sha256": "b0e1bed47414e3381734e6b42e4d1226754ecca7d9f9f43b9d474efacca2853b"
+  },
+  "pbp_2016.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2016.parquet",
+   "sha256": "0ee787ab6fe7827d4b9e96390da3d4d049ae2f1402e3210d102a37767bf14762"
+  },
+  "pbp_2017.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2017.parquet",
+   "sha256": "f23b34f73cf2e8f1228b10c0228f7ab8bac636bc11200144d87647601368c96f"
+  },
+  "pbp_2018.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2018.parquet",
+   "sha256": "49d483c7f42d46d4c3a9e3f1ad6a2b77212d924b0945511b353842ed5c6f757e"
+  },
+  "pbp_2019.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2019.parquet",
+   "sha256": "c9b1c0ed2ed88dca2ef8f4c04fc37c289d05598422cbe17abf17eb67ca801bb8"
+  },
+  "pbp_2020.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2020.parquet",
+   "sha256": "46bff6c843ff15331e7b22e161a59321cb6555e57768c1ab60703d86ef8bf4a2"
+  },
+  "pbp_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2021.parquet",
+   "sha256": "d3717713352f1167cdc9c0d7f558f33525f6b2fb16a27189e6bd2327c99eb07e"
+  },
+  "pbp_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2022.parquet",
+   "sha256": "c1b3041e55fb3896d4ef9de7a68522415c326c7efcbf7a2c6b704461f3a7bb87"
+  },
+  "pbp_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2023.parquet",
+   "sha256": "167889e635679d2a745a0f73690bf51afcb28236d3bbaed32aeabb154b726be9"
+  },
+  "pbp_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2024.parquet",
+   "sha256": "60489da0c61c56b86698ee14be65cb521010f707e9a2f4ded8d561e9ef592bd4"
+  },
+  "pbp_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2025.parquet",
+   "sha256": "2290311f156083730b6b9d9e6662d121dc86953d71e11aafc9da4c0753819369"
+  },
+  "pbp_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfbfastR_cfb_pbp/play_by_play_2026.parquet",
+   "sha256": "b7476cb010e66ecfc567594986fcd0f486e62de3f34e0059519055b80f80a03b"
+  },
+  "betting_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_betting/betting_2026.parquet",
+   "sha256": "3e5248dedbb3702acc649d837aa56e3e9abb445e3bab777d66d4a2327e2695b9"
+  },
+  "event_odds_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_event_odds/event_odds_2026.parquet",
+   "sha256": "25fe472e68e35ad3e45451ce9401d29507f43587fa06156a57ce2d524f916de9"
+  },
+  "cfb_line_odds.parquet": {
+   "url": "https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/betting/parquet/cfb_line_odds.parquet",
+   "note": "path as named in research/cfb_bowls/bowl_hunt.py; downloaded by the earlier worker, url not re-checked",
+   "sha256": "0c876488f11feccc10a0ec7e9665ee5700354ee23e72a4abaf876577b3a54262"
+  },
+  "cfb_recruits_2012.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2012.parquet",
+   "sha256": "4d778d66d45be488b424f0541dfdaed3773121484888482fff1103ff0c9843d2"
+  },
+  "cfb_recruits_2013.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2013.parquet",
+   "sha256": "5ae7a09fffc79e30273dc5346443c331f14e68b4eb235757a22742ab7aaa6001"
+  },
+  "cfb_recruits_2014.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2014.parquet",
+   "sha256": "36011f523d5731ea929c63c3cacf328cf71b227e6a3088290fb42620ee0e63bb"
+  },
+  "cfb_recruits_2015.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2015.parquet",
+   "sha256": "e7b7354ac073512e78474b9caf416ba667278caa7f9923d0641587a486ccf816"
+  },
+  "cfb_recruits_2016.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2016.parquet",
+   "sha256": "738a141d64bc5755cef9442bef2b4ccb51abeee7932df593e6ee74c8bb543719"
+  },
+  "cfb_recruits_2017.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2017.parquet",
+   "sha256": "cbd7f31d6f2503b76d21c3d4efa9062f04272a750f8ffbd220772bfcc50fe16c"
+  },
+  "cfb_recruits_2018.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2018.parquet",
+   "sha256": "bc7b7023f6e54de6b97be4e1106a6d3d623f09020b69990669b8a9fbf13a4544"
+  },
+  "cfb_recruits_2019.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2019.parquet",
+   "sha256": "90287318246d072bcebf3fc7be82c47cfc5a281cd8d818c86b51245ebe1c9be3"
+  },
+  "cfb_recruits_2020.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2020.parquet",
+   "sha256": "2cfef7a624dd4b330dc9c4136e9f7ba3d84f68679d91418534b9eb1de8757ea1"
+  },
+  "cfb_recruits_2021.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2021.parquet",
+   "sha256": "c84bbe17317bae3187d8678c4729f2f716eafc25549495201638c148e305ab3d"
+  },
+  "cfb_recruits_2022.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2022.parquet",
+   "sha256": "f92b442bd535cd909e8491cb88cd7943d168f8e763c39436a86fa4f7924bdea1"
+  },
+  "cfb_recruits_2023.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2023.parquet",
+   "sha256": "e5d27c283a39098d94eebb6645163d80eb81a36f9475cbca335486d726b82efb"
+  },
+  "cfb_recruits_2024.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2024.parquet",
+   "sha256": "070f97d29b43dbddd13a1226b2f1262236fb52effa3f13aff73447a506eb8767"
+  },
+  "cfb_recruits_2025.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2025.parquet",
+   "sha256": "f86ba4bd5db5da4c0fa37ae05c1f907f32b96b7a428d433d4fdae9d8cb32c8c3"
+  },
+  "cfb_recruits_2026.parquet": {
+   "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/cfb_recruits/cfb_recruits_2026.parquet",
+   "sha256": "3c6b699a78eab527abb0bb559f2de1117f099bbd151efbcbcdbdcf5129b608e0"
+  }
+ },
+ "note_recruits": "247Sports-derived signing classes as republished by SportsDataverse"
+}
