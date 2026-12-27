@@ -38,8 +38,9 @@ NO_INFO_TOTALS = {"NFL", "CFB"}
 
 
 def no_info(sport, market):
-    return market in NO_INFO_MARKETS.get(sport, ()) or (
-        sport in NO_INFO_TOTALS and bool(re.search(r"\bTotal\b|\bTT\b", market)))
+    """Every NFL/CFB game market is held, whatever its spelling (Dot review of bc7cc968: "ML", "SPREAD",
+    "total", "TEAM_TOTAL", "1H Moneyline" bypassed a name list). Props and alts are routed before this."""
+    return sport in NO_INFO_TOTALS or market in NO_INFO_MARKETS.get(sport, ())
 PRICE_MIN, PRICE_MAX = -179, 199   # owner ruling 2026-12-26 (LEAN-2): no long odds
 BLEND_MODEL = 0.30   # NFL runit_ledger.BLEND_MODEL and CFB P_BLEND_MODEL (owner "Keep 30", 2026-12-26)
 EV_MAX = 0.25        # NFL runner: model-only EV above 25% is held as an outlier (held_outlier_ev_gt_25pct)

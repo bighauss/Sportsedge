@@ -250,3 +250,17 @@ class NoInfoTotals(unittest.TestCase):
         x = r("A@B", "Total", "Under 140", .60, .50)
         x["sport"] = "CBB"
         self.assertTrue(build({"CBB": [x]})["games"]["CBB"]["A@B"][0]["call"].startswith("BET"))
+
+
+class NoInfoAliases(unittest.TestCase):
+    """Dot review of bc7cc968: alias spellings (ML, SPREAD, total, TEAM_TOTAL, 1H Moneyline) bypassed the
+    NFL/CFB NO_INFO hold and printed BET. Every NFL/CFB game market (not alt, not prop) is now held."""
+
+    def test_aliases_never_bet(self):
+        for sport in ("NFL", "CFB"):
+            for m in ("ML", "Moneyline", "moneyline", "SPREAD", "spread", "total", "TOTAL", "TEAM_TOTAL",
+                      "Team Total", "1H Moneyline", "1st Half Spread", "First Half ML", "Money Line", "1H_TOTAL",
+                      "Spread ", "Q1 Total", "2H Spread", "Winning Margin"):
+                x = dict(r("A@B", m, "A +3", .60, .50), sport=sport)
+                line = build({sport: [x]})["games"][sport]["A@B"][0]
+                self.assertFalse(line["call"].startswith("BET"), (sport, m, line["call"]))
