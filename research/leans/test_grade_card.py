@@ -25,9 +25,16 @@ def crow(market, line, over, under, team="", obs="2026-12-21T17:55:00+00:00", ga
                 under_price=str(under), capture_time_ct="11:55 AM", observed_utc=obs)
 
 
-def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G, status="FINAL"):
-    return {game: dict(home_pts=home, away_pts=away, h1_home=h1h, h1_away=h1a, source=source,
-                       fetched_utc=fetched, sha256=sha, status=status)}
+KICKOFF = "2026-12-20T18:00:00+00:00"   # after PLACED
+
+
+def res(home, away, h1h, h1a, source, sha, fetched="2026-12-21T23:00:00+00:00", game=G, status="FINAL",
+        kickoff=KICKOFF):
+    d = dict(home_pts=home, away_pts=away, h1_home=h1h, h1_away=h1a, source=source,
+             fetched_utc=fetched, sha256=sha, status=status)
+    if kickoff is not None:
+        d["kickoff_utc"] = kickoff
+    return {game: d}
 
 
 def both(home, away, h1h, h1a, **k):
@@ -405,3 +412,24 @@ def test_gc10_half_ml_tie_is_pending_not_push():
     rows, pending = gc.grade_card(card(bet_line("1H ML", "NYJ")), [crow("1H Moneyline", "", -120, 100)],
                                   *both(*SCORE))   # 1H 10-10
     assert rows == [] and pending[0]["status"] == "HALF_ML_TIE_RULE_UNVERIFIED"
+
+
+def test_gc8_kickoff_needed_from_both_sources():
+    # without a kickoff nothing proves the card preceded the game: a NO_CLOSE line placed in-game would grade
+    ln = bet_line("Total", "Over 41.5")
+    for close in ([crow("Total", 41.5, -110, -110)], []):
+        a, b = res(*SCORE, "srcA", SHA_A, kickoff=None), res(*SCORE, "srcB", SHA_B, kickoff=None)
+        rows, pending = gc.grade_card(card(ln), close, a, b)
+        assert rows == [] and pending[0]["status"] == "NO_KICKOFF"
+        for x, y in ((res(*SCORE, "srcA", SHA_A), b), (a, res(*SCORE, "srcB", SHA_B))):
+            rows, pending = gc.grade_card(card(ln), close, x, y)
+            assert rows == [] and pending[0]["status"] == "KICKOFF_ONE_SOURCE"
+    late = res(*SCORE, "srcA", SHA_A, kickoff="2026-12-20T14:30:00+00:00")    # one source, before placement
+    with pytest.raises(ValueError, match="PLACED_AFTER_KICKOFF"):
+        gc.grade_card(card(ln), [], late, res(*SCORE, "srcB", SHA_B, kickoff=None))
+    for blank in ("", "  "):
+        rows, pending = gc.grade_card(card(ln), [], res(*SCORE, "srcA", SHA_A, kickoff=blank),
+                                      res(*SCORE, "srcB", SHA_B))
+        assert rows == [] and pending[0]["status"] == "KICKOFF_ONE_SOURCE"
+    rows, pending = gc.grade_card(card(ln), [], *both(*SCORE))
+    assert not pending and rows[0]["result"] == "W"

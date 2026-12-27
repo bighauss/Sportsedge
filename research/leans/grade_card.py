@@ -14,8 +14,9 @@ close; two different quotes at the same observed_utc -> CONFLICTING_CLOSE (refus
     line_clv_pts (points the bet beat the close by; spreads/totals/team totals only);
   * no row / blank or bad price -> odds_close None with the reason;
   * close captured at or before placed_utc -> the line is PENDING (CLOSE_BEFORE_PLACED), never graded: the card
-    may have been made after DK closed (hindsight). A result map's kickoff_utc, when given, must agree between
-    sources (KICKOFF_DISAGREE) and be after placed_utc (PLACED_AFTER_KICKOFF); both raise.
+    may have been made after DK closed (hindsight). Both result maps must give kickoff_utc (else the line is
+    PENDING: NO_KICKOFF / KICKOFF_ONE_SOURCE); given values must agree (KICKOFF_DISAGREE) and be after
+    placed_utc (PLACED_AFTER_KICKOFF); both raise.
   * a row for Spread/Total/Moneyline/1H with the team column set is refused (CLOSE_TEAM_ROW): its line may be
     that team's, not the home spread (cfb_dk_csv_intake drops such rows too).
 No-vig close (primary CLV, see track_record): p_novig_close = multiplicative de-vig of BOTH close prices for the
@@ -258,12 +259,17 @@ def final_score(game, fam, res_a, res_b):
 
 
 def check_kickoff(game, res_a, res_b, placed):
-    """kickoff_utc from either result map: sources must agree and the card must precede kickoff."""
-    ks = {_utc(v["kickoff_utc"]) for v in (_find(res_a, game), _find(res_b, game)) if v and v.get("kickoff_utc")}
+    """kickoff_utc from the result maps: sources must agree and the card must precede kickoff (raises). -> status:
+    None when both sources give it; NO_KICKOFF / KICKOFF_ONE_SOURCE (pending) otherwise, since without it nothing
+    proves the card preceded the game (a NO_CLOSE line has no close-time check either)."""
+    given = [str(v.get("kickoff_utc") or "").strip() for v in (_find(res_a, game), _find(res_b, game)) if v]
+    ks = {_utc(k) for k in given if k}
     if len(ks) > 1:
         raise ValueError(f"KICKOFF_DISAGREE {game}")
-    if ks and placed >= ks.pop():
+    if ks and placed >= next(iter(ks)):
         raise ValueError(f"PLACED_AFTER_KICKOFF {game}")
+    n = sum(1 for k in given if k)
+    return None if n == 2 else "KICKOFF_ONE_SOURCE" if n == 1 else "NO_KICKOFF"
 
 
 def _wlp(x):
@@ -308,8 +314,9 @@ def grade_card(card, close_rows, res_a, res_b):
                 odds_placed = _odds(x["odds"])
                 _dec(odds_placed)
                 mc = match_close(sport, game, p, idx, placed)
-                check_kickoff(game, res_a, res_b, placed)
+                ko = check_kickoff(game, res_a, res_b, placed)
                 score, status, fetched, shas = final_score(game, p["family"], res_a, res_b)
+                status = status or ko
                 lab = " ".join(_key(x.get("label") or em_label(x["market"], x["pick"])).split())
                 if mc["close_reason"] == "CLOSE_BEFORE_PLACED":
                     status = "CLOSE_BEFORE_PLACED"
