@@ -327,19 +327,31 @@ def _keyweighted_pmf(mu, sd, w):
     return {k: v / tot for k, v in vals.items()}
 
 
+def _first_half_margin_pmf(mu):
+    """Integer 1H margin on the ledger's own SD_1H, with the tie mass set to its own H1_TIE."""
+    pm = _keyweighted_pmf(mu, L.SD_1H, {})
+    keep = (1 - L.H1_TIE) / (1 - pm[0])
+    return {k: L.H1_TIE if k == 0 else v * keep for k, v in pm.items()}
+
+
+MARGIN_MARKETS = {"Spread": "spread", "Moneyline": None, "1H Spread": "h1_spread", "1H ML": None}
+
+
 def reprice_r2(rows, games_by_key, forecasts):
-    """Full-game spreads: key-number-weighted margin PMF (SD/weights fit 2016-20,
-    PR #601). Totals: fitted SD with integer push. EV recomputed with push refund."""
+    """Spread and moneyline come from ONE margin PMF per period: full game key-number-weighted
+    (SD/weights fit 2016-20, PR #601), first half _first_half_margin_pmf. Totals: fitted SD with
+    integer push. EV recomputed with push refund."""
     w = {int(k): v for k, v in R2_DIST["key_weights"].items()}
     sd_m, sd_t = R2_DIST["sd_margin_fit_2016_2020"], R2_DIST["sd_total_fit_2016_2020"]
     for r in rows:
-        if r.get("model_p") is None or r["market"] not in ("Spread", "Total") or r["game"] not in forecasts:
+        if r.get("model_p") is None or r["market"] not in ("Total", *MARGIN_MARKETS) or r["game"] not in forecasts:
             continue
         g, (ap, hp) = games_by_key[r["game"]], forecasts[r["game"]]
-        if r["market"] == "Spread":
-            pm = _keyweighted_pmf(hp - ap, sd_m, w)
+        if r["market"] in MARGIN_MARKETS:
+            pm = _first_half_margin_pmf((hp - ap) * .5) if r["market"].startswith("1H") else _keyweighted_pmf(hp - ap, sd_m, w)
             home = r["selection"].startswith(g["home"] + " ")
-            need = -g["spread"]   # home covers if margin > need; away covers if margin < need
+            line_key = MARGIN_MARKETS[r["market"]]
+            need = -g[line_key] if line_key else 0.0   # moneyline = spread of 0; home covers if margin > need; away covers if margin < need
             if home:
                 win = sum(v for k, v in pm.items() if k > need + 1e-9)
             else:
@@ -361,6 +373,8 @@ def reprice_r2(rows, games_by_key, forecasts):
         r.update(model_p=win, p_push=push, pricing="R2_KEYWEIGHTED",
                  raw_ev=win * (d - 1) - (1 - win - push),
                  blended_ev=bw * (d - 1) - (1 - bw - push))   # audit 2026-12-26: was left stale
+        if r["market"] == "Moneyline":
+            r["note"] = f"win% {win:.0%}"
         # Legacy qualification was computed before R2 repricing. Rebuild only
         # numerical admission here; hard input/contradiction/provenance holds
         # must never be reclassified. Policy and signal dedup follow in run().
@@ -457,9 +471,21 @@ def split_book(items, book):
 
 # ---------------- 3. policy ----------------
 
-def policy_candidate(row, game, forecast, base_meta):
+def given_no_push(row):
+    """win / (1 - push), or None when the pair is not a possible win/push probability."""
+    p, push = row.get("model_p"), row.get("p_push")
+    for v in (p, push):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v < 1:
+            return None
+    return p / (1 - push) if p + push <= 1 + 1e-9 else None
+
+
+def policy_candidate(row, game, forecast, base_meta, r2=True):
     fam = FAMILY.get(row["market"], "PROP" if row["kind"] == "prop" else row["market"])
-    c = {"market_family": fam, "p_model": row.get("model_p"), "p_market_novig": row.get("market_p"),
+    # DK no-vig is a chance of winning given no push; put rows R2 priced on the same basis.
+    # A V3_NORMAL run (r2=False) keeps its frozen basis, also for alternate spreads, which carry the R2 tag there too.
+    p = given_no_push(row) if r2 and row.get("pricing") == "R2_KEYWEIGHTED" else row.get("model_p")
+    c = {"market_family": fam, "p_model": p, "p_market_novig": row.get("market_p"),
          "price_american": row.get("odds"), "event_id": row["game"],
          "ratings_half_present": (base_meta or {}).get("ratings_half_present")}
     if game and forecast and fam in ("SPREAD", "TOTAL"):
@@ -474,7 +500,7 @@ def policy_candidate(row, game, forecast, base_meta):
     return c
 
 
-def apply_policy(rows, games_by_key, forecasts, base_audit):
+def apply_policy(rows, games_by_key, forecasts, base_audit, r2=True):
     for r in rows:
         r["approved_stake_u"] = 0
         if r.get("model_p") is None:
@@ -482,10 +508,12 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
             r["card_eligible"] = False
             continue
         c = policy_candidate(r, games_by_key.get(r["game"]), forecasts.get(r["game"]),
-                             base_audit.get(r["game"]))
+                             base_audit.get(r["game"]), r2)
         res = P.evaluate(c)
         r["policy"] = {"general": res["general"], "nfl": res["nfl"], "cluster_id": res["cluster_id"]}
         holds = res["general"]["holds"] + res["nfl"]["holds"]
+        if c["p_model"] is None:
+            holds.append("INVALID_WIN_PUSH_P")
         r["policy_holds"] = holds
         r["card_eligible"] = bool(r.get("qualifies")) and not holds
         if r.get("qualifies") and holds:
@@ -658,7 +686,7 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
-    apply_policy(rows, gk, forecasts, faudit["base"])
+    apply_policy(rows, gk, forecasts, faudit["base"], cfg["pricing"] == "R2_KEYWEIGHTED")
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         # The native display and summary were ranked on legacy values. Recount
         # the same native cohort after final pricing, policy and dedup.

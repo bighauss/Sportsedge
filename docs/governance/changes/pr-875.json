@@ -1,0 +1,63 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 875,
+  "base_commit": "c016b48960a3f8cb9872664fe5eb86351ae25749",
+  "protected_paths": [
+    "models/nfl/runit_nfl.py",
+    "models/nfl/test_r2_margin_consistency.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "NFL paper runner: spread and moneyline are priced from one margin distribution per period, so the same win has one probability. Full game uses the existing key-number distribution; first half uses an integer margin on the existing SD with the existing tie rate. The model-versus-market gap hold now compares win probability given no push on both sides, on spread and moneyline rows and full-game totals, in R2 runs only. A V3_NORMAL run keeps its old gap check, also for alternate spreads, which carry the R2 tag there; impossible win or push values are held; its limit is unchanged. No constant added or refitted; forecasts, limits, existing hold thresholds, frozen files and stake unchanged. Also carries research files the runner does not import: the FIX 3 absence rule v2 at its pinned frozen-text build (ca36e872). PAPER/0u.",
+  "assumptions": [
+    "No model weight, EV limit, risk cap, frozen file, workflow or schedule changed; PAPER/0u.",
+    "The new regression tests are pytest functions, so the unittest command below runs only the existing runner tests; CI and python -m pytest run the new ones.",
+    "The full-game distribution still puts about 3 percent on a tie, more than real games; that is unchanged and disclosed."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "largest spread versus moneyline win probability gap",
+    "before": null,
+    "unit": "points",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "c016b48960a3f8cb9872664fe5eb86351ae25749",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/nfl -p 'test_runit_nfl.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
