@@ -81,6 +81,19 @@ def test_moneyline_note_shows_the_final_win_probability():
             assert r["note"] == f"win% {r['model_p']:.0%}"
 
 
+@pytest.mark.parametrize("pricing,p_used", [("V3_NORMAL", "model_p"), ("R2_KEYWEIGHTED", "given_no_push")])
+def test_full_run_v3_keeps_its_own_gap_basis_on_a_synthetic_alternate_spread(pricing, p_used):
+    # Alternates stay off the card; this only pins that a frozen V3 run is not changed by the R2 gap check (#687 8125404652)
+    g = dict(book="DK", away="AAA", home="BBB", spread=0.0, sp_a=-110, sp_h=-110, total=44.0, o=-110, u=-110, ml_a=100, ml_h=-120,
+             h1_spread=0.0, h1_a=-110, h1_h=-110, h1_total=22.0, h1_o=-110, h1_u=-110, h1_ml_a=100, h1_ml_h=-120)
+    alt = dict(book="DK", game="AAA@BBB", market="Alt Spread", team="BBB", line=-7, odds=135, opp_odds=-150)
+    res = R.run({"games": [g], "extra": [alt]}, {"AAA@BBB": dict(away_pts=22.0, home_pts=22.0, source="synthetic")},
+                config={"pricing": pricing})
+    r, = [x for x in res["rows"] if x["selection"] == "AAA +7"]
+    want = r["model_p"] if p_used == "model_p" else r["model_p"] / (1 - r["p_push"])
+    assert r["p_push"] > 0 and float(r["policy"]["general"]["effective_model_p"]) == pytest.approx(want, abs=1e-12)
+
+
 def test_gap_hold_on_rows_r2_did_not_price_is_unchanged():
     # frozen V3 pricing never sets "pricing", so its policy records must stay exactly as they were
     r = _policy_row("1H ML", .658454, .07, .550562, pricing=None)

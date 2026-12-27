@@ -480,10 +480,11 @@ def given_no_push(row):
     return p / (1 - push) if p + push <= 1 + 1e-9 else None
 
 
-def policy_candidate(row, game, forecast, base_meta):
+def policy_candidate(row, game, forecast, base_meta, r2=True):
     fam = FAMILY.get(row["market"], "PROP" if row["kind"] == "prop" else row["market"])
-    # DK no-vig is a chance of winning given no push; put rows R2 priced on the same basis
-    p = given_no_push(row) if row.get("pricing") == "R2_KEYWEIGHTED" else row.get("model_p")
+    # DK no-vig is a chance of winning given no push; put rows R2 priced on the same basis.
+    # A V3_NORMAL run (r2=False) keeps its frozen basis, also for alternate spreads, which carry the R2 tag there too.
+    p = given_no_push(row) if r2 and row.get("pricing") == "R2_KEYWEIGHTED" else row.get("model_p")
     c = {"market_family": fam, "p_model": p, "p_market_novig": row.get("market_p"),
          "price_american": row.get("odds"), "event_id": row["game"],
          "ratings_half_present": (base_meta or {}).get("ratings_half_present")}
@@ -499,7 +500,7 @@ def policy_candidate(row, game, forecast, base_meta):
     return c
 
 
-def apply_policy(rows, games_by_key, forecasts, base_audit):
+def apply_policy(rows, games_by_key, forecasts, base_audit, r2=True):
     for r in rows:
         r["approved_stake_u"] = 0
         if r.get("model_p") is None:
@@ -507,7 +508,7 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
             r["card_eligible"] = False
             continue
         c = policy_candidate(r, games_by_key.get(r["game"]), forecasts.get(r["game"]),
-                             base_audit.get(r["game"]))
+                             base_audit.get(r["game"]), r2)
         res = P.evaluate(c)
         r["policy"] = {"general": res["general"], "nfl": res["nfl"], "cluster_id": res["cluster_id"]}
         holds = res["general"]["holds"] + res["nfl"]["holds"]
@@ -685,7 +686,7 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
-    apply_policy(rows, gk, forecasts, faudit["base"])
+    apply_policy(rows, gk, forecasts, faudit["base"], cfg["pricing"] == "R2_KEYWEIGHTED")
     if cfg["pricing"] == "R2_KEYWEIGHTED":
         # The native display and summary were ranked on legacy values. Recount
         # the same native cohort after final pricing, policy and dedup.
