@@ -13,6 +13,8 @@ Market = DK 1H two-sided price, multiplicative no-vig. Graded with ESPN half lin
 Raw captures are local; only aggregates are printed.
 A4 (proposed, prospective from GUARD_FROM): a morning capture refused by models/cbb/cbb_capture_sign_guard.py
 (full-game Spread signed against the Moneyline favourite, or unreadable) is held whole under its census code.
+A4 multiplicity (same dates): a repeated date, an identical repeated quote (book/market/team/line/prices) or an
+identical repeated final event id counts once; conflicting duplicate quotes or finals are held, never first-wins.
 
   python3 -I cbb_1h.py FIT.json SCRATCH TORVIK_FORWARD_DIR OUT.json [YYYYMMDD,YYYYMMDD,...] [RECEIPT_LOG]
 """
@@ -64,7 +66,11 @@ EXCLUDED = {F.norm(x) for x in ("Tennessee", "Tennessee Volunteers", "Illinois",
             "Northern Illinois", "Southern Illinois", "SIU Edwardsville", "SIUE", "Eastern Illinois", "Western Illinois",
             "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul", "Northwestern", "Chicago State")}
 rows, cen = [], defaultdict(int)
+seen_dates, seen_events = set(), set()
 for d in DATES:
+    if d >= GUARD_FROM and d in seen_dates:
+        cen["REPEATED_DATE"] += 1; continue
+    seen_dates.add(d)
     name = f"cbb_lines_{d}_morning.csv"
     mf = glob.glob(f"{S}/receipts/files/*/{name}")
     if not mf:
@@ -103,6 +109,19 @@ for d in DATES:
         games = halves(espn)
     except FileNotFoundError:
         cen["NO_ESPN_FINALS"] += 1; continue
+    if d >= GUARD_FROM:   # A4: one final per event id; conflicting copies are held
+        by_id = defaultdict(list)
+        for e in games:
+            by_id[e["id"]].append(e)
+        games = []
+        for eid, es in by_id.items():
+            if len({(x["h"], x["a"], frozenset(x["hn"]), frozenset(x["an"])) for x in es}) > 1:
+                cen["CONFLICTING_FINAL"] += len(es); continue
+            if len(es) > 1:
+                cen["DUPLICATE_EVENT"] += len(es) - 1
+            if eid in seen_events:
+                cen["DUPLICATE_EVENT"] += 1; continue
+            seen_events.add(eid); games.append(es[0])
     for e in games:
         ks = [(x, y) for x in e["hn"] for y in e["an"] if (x, y) in g]
         if len(set(ks)) != 1:
@@ -118,6 +137,21 @@ for d in DATES:
         for mk, quotes in q.items():
             if not mk.startswith("1H"):
                 continue
+            if d >= GUARD_FROM:   # A4: identical repeated quote counts once; conflicting prices hold the quote
+                by_q = defaultdict(set)
+                for t_, l_, po_, pu_ in quotes:
+                    by_q[(t_, l_)].add((po_, pu_))
+                n_q = defaultdict(int)
+                for t_, l_, _, _ in quotes:
+                    n_q[(t_, l_)] += 1
+                kept = []
+                for qk, prices in by_q.items():
+                    if len(prices) > 1:
+                        cen["CONFLICTING_QUOTE"] += n_q[qk]; continue
+                    if n_q[qk] > 1:
+                        cen["DUPLICATE_QUOTE"] += n_q[qk] - 1
+                    kept.append((*qk, *next(iter(prices))))
+                quotes = kept
             for team, line, po, pu in quotes:
                 try:
                     a, b = imp(po), imp(pu)

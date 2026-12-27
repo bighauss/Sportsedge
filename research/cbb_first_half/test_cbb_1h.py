@@ -14,7 +14,7 @@ def team(loc, score, h1):
             "linescores": [{"value": h1}, {"value": score - h1}]}
 
 
-def run(tmp, rows, h1h, h1a, receipt=None, d="20990101"):
+def run(tmp, rows, h1h, h1a, receipt=None, d="20990101", dates=None, events=None):
     cap = tmp / "receipts" / "files" / "x"; cap.mkdir(parents=True)
     with open(cap / f"cbb_lines_{d}_morning.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["player", "team", "game", "market", "line", "over_price", "under_price", "capture_time_ct"])
@@ -22,9 +22,10 @@ def run(tmp, rows, h1h, h1a, receipt=None, d="20990101"):
     (tmp / "espn").mkdir()
     ev = {"id": "1", "competitions": [{"status": {"type": {"state": "post", "completed": True}},
           "competitors": [dict(team("Alpha", 80, h1h), homeAway="home"), dict(team("Beta", 70, h1a), homeAway="away")]}]}
-    (tmp / "espn" / f"cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json").write_text(json.dumps({"events": [ev]}))
+    ev = events if events is not None else [ev]
+    (tmp / "espn" / f"cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json").write_text(json.dumps({"events": ev}))
     fit = tmp / "fit.json"; fit.write_text(json.dumps({"s_m": 0.5, "s_t": 0.5, "train": {"sd_m1": 10, "sd_t1": 10, "sd_tt1": 7}}))
-    args = [sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), d]
+    args = [sys.executable, "-I", str(HERE / "cbb_1h.py"), str(fit), str(tmp), FDIR, str(tmp / "o.json"), dates or d]
     if receipt is not None:
         (tmp / "log").write_text(receipt); args.append(str(tmp / "log"))
     subprocess.run(args, check=True, capture_output=True)
@@ -115,3 +116,42 @@ def test_sign_guard_is_prospective_only(tmp_path):
     """A4 is prospective: slates before GUARD_FROM keep their original (unguarded) grading."""
     o = run(tmp_path, ALPHA_1H + ml_games(+6.5), 40, 33, d="20261220")
     assert o["census"].get("SPREAD_SIGN_CONVENTION_MISMATCH", 0) == 0 and o["census"]["GRADED"] == 1
+
+
+TOTAL_1H = ["", "", "Beta @ Alpha", "1H Total", "70.5", "-110", "-110", "09:00 AM"]
+
+
+def final(eid, h1h, h1a):
+    return {"id": eid, "competitions": [{"status": {"type": {"state": "post", "completed": True}},
+            "competitors": [dict(team("Alpha", 80, h1h), homeAway="home"), dict(team("Beta", 70, h1a), homeAway="away")]}]}
+
+
+def test_identical_duplicate_quote_counts_once(tmp_path):
+    """#687 hostile test: an identical repeated 1H quote row was graded twice (false multiplicity)."""
+    o = run(tmp_path, MAIN + [TOTAL_1H, TOTAL_1H], 40, 33)
+    assert o["census"]["GRADED"] == 1 and o["census"]["DUPLICATE_QUOTE"] == 1 and o["all"]["n"] == 1
+
+
+def test_conflicting_duplicate_quote_is_held(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H, TOTAL_1H[:5] + ["-120", "+100", "09:05 AM"]], 40, 33)
+    assert o["census"].get("GRADED", 0) == 0 and o["census"]["CONFLICTING_QUOTE"] == 2
+
+
+def test_repeated_date_counts_once(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H], 40, 33, dates="20990101,20990101")
+    assert o["census"]["GRADED"] == 1 and o["census"]["REPEATED_DATE"] == 1
+
+
+def test_duplicate_final_event_counts_once(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H], 40, 33, events=[final("1", 40, 33), final("1", 40, 33)])
+    assert o["census"]["GRADED"] == 1 and o["census"]["DUPLICATE_EVENT"] == 1
+
+
+def test_conflicting_final_event_is_held(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H], 40, 33, events=[final("1", 40, 33), final("1", 30, 33)])
+    assert o["census"].get("GRADED", 0) == 0 and o["census"]["CONFLICTING_FINAL"] == 2
+
+
+def test_multiplicity_holds_are_prospective_only(tmp_path):
+    o = run(tmp_path, MAIN + [TOTAL_1H, TOTAL_1H], 40, 33, d="20261220")
+    assert o["census"]["GRADED"] == 2 and "DUPLICATE_QUOTE" not in o["census"]
