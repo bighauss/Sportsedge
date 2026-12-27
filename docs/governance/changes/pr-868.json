@@ -1,7 +1,7 @@
 {
   "schema": "sportsedge-high-risk-agent-change-v1",
   "pr_number": 868,
-  "base_commit": "c016b48960a3f8cb9872664fe5eb86351ae25749",
+  "base_commit": "d4f2917bab95e7cf470acbeef077e970ba1fd2bd",
   "protected_paths": [
     ".github/workflows/full-suite.yml",
     "models/cbb/cbb_c1h_shadow.py",
@@ -136,7 +136,7 @@
     "unseen_data_verified": false
   },
   "rollback": {
-    "target_base_sha": "c016b48960a3f8cb9872664fe5eb86351ae25749",
+    "target_base_sha": "d4f2917bab95e7cf470acbeef077e970ba1fd2bd",
     "strategy": "REVIEWED_REVERT_PR",
     "verification_command": "python -m unittest discover -s models/cfb -p 'test_cfb_dk_csv_intake.py' && python -m unittest discover -s tools -p 'test_run_it_bridge.py'"
   },
