@@ -3,6 +3,7 @@
   "pr_number": 868,
   "base_commit": "4eed9654449a26c10c3c403083ac1ee785692885",
   "protected_paths": [
+    ".github/workflows/full-suite.yml",
     "models/cbb/cbb_c1h_shadow.py",
     "models/cbb/cbb_pricing.py",
     "models/cbb/cbb_run_it.py",
