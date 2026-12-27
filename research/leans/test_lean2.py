@@ -46,6 +46,13 @@ class Lean2Guards(unittest.TestCase):
             self.assertEqual(select([row("G", m, "A", .05)]), {}, m)
         self.assertTrue(select([row("G", "Halt TT", "Over", .05)]))
 
+    def test_glued_alt_names_are_out(self):
+        # same spellings every_market.ALT_RE already refuses (break test EM-*): \b missed "_" and glued words
+        for m in ("AltSpread", "Alt_Spread", "ALT_TOTAL", "AltTotal", "1H_Alt_Spread", "Alt.Spread", "AltML"):
+            self.assertEqual(select([row("G", m, "A", .05)]), {}, m)
+        for m in ("Baltimore TT", "Salt Lake TT", "Alton TT"):
+            self.assertTrue(select([row("G", m, "Over", .05)]), m)
+
     def test_family_case_insensitive_and_tie_order(self):
         p = select([row("G", "Total", "Over 40.5", .05), row("G", "total ", "Under 40.5", .04)])
         self.assertEqual(len(p["G"]), 1)

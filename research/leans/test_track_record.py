@@ -103,14 +103,18 @@ def test_families_and_sports_separate_unknown_is_new():
     assert tr.adjust(dict(sport="NFL", market="1H Total", ev_blend=0.05, call="BET"), t)["call"] == tr.RETIRED_CALL
 
 
+def _settled(bets, after=timedelta(hours=1)):
+    return [dict(b, settled_utc=(tr._utc(b["placed_utc"]) + after).isoformat()) for b in bets]
+
+
 def test_table_asof_no_lookahead():
-    good = hist(60, -105, -120, p=.56)                              # days 0-59: proven
-    bad = hist(200, -125, -105, result="L", start=T0 + timedelta(days=90), p=.45)  # later collapse
+    good = _settled(hist(60, -105, -120, p=.56))                    # days 0-59: proven
+    bad = _settled(hist(200, -125, -105, result="L", start=T0 + timedelta(days=90), p=.45))  # later collapse
     asof = T0 + timedelta(days=70)
     r = tr.table_asof(good + bad, asof)[("NFL", "Spread")]
     assert r["n"] == 60 and r["tag"] == "proven"
     # strict <: a bet placed exactly at asof is excluded
-    edge = hist(1, -105, -120, start=asof, p=.56)
+    edge = _settled(hist(1, -105, -120, start=asof, p=.56))
     assert tr.table_asof(good + edge, asof)[("NFL", "Spread")]["n"] == 60
     assert tr.table_asof(good + bad, "2027-01-01T00:00:00Z")[("NFL", "Spread")]["tag"] == "retired"
     assert tr.table_asof(good, T0) == {}
@@ -139,8 +143,19 @@ def test_asof_uses_settled_utc_when_present():
     late = [dict(b, settled_utc="2026-01-05T00:00:00Z") for b in hist(60, -150, -110, **hourly)]
     assert tr.table_asof(late, "2026-01-04T00:00:00Z") == {}
     assert tr.table_asof(late, "2026-01-05T00:00:01Z")[("CBB", "Spread")]["tag"] == "retired"
-    # no settled_utc: documented fallback to placed_utc
-    assert tr.table_asof(hist(60, -150, -110, **hourly), "2026-01-04T00:00:00Z")[("CBB", "Spread")]["tag"] == "retired"
+    # no settled_utc on a graded bet: refused, never a placed_utc fallback (its result may postdate asof)
+    for bad in (None, "", "  "):
+        rows = [dict(b, settled_utc=bad) for b in hist(60, -150, -110, **hourly)]
+        if bad is None:
+            rows = hist(60, -150, -110, **hourly)
+        with pytest.raises(ValueError, match="MISSING_SETTLED_UTC"):
+            tr.table_asof(rows, "2026-01-04T00:00:00Z")
+    one_bad = late + [hist(1, -150, -110, **hourly)[0]]
+    with pytest.raises(ValueError, match="MISSING_SETTLED_UTC"):
+        tr.table_asof(one_bad, "2026-01-05T00:00:01Z")
+    # a pending bet (no result yet) needs no settled_utc and is counted as pending only
+    pend = hist(1, -150, -110, **dict(hourly, result=None))
+    assert tr.table_asof(late + pend, "2026-01-05T00:00:01Z")[("CBB", "Spread")]["pending"] == 1
 
 
 # --- 2026-12-26 repair: close EV (no-vig), moved lines, slate clusters, Bonferroni looks, VOID ---

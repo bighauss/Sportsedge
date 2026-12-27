@@ -774,3 +774,135 @@ class CaptureToolTests(NetworkOff):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PricingBlendTests(unittest.TestCase):
+    """Owner "Keep 30" (2026-12-26): the card's paper lean uses the 30/70 blend, like the runner."""
+    FC = {"status": "PROJECTED", "p_home_win": 0.80, "margin_home": 7.0, "sd_margin": 14.0,
+          "total": 50.0, "sd_total": 13.0}
+    # Synthetic prices only.
+    Q = {"market": "ML", "line": None, "price_a": -150, "price_b": 130, "side_a": "Home U", "side_b": "Away U",
+         "book": "draftkings"}
+
+    def test_blend_weight_is_runner_weight(self):
+        self.assertEqual(runit.P_BLEND_MODEL, 0.30)
+        row = card_mod.price_quote(self.Q, {"m": self.FC})
+        self.assertEqual(row["pricing_model_weight"], runit.P_BLEND_MODEL)
+
+    def test_blend_probabilities_and_ev(self):
+        row = card_mod.price_quote(self.Q, {"m": self.FC})
+        m, w = row["models"]["m"], runit.P_BLEND_MODEL
+        na, nb, _ = card_mod.novig(-150, 130)
+        self.assertAlmostEqual(m["p_blend_a"], w * 0.80 + (1 - w) * na, places=6)
+        self.assertAlmostEqual(m["p_blend_b"], w * 0.20 + (1 - w) * nb, places=6)
+        self.assertAlmostEqual(m["ev_blend_a"], m["p_blend_a"] * card_mod.decimal_odds(-150) - 1, places=5)
+        self.assertAlmostEqual(m["p_blend_a"] + m["p_blend_b"], 1.0, places=6)
+
+    def test_blend_lean_can_differ_from_raw_lean(self):
+        # Raw 0.55 at -110 is positive EV; the blend 0.30*0.55 + 0.70*0.50 = 0.515 is not.
+        fc = {**self.FC, "p_home_win": 0.55}
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": fc})["models"]["m"]
+        self.assertEqual(m["paper_lean_unvalidated"], "Home U")           # raw: 0.55*1.909-1 > 0
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])               # blend 0.515: EV < 0
+
+    def test_gap_over_12_points_holds_blend_lean(self):
+        # RISK_POLICY: model/market gap over 12 points, raw or blended, is HOLD. Model .80 vs no-vig .50.
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": self.FC})["models"]["m"]
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["blend_hold"], "HOLD_GAP_OVER_12")
+
+    def test_gap_at_12_points_is_not_held(self):
+        q = {**self.Q, "price_a": -110, "price_b": -110}
+        m = card_mod.price_quote(q, {"m": {**self.FC, "p_home_win": 0.62}})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "Home U")
+
+    def test_gap_limit_matches_runner(self):
+        import sys
+        sys.path.insert(0, str(Path(card_mod.__file__).parent))
+        import cfb_run_it
+        self.assertEqual(card_mod.MAX_MODEL_MARKET_GAP, cfb_run_it.MAX_MODEL_MARKET_GAP)
+        self.assertEqual(card_mod.OVERROUND_RANGE, cfb_run_it.OVERROUND_RANGE)
+
+    def _md(self, p_home):
+        q = {**self.Q, "price_a": -110, "price_b": -110, "book": "draftkings",
+             "captured_utc": "2026-12-26T12:00:00Z"}
+        row = card_mod.price_quote(q, {"m": {**self.FC, "p_home_win": p_home}})
+        card = {"season": 2026, "week": 17, "frozen_utc": "2026-12-26T13:00:00Z",
+                "games": [{"away_team": "Away U", "home_team": "Home U", "kickoff_utc": "2026-12-27T01:00:00Z",
+                           "status": "READY", "reasons": [], "forecasts": {}, "quotes": [row]}]}
+        return card_mod.render_md(card)
+
+    def test_render_shows_blend_lean_and_weight(self):
+        md = self._md(0.62)
+        self.assertIn("m blend 30% model: lean Home U", md)
+        self.assertIn("EV blend", md)
+
+    def test_render_shows_gap_hold(self):
+        md = self._md(0.80)
+        self.assertIn("m blend 30% model: HOLD_GAP_OVER_12", md)
+
+    def _blend(self, p_home=0.62, **q):
+        quote = {**self.Q, "price_a": -110, "price_b": -110, "book": "draftkings", **q}
+        return card_mod.price_quote(quote, {"m": {**self.FC, "p_home_win": p_home}})["models"]["m"]
+
+    def test_dk_in_band_control_leans(self):
+        m = self._blend()
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "Home U")
+
+    def test_non_dk_book_holds_blend_lean(self):
+        m = self._blend(book="fanduel")
+        self.assertEqual(m["blend_hold"], "HOLD_NOT_DK")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["paper_lean_unvalidated"], "Home U")    # raw record unchanged
+
+    def test_overround_out_of_range_holds(self):
+        m = self._blend(price_a=-400, price_b=-400)                 # overround 0.60
+        self.assertEqual(m["blend_hold"], "HOLD_OVERROUND")
+        m = self._blend(price_a=120, price_b=120)                   # overround -0.09
+        self.assertEqual(m["blend_hold"], "HOLD_OVERROUND")
+
+    def test_ml_lean_outside_owner_band_holds(self):
+        # Home -200 / away +170: gap within 12 points, blend lean Home at -200 is outside -179..+199.
+        m = self._blend(p_home=0.74, price_a=-200, price_b=170)
+        self.assertEqual(m["blend_hold"], "HOLD_OWNER_ML_BAND")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+
+    def test_spread_lean_not_held_by_ml_band(self):
+        fc = {**self.FC, "margin_home": 3.0}
+        quote = {**self.Q, "market": "SPREAD", "line": -1.5, "price_a": -110, "price_b": -110, "book": "draftkings"}
+        m = card_mod.price_quote(quote, {"m": fc})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+
+    TOT = {"market": "TOTAL", "line": 50.5, "price_a": -110, "price_b": -110, "side_a": "OVER",
+           "side_b": "UNDER", "book": "draftkings"}
+
+    def test_bowl_over_blend_lean_held_as_bias_431(self):
+        fc = {**self.FC, "total": 54.0}           # model above the line: blend leans Over
+        m = card_mod.price_quote(self.TOT, {"m": fc}, postseason=True)["models"]["m"]
+        self.assertEqual(m["blend_hold"], "BIAS_SUSPECT_431")
+        self.assertIsNone(m["paper_lean_blend_unvalidated"])
+        self.assertEqual(m["paper_lean_unvalidated"], "OVER")    # raw record unchanged
+
+    def test_regular_season_over_and_bowl_under_not_held(self):
+        over = {**self.FC, "total": 54.0}
+        m = card_mod.price_quote(self.TOT, {"m": over})["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "OVER")
+        under = {**self.FC, "total": 47.0}
+        m = card_mod.price_quote(self.TOT, {"m": under}, postseason=True)["models"]["m"]
+        self.assertIsNone(m["blend_hold"])
+        self.assertEqual(m["paper_lean_blend_unvalidated"], "UNDER")
+
+    def test_bias_reason_code_matches_runner(self):
+        import sys
+        sys.path.insert(0, str(Path(card_mod.__file__).parent))
+        import cfb_run_it
+        self.assertTrue(cfb_run_it.BIAS_431_REASON.startswith(card_mod.BIAS_431 + ":"))
+
+    def test_pass_forecast_has_no_blend(self):
+        row = card_mod.price_quote(self.Q, {"m": {"status": "PASS"}})
+        self.assertEqual(row["models"]["m"], {"status": "PASS"})

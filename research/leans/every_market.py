@@ -249,13 +249,13 @@ def grade(ev_blend):
 
 
 EVERY_GAME_SKIP = ("NO BET: OUT_OF_SCOPE", "NO BET: NO_MODEL", "NO BET: outside owner price range",
-                   "NO BET: held by guard", "NO BET: " + BIAS_431, "LEAN")
+                   "NO BET: held by guard", "NO BET: " + BIAS_431, "NO BET: model too far from DK", "LEAN")
 
 
 def every_game(card):
     """Owner 2026-12-27 ("produce bets for every game"): one pick per game, the line with the highest 30/70
     blended EV among game markets inside the owner's price range. Alts, props, unmodelled or
-    unrecognised markets, runner-guard holds and the bowl-Over hold never qualify. Each pick keeps its own
+    unrecognised markets, runner-guard holds (incl. the EV > EV_MAX outlier hold) and the bowl-Over hold never qualify. Each pick keeps its own
     call, so a pick that is not a BET is a lean. Sorted by blended EV within sport."""
     out = []
     for sport, games in card["games"].items():
