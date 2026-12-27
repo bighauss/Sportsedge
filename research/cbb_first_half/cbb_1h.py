@@ -15,7 +15,8 @@ A4 (proposed, prospective from GUARD_FROM): a morning capture refused by models/
 (full-game Spread signed against the Moneyline favourite, or unreadable) is held whole under its census code.
 A4 multiplicity (same dates): a repeated date, an identical repeated quote (book/market/team/line/prices) or an
 identical repeated final event id counts once; conflicting duplicate quotes or finals are held, never first-wins.
-Finals are checked for conflicts across every listed date file before grading. After grading, a prospective event
+Finals are checked for conflicts across the finals of every ADMITTED listed date (unique capture, receipt) before
+grading; an unreadable finals file on a prospective date is reported as UNREADABLE_FINALS, never a crash. After grading, a prospective event
 already graded on a pre-GUARD_FROM date is dropped (the original grade stands), and one graded on two prospective
 dates is held on both (which capture was pregame is ambiguous). Quote identity: 1H Total ignores the team field;
 prices compare as numbers.
@@ -71,10 +72,40 @@ EXCLUDED = {F.norm(x) for x in ("Tennessee", "Tennessee Volunteers", "Illinois",
             "UIC", "Illinois Chicago", "Loyola Chicago", "Bradley", "DePaul", "Northwestern", "Chicago State")}
 rows, cen = [], defaultdict(int)
 seen_dates = set()
-_sigs = defaultdict(set)   # A4 preflight: every final for an event id across all listed date files
-for d in (dict.fromkeys(DATES) if max(DATES) >= GUARD_FROM else ()):   # pre-A4-only runs read nothing extra
+
+
+def admit(d):
+    """(capture path, None) for an admitted date, else (None, census code). Receipt admission only; no finals read."""
+    name = f"cbb_lines_{d}_morning.csv"
+    mf = glob.glob(f"{S}/receipts/files/*/{name}")
+    if not mf:
+        return None, "NO_MORNING_CAPTURE"
+    if len(mf) > 1:   # two receipts carry this file name: never let directory order pick one
+        return None, "AMBIGUOUS_MORNING_CAPTURE"
+    if OK is not None and name not in OK:
+        return None, "NO_COMMENT_RECEIPT_BEFORE_CUTOFF"
+    return mf[0], None
+
+
+def finals(d):
+    """halves() of date d; on a prospective date an unreadable file returns None instead of crashing the cohort."""
+    path = f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"
+    if d < GUARD_FROM:
+        return halves(path)
     try:
-        for e in halves(f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"):
+        return halves(path)
+    except FileNotFoundError:
+        raise
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+        return None
+
+
+_sigs = defaultdict(set)   # A4 preflight: every final for an event id across the ADMITTED listed dates
+for d in (dict.fromkeys(DATES) if max(DATES) >= GUARD_FROM else ()):   # pre-A4-only runs read nothing extra
+    if admit(d)[0] is None:
+        continue
+    try:
+        for e in finals(d) or ():
             _sigs[e["id"]].add((e["h"], e["a"], frozenset(e["hn"]), frozenset(e["an"])))
     except FileNotFoundError:
         pass
@@ -91,13 +122,10 @@ for d in DATES:
         cen["REPEATED_DATE"] += 1; continue
     seen_dates.add(d)
     name = f"cbb_lines_{d}_morning.csv"
-    mf = glob.glob(f"{S}/receipts/files/*/{name}")
-    if not mf:
-        cen["NO_MORNING_CAPTURE"] += 1; continue
-    if len(mf) > 1:   # two receipts carry this file name: never let directory order pick one
-        cen["AMBIGUOUS_MORNING_CAPTURE"] += 1; continue
-    if OK is not None and name not in OK:
-        cen["NO_COMMENT_RECEIPT_BEFORE_CUTOFF"] += 1; continue
+    path, why = admit(d)
+    if why:
+        cen[why] += 1; continue
+    mf = [path]
     g = defaultdict(dict); clash = set()
     cap = list(csv.DictReader(open(mf[0], encoding="utf-8-sig")))
     if d >= GUARD_FROM:
@@ -123,11 +151,12 @@ for d in DATES:
                 clash.add(k)
         elif m in ("1H Spread", "1H Total", "1H Team Total"):
             g[k].setdefault(m, []).append((team, line, r["over_price"], r["under_price"]))
-    espn = f"{S}/espn/cbb_{d[:4]}-{d[4:6]}-{d[6:]}_final.json"
     try:
-        games = halves(espn)
+        games = finals(d)
     except FileNotFoundError:
         cen["NO_ESPN_FINALS"] += 1; continue
+    if games is None:
+        cen["UNREADABLE_FINALS"] += 1; continue
     if d >= GUARD_FROM:   # A4: one final per event id; ids with conflicting finals in any listed file are held
         by_id = defaultdict(list)
         for e in games:
