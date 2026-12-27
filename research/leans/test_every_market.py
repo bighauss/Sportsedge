@@ -322,3 +322,12 @@ class EveryGamePick(unittest.TestCase):
 
     def test_game_with_only_excluded_lines_has_no_pick(self):
         self.assertEqual(every_game(build({"NFL": [r("A@B", "Alt Total", "Over 50", .9, .5)]})), [])
+
+    def test_outlier_hold_never_picked(self):
+        # the runner holds model-only EV > 25% (held_outlier_ev_gt_25pct); its high blended EV must not win the game pick
+        out = r("A@B", "Spread", "A +9", .75, .50, odds=100)
+        ok = r("A@B", "Total", "Over 40", .53, .50)
+        card = build({"NFL": [out, ok]})
+        self.assertEqual(card["games"]["NFL"]["A@B"][0]["call"], "NO BET: model too far from DK (outlier)")
+        self.assertEqual([p[2]["market"] for p in every_game(card)], ["Total"])
+        self.assertEqual(every_game(build({"NFL": [out]})), [])
