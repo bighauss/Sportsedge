@@ -1,0 +1,22 @@
+{
+ "schema": "sportsedge-private-api-vault-v1",
+ "service": "endzone",
+ "request_utc": "20261227T211328Z",
+ "calls": [
+  {
+   "file": "00_get_odds.sealed",
+   "tool": "get_odds",
+   "http_status": 404,
+   "body_bytes": 340,
+   "plaintext_sha256": "e15cc733073826bfe2c8d8dd1fc092601eb10ad1b1ec229120c498fabcb29c50"
+  },
+  {
+   "file": "01_get_player_props.sealed",
+   "tool": "get_player_props",
+   "http_status": 404,
+   "body_bytes": 325,
+   "plaintext_sha256": "af61168d6745c8b9d132d41764d9c23b1bef8f42e3b553b4c3d6adedad2c146a"
+  }
+ ],
+ "note": "sealed responses; no data in clear; PAPER/0u"
+}
