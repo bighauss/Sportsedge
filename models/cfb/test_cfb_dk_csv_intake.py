@@ -132,6 +132,9 @@ class InputGuards(unittest.TestCase):
         L = lines[0]
         self.assertFalse({"spread", "spreadHomeOdds", "spreadAwayOdds", "altSpreads"} & set(L))
         self.assertEqual((L["homeMoneyline"], L["overUnder"]), (-300, 51.5))
+        # break test round 3 CFB-1: the 1H Spread shares the suspect sign convention and is withheld too
+        L = C.convert(rows + [row("Alpha @ Beta", "1H Spread", "+3.5", "-110", "-110")], GAMES, "2026-12-12")[0][0]
+        self.assertFalse({"h1Spread", "h1HomeOdds", "h1AwayOdds"} & set(L))
         self.assertIn(("Alpha @ Beta", "SPREAD_SIGN_DISAGREES_ML Spread"), rep)
 
     def test_spread_sign_checked_after_flip_and_pickem_unchecked(self):
@@ -188,7 +191,7 @@ class InputGuards(unittest.TestCase):
                 row("Alpha @ Beta", "Spread ", "-3.5", "-110", "-110"),
                 row("Alpha @ Beta", "Anytime TD", "", "+150", "", team="Alpha")]
         _, rep = C.convert(rows, GAMES, "2026-12-12")
-        self.assertEqual(sorted(s for _, s in rep), ["MARKET_NOT_READ 'Spread '", "OK", "ONE_SIDED Total",
+        self.assertEqual(sorted(s for _, s in rep), ["MARKET_NOT_READ 'Spread '", "NO_PRICE", "ONE_SIDED Total",
                                                      "TEAM_ROW_NOT_READ Spread Beta", "TEAM_TOTAL_TEAM_NOT_IN_GAME Zeta"])
 
     def test_same_game_under_two_labels_refused(self):
@@ -208,6 +211,84 @@ class InputGuards(unittest.TestCase):
             self.assertEqual(C.main([p, "--capture-date", "2026-11-01", "--season", "2026", "--cfbd-games", g,
                                      "--out", o]), 2)
             self.assertFalse(os.path.exists(o))
+
+
+class ReviewDot866(unittest.TestCase):
+    """Independent review of #866 (ChatGPT "Dot", 2026-12-27), synthetic rows only."""
+
+    def test_unsupported_only_alias_does_not_abort_file(self):
+        rows = BASE[:3] + [row("Beta @ Alpha", "Anytime TD", "", "+150", "", team="Alpha")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertEqual(lines[0]["spread"], -3.5)
+        self.assertIn(("Beta @ Alpha", "NO_SUPPORTED_MARKET"), rep)   # attempted census stays visible
+        # a supported row under the second label is still a genuine identity conflict
+        with self.assertRaisesRegex(C.IntakeError, "DUPLICATE_GAME_LABEL"):
+            C.convert(rows + [row("Beta @ Alpha", "Total", "51.5", "-112", "-108")], GAMES, "2026-12-12")
+
+    def test_even_money_sign_forms_are_one_price(self):
+        rows = [row("Alpha @ Beta", "Spread", "-1.5", "-110", "-110"),
+                row("Alpha @ Beta", "Moneyline", "", "+100", "-100")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertEqual(lines[0]["spread"], -1.5)
+        self.assertNotIn(("Alpha @ Beta", "SPREAD_SIGN_DISAGREES_ML Spread"), rep)
+        lines, _ = C.convert(rows + [row("Alpha @ Beta", "Moneyline", "", "-100", "+100")], GAMES, "2026-12-12")
+        self.assertEqual(len(lines), 1)
+
+    def test_equivalent_line_spellings_are_one_quote(self):
+        rows = BASE[:3] + [dict(BASE[0], line="-3.50"), dict(BASE[2], line="51.50")]
+        self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["spread"], -3.5)
+        rows = [row("Alpha @ Beta", "Spread", "3", "-110", "-110"), row("Alpha @ Beta", "Spread", "3.0", "-110", "-110"),
+                row("Alpha @ Beta", "Moneyline", "", "+120", "-140")]
+        self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["spread"], 3.0)
+
+    def test_blank_spread_line_emits_no_price(self):
+        rows = [row("Alpha @ Beta", "Spread", "", "-110", "-110"), row("Alpha @ Beta", "1H Spread", " ", "-110", "-110"),
+                BASE[2]]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertFalse({"spread", "spreadHomeOdds", "h1Spread", "h1HomeOdds"} & set(lines[0]))
+        self.assertIn(("Alpha @ Beta", "NO_LINE Spread"), rep)
+        self.assertIn(("Alpha @ Beta", "NO_LINE 1H Spread"), rep)
+
+    def test_nonzero_moneyline_line_withheld(self):
+        rows = [BASE[2], row("Alpha @ Beta", "Moneyline", "3.5", "-170", "+145")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertNotIn("homeMoneyline", lines[0])
+        self.assertIn(("Alpha @ Beta", "MONEYLINE_LINE_NOT_EMPTY 3.5"), rep)
+        for zero in ("", "0", "0.0"):
+            lines, _ = C.convert([BASE[2], row("Alpha @ Beta", "Moneyline", zero, "-170", "+145")], GAMES, "2026-12-12")
+            self.assertEqual(lines[0]["homeMoneyline"], -170)
+
+    def test_near_half_decimal_lines_refused(self):
+        for market, line in (("Spread", "-3.5000000000000001"), ("Total", "51.4999999999999999"),
+                             ("Alt Spread", "-10.50000000000000001"), ("Spread", "1e1"), ("Total", "0x33")):
+            with self.subTest(market=market, line=line):
+                r = row("Alpha @ Beta", market, line, "-110", "-110")
+                if market == "Alt Spread":
+                    lines, rep = C.convert(BASE[:3] + [r], GAMES, "2026-12-12")
+                    self.assertNotIn("altSpreads", lines[0])
+                else:
+                    with self.assertRaises(C.IntakeError):
+                        C.convert([r], GAMES, "2026-12-12")
+
+    def test_no_price_fixture_is_not_ok(self):
+        for rows in ([row("Alpha @ Beta", "Total", "51.5", "-110", "")],
+                     [row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110", team="Beta")]):
+            lines, rep = C.convert(rows, GAMES, "2026-12-12")
+            self.assertEqual(lines, [])
+            self.assertIn(("Alpha @ Beta", "NO_PRICE"), rep)
+            self.assertNotIn(("Alpha @ Beta", "OK"), rep)
+
+    def test_cli_strict_header(self):
+        import csv
+        for fields in ([k for k in BASE[0] if k != "under_price"], list(BASE[0]) + ["line"]):
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as d:
+                p, g, o = (os.path.join(d, n) for n in ("c.csv", "g.json", "i.json"))
+                with open(p, "w", newline="") as f:
+                    w = csv.writer(f); w.writerow(fields); w.writerow([BASE[0].get(k, "") for k in fields])
+                json.dump(GAMES, open(g, "w"))
+                self.assertEqual(C.main([p, "--capture-date", "2026-12-12", "--season", "2026", "--cfbd-games", g,
+                                         "--out", o]), 2)
+                self.assertFalse(os.path.exists(o))
 
 
 if __name__ == "__main__":

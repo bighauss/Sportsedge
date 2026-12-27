@@ -132,6 +132,9 @@ def build_forecasts(base, adjustments=(), providers=()):
 
 # ---------------- 1b. R2 base projections (PR #601 model) ----------------
 
+NFLVERSE_ID = re.compile(r"\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}")   # e.g. 2026_17_BUF_NYJ
+
+
 def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     """Fill R2's validated pregame inputs that the board lacks from the upcoming game's own nflverse row:
     rest days, roof, and the QB-change flag (listed starter differs from the team's modal starter over its
@@ -153,30 +156,57 @@ def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
         for side in ("home", "away"):
             hist[G.TEAM_ALIAS.get(r[side + "_team"], r[side + "_team"])].append(r.get(side + "_qb_id"))
     upcoming = [r for r in rows if r.get("gameday", "") >= day and r.get("away_score", "") == ""]
+    sched_team = lambda r, side: G.TEAM_ALIAS.get(r[side + "_team"], r[side + "_team"])
     out, notes = [], []
     for x in slate:
         g = dict(x)
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
-        hits = sorted((r for r in upcoming if G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == a
-                       and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == h), key=lambda r: r["gameday"])
-        if not hits:
-            if any(G.TEAM_ALIAS.get(r["away_team"], r["away_team"]) == h
-                   and G.TEAM_ALIAS.get(r["home_team"], r["home_team"]) == a for r in upcoming):
-                # the schedule says HOME@AWAY: projecting this orientation gives home field to the wrong team
-                g["schedule_orientation_reversed"] = True
-                notes.append(f"{x['away']}@{x['home']}: nflverse lists {x['home']}@{x['away']}; "
-                             "orientation reversed, not projected")
-            else:
-                notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
+        # this game's own schedule row: either orientation, then the board's exact id and kickoff, then the
+        # nearest date; orientation is compared only on that row (a later rematch must not stand in for it)
+        cands = [r for r in upcoming if {sched_team(r, "away"), sched_team(r, "home")} == {a, h} and a != h]
+        why = None
+        gid, start = x.get("game_id"), x.get("kickoff") or x.get("scheduled_start")
+        if cands and isinstance(gid, str) and NFLVERSE_ID.fullmatch(gid):
+            cands = [r for r in cands if r.get("game_id") == gid]
+            why = None if cands else f"board game_id {gid} is not in the nflverse schedule"
+        if cands and start:
+            et = datetime.fromisoformat(str(start).replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+            cands = [r for r in cands if r.get("gameday") == et.date().isoformat()
+                     and (not r.get("gametime") or r["gametime"][:5] == et.strftime("%H:%M"))]
+            why = None if cands else f"board kickoff {start} matches no nflverse row"
+        if cands:
+            first = min(r["gameday"] for r in cands)
+            cands = [r for r in cands if r["gameday"] == first]
+            if len(cands) > 1:
+                why = f"{len(cands)} nflverse rows on {first}; supply game_id or kickoff"
+        if why:
+            g["schedule_identity_mismatch"] = True
+            notes.append(f"{x['away']}@{x['home']}: {why}; pregame inputs not filled, not projected")
             out.append(g); continue
-        r, filled = hits[0], []
+        if not cands:
+            notes.append(f"{x['away']}@{x['home']}: no upcoming nflverse row; pregame inputs not filled")
+            out.append(g); continue
+        r, filled = cands[0], []
+        if sched_team(r, "away") != a:
+            # the schedule says HOME@AWAY: projecting this orientation gives home field to the wrong team
+            g["schedule_orientation_reversed"] = True
+            notes.append(f"{x['away']}@{x['home']}: nflverse lists {x['home']}@{x['away']}; "
+                         "orientation reversed, not projected")
+            out.append(g); continue
         for k in ("away_rest", "home_rest"):
             if g.get(k) is None and str(r.get(k, "")).isdigit():
                 g[k] = int(r[k]); filled.append(k)
         if g.get("roof") is None and r.get("roof"):
             g["roof"] = r["roof"]; filled.append("roof")
-        if g.get("neutral") is None and r.get("location"):   # nflverse location: Home | Neutral
-            g["neutral"] = r["location"] == "Neutral"; filled.append("neutral")
+        venue = {"Neutral": True, "Home": False}.get(r.get("location"))   # nflverse location: Home | Neutral
+        if g.get("neutral") is None:
+            if venue is not None:
+                g["neutral"] = venue; filled.append("neutral")
+        elif g["neutral"] is not venue and venue is not None:
+            # a caller value never overrides the schedule's venue: a disagreement is a hold
+            g["schedule_venue_conflict"] = True
+            notes.append(f"{x['away']}@{x['home']}: board neutral={g['neutral']!r} but nflverse location "
+                         f"{r['location']}; not projected")
         for side, team in (("away", a), ("home", h)):
             key = side + "_qb_new"
             if g.get(key) is None:
@@ -264,10 +294,15 @@ def r2_base_projections(history_csv, slate, asof_utc):
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
     base, notes = {}, list(fill_notes)
     for x in slate:
-        if x.get("schedule_orientation_reversed"):
+        if x.get("schedule_orientation_reversed") or x.get("schedule_identity_mismatch") or \
+                x.get("schedule_venue_conflict"):
             continue   # noted by slate_inputs_from_history; the game is left unprojected (NO_MODEL)
+        if not isinstance(x.get("neutral"), bool):
+            # home field is the model's largest venue term: an unknown venue is a HOLD, not "not neutral"
+            notes.append(f"{x['away']}@{x['home']}: venue unknown (no neutral flag or nflverse location); not projected")
+            continue
         a, h = G.TEAM_ALIAS.get(x["away"], x["away"]), G.TEAM_ALIAS.get(x["home"], x["home"])
-        g = {"home_team": h, "away_team": a, "neutral": bool(x.get("neutral", False)),
+        g = {"home_team": h, "away_team": a, "neutral": x["neutral"],
              "indoor": x.get("roof") in ("dome", "closed"), "wind": x.get("wind"), "temp": x.get("temp"),
              "home_qb_new": int(x.get("home_qb_new", 0)), "away_qb_new": int(x.get("away_qb_new", 0)),
              "home_rest": x.get("home_rest", 7), "away_rest": x.get("away_rest", 7)}
@@ -505,9 +540,10 @@ def _sha(b):
 
 
 def validate_board_clocks(board, asof_utc, abbr=None, allow_undated=False):
-    """Enforce supplied clocks. An undated DK row (no captured_at / kickoff / scheduled_start /
-    market_sources) is refused whenever a run cutoff is given, since no started-game check is possible;
-    allow_undated=True keeps the legacy undated fixture interface (run(), --allow-undated-board)."""
+    """Enforce supplied clocks. An undated DK row (no captured_at / kickoff / scheduled_start / non-empty
+    market_sources) is refused whenever a run cutoff is given, since no started-game check is possible, and
+    a strict run (cutoff given, allow_undated False) also refuses a row with only a start or only a capture
+    clock; allow_undated=True keeps the legacy undated fixture interface (run(), --allow-undated-board)."""
     def stamp(value):
         t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         if t.tzinfo is None:
@@ -526,7 +562,10 @@ def validate_board_clocks(board, asof_utc, abbr=None, allow_undated=False):
         for row in board.get(group, []):
             if not isinstance(row, dict) or row.get("book") != "DK":
                 continue
-            if not any(k in row for k in ("captured_at", "market_sources", "scheduled_start", "kickoff")):
+            # an empty market_sources {} is no clock; strict runs need both a start and a capture clock
+            has_start = any(k in row for k in ("scheduled_start", "kickoff"))
+            has_capture = "captured_at" in row or bool(row.get("market_sources"))
+            if not (has_start or has_capture):
                 if "asof_utc" in board:
                     raise ValueError("dated board lacks row timestamps")
                 if asof_utc is not None and not allow_undated:
@@ -538,6 +577,8 @@ def validate_board_clocks(board, asof_utc, abbr=None, allow_undated=False):
                     raise ValueError("NFL event already started")
             if "captured_at" in row and stamp(row["captured_at"]) > now:
                 raise ValueError("NFL capture after cutoff")
+            if asof_utc is not None and not allow_undated and not (has_start and has_capture):
+                raise ValueError("incomplete NFL board timestamps: a strict run needs a kickoff and a capture time")
             if "asof_utc" in board and ("captured_at" not in row or
                     not any(k in row for k in ("kickoff", "scheduled_start"))):
                 raise ValueError("incomplete NFL board timestamps")

@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import endzone_dk_rows as E  # noqa: E402
-from test_endzone_dk_rows import odds, p  # noqa: E402
+from test_endzone_dk_rows import START, odds, p  # noqa: E402
 
 ASOF = "2026-12-26T20:30:00Z"
 
@@ -119,8 +119,8 @@ class FollowUps(unittest.TestCase):
             self.assertEqual((len(rows), len(refused)), (1, 1), bad)
 
     def test_whole_number_lines_are_accepted(self):
-        rows, refused = E.endzone_game_rows([tweak(lambda g: None, spread_home=-3, spread_away=3, total=44)], ASOF)
-        self.assertEqual(([(r["spread"], r["total"]) for r in rows], refused), ([(-3.0, 44.0)], []))
+        rows, refused = E.endzone_game_rows([tweak(lambda g: None, spread_home=3, spread_away=-3, total=44)], ASOF)
+        self.assertEqual(([(r["spread"], r["total"]) for r in rows], refused), ([(3.0, 44.0)], []))
         rows, refused = E.endzone_rows([dict(p(), line=4)], ASOF)
         self.assertEqual(([r["line"] for r in rows], refused), ([4.0], []))
 
@@ -183,6 +183,74 @@ class QuoteSanityAndOrientation(unittest.TestCase):
     def test_owner_game_pair_sanity(self):
         with self.assertRaisesRegex(ValueError, "NOVIG_SUM"):
             E.build_board({"games": [self.owner_game("CIN", "IND", sp_a=150, sp_h=150)]}, [], [], E._t(ASOF))
+
+
+class ReviewDot866(unittest.TestCase):
+    """Independent review of #866 (ChatGPT "Dot") and break test round 3, 2026-12-27. Synthetic prices only."""
+    owner_game = QuoteSanityAndOrientation.owner_game
+
+    def test_case_or_space_variant_reverse_alias_refused(self):
+        gm, _ = E.endzone_game_rows([odds()], ASOF)   # CIN @ IND
+        for away, home in (("ind", "CIN"), ("IND ", " cin"), ("Ind", "Cin")):
+            with self.subTest(away=away, home=home), self.assertRaisesRegex(ValueError, "both orientations"):
+                E.build_board({"games": [self.owner_game(away, home, spread=9.5, ml_a=-436, ml_h=341)]}, gm, [],
+                              E._t(ASOF))
+        with self.assertRaises(ValueError):   # same orientation, different case: still one matchup twice
+            E.build_board({"games": [self.owner_game("cin", "IND ", spread=9.5)]}, gm, [], E._t(ASOF))
+
+    def test_explicit_alt_spread_marker_refused(self):
+        for snap in (dict(market="Alt Spread"), dict(market_type="alternate_spreads"), dict(is_alternate=True),
+                     dict(alt=True), dict(line_type="ALT")):
+            with self.subTest(snap=snap):
+                rows, refused = E.endzone_game_rows([tweak(lambda g: None, **snap)], ASOF)
+                self.assertEqual((rows, len(refused)), ([], 1))
+                self.assertIn("NO ALTS", refused[0]["reason"])
+        rows, refused = E.endzone_game_rows([tweak(lambda g: g.update(market="AltSpread"))], ASOF)
+        self.assertEqual(rows, [])
+        for marker in (dict(market="Alt Spread"), dict(alternate=True)):
+            with self.subTest(owner=marker), self.assertRaisesRegex(ValueError, "NO ALTS"):
+                E.build_board({"games": [self.owner_game("CIN", "IND", **marker)]}, [], [], E._t(ASOF))
+        # "Baltimore" is not an alt marker
+        rows, refused = E.endzone_game_rows([tweak(lambda g: None, market="Baltimore spread")], ASOF)
+        self.assertEqual((len(rows), refused), (1, []))
+
+    def test_scientific_or_decimal_price_string_refused(self):
+        for bad in ("1.1e2", "-1.12E2", "1e3", "110.0", "0x6e", "+-110", "nan"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                E._price(bad)
+        self.assertEqual([E._price(x) for x in ("+110", "-112", " 341 ", -436, 120.0)], [110, -112, 341, -436, 120])
+        rows, refused = E.endzone_game_rows([tweak(lambda g: None, ml_home="3.41e2")], ASOF)
+        self.assertEqual((rows, len(refused)), ([], 1))
+
+    def test_spread_sign_contradicting_moneyline_refused(self):
+        rows, refused = E.endzone_game_rows([odds(sh=-9.5, sa=9.5)], ASOF)   # home -9.5 but home ML +341
+        self.assertEqual((rows, len(refused)), ([], 1))
+        self.assertIn("SPREAD_SIGN_DISAGREES_ML", refused[0]["reason"])
+        for snap in (dict(spread_home=0, spread_away=0),   # pick'em spread is not checked
+                     dict(spread_home=-1.5, spread_away=1.5, ml_home=100, ml_away=-100)):   # even-money ML
+            rows, refused = E.endzone_game_rows([tweak(lambda g: None, **snap)], ASOF)
+            self.assertEqual((len(rows), refused), (1, []), snap)
+
+    def test_owner_prop_pairs_checked_with_pair_sanity(self):
+        board = {"games": [self.owner_game("CIN", "IND", spread=9.5)],
+                 "props": [dict(book="DK", player="A", game=["CIN", "IND"], file="8.03.35", line=51, odds=150,
+                                under=150, captured_at="2026-12-26T12:10:00Z", scheduled_start=START)]}
+        with self.assertRaisesRegex(ValueError, "NOVIG_SUM"):
+            E.build_board(board, [], [], E._t(ASOF))
+        board["props"][0].update(odds=-110, under=-110)
+        self.assertEqual(len(E.build_board(board, [], [], E._t(ASOF))["props"]), 1)
+
+    def test_cli_owner_capture_prop_pair_sanity(self):
+        import json as _json, tempfile as _tf
+        d = Path(_tf.mkdtemp())
+        (d / "ez.json").write_text(_json.dumps({"data": {"props": [p("A")]}}))
+        (d / "cap.json").write_text(_json.dumps([{"player": "B", "market": "receptions", "line": 4.5, "over": 50000,
+                                                  "under": -120, "captured_at": "2026-12-26T12:00:00Z",
+                                                  "scheduled_start": START}]))
+        with self.assertRaisesRegex(ValueError, "IMPLAUSIBLE_PRICE"):
+            E.main(["--endzone", str(d / "ez.json"), "--capture", str(d / "cap.json"), "--asof-utc", ASOF,
+                    "--out", str(d / "rows.json")])
+        self.assertFalse((d / "rows.json").exists())
 
 
 if __name__ == "__main__":
