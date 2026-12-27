@@ -33,7 +33,9 @@ from models.cfb import cfb_baselines as baselines
 from models.cfb import cfb_capture_store as store
 from models.cfb import cfb_ledger as ledger
 from models.cfb import cfb_pregame_assembler as assembler
+from models.cfb import sportsedge_cfb_model as runit
 from models.cfb.cfb_capture_store import CaptureRefused, utc, stamp
+from models.common import owner_price_scope as OS
 
 CARD_SCHEMA = "sportsedge-cfb-paper-card-v1"
 QUOTE_SCHEMA = "sportsedge-cfb-operator-quotes-v1"
@@ -226,22 +228,62 @@ def model_side_probs(fc, q):
     return p, 1 - p
 
 
-def price_quote(q, forecasts):
+# RISK_POLICY.md: a model/market gap over 12 percentage points, raw or blended, is HOLD.
+# Same limit as cfb_run_it.MAX_MODEL_MARKET_GAP; the raw gap is always the larger one.
+MAX_MODEL_MARKET_GAP = 0.12
+# Same quote-sanity band as cfb_run_it.OVERROUND_RANGE.
+OVERROUND_RANGE = (-0.005, 0.25)
+
+
+# Owner ruling Dec 12 2026 (#431): every bowl Over lean is withheld until the preregistered totals fix
+# passes (research/cfb_bias/PREREG_CFB_TOTALS_FIX.md). Same code as cfb_run_it.BIAS_431_REASON.
+BIAS_431 = "BIAS_SUSPECT_431"
+
+
+def _blend_hold(q, pa, na, vig, lean, postseason=False):
+    """Reason the blend lean is withheld, else None. The raw model record is never changed."""
+    if str(q.get("book", "")).strip().casefold() != "draftkings":
+        return "HOLD_NOT_DK"
+    if not OVERROUND_RANGE[0] <= vig <= OVERROUND_RANGE[1]:
+        return "HOLD_OVERROUND"
+    if abs(pa - na) > MAX_MODEL_MARKET_GAP + 1e-9:
+        return "HOLD_GAP_OVER_12"
+    if postseason and q["market"] == "TOTAL" and lean == "OVER":
+        return BIAS_431
+    if lean is not None:
+        price = q["price_a"] if lean == q["side_a"] else q["price_b"]
+        if OS.refusal([price], moneyline=q["market"] == "ML"):
+            return "HOLD_OWNER_ML_BAND" if q["market"] == "ML" else "HOLD_OWNER_MAX_PRICE"
+    return None
+
+
+def _lean(q, eva, evb):
+    if max(eva, evb) > 0:
+        return q["side_a"] if eva >= evb else q["side_b"]
+    return None
+
+
+def price_quote(q, forecasts, *, postseason=False):
     na, nb, vig = novig(q["price_a"], q["price_b"])
     row = {**q, "market_novig_a": round(na, 6), "market_novig_b": round(nb, 6), "overround": round(vig, 6),
-           "models": {}, **PAPER}
+           "pricing_model_weight": runit.P_BLEND_MODEL, "models": {}, **PAPER}
+    w = runit.P_BLEND_MODEL  # owner "Keep 30" (2026-12-26): same blend as the runner
     for mid, fc in forecasts.items():
         if fc["status"] != "PROJECTED":
             row["models"][mid] = {"status": "PASS"}
             continue
         pa, pb = model_side_probs(fc, q)
         eva, evb = pa * decimal_odds(q["price_a"]) - 1, pb * decimal_odds(q["price_b"]) - 1
-        lean = None
-        if max(eva, evb) > 0:
-            lean = q["side_a"] if eva >= evb else q["side_b"]
+        ba, bb = w * pa + (1 - w) * na, w * pb + (1 - w) * nb
+        bea, beb = ba * decimal_odds(q["price_a"]) - 1, bb * decimal_odds(q["price_b"]) - 1
+        hold = _blend_hold(q, pa, na, vig, _lean(q, bea, beb), postseason)
         row["models"][mid] = {"status": "PRICED", "p_model_a": round(pa, 6), "p_model_b": round(pb, 6),
                               "ev_a": round(eva, 6), "ev_b": round(evb, 6),
-                              "paper_lean_unvalidated": lean}
+                              "paper_lean_unvalidated": _lean(q, eva, evb),
+                              "p_blend_a": round(ba, 6), "p_blend_b": round(bb, 6),
+                              "ev_blend_a": round(bea, 6), "ev_blend_b": round(beb, 6),
+                              "blend_hold": hold,
+                              "paper_lean_blend_unvalidated": None if hold else _lean(q, bea, beb)}
     return row
 
 
@@ -274,7 +316,7 @@ def build_card(capture_dir, *, frozen_utc, quotes=(), ratings_dirs=(), weather_d
             reasons = [rec["status"] + ":" + r for r in rec["reasons"]]
             ff, rf = baselines.pass_forecast(fid, reasons), baselines.pass_forecast(rid, reasons)
         forecasts = {fid: ff, rid: rf}
-        priced = [price_quote(q, forecasts) for q in eligible_quotes(quotes, rec["cfbd_game_id"], kickoff, frozen)]
+        priced = [price_quote(q, forecasts, postseason=slate["season_type"] == "postseason") for q in eligible_quotes(quotes, rec["cfbd_game_id"], kickoff, frozen)]
         missing = sorted(set(MARKETS) - {q["market"] for q in priced})
         games.append({**rec, "forecasts": forecasts, "quotes": priced,
                       "markets_without_prefreeze_quote": missing,
@@ -335,6 +377,14 @@ def render_md(card) -> str:
             line = "" if q["line"] is None else (f" {q['line']:g}" if q["market"] == "TOTAL" else f" {q['line']:+g}")
             out.append(f"  - {q['book']} {q['market']}{line} {q['price_a']:+d}/{q['price_b']:+d} "
                        f"no-vig {q['market_novig_a']:.3f} @ {q['captured_utc']}")
+            w = q.get("pricing_model_weight")
+            for mid, m in q.get("models", {}).items():
+                if w is None or m.get("status") != "PRICED" or "ev_blend_a" not in m:
+                    continue
+                verdict = m["blend_hold"] or (f"lean {m['paper_lean_blend_unvalidated']}"
+                                              if m["paper_lean_blend_unvalidated"] else "no lean")
+                out.append(f"    - {mid} blend {w:.0%} model: {verdict} "
+                           f"(EV blend {m['ev_blend_a']*100:+.1f}% / {m['ev_blend_b']*100:+.1f}%, unvalidated)")
         if not g["quotes"]:
             out.append("  - NO_QUOTE")
         out.append("")

@@ -1,0 +1,1 @@
+PR 872 cost receipt (2026-12-27 UTC). Public repository. CFB paper card gains Keep-30 blend fields beside raw model EV, with synthetic tests only. No provider call, workflow, schedule, paid API, Codespaces or storage change. USD 0.
