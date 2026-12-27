@@ -34,6 +34,9 @@ class Settlement:
 
     def net_return(self, decimal_odds: float) -> float:
         """Profit per unit stake (a loss is -1)."""
+        if isinstance(decimal_odds, bool) or not isinstance(decimal_odds, (int, float)) \
+                or not math.isfinite(decimal_odds) or decimal_odds <= 1:
+            raise ValueError("ODDS_INVALID")
         if self.outcome == Outcome.WON:
             return decimal_odds - 1
         if self.outcome == Outcome.DEAD_HEAT:
@@ -55,6 +58,13 @@ def _count(x, name):
     if isinstance(x, bool) or not isinstance(x, int) or x < 0:
         raise ValueError(f"{name}_INVALID")
     return x
+
+
+def _flags(**facts):
+    """A yes/no fact must be a real bool: text like "False" is truthy and would settle WON."""
+    for name, x in facts.items():
+        if not isinstance(x, bool):
+            raise ValueError(f"{name.upper()}_INVALID")
 
 
 def _score(x, name):
@@ -83,6 +93,7 @@ def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slot
                  inc_ties: bool = False) -> Settlement:
     """Top-5/10/20 on a golfer. tied_at_cutoff = golfers sharing the last paid position;
     paid_slots_left = paid places left for that group."""
+    _flags(inside_paid_places=inside_paid_places, inc_ties=inc_ties)
     if _count(tied_at_cutoff, "TIED") < 1 or _count(paid_slots_left, "SLOTS") < 1:
         raise ValueError("TIED_OR_SLOTS_INVALID")      # checked on every path, not only the dead-heat one
     if not inside_paid_places:
@@ -97,7 +108,9 @@ def settle_top_x(*, inside_paid_places: bool, tied_at_cutoff: int = 1, paid_slot
 
 def settle_outright(*, is_winner: bool, playoff_held: bool, tied_first: int = 1) -> Settlement:
     """Outright winner on a golfer. A playoff decides the winner; losers of the playoff lose."""
-    tied_first = _count(tied_first, "TIED_FIRST")
+    _flags(is_winner=is_winner, playoff_held=playoff_held)
+    if _count(tied_first, "TIED_FIRST") < 1:
+        raise ValueError("TIED_FIRST_INVALID")
     if playoff_held or tied_first <= 1:
         return Settlement(Outcome.WON if is_winner else Outcome.LOST,
                           reason="playoff (or single leader) decides the winner")
@@ -108,6 +121,7 @@ def settle_outright(*, is_winner: bool, playoff_held: bool, tied_first: int = 1)
 
 
 def settle_withdrawn(*, took_a_stroke: bool, determined: Outcome | None = None) -> Settlement:
+    _flags(took_a_stroke=took_a_stroke)
     if determined is not None:
         return _determined(determined)
     if not took_a_stroke:
@@ -118,6 +132,7 @@ def settle_withdrawn(*, took_a_stroke: bool, determined: Outcome | None = None) 
 def settle_matchup(*, a_started: bool, b_started: bool, a_rounds: int, b_rounds: int,
                    a_score: float | None, b_score: float | None, tie_offered: bool = False) -> Settlement:
     """Tournament matchup, bet on golfer A."""
+    _flags(a_started=a_started, b_started=b_started, tie_offered=tie_offered)
     a_rounds, b_rounds = _count(a_rounds, "A_ROUNDS"), _count(b_rounds, "B_ROUNDS")
     a_score, b_score = _score(a_score, "A_SCORE"), _score(b_score, "B_SCORE")
     if not (a_started and b_started):
@@ -137,6 +152,7 @@ def settle_matchup(*, a_started: bool, b_started: bool, a_rounds: int, b_rounds:
 def settle_round_matchup(*, a_finished_round: bool, b_finished_round: bool, a_score: float | None,
                          b_score: float | None, tie_offered: bool = False) -> Settlement:
     """Single-round matchup on golfer A; playoff holes never count."""
+    _flags(a_finished_round=a_finished_round, b_finished_round=b_finished_round, tie_offered=tie_offered)
     a_score, b_score = _score(a_score, "A_SCORE"), _score(b_score, "B_SCORE")
     if not (a_finished_round and b_finished_round):
         return Settlement(Outcome.RULE_GAP, reason="a golfer did not complete the round: wording not verified")
@@ -149,6 +165,7 @@ def settle_round_matchup(*, a_finished_round: bool, b_finished_round: bool, a_sc
 
 def settle_make_cut(*, started: bool, made_cut: bool) -> Settlement:
     """Make-the-cut YES on a golfer. A later WD does not undo a made cut."""
+    _flags(started=started, made_cut=made_cut)
     if not started:
         return Settlement(Outcome.VOID, reason="never teed off: void")
     return Settlement(Outcome.WON if made_cut else Outcome.LOST, reason="cut decides")
@@ -156,6 +173,7 @@ def settle_make_cut(*, started: bool, made_cut: bool) -> Settlement:
 
 def event_status(*, holes_completed: int, official_result: bool) -> str:
     """Whether tournament bets stand at all: STANDS, VOID or RULE_GAP. It never says who won."""
+    _flags(official_result=official_result)
     holes_completed = _count(holes_completed, "HOLES")
     if holes_completed < 36:
         return "VOID"
@@ -163,6 +181,7 @@ def event_status(*, holes_completed: int, official_result: bool) -> str:
 
 
 def settle_round_market(*, par_changed_after_bet: bool, determined: Outcome | None = None) -> Settlement:
+    _flags(par_changed_after_bet=par_changed_after_bet)
     if determined is not None:
         return _determined(determined)
     if par_changed_after_bet:
@@ -171,6 +190,7 @@ def settle_round_market(*, par_changed_after_bet: bool, determined: Outcome | No
 
 
 def settle_group_market(*, all_started: bool, any_official_result: bool) -> Settlement:
+    _flags(all_started=all_started, any_official_result=any_official_result)
     if not all_started:
         return Settlement(Outcome.VOID, reason="a listed selection did not tee off")
     if not any_official_result:

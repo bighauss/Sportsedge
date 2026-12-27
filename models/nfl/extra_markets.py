@@ -79,8 +79,8 @@ def _market_p(a, b):
 
 
 def _reject(x, i, reason):
-    return dict(game=x.get("game") if isinstance(x, dict) else "?", kind="game",
-                market=x.get("market") if isinstance(x, dict) else "?", selection=f"extra input #{i}",
+    text = lambda k: str(x.get(k)) if isinstance(x, dict) else "?"  # noqa: E731  a list here would crash every later lookup
+    return dict(game=text("game"), kind="game", market=text("market"), selection=f"extra input #{i}",
                 odds=None, status="rejected_input", reject_reason=reason, qualifies=False, on_image=False,
                 display_rank=None, model_p=None)
 
@@ -90,9 +90,9 @@ def _bad(x, games):
         return "NOT_A_DICT"
     if x.get("market") not in MARKETS:
         return f"NO_MODEL:unsupported_market:{x.get('market')}"
-    if x.get("game") not in games:
+    if not isinstance(x.get("game"), str) or x["game"] not in games:
         return "NO_MAIN_GAME: game not on the priced board"
-    if not L._num(x.get("line")) or (x["market"].endswith("Total") and x["line"] < 0):
+    if not L._num(x.get("line")) or x["line"] * 2 != int(x["line"] * 2) or (x["market"].endswith("Total") and x["line"] < 0):
         return "BAD_LINE"
     g = games[x["game"]]
     if ("Team" in x["market"] or "Spread" in x["market"]) and x.get("team") not in (g["away"], g["home"]):
@@ -100,6 +100,8 @@ def _bad(x, games):
     a, b = _prices(x)
     if not (L._american(a) or L._american(b)):
         return "NO_PRICE"
+    if L._american(a) and L._american(b):
+        return L.pair_refusal(a, b) or None
     return None
 
 
@@ -151,12 +153,60 @@ def priced_pair(x, g, proj):
             (f"{opp} {pre}{-line:+g}", b, 1 - w - push, push, pb, -tm, pr)], basis
 
 
+def reversed_ladders(extra, games):
+    """Input indexes of alternate ladders (3+ different lines of one game/market/team, two-sided) whose first
+    side gets likelier as the line gets harder: Over and Under (or the teams) are swapped in the capture."""
+    ladders = {}
+    for i, x in enumerate(extra):
+        if _bad(x, games) or not all(L._american(o) for o in _prices(x)):
+            continue
+        p, line = L.nv(*_prices(x))[0], float(x["line"])
+        spread, team = "Spread" in x["market"], x.get("team")
+        if spread and team != games[x["game"]]["home"]:      # one ladder per game, seen from the home side
+            p, line, team = 1 - p, -line, games[x["game"]]["home"]
+        ladders.setdefault((x["game"], x["market"], team if spread or "Team" in x["market"] else None), []).append(
+            (line if spread else -line, p, i))               # x rises as the first side gets easier
+    out = set()
+    for pts in ladders.values():
+        if len({a for a, _, _ in pts}) < 3:
+            continue
+        ma, mp = sum(a for a, _, _ in pts) / len(pts), sum(p for _, p, _ in pts) / len(pts)
+        if sum((a - ma) * (p - mp) for a, p, _ in pts) < 0:
+            out |= {i for _, _, i in pts}
+    return out
+
+
+def repeats(extra, games):
+    """{input index: reason} for one offer sent more than once: exact copies after the first are dropped by name;
+    at different prices nobody knows which is current, so every copy is held (as for games and props)."""
+    seen = {}
+    for i, x in enumerate(extra):
+        if _bad(x, games):
+            continue
+        m, line, (a, b) = x["market"], float(x["line"]), _prices(x)
+        team = x["team"] if "Team" in m or "Spread" in m else None
+        if "Spread" in m and team != games[x["game"]]["home"]:       # the same line written from the other team's side
+            team, line, a, b = games[x["game"]]["home"], -line, b, a
+        seen.setdefault((x["game"], m, team, line), []).append((i, (a, b)))
+    out = {}
+    for copies in seen.values():
+        if len({q for _, q in copies}) > 1:
+            out.update({i: "conflicting_duplicate_offer" for i, _ in copies})
+        else:
+            out.update({i: "duplicate_offer" for i, _ in copies[1:]})
+    return out
+
+
 def extra_rows(extra, games, forecasts):
     """Rows for the `extra` board section, in input order, with the ledger's v3 qualification rule
     (2% <= raw EV <= 25% and blended EV > 0) and its projection-direction filter for totals."""
     out = []
+    swapped, repeated = reversed_ladders(extra, games), repeats(extra, games)
     for i, x in enumerate(extra):
         why = _bad(x, games)
+        if why is None and i in swapped:
+            why = "LADDER_SIDES_REVERSED"
+        why = why or repeated.get(i)
         if why is None and x["game"] not in forecasts:
             why = "NO_PROJECTION"
         if why:
@@ -164,14 +214,14 @@ def extra_rows(extra, games, forecasts):
             continue
         g = games[x["game"]]
         pairs, basis = priced_pair(x, g, forecasts[x["game"]])
-        for sel, odds, pw, pp, mkp, pv, pricing in pairs:
+        for (sel, odds, pw, pp, mkp, pv, pricing), other in zip(pairs, _prices(x)[::-1]):
             if not L._american(odds):
                 out.append(dict(game=x["game"], kind="game", market=x["market"], selection=sel, odds=None,
                                 status="rejected_input", reject_reason="NO_PRICE:side_not_on_board", qualifies=False,
                                 on_image=False, display_rank=None, model_p=None))
                 continue
             r = L._row(x["game"], x["market"], sel, odds, pw, pp, mkp, f"proj {pv:.1f}", pricing=pricing,
-                       vig_basis=basis, proj_value=pv, line=float(x["line"]), extra_input_index=i)
+                       vig_basis=basis, other_side_odds=other if L._american(other) else None, proj_value=pv, line=float(x["line"]), extra_input_index=i)
             if "Total" in x["market"]:
                 over = " Over " in f" {sel} "
                 if not (pv > r["line"] if over else pv < r["line"]):

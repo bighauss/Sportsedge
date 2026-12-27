@@ -168,6 +168,18 @@ class NFLAsOfSituationalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"NAIVE_TIMESTAMP"):
             run(e,r,s,w)
 
+    def test_overseas_trips_are_real_trips(self):
+        """2026_01_SF_LA was played in Melbourne; Seattle to Munich crosses nine zones."""
+        for km, zones in ((12700, 7), (8500, 9)):
+            e,r,s,w=fixture()
+            s.update(away_travel_km=km, away_time_zones_crossed=zones)
+            self.assertEqual(run(e,r,s,w)["away_travel_km"],km)
+        for bad in (dict(away_travel_km=20100), dict(away_travel_km=-1), dict(away_time_zones_crossed=13)):
+            e,r,s,w=fixture()
+            s.update(bad)
+            with self.assertRaisesRegex(ValueError,"OUT_OF_BOUNDS"):
+                run(e,r,s,w)
+
     def test_unknown_roof_state_cannot_be_indoor_by_default(self):
         e,r,s,w=fixture()
         w["roof_state"]="ROOF_UNKNOWN"

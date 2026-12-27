@@ -65,6 +65,25 @@ class TwoSided(unittest.TestCase):
                                   row("Jahmyr Gibbs", "Longest Rush", "15.5")]),
                          ["NO_GRADER:anytime_td", "NO_GRADER:td_2plus", "NO_GRADER:longest_rush"])
 
+    def test_player_with_snaps_and_no_stat_line_settles_as_zero(self):
+        """nflverse and ESPN list no row for a player who played and recorded nothing. Holding him drops only
+        losing Overs. With a snap file (third source) he grades 0; without it, or without snaps, he stays held."""
+        snaps = ("game_id,player,team,offense_snaps,defense_snaps,st_snaps\n"
+                 "2026_14_TEN_DET,Quiet Receiver Jr.,DET,31,0,2\n2026_14_TEN_DET,Kick Cover,DET,0,0,9\n"
+                 "2026_14_TEN_DET,Two Names,DET,5,0,0\n2026_14_TEN_DET,Two Names,TEN,7,0,0\n").encode()
+        rows = [row("Quiet Receiver", "Receptions", "1.5"), row("Quiet Receiver", "Pass Yds", "0.5"), row("Kick Cover", "Rec Yds", "0.5"),
+                row("Two Names", "Rec Yds", "0.5"), row("Nobody Here", "Rec Yds", "10.5"), row("Amon-Ra St. Brown", "Rec Yds", "80.5")]
+        games = {"TEN@DET": GAME}
+        got = P.grade_two_sided(rows, games, NV, CAP, {"403": (ESPN, CAP)}, snaps=snaps)
+        held = "PLAYER_NOT_IN_NFLVERSE"
+        self.assertEqual(got, ["UNDER", "UNDER", held, held, held, "OVER"])
+        self.assertEqual(self.go(rows[:1]), [held])
+        rung = {"game": "TEN@DET", "kind": "prop", "market": "Receptions", "selection": "Quiet Receiver 2+ Receptions"}
+        self.assertEqual(P.grade([rung], games, NV, CAP, {"403": (ESPN, CAP)}, snaps=snaps), ["L"])
+        # ESPN lists him: the sources disagree, so he is held even with snaps
+        espn = summary([("Quiet Receiver", "19", "8", "receiving", ["REC", "YDS", "TD"], ["2", "9", "0"])])
+        self.assertEqual(P.grade_two_sided(rows[:1], games, NV, CAP, {"403": (espn, CAP)}, snaps=snaps), [held])
+
     def test_two_source_rule_holds(self):
         nv = NV.replace(b",7,88,1\n", b",7,90,1\n")
         self.assertEqual(self.go([row("Amon-Ra St. Brown", "Rec Yds", "88.5")], nv=nv), ["SECOND_SOURCE_STAT_MISMATCH"])

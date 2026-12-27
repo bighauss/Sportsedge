@@ -1,5 +1,6 @@
 """PGA point-in-time market row admission (research only, never a price model)."""
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from collections import Counter
 import math
 
@@ -20,12 +21,26 @@ def utc(s):
     return dt
 
 
+def _same(field, v):
+    """One spelling per value, so an offer written two ways still counts as one offer."""
+    try:
+        if field == "line" and not isinstance(v, bool):
+            number = Decimal(str(v).strip())
+            if number.is_finite():
+                return number
+        if field == "captured_utc":
+            return utc(v).isoformat()
+    except (InvalidOperation, ValueError, TypeError, OverflowError):
+        pass
+    return " ".join(str(v).split()).casefold()
+
+
 def preflight(rows):
     """Retain every row and reason. Does NOT authenticate claimed clocks or hashes."""
     # Materialize once: duplicate quarantine must also work for one-pass iterators.
     rows = list(rows)
     accepted, blocked = [], []
-    keys = [tuple(str(row.get(k, "")) for k in
+    keys = [tuple(_same(k, row.get(k, "")) for k in
                   ("event_id", "player_id", "market", "round", "side",
                    "line", "source", "captured_utc")) if isinstance(row, dict)
             else None for row in rows]
@@ -40,7 +55,7 @@ def preflight(rows):
         for field in REQUIRED:
             if field not in row or row[field] is None or row[field] == "":
                 reasons.append("MISSING_" + field.upper())
-        if row.get("market") not in MARKETS:
+        if not isinstance(row.get("market"), str) or row["market"] not in MARKETS:
             reasons.append("UNKNOWN_MARKET")
         for field in ("event_id", "player_id", "source", "side"):
             if not isinstance(row.get(field), str) or not row.get(field, "").strip():
@@ -65,7 +80,12 @@ def preflight(rows):
                 reasons.append("INVALID_ODDS")
         except (ValueError, TypeError, KeyError, OverflowError):
             reasons.append("INVALID_ODDS")
+        rnd = row.get("round")
+        if isinstance(rnd, bool) or (isinstance(rnd, str) and not rnd.strip()):
+            reasons.append("INVALID_ROUND")
         try:
+            if isinstance(row["line"], bool):
+                raise ValueError("BOOLEAN_LINE")
             line = float(row["line"])
             if not math.isfinite(line):
                 reasons.append("INVALID_LINE")

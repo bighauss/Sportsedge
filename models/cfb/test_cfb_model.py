@@ -1,7 +1,6 @@
 """End-to-end test on synthetic samples. Network not used. Run: python3 test_cfb_model.py"""
 import os, sys, csv, tempfile, socket
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-socket.socket = None  # hard network OFF
 import sportsedge_cfb_model as m
 
 def main():
@@ -46,5 +45,13 @@ def main():
           [(p['home'], round(p['pts_home'], 1), p['away'], round(p['pts_away'], 1)) for p in projs])
     print(md)
 
+def test_end_to_end_with_network_off(monkeypatch):
+    import make_samples
+    make_samples.main()                 # samples/ is not in the repo
+    monkeypatch.setattr(socket, "socket", None)
+    main()
+
+
 if __name__ == "__main__":
+    socket.socket = None  # hard network OFF, only when run as a script
     main()

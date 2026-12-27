@@ -160,8 +160,14 @@ def from_claude_sport(
     else:
         from models.mlb import sportsedge_mlb_model as m
         data=m.load_inputs(feature_paths.get("folder") or feature_paths.get("data_dir"))
-        g=next((g for g in data["games"] if g.get("game_id")==game_id),None)
-        if g is None:raise ValueError("GAME_NOT_FOUND_IN_FROZEN_FEATURE_SET")
+        matches=[g for g in data["games"] if g.get("game_id")==game_id]
+        if not matches:raise ValueError("GAME_NOT_FOUND_IN_FROZEN_FEATURE_SET")
+        if len(matches)>1:raise ValueError("MLB_DUPLICATE_GAME_ID")
+        g=matches[0]
+        # Same guard as the model's run_card: without it an unknown starter or a
+        # partial lineup is silently projected as league average.
+        problems=m.preflight_game_inputs(data,g)
+        if problems:raise ValueError("MLB_FEATURE_INPUT_BLOCKED:"+",".join(problems))
         result=m.project_game(data,g)
         home,away=g["home"],g["away"]
         home_pts,away_pts=result["home"]["runs"],result["away"]["runs"]

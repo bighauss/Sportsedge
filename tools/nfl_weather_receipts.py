@@ -47,6 +47,7 @@ def main(argv=None):
     ap.add_argument("--board", required=True); ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    (out / "receipts").mkdir(mode=0o700, exist_ok=True)   # OM.capture refuses a missing destination
     todo, skipped = requests_for(json.loads(Path(a.board).read_text()).get("games", []))
     reports = {}
     for key, req in todo:
@@ -58,7 +59,8 @@ def main(argv=None):
             skipped.append((key, str(e)))
     (out / "weather.json").write_text(json.dumps(reports, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"captured": sorted(reports), "skipped": skipped}, indent=1))
+    return 2 if todo and not reports else 0   # games to fetch and nothing captured is a failure, not a quiet {}
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

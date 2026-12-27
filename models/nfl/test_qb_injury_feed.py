@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from qb_injury_feed import (injured_qbs_off_depth, match_official, normalize_name,  # noqa: E402
+from qb_injury_feed import (game_types, injured_qbs_off_depth, match_official, normalize_name,  # noqa: E402
                             official_status, optional_team_feed, position_group, qb_value,
                             read_source, resolve_qb, team_feed, to_runner_adjustments)
 
@@ -70,6 +70,12 @@ class PregameFeedTest(unittest.TestCase):
         self.assertEqual(official_status(html, "Jets"), {"Test QB Jr.": "QUESTIONABLE"})
         with self.assertRaises(ValueError):
             official_status(html, "Giants")
+
+    def test_playoff_rows_belong_to_the_postseason_phase(self):
+        """nflverse calls playoff games WC, DIV, CON and SB; no schedule row says POST."""
+        self.assertEqual([game_types(p) for p in ("reg", "pre")], [["REG"], ["PRE"]])
+        self.assertTrue({"WC", "DIV", "CON", "SB"} <= set(game_types("post")))
+        self.assertNotIn("REG", game_types("post"))
 
     def test_optional_failure(self):
         result = optional_team_feed("/absent", team="BUF", nickname="Bills",

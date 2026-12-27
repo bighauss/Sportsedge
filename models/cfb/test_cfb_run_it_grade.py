@@ -64,6 +64,26 @@ class Grade(unittest.TestCase):
             self.assertEqual(rep["all_decided"]["n"], 6); self.assertEqual(rep["all_decided"]["wins"], 6)
             self.assertIn("p_market", rep["all_decided"]["brier"])
 
+    def test_rows_registered_at_or_after_kickoff_are_never_graded(self):
+        # seed() registers the card at NOW - 30 h
+        late = (NOW - dt.timedelta(hours=31)).isoformat(); ok = (NOW - dt.timedelta(hours=20)).isoformat()
+        rows = [dict(ROWS[0], kickoff_utc=late), dict(ROWS[1], kickoff_utc=ok), dict(ROWS[2])]
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d, rows)
+            c = G.grade(p, FINALS, PLAYERS, [], now=NOW)
+            self.assertEqual((c["graded"], c["not_registered_before_kickoff"]), (2, 1))
+            self.assertEqual([e["row_index"] for e in ledger.verify(p) if e["type"] == "GAME_GRADED"], [1, 2])
+
+    def test_a_tied_final_is_not_a_final(self):
+        # college football has no ties since 1996: a tied "completed" row is unfinished data, never a push
+        tied = dict(FINALS[0], homePoints=21, awayPoints=21)
+        for row in ROWS[:4]:
+            self.assertEqual(G.result(row, tied, {}), (None, "NO_FINAL"), row["market"])
+        with tempfile.TemporaryDirectory() as d:
+            p = seed(d)
+            self.assertEqual(G.grade(p, [tied, FINALS[1]], PLAYERS, [], now=NOW), {"pending_no_final": 7})
+            self.assertEqual(G.grade(p, FINALS, PLAYERS, [], now=NOW)["graded"], 6)      # grades once the score is final
+
     def test_forward_mid_favourite_ml_tag_survives_grading(self):
         rows = [dict(r) for r in ROWS]
         rows[2].update(market_home_ml_p=0.65, mid_favourite_ml_band=True)
@@ -98,11 +118,12 @@ if __name__ == "__main__":
 
 class SecondSourceAndSeasonType(unittest.TestCase):
     """Model standard item 5: a CFBD final grades only when ESPN independently confirms it."""
-    def espn(self, hs, as_, start="2026-11-21T20:30Z"):
+    def espn(self, hs, as_, start="2026-11-21T20:30Z", home="Michigan", away="UCLA"):
         sys.path.insert(0, str(ROOT / "models" / "common")); import second_source as SS
         return SS.espn_events([json.dumps({"events": [{"id": "77", "date": start, "competitions": [
             {"status": {"type": {"completed": True}},
-             "competitors": [{"homeAway": "home", "score": str(hs)}, {"homeAway": "away", "score": str(as_)}]}]}]}).encode()])
+             "competitors": [{"homeAway": "home", "score": str(hs), "team": {"location": home}},
+                             {"homeAway": "away", "score": str(as_), "team": {"location": away}}]}]}]}).encode()])
 
     def finals(self):
         return [dict(FINALS[0], startDate="2026-11-21T20:30:00.000Z"), FINALS[1]]
@@ -120,6 +141,12 @@ class SecondSourceAndSeasonType(unittest.TestCase):
             self.assertFalse([e for e in ledger.verify(p) if e["type"] == "GAME_GRADED"])
             again = G.grade(p, self.finals(), PLAYERS, [], now=NOW, second_source=self.espn(10, 24))
             self.assertEqual(again["graded"], 6)                     # held rows grade on a later run
+
+    def test_another_game_with_the_same_score_holds(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = G.grade(seed(d), self.finals(), PLAYERS, [], now=NOW,
+                        second_source=self.espn(10, 24, home="Army", away="Navy"))
+            self.assertEqual(c["held:SECOND_SOURCE_DIFFERENT_GAME"], 6)
 
     def test_missing_start_time_holds(self):
         with tempfile.TemporaryDirectory() as d:

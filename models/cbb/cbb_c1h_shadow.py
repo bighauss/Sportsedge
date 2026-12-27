@@ -20,6 +20,10 @@ FIT_SHA256 = "d62fbcf281a6780a6f3889eac97e6419b0c0366e59ca0c9356b7399c0f389229"
 STATUS = "C1H_ON_CARD_UNVALIDATED"
 MARKETS = ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY", "ML")
 TIE_RULE = "TIE_PUSH_ASSUMED"
+SIDE_CONFLICT = "SIDE_ORIENTATION_CONFLICT_1H: the first half favours the other side than DK's full-game spread"
+# Same admission rules as full-game rows (cbb_pricing.OVERROUND_RANGE / MAX_ABS_PRICE, half-point grid).
+LINE_BOUNDS = {"SPREAD": (-40, 40), "TOTAL": (30, 120), "TT_HOME": (10, 65), "TT_AWAY": (10, 65)}
+OVERROUND_RANGE, MAX_ABS_PRICE = (-0.005, 0.25), 5000
 
 
 class FitTampered(ValueError):
@@ -48,9 +52,14 @@ def _p_over(mu, sd, line):
 
 def _american(v):
     o = float(str(v).strip().replace("−", "-"))
-    if not math.isfinite(o) or -100 < o < 100:
+    if not math.isfinite(o) or -100 < o < 100 or o != int(o):
         raise ValueError("PRICE_INVALID")
     return o
+
+
+def _line_ok(market, line):
+    lo, hi = LINE_BOUNDS[market]
+    return math.isfinite(line) and lo <= line <= hi and (line * 2) % 1 == 0
 
 
 def _imp(o):
@@ -68,25 +77,66 @@ def _key(b):
     return eid or (str(b.get("away", "")).strip().lower(), str(b.get("home", "")).strip().lower())
 
 
+def _rung_key(b):
+    """(game, 1H market, line) of a two-sided first-half row; ML has one rung per game."""
+    try:
+        return _key(b), b.get("market"), None if b.get("market") == "ML" else float(b["line"])
+    except (TypeError, ValueError, KeyError):
+        return None                       # malformed line: refused as PRICE_INVALID below
+
+
+def _reversed_halves(board_rows, anchors):
+    """Games whose 1H spread, moneyline or team totals favour the other side than DK's full-game spread does.
+    With several rungs the most even one speaks. Below a 3-point full-game spread rounding can explain it."""
+    main = {}
+    for b in board_rows:
+        if b.get("sport") != "CBB" or b.get("period") != "1H" or b.get("market") not in ("SPREAD", "ML", "TT_HOME", "TT_AWAY"):
+            continue
+        try:
+            pa, pb = _imp(_american(b["price_a"])), _imp(_american(b["price_b"]))
+            line = None if b["market"] == "ML" else float(b["line"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if line is not None and not _line_ok(b["market"], line):
+            continue
+        even = abs(pa / (pa + pb) - .5)
+        slot = main.setdefault(_key(b), {})
+        if b["market"] not in slot or even < slot[b["market"]][0]:
+            slot[b["market"]] = (even, line, pa / (pa + pb))
+    out = set()
+    for k, m in main.items():
+        spread = anchors.get(k, {}).get("SPREAD")
+        if spread is None or abs(spread) < 3:
+            continue
+        home = 1 if spread < 0 else -1              # the full-game favourite
+        votes = [-m["SPREAD"][1]] if "SPREAD" in m and abs(m["SPREAD"][1]) >= 1 else []
+        if "ML" in m and abs(m["ML"][2] - .5) >= .05:
+            votes.append(m["ML"][2] - .5)
+        if "TT_HOME" in m and "TT_AWAY" in m and abs(m["TT_HOME"][1] - m["TT_AWAY"][1]) >= 1:
+            votes.append(m["TT_HOME"][1] - m["TT_AWAY"][1])
+        if any(v * home < 0 for v in votes):
+            out.add(k)
+    return out
+
+
 def price(board_rows, *, totals_order, fit=None):
-    """Return (rows, skipped). Side a = home (SPREAD) or over (TOTAL/TT)."""
+    """Return (rows, skipped). Side a = home (SPREAD) or over (TOTAL/TT). Two different FG main lines
+    for one game (no single anchor) and repeated copies of one 1H rung are refused, never picked from."""
     fit = fit or load_fit()
-    anchors, ambiguous = {}, set()
+    anchors, conflicted, rungs = {}, set(), {}
     for b in board_rows:
         if b.get("sport") == "CBB" and b.get("period", "FG") == "FG" and b.get("market") in ("SPREAD", "TOTAL"):
             try:
-                v = float(b["line"])
+                line = float(b["line"])
             except (TypeError, ValueError):
                 continue
-            # Rusty Bill repair R2 (Dec 25 2026): two DISTINCT FG lines for the
-            # same game+market make the anchor ambiguous — the old setdefault
-            # silently resolved first-wins. Identical duplicates stay fine.
-            cur = anchors.setdefault(_key(b), {})
-            if b["market"] in cur and cur[b["market"]] != v:
-                ambiguous.add(_key(b))
-            else:
-                cur[b["market"]] = v
-    rows, skipped = [], []
+            if not math.isfinite(line):
+                continue
+            if anchors.setdefault(_key(b), {}).setdefault(b["market"], line) != line:
+                conflicted.add(_key(b))
+        elif b.get("sport") == "CBB" and b.get("period") == "1H" and _rung_key(b):
+            rungs[_rung_key(b)] = rungs.get(_rung_key(b), 0) + 1
+    rows, skipped, reversed_half = [], [], _reversed_halves(board_rows, anchors)
     for b in board_rows:
         if b.get("sport") != "CBB" or b.get("period") != "1H":
             continue
@@ -97,16 +147,26 @@ def price(board_rows, *, totals_order, fit=None):
 
         if market not in MARKETS:
             skip("NO_MODEL_C1H_SCOPE"); continue
-        if _key(b) in ambiguous:
-            skip("FG_ANCHOR_AMBIGUOUS"); continue
         a = anchors.get(_key(b), {})
         if "SPREAD" not in a or "TOTAL" not in a:
             skip("NO_FG_ANCHOR"); continue
+        if _key(b) in conflicted:
+            skip("FG_ANCHOR_AMBIGUOUS"); continue
+        if rungs.get(_rung_key(b), 0) > 1:
+            skip("DUPLICATE_1H_RUNG"); continue
+        if market != "TOTAL" and _key(b) in reversed_half:
+            skip(SIDE_CONFLICT); continue
         try:
             line = None if market == "ML" else float(b["line"])
             pa, pb = _american(b["price_a"]), _american(b["price_b"])
         except (TypeError, ValueError, KeyError):
             skip("PRICE_INVALID"); continue
+        if line is not None and not _line_ok(market, line):
+            skip("LINE_INVALID"); continue
+        if max(abs(pa), abs(pb)) > MAX_ABS_PRICE:
+            skip("PRICE_IMPLAUSIBLE"); continue
+        if not OVERROUND_RANGE[0] <= _imp(pa) + _imp(pb) - 1 <= OVERROUND_RANGE[1]:
+            skip("NOVIG_SUM_OUT_OF_RANGE"); continue
         if market not in ("SPREAD", "ML"):
             order = totals_order(b)
             if order is None:

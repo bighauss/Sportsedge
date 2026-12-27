@@ -82,3 +82,25 @@ def test_invalid_price_never_gets_an_ev(inp, bad):
 def test_report_never_claims_clock_or_validation(inp):
     r = S.run_research(copy.deepcopy(inp), draws=32)
     assert (r["source_clock_verified"], r["model_validated"], r["official_counted"], r["approved_stake_u"]) == (False, False, 0, 0)
+
+
+@pytest.mark.parametrize("change", [dict(line="8.50", price="+150"), dict(selection="OVER", price="+150"),
+                                    dict(book=" dk ", price="+150"), dict(price="abc")])
+def test_conflict_is_found_however_the_line_side_or_price_is_written(inp, change):
+    """Regression: 8.5 at -110 and 8.50 at +150 were two offers and both got a raw EV."""
+    x = copy.deepcopy(inp)
+    t = next(o for o in x["odds"] if o["market"] == "TOTAL" and o["selection"] == "over" and o["game_id"] == "G1")
+    t.update(line="8.5", price="-110", book="DK")
+    x["odds"].append(dict(t, **change))
+    rows = [o for o in offers(S.run_research(x, draws=32), "G1", "TOTAL") if o["selection"].lower() == "over"]
+    assert len(rows) == 2 and all(o["raw_ev"] is None for o in rows) and "CONFLICTING_QUOTE" in {o["status"] for o in rows}
+
+
+@pytest.mark.parametrize("line,price", [("8.50", "-110"), ("8.5", " -110 "), (8.5, -110)])
+def test_the_same_quote_written_differently_is_not_a_conflict(inp, line, price):
+    x = copy.deepcopy(inp)
+    t = next(o for o in x["odds"] if o["market"] == "TOTAL" and o["selection"] == "over" and o["game_id"] == "G1")
+    t.update(line="8.5", price="-110")
+    x["odds"].append(dict(t, line=line, price=price))
+    rows = [o for o in offers(S.run_research(x, draws=32), "G1", "TOTAL") if o["selection"] == "over"]
+    assert {o["status"] for o in rows} == {"RESEARCH_RAW_EV_ONLY"}

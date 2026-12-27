@@ -1,5 +1,6 @@
 """Exhaustive settlement regressions (synthetic) + optional real nflverse check."""
 import csv, glob, gzip, os, sys, unittest
+from dataclasses import FrozenInstanceError
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 from sportsedge.grading.settlement import (
     SettlementInputError, nflverse_players, period_points, settle)
@@ -109,7 +110,7 @@ class StatusAndMoney(unittest.TestCase):
         self.assertEqual(r.selection["price"], -110)
         with self.assertRaises(TypeError):
             r.selection["price"] = 1
-        with self.assertRaises(Exception):
+        with self.assertRaises(FrozenInstanceError):
             r.result = "L"
         self.assertEqual((r.state, r.official_counted, r.approved_stake_u), ("PAPER_0U_NON_COUNTED", 0, 0))
         self.assertEqual(r.selection["model_version"], "v1")

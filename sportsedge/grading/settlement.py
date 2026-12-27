@@ -364,6 +364,9 @@ def settle(selection, event, players=None):
     elif _score(event.get("home_score"), "home_score") is None or \
             _score(event.get("away_score"), "away_score") is None:
         res, why, val = "UNGRADED", "FINAL_SCORE_MISSING", None
+    elif event["sport"] in ("CBB", "CFB") and _num(event["home_score"]) == _num(event["away_score"]):
+        # College games are played to a winner; a level "final" was read before overtime.
+        res, why, val = "UNGRADED", "TIED_FINAL_NOT_POSSIBLE", None
     else:
         m = selection.get("market")
         if m in PLAYER_OU or m in TD_MARKETS:

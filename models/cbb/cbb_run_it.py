@@ -43,13 +43,23 @@ ALIASES = {"saintpeters": ["saintpeters", "stpeters"], "albanyny": ["ualbany", "
            "uncgreensboro": ["uncgreensboro", "ncgreensboro"], "uncwilmington": ["uncwilmington"],
            "uscupstate": ["southcarolinaupstate", "uscupstate"], "umass": ["massachusetts", "umass"],
            "littlerock": ["littlerock", "arkansaslittlerock"], "detroitmercy": ["detroitmercy"],
-           "californiabaptist": ["californiabaptist", "calbaptist"], "nichollsstate": ["nicholls", "nichollsstate"]}
+           "californiabaptist": ["californiabaptist", "calbaptist"], "nichollsstate": ["nicholls", "nichollsstate"],
+           # DraftKings wording in the Nov 30 - Dec 22 2026 captures (test_cbb_board_names.py)
+           "miamifl": ["miami"], "nccentral": ["northcarolinacentral"], "mississippivalley": ["mississippivalleystate"],
+           "mdeasternshore": ["marylandeasternshore"], "liu": ["longislanduniversity", "liu"], "seattle": ["seattleu"],
+           "fiu": ["floridainternational", "fiu"], "centralconnecticutstate": ["centralconnecticut"],
+           "prairieview": ["prairieviewam"], "southernuniversity": ["southern"], "american": ["americanuniversity"],
+           "albany": ["ualbany", "albany"], "csun": ["calstatenorthridge", "csun"],
+           "csubakersfield": ["calstatebakersfield"]}
 
 class Hold(Exception):
     pass
 
+POLL_RANK = re.compile(r"^\s*(?:#|no\.?\s*|\()?\d{1,2}\)?\s+(?=\S)", re.I)     # "5 Kansas": printed before the name
+
 def norm(s):
     s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    s = POLL_RANK.sub("", s)
     return re.sub(r"[^a-z0-9]", "", s.lower().replace("&", ""))
 
 # Explicit board-to-CBBD spellings observed in the Nov 24 board and
@@ -427,6 +437,109 @@ def bind_screenshot_events(board_rows):
     return out, audit
 
 
+SIDE_CONFLICT_REASON = ("SIDE_ORIENTATION_CONFLICT: the spread contradicts DraftKings' own team totals or moneyline "
+                        "favourite, so home/away cannot be trusted; side-dependent rows withheld")
+SIDE_MARKETS = ("SPREAD", "ML", "TT_HOME", "TT_AWAY", "ALT_SPREAD")
+MIN_SPREAD_FOR_TT_CHECK, MIN_SPREAD_FOR_ML_CHECK = 2.0, 3.0   # below these DK rounding can explain it
+
+
+FILE_CONFLICT_REASON = ("FILE_ORIENTATION_CONFLICT: most checkable games on this board are signed from the away side, so "
+                        "home/away of a game its own team totals do not confirm cannot be trusted; side-dependent rows withheld")
+# File-level votes. Dec 2 2026 close capture: spread AND moneyline away-signed in every game, so only team totals
+# show it. Without them the model's own margin is asked, about the whole board and never one game: on 441 games with a
+# DK spread of 5 or more (Nov 30 - Dec 22 2026) it took the other side 5% of the time.
+MIN_FILE_CONFLICTS, MIN_PROJECTION_VOTES, PROJECTION_SPREAD, PROJECTION_SHARE = 3, 4, 5.0, 0.75
+
+
+def _p_side_a(b):
+    """Side A's no-vig probability at any valid American price pair, else None. Sign evidence only, never a price check."""
+    try:
+        return PR.NM.no_vig(int(str(b.get("price_a")).strip()), int(str(b.get("price_b")).strip()))[0]
+    except (TypeError, ValueError, PR.NM.Pass):
+        return None
+
+
+def _side_groups(board_rows):
+    """[(row indices, spread row index or None, verdict)] per game with full-game side-dependent rows. CONFLICT: two of
+    spread, team totals and moneyline point to different home sides. CONFIRMED: team totals agree with the spread.
+    OPEN: nothing on the board can tell. With several rungs of one market the most even one speaks."""
+    names, events = {}, {}
+    rows = [(i, b) for i, b in enumerate(board_rows)
+            if b.get("sport") == "CBB" and PR.full_game_period(b) and b.get("market") in SIDE_MARKETS]
+    for i, b in rows:
+        names[i] = (norm(b.get("away") or ""), norm(b.get("home") or ""), str(b.get("tip_utc") or b.get("start_utc") or ""))
+        if board_event_id(b):
+            events.setdefault(names[i], set()).add(board_event_id(b))
+    groups = {}
+    for i, b in rows:
+        known = events.get(names[i], ())
+        key = board_event_id(b) or (next(iter(known)) if len(known) == 1 else names[i])
+        groups.setdefault(key, {}).setdefault(b["market"], []).append(i)
+    out = []
+    for by in groups.values():
+        def main_row(market):
+            idx = by.get(market, [])
+            return idx[0] if len(idx) == 1 else min(idx, default=None, key=lambda i: abs((_p_side_a(board_rows[i]) or 9) - .5))
+        def line(market):
+            try:
+                v = float(board_rows[main_row(market)]["line"])
+                return v if abs(v) < 1000 else None                 # NaN and inf fail this too
+            except (TypeError, ValueError, KeyError):
+                return None
+        sp, th, ta = line("SPREAD"), line("TT_HOME"), line("TT_AWAY")
+        ml = _p_side_a(board_rows[by["ML"][0]]) if len(by.get("ML", [])) == 1 else None
+        tt = None if th is None or ta is None else th - ta
+        spread_tt = sp is not None and tt and abs(sp) >= MIN_SPREAD_FOR_TT_CHECK
+        conflict = (spread_tt and tt * sp > 0
+                    or sp is not None and ml is not None and abs(sp) >= MIN_SPREAD_FOR_ML_CHECK and (ml - .5) * sp > 0
+                    or sp is None and tt is not None and ml is not None and abs(tt) >= MIN_SPREAD_FOR_ML_CHECK and (ml - .5) * tt < 0)
+        out.append(([i for idx in by.values() for i in idx], main_row("SPREAD"),
+                    "CONFLICT" if conflict else "CONFIRMED" if spread_tt else "OPEN"))
+    return out
+
+
+def _withhold(board_rows, reasons):
+    """(kept rows, refused) for {row index: reason}. Input rows are never mutated."""
+    if not reasons:
+        return board_rows, []
+    return ([b for i, b in enumerate(board_rows) if i not in reasons],
+            [(f"{board_rows[i].get('away')} @ {board_rows[i].get('home')}", board_rows[i]["market"], reasons[i]) for i in sorted(reasons)])
+
+
+def withhold_side_conflicts(board_rows):
+    """Refuse the full-game side-dependent rows of any game whose spread, team totals and moneyline do not name the
+    same home side, and of every unconfirmed game when most checkable games of the board conflict. Never guesses the
+    right side: nothing is flipped. The FG spread is also the first-half anchor, so 1H rows then fail closed
+    (NO_FG_ANCHOR). Totals do not depend on the side and are kept. Input rows are never mutated."""
+    groups = _side_groups(board_rows)
+    votes = Counter(v for _, _, v in groups)
+    reasons = {i: SIDE_CONFLICT_REASON for idx, _, v in groups if v == "CONFLICT" for i in idx}
+    if votes["CONFLICT"] >= MIN_FILE_CONFLICTS and votes["CONFLICT"] > votes["CONFIRMED"]:
+        reasons.update({i: FILE_CONFLICT_REASON for idx, _, v in groups if v == "OPEN" for i in idx})
+    return _withhold(board_rows, reasons)
+
+
+def withhold_reversed_board(board_rows, slate_rows, card):
+    """A board on which DK's own team totals confirm nothing, judged as a whole by the model's projected margins: when
+    at least PROJECTION_SHARE of MIN_PROJECTION_VOTES or more games with a real favourite have the other side
+    favoured, the side-dependent rows of every unconfirmed game are refused. Never applied to a single game."""
+    margin = {r["game_id"]: r["projection"]["margin"] for r in card["rows"] if r["status"] == "PROJECTED"}
+    open_groups, votes = [], []
+    for idx, spread, verdict in _side_groups(board_rows):
+        if verdict != "OPEN":
+            continue
+        open_groups += idx
+        try:
+            line = float(board_rows[spread]["line"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        g, _ = _match(slate_rows, board_rows[spread].get("home"), board_rows[spread].get("away"), board_rows[spread])
+        if g and g["game_id"] in margin and abs(line) >= PROJECTION_SPREAD:
+            votes.append(margin[g["game_id"]] * line > 0)
+    bad = len(votes) >= MIN_PROJECTION_VOTES and sum(votes) >= PROJECTION_SHARE * len(votes)
+    return _withhold(board_rows, {i: FILE_CONFLICT_REASON for i in open_groups} if bad else {})
+
+
 def align_neutral_sides(board_rows, slate_rows, registry_rows, freeze_utc):
     """Side-dependent companion to align_neutral_totals. On a game BOTH providers call neutral (same
     pre-freeze ESPN registry evidence), a board row with a bound event id and tip whose home/away
@@ -713,6 +826,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
           totals_order_verified=False, config=None, diagnostic_repeat=False):
     cfg = PR.make_config(**(config or {}))
+    board_rows = [{k: v.replace("\u2212", "-") if isinstance(v, str) else v for k, v in b.items()} for b in board_rows]
     work = Path(work); work.mkdir(parents=True, exist_ok=True)
     day = now_utc.astimezone(CT).date()
     slate_miss = []
@@ -724,23 +838,33 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
         reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
     reg_miss = slate_miss + reg_miss
     bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
-    aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
-    aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
-    aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
-                                    else (aligned_board, []))
-    quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
-                                     totals_order_verified=totals_order_verified)
-    unmatched = scope_refused + list(unmatched)
+    bound_board, side_refused = withhold_side_conflicts(bound_board)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
     freeze = stamp(now_utc)
-    with PR.patched_card(cfg):
-        card = PC.build_card(freeze_utc=freeze, built_utc=freeze, season=season,
-                             slate_path=work / "slate.csv", registry_path=work / "registry.csv",
-                             ratings_body=ratings_body, ratings_receipt=ratings_receipt,
-                             prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
-                             input_sha256={"espn_scoreboard": espn_sha})
+    def frozen(bound_board, side_refused):
+        aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
+        aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
+        aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
+                                        else (aligned_board, []))
+        quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
+                                         totals_order_verified=totals_order_verified)
+        unmatched = side_refused + scope_refused + list(unmatched)
+        with PR.patched_card(cfg):
+            card = PC.build_card(freeze_utc=freeze, built_utc=freeze, season=season,
+                                 slate_path=work / "slate.csv", registry_path=work / "registry.csv",
+                                 ratings_body=ratings_body, ratings_receipt=ratings_receipt,
+                                 prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
+                                 input_sha256={"espn_scoreboard": espn_sha})
+        return card, aligned_board, neutral_total_audit, neutral_side_audit, unmatched
+
+    result = frozen(bound_board, side_refused)
+    checked_board, reversed_refused = withhold_reversed_board(bound_board, s, result[0])
+    if reversed_refused:                 # projections do not depend on quotes, so the second pass only drops prices
+        bound_board = checked_board
+        result = frozen(bound_board, side_refused + reversed_refused)
+    card, aligned_board, neutral_total_audit, neutral_side_audit, unmatched = result
     ladder_board, alts_refused = (aligned_board, []) if PRICE_CBB_ALTS else exclude_cbb_alts(aligned_board)
     ladders, ladders_skipped = PR.price_ladders(
         ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
@@ -750,7 +874,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     # so it reads the bound board before neutral realignment, after the owner price scope.
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
     c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
-    c1h_why = {}
+    c1h_why, c1h_clock, c1h_usable = {}, [], []
     for b in c1h_board:
         is_1h = b.get("period") == "1H"
         is_anchor = PR.full_game_period(b) and b.get("market") in ("SPREAD", "TOTAL")
@@ -758,11 +882,18 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
             g, why = _match(s, b.get("home"), b.get("away"), b)
             if g:
                 b["game_id"] = g["game_id"]   # one key for the FG anchor and its 1H rows
+                stale = PR.capture_reason(b["captured_utc"], g["tipoff_utc"], now_utc, cfg["max_quote_age_hours"])
+                if stale:                     # an anchor that is not a current pregame quote leaves NO_FG_ANCHOR
+                    if is_1h:
+                        c1h_clock.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                                          "line": b.get("line"), "reason": stale})
+                    continue
             elif is_1h:
                 c1h_why[(b.get("away"), b.get("home"))] = why
-    c1h_all, c1h_skipped = C1H.price(c1h_board, totals_order=lambda b: _totals_order(b, totals_order_verified))
+        c1h_usable.append(b)
+    c1h_all, c1h_skipped = C1H.price(c1h_usable, totals_order=lambda b: _totals_order(b, totals_order_verified))
     c1h_rows = [r for r in c1h_all if r.get("game_id")]
-    c1h_skipped += [{"game": r["game"], "market": r["market"], "line": r["line"],
+    c1h_skipped += c1h_clock + [{"game": r["game"], "market": r["market"], "line": r["line"],
                      "reason": "NO_SLATE_MATCH: " + str(c1h_why.get(tuple(r["game"].split(" @ ", 1)), "unmatched"))}
                     for r in c1h_all if not r.get("game_id")]
     ledger = None
@@ -1281,7 +1412,7 @@ def main(argv=None):
                         "unless rows carry totals_order=over_under/under_over")
     a.add_argument("--sd-margin", type=float); a.add_argument("--sd-total", type=float)
     a.add_argument("--blend-weight-model", type=float,
-                   help="EXPERIMENTAL model weight in [0,1] (default 0.25; chronological test pending)")
+                   help="EXPERIMENTAL model weight in [0,1] (default 0.0, the ruled card weight; chronological test pending)")
     a.add_argument("--blowout-spread-abs", type=float)
     a.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "local"))
     a.add_argument("--ratings-snapshots", help="owner-delivered Torvik/Haslametrics daily folders: CROSS-CHECK block "

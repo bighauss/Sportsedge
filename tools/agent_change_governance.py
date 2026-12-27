@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 SCHEMA = "sportsedge-high-risk-agent-change-v1"
 GOLDEN_SCHEMA = "sportsedge-agent-safety-golden-v1"
@@ -92,18 +93,47 @@ def _valid_path(value):
     return value
 
 
+# Frozen or graded artifacts that live outside the protected folders: challenger params, freeze and
+# preregistration records and hold-out results under a research folder, and graded ledger records.
+FROZEN_RESEARCH = re.compile(
+    r"(?:nfl/)?research/(?:[^/]+/)*(?:[^/]*FREEZE[^/]*\.(?:md|json)|[^/]*PREREG[^/]*\.md"
+    r"|(?:[^/]*_)?params[^/]*\.json|(?:[^/]*_)?holdout[^/]*\.json|[^/]*frozen[^/]*\.json|fit_[0-9][^/]*\.json)")
+GRADED_LEDGER = re.compile(r"ledger/(?:[^/]+/)*(?:grades|seed)_[^/]+"
+                           r"|research/(?:[^/]+/)*GRADE_[^/]+\.md|docs/(?:[^/]+/)*[^/]*PREREG[^/]*\.md")
+
+
+def _shadows_gate(path):
+    """The workflow runs `python -m tools.agent_change_governance` with the checkout root first on sys.path.
+    A merged root-level json.py / argparse/ / tools.py, or a tools/__init__.py or tools/agent_change_governance/
+    package, would run instead of this file for every later PR."""
+    parts = path.split("/")
+    stem = parts[0].split(".")[0]
+    if stem in sys.stdlib_module_names:
+        return len(parts) > 1 or "." in parts[0]
+    if stem == "tools" and len(parts) == 1:
+        return "." in path
+    return parts[0] == "tools" and len(parts) > 1 and (
+        parts[1].startswith("__init__.") or parts[1].split(".")[0] == "agent_change_governance")
+
+
 def is_protected(path):
     path = _valid_path(path)
-    return (path in {
+    return (path.rsplit("/", 1)[-1] == "sportsedge_v5.py"   # every copy of the frozen engine
+            or FROZEN_RESEARCH.fullmatch(path) is not None
+            or GRADED_LEDGER.fullmatch(path) is not None
+            or _shadows_gate(path)
+            or path in {
         "RISK_POLICY.md", "CLAUDE.md", "AGENTS.md",
         "sportsedge_v5.py", "engine/sportsedge_v5.py",
         "tools/agent_change_governance.py",
         "tools/test_agent_change_governance.py",
+        # the vault key decides who can open sealed responses; pull.py runs with the provider secrets
+        "tools/private_api/vault_public_key.txt", "tools/private_api/pull.py",
     } or path.startswith((
         "models/", "research/risk/", "research/freezes/",
-        "sportsedge/odds/", "sportsedge/markets/",
+        "sportsedge/odds/", "sportsedge/markets/", "sportsedge/grading/",
         "sportsedge/validation/", "research/edge/",
-        ".github/workflows/", "research/ai_governance/",
+        ".github/", "research/ai_governance/",
     )))
 
 
@@ -292,12 +322,24 @@ def inspect_pr(repo: Path, *, base_commit, head_commit, pr_number):
     _sha(head_commit, "head")
     if base_commit == head_commit:
         raise GovernanceError("PR_HEAD_EQUALS_BASE")
-    paths = _git(repo, ["diff", "--no-renames", "--name-only", "-z",
-                         base_commit, head_commit])
-    try:
-        changed = [x.decode("utf-8") for x in paths.split(b"\x00") if x]
-    except UnicodeError as exc:
-        raise GovernanceError("NON_UTF8_CHANGED_PATH") from exc
+    def diff(a):
+        try:
+            return {x.decode("utf-8") for x in _git(
+                repo, ["diff", "--no-renames", "--name-only", "-z", a, head_commit]).split(b"\x00") if x}
+        except UnicodeError as exc:
+            raise GovernanceError("NON_UTF8_CHANGED_PATH") from exc
+
+    # What the PR itself changes since it left base, as GitHub shows it. Against the base tip instead, a
+    # branch behind main was also charged with every protected file main had changed since. A criss-cross
+    # history has several merge bases and `git diff base...head` silently uses one of them, which can hide a
+    # reverted protected file: take every base, less the paths that already equal base.
+    merge_bases = _git(repo, ["merge-base", "--all", base_commit, head_commit]).decode("ascii").split()
+    if not merge_bases:
+        raise GovernanceError("GIT_READ_OR_REVISION_FAILED")
+    changed = set().union(*map(diff, merge_bases))
+    if len(merge_bases) > 1:
+        changed &= diff(base_commit)
+    changed = sorted(changed)
     protected = [p for p in changed if is_protected(p)]
     data = None
     if protected:

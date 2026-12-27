@@ -10,10 +10,18 @@ def _utc(s):
 
 def evaluate(rows):
     """All event/market/player rows; block all collisions, never first-copy wins."""
+    rows=list(rows)  # a one-pass iterator must not be emptied by the duplicate scan
     keys=defaultdict(list)
+    answers=defaultdict(set)
     for i,r in enumerate(rows):
         if isinstance(r,dict):
-            keys[(r.get("event_id"),r.get("market"),r.get("player_id"),r.get("asof_utc"))].append(i)
+            k=(r.get("event_id"),r.get("market"),r.get("player_id"),r.get("asof_utc"))
+            if all(isinstance(x,str) for x in k):  # anything else is blocked below as invalid
+                try:moment=_utc(k[3])
+                except (ValueError,OverflowError):moment=k[3]
+                bet=tuple(x.strip() for x in k[:3])
+                keys[(*bet,moment)].append(i)
+                if type(r.get("outcome")) is int:answers[bet].add(r["outcome"])
     collisions={i for ids in keys.values() if len(ids)>1 for i in ids}
     good=[];blocked=[]
     for i,r in enumerate(rows):
@@ -21,6 +29,9 @@ def evaluate(rows):
         if not isinstance(r,dict):
             blocked.append({"index":i,"reasons":["INVALID_ROW"]});continue
         if i in collisions:reasons.append("DUPLICATE_EVENT_SNAPSHOT")
+        bet=(r.get("event_id"),r.get("market"),r.get("player_id"))
+        if all(isinstance(x,str) for x in bet) and len(answers.get(tuple(x.strip() for x in bet),()))>1:
+            reasons.append("OUTCOME_CONTRADICTS_ITSELF")
         for k in ("event_id","market","player_id","asof_utc","event_start_utc","probability","outcome","source_sha256","model_sha256"):
             if k not in r or r[k] is None:reasons.append("MISSING_"+k.upper())
         for k in ("source_sha256","model_sha256"):

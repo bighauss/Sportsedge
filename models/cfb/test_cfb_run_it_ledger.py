@@ -26,6 +26,30 @@ class Ledger(unittest.TestCase):
         self.assertEqual(len(e["card_sha256"]), 64)
         self.assertEqual(L.verify(self.p)[0]["entry_sha256"], e["entry_sha256"])
 
+    def real_doc(self, now=NOW):
+        cap = F.fixture()
+        card, projs, wh, ctx = R.run(copy.deepcopy(F.INTAKE), cap, now, lambda *_: cap["_weather"])
+        return R.recheck(R.to_doc(card, projs, wh, F.INTAKE, now, [], evaluated=ctx["evaluated"]), now)
+
+    def test_an_empty_card_still_freezes_every_evaluated_market(self):
+        # A game with no admitted play left no row and no game id in the chain: nothing to grade the
+        # model on, and the same game could be frozen again and again.
+        d = self.real_doc(); d["card"]["rows"] = []
+        for r in d["card"]["evaluated"]: r["admitted"] = False
+        e = R.freeze_ledger(d, self.p, NOW)
+        self.assertEqual(e["rows"], []); self.assertTrue(e["evaluated"]); self.assertTrue(e["game_ids"])
+        for r in e["evaluated"]:
+            self.assertFalse(r["admitted"])
+            self.assertTrue(r["cfbd_game_id"] and r["kickoff_utc"])
+            self.assertTrue(0 < r["p_model"] < 1 and 0 < r["p_market"] < 1)
+        with self.assertRaisesRegex(L.LedgerRefused, "GAME_ALREADY_FROZEN"):
+            R.freeze_ledger(d, self.p, NOW + dt.timedelta(minutes=5))
+        ko = dt.datetime.fromisoformat(min(r["kickoff_utc"] for r in d["card"]["evaluated"]))
+        with self.assertRaisesRegex(L.LedgerRefused, "GAME_ALREADY_KICKED_OFF"):
+            R.freeze_ledger(d, os.path.join(self.tmp, "late", "l.jsonl"), ko)
+        left = R.recheck(d, ko)["card"]["evaluated"]
+        self.assertTrue(all(dt.datetime.fromisoformat(r["kickoff_utc"]) > ko for r in left))
+
     def test_requires_recheck(self):
         d = doc(); del d["card"]["rechecked_utc"]
         with self.assertRaisesRegex(L.LedgerRefused, "NOT_RECHECKED"): R.freeze_ledger(d, self.p, NOW)
@@ -35,6 +59,13 @@ class Ledger(unittest.TestCase):
         with self.assertRaisesRegex(L.LedgerRefused, "GAME_ALREADY_FROZEN"):
             R.freeze_ledger(doc(), self.p, NOW + dt.timedelta(minutes=5))
         self.assertEqual(len(L.verify(self.p)), 1)
+
+    def test_refuses_a_game_that_has_kicked_off_since_the_recheck(self):
+        d = doc(); ko = dt.datetime.fromisoformat(min(g["kickoff_utc"] for g in d["model_projections"]["games"]))
+        with self.assertRaisesRegex(L.LedgerRefused, "GAME_ALREADY_KICKED_OFF"): R.freeze_ledger(d, self.p, ko)
+        self.assertEqual(L.verify(self.p), [])
+        again = R.recheck(d, ko)                                   # the recheck drops it; the rest still freezes
+        self.assertEqual(len(R.freeze_ledger(again, self.p, ko)["rows"]), len(again["card"]["rows"]))
 
     def test_tamper_detected(self):
         R.freeze_ledger(doc(), self.p, NOW)

@@ -145,6 +145,104 @@ class FollowUps(unittest.TestCase):
         self.assertEqual((len(rows), refused), (2, []))
 
 
+START = "2026-12-26T21:30:00.000Z"
+
+
+def own(name, market="reception_yds", **kw):
+    return dict({"player": name, "market": market, "line": 49.5, "over": -115, "under": -105,
+                 "captured_at": "2026-12-26T20:00:00Z", "scheduled_start": START}, **kw)
+
+
+class SameThingTwoSpellings(unittest.TestCase):
+    """The owner's capture wins, whatever way the two sources spell a player or a team."""
+    def test_owner_prop_wins_across_punctuation_accents_and_suffix(self):
+        for mine, theirs in (("Kenneth Walker", "Kenneth Walker III"), ("AJ Brown", "A.J. Brown"),
+                             ("Amon-Ra St Brown", "Amon-Ra St. Brown"), ("D\u2019Andre Swift", "D'Andre Swift"),
+                             ("Jose Ramirez", "Jos\u00e9 Ram\u00edrez")):
+            ez, _ = E.endzone_rows([dict(p(theirs), gsis_id="00-1")], ASOF)
+            out = E.merge([own(mine)], ez)
+            self.assertEqual([(r["player"], r["source"]) for r in out], [(mine, "owner_capture")], mine)
+            self.assertEqual(E.compare([own(mine)], ez)["matched"], 1)
+
+    def test_a_namesake_with_a_suffix_stays_a_second_player(self):
+        ez, refused = E.endzone_rows([dict(p("Michael Carter"), gsis_id="00-1"),
+                                      dict(p("Michael Carter II", line=9.5), gsis_id="00-2")], ASOF)
+        self.assertEqual((len(ez), refused), (2, []))
+        out = E.merge([own("Michael Carter")], ez)
+        self.assertEqual([(r["player"], r["source"]) for r in out],
+                         [("Michael Carter", "owner_capture"), ("Michael Carter II", "endzoneapi_draftkings")])
+        with self.assertRaisesRegex(ValueError, "ambiguous owner prop"):
+            E.merge([own("Michael Carter Jr.")], ez)
+
+    def test_one_id_spelled_two_ways_is_one_player(self):
+        rows, refused = E.endzone_rows([dict(p("A.J. Brown"), gsis_id="00-1"),
+                                        dict(p("AJ Brown", line=40.5), gsis_id="00-1", captured_at="2026-12-26T09:00:00Z")], ASOF)
+        self.assertEqual(([r["line"] for r in rows], refused), ([50.5], []))
+
+    def test_one_id_with_and_without_the_suffix_is_one_player(self):
+        old = dict(p("Kenneth Walker", line=40.5), gsis_id="00-1", captured_at="2026-12-26T09:00:00Z")
+        rows, refused = E.endzone_rows([dict(p("Kenneth Walker III"), gsis_id="00-1"), old], ASOF)
+        self.assertEqual(([(r["player"], r["line"]) for r in rows], refused), ([("Kenneth Walker III", 50.5)], []))
+
+    def test_a_suffix_is_not_ignored_when_the_ids_differ(self):
+        ez, _ = E.endzone_rows([dict(p("Michael Carter II"), gsis_id="00-2")], ASOF)
+        self.assertEqual(len(E.merge([own("Michael Carter", gsis_id="00-1")], ez)), 2)
+        self.assertNotEqual(E._name("Dee V", suffix=False), E._name("Dee", suffix=False))
+
+    def test_owner_game_wins_across_team_spellings(self):
+        ez, _ = E.endzone_game_rows([odds()], ASOF)
+        for away, home in (("Cincinnati Bengals", "Indianapolis Colts"), ("CIN Bengals", "IND Colts"), ("cin", "ind")):
+            g = dict(ez[0], away=away, home=home, spread=9.0, source="owner_capture"); del g["game_id"]
+            board = E.build_board({"games": [g]}, ez, E.endzone_rows([p()], ASOF)[0], E._t(ASOF))
+            self.assertEqual([(x["away"], x["spread"]) for x in board["games"]], [(away, 9.0)])
+            self.assertEqual([x["game"] for x in board["props"]], [[away, home]])
+        la = tweak(lambda x: x.update(away_team="LA", home_team="SEA", game_id="G2"))
+        ez, _ = E.endzone_game_rows([la], ASOF)
+        self.assertEqual(len(E.merge_games([dict(ez[0], away="LAR")], ez)), 1)
+
+    def test_reversed_home_and_away_is_refused_not_a_second_game(self):
+        ez, _ = E.endzone_game_rows([odds()], ASOF)
+        with self.assertRaisesRegex(ValueError, "both orientations"):
+            E.merge_games([dict(ez[0], away="IND", home="CIN")], ez)
+
+
+    def test_a_rematch_weeks_later_with_sides_swapped_is_a_second_game(self):
+        ez, _ = E.endzone_game_rows([odds()], ASOF)
+        later = dict(ez[0], away="IND", home="CIN", kickoff="2027-01-09T21:30:00Z", game_id="G9")
+        self.assertEqual(len(E.merge_games([later], ez)), 2)
+
+    def test_board_prop_owner_ladder_wins_across_suffix_but_namesakes_both_stay(self):
+        gm, _ = E.endzone_game_rows([odds()], ASOF)
+        mine = dict(own("Kenneth Walker"), book="DK", game=["Bengals", "Colts"], file="8.03.35", odds=-110, line=51)
+        ez, _ = E.endzone_rows([dict(p("Kenneth Walker III"), gsis_id="1"), dict(p("Michael Carter"), gsis_id="2"),
+                                dict(p("Michael Carter II"), gsis_id="3")], ASOF)
+        board = E.build_board({"props": [mine]}, gm, ez, E._t(ASOF))
+        self.assertEqual([x["player"] for x in board["props"]], ["Kenneth Walker", "Michael Carter", "Michael Carter II"])
+        board = E.build_board({"props": [dict(mine, player="Michael Carter")]}, gm, ez, E._t(ASOF))
+        self.assertEqual([x["player"] for x in board["props"]], ["Michael Carter", "Kenneth Walker III", "Michael Carter II"])
+
+    def test_a_player_the_owner_lists_twice_with_and_without_suffix_is_not_doubled(self):
+        ez, _ = E.endzone_rows([dict(p("Michael Carter II"), gsis_id="00-2")], ASOF)
+        out = E.merge([own("Michael Carter"), own("Michael Carter II")], ez)
+        self.assertEqual([r["source"] for r in out], ["owner_capture"] * 2)
+        self.assertEqual(E._provider_rows([own("Michael Carter"), own("Michael Carter II")], ez), [[], ez])
+
+
+class QuoteSanity(unittest.TestCase):
+    def test_quote_older_than_a_day_is_not_the_current_price(self):
+        rows, refused = E.endzone_rows([p(cap="2026-12-25T20:29:59Z")], ASOF)
+        self.assertEqual((rows, refused[0]["reason"]), ([], "captured more than 24 h before the run"))
+        rows, refused = E.endzone_game_rows([odds(cap="2026-12-20T12:00:00Z")], ASOF)
+        self.assertEqual((rows, refused[0]["reason"]), ([], "captured more than 24 h before the run"))
+
+    def test_two_prices_that_together_beat_even_money_are_refused(self):
+        """One book never offers +150 on both sides: a price is wrong, and it would show as free EV."""
+        rows, refused = E.endzone_rows([p(o=150, u=140), p("B", o=100, u=100)], ASOF)
+        self.assertEqual(([r["player"] for r in rows], refused[0]["reason"]), (["B"], "NOVIG_SUM_OUT_OF_RANGE: overround -0.183"))
+        for bad in ({"ml_home": 341, "ml_away": 436}, {"spread_home_odds": 112}, {"total_under_odds": 140}):
+            rows, refused = E.endzone_game_rows([tweak(lambda g: None, **bad)], ASOF)
+            self.assertEqual((rows, len(refused)), ([], 1), bad)
+
 class QuoteSanityAndOrientation(unittest.TestCase):
     """Adversarial intake findings, 2026-12-26 (synthetic prices only)."""
     def test_impossible_or_implausible_game_pairs_refused(self):
@@ -195,8 +293,11 @@ class ReviewDot866(unittest.TestCase):
             with self.subTest(away=away, home=home), self.assertRaisesRegex(ValueError, "both orientations"):
                 E.build_board({"games": [self.owner_game(away, home, spread=9.5, ml_a=-436, ml_h=341)]}, gm, [],
                               E._t(ASOF))
-        with self.assertRaises(ValueError):   # same orientation, different case: still one matchup twice
-            E.build_board({"games": [self.owner_game("cin", "IND ", spread=9.5)]}, gm, [], E._t(ASOF))
+        # same orientation, different case: one matchup, and the owner's row is the one kept
+        board = E.build_board({"games": [self.owner_game("cin", "IND ", spread=9.5, ml_a=341, ml_h=-436)]}, gm, [], E._t(ASOF))
+        self.assertEqual(len(board["games"]), 1)
+        with self.assertRaises(ValueError):   # listed twice inside one capture
+            E.build_board({"games": [self.owner_game("cin", "IND "), self.owner_game("CIN", "IND")]}, [], [], E._t(ASOF))
 
     def test_explicit_alt_spread_marker_refused(self):
         for snap in (dict(market="Alt Spread"), dict(market_type="alternate_spreads"), dict(is_alternate=True),

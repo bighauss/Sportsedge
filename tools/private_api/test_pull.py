@@ -48,11 +48,12 @@ class Vault(unittest.TestCase):
         X25519PublicKey.from_public_bytes(base64.b64decode(Path(P.__file__).with_name("vault_public_key.txt").read_bytes().strip()))
 
     def test_tampered_or_wrong_key_fails_closed(self):
+        from cryptography.exceptions import InvalidTag
         sealed = P.seal(b"x", self.pub)
-        with self.assertRaises(Exception):
+        with self.assertRaises(InvalidTag):
             P.unseal(sealed[:-1] + bytes([sealed[-1] ^ 1]), self.priv)
         other, _ = P.new_keypair()
-        with self.assertRaises(Exception):
+        with self.assertRaises(InvalidTag):
             P.unseal(sealed, other)
 
 

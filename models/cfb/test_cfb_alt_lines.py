@@ -51,7 +51,7 @@ class Intake(unittest.TestCase):
     def test_ladders_are_kept_per_line_with_exact_prices(self):
         lines, rep = C.convert(self.rows(), GAMES, "2026-12-12")
         L = lines[0]
-        self.assertEqual(rep, [("Alpha @ Beta", "OK")])
+        self.assertEqual(rep, [("Alpha @ Beta", "OK"), ("Alpha @ Beta", "MARKET_NOT_CONVERTED Alt Team Total x1")])
         self.assertEqual(L["altSpreads"], [[-10.5, 250, -330], [-7.5, 150, -180], [3.5, -210, 175]])
         self.assertEqual(L["altTotals"], [[44.5, -220, 180], [58.5, 190, -235]])
         self.assertNotIn("altTeamTotals", L)
@@ -67,7 +67,7 @@ class Intake(unittest.TestCase):
         rows = [dict(r, game="Beta @ Alpha") for r in self.rows()]
         lines, rep = C.convert(rows, GAMES, "2026-12-12")
         L = lines[0]
-        self.assertEqual(rep, [("Beta @ Alpha", "FLIPPED_TO_CFBD")])
+        self.assertEqual(rep, [("Beta @ Alpha", "FLIPPED_TO_CFBD"), ("Beta @ Alpha", "MARKET_NOT_CONVERTED Alt Team Total x1")])
         self.assertEqual(L["altSpreads"], [[-3.5, 175, -210], [7.5, -180, 150], [10.5, -330, 250]])
         self.assertEqual(L["altTotals"], [[44.5, -220, 180], [58.5, 190, -235]])
 

@@ -18,6 +18,7 @@ import urllib.request
 from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 BASE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
 UA = {"User-Agent": "sportsedge-research"}
@@ -51,10 +52,18 @@ def _team(t):
     return TEAM_ALIAS.get(t, t)
 
 
+def eastern_day(asof_utc):
+    """nflverse gameday is the US Eastern date, so asof is compared on that calendar (as runit_nfl does)."""
+    t = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+    if t.tzinfo is None:
+        raise ValueError("asof_utc must include a timezone")
+    return t.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+
+
 def history_state(history_csv, asof_utc, window=8):
     """(modal starter name per team over last `window` completed games before asof day, upcoming rows)."""
     rows = list(csv.DictReader(open(history_csv)))
-    day = asof_utc[:10]
+    day = eastern_day(asof_utc)
     done = sorted((r for r in rows if r.get("away_score") not in ("", None) and r.get("home_score") not in ("", None)
                    and r.get("gameday", "") < day), key=lambda r: (r["gameday"], r.get("gametime", "")))
     hist = defaultdict(lambda: deque(maxlen=window))

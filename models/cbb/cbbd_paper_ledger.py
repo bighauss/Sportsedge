@@ -244,6 +244,10 @@ def grade_market(m, final):
 def final_entries(finals, provider_raw, provider_manifest, second_source=None):
     """Attach verified finals by EXACT game ID; never edits a card row."""
     original_sha = verify_provider_originals(finals, provider_raw, provider_manifest)
+    sources = {}
+    if second_source is not None:   # exact ESPN event per CBBD game, from the verified original bytes
+        import cbb_second_source as SS
+        sources = SS.source_games(_load(provider_raw)[0])
 
     def build(entries, now):
         games, graded = _cards(entries), _done(entries, "FINAL_ATTACHED")
@@ -285,8 +289,8 @@ def final_entries(finals, provider_raw, provider_manifest, second_source=None):
                 census["blocked:" + str(exc)] += 1
                 continue
             if second_source is not None:   # independent ESPN confirmation (cbb_second_source); held, not graded
-                import cbb_second_source as SS
-                verdict, _ = SS.confirm(f["home_score"], f["away_score"], p["tip"], second_source)
+                verdict, _ = SS.confirm_game(f["home_score"], f["away_score"], p["tip"], second_source,
+                                             source=sources.get(gid))
                 if verdict != "SECOND_SOURCE_AGREES":
                     census["held:" + verdict] += 1
                     continue

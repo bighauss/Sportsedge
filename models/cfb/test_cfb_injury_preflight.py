@@ -1,5 +1,6 @@
 """A bad operator injury file must not spend CFBD quota."""
 import contextlib
+import datetime as dt
 import io
 import json
 import os
@@ -12,7 +13,15 @@ import cfb_run_it as runner
 import cfb_injury_intake as injury
 
 
+START = dt.datetime(2026, 12, 17, 18, 0, tzinfo=dt.timezone.utc)      # six hours after the files' review time
+
+
 class InjuryPreflight(unittest.TestCase):
+    def setUp(self):
+        clock = patch.object(runner, "_service_start_utc", return_value=START)
+        clock.start()
+        self.addCleanup(clock.stop)
+
     def test_invalid_bowl_injury_inputs_hold_before_cfbd(self):
         template = {
             "schema": injury.SCHEMA, "reviewed_utc": "2026-12-17T12:00:00+00:00",
@@ -142,7 +151,7 @@ class ProspectivePostseasonReview(unittest.TestCase):
         return {"schema": injury.SCHEMA, "reviewed_utc": reviewed,
                 "teams_reviewed": list(teams), "injuries": []}
 
-    START = __import__("datetime").datetime(2026, 12, 17, 18, 0, tzinfo=__import__("datetime").timezone.utc)
+    START = START
 
     def test_holds_before_cfbd(self):
         cases = (

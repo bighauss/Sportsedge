@@ -15,7 +15,8 @@ STATUSES = {'on_card', 'deduped_same_signal', 'negative_ev', 'below_2pct',
 GAME_MARKETS = {'Spread': 'SPREAD', 'Moneyline': 'ML', 'Total': 'TOTAL',
                 '1H Spread': 'SPREAD', '1H ML': 'ML', '1H Total': 'TOTAL',
                 'Alt Spread': 'SPREAD', 'Alt Total': 'TOTAL',
-                'Team Total': 'TEAM_TOTAL', 'Alt Team Total': 'TEAM_TOTAL'}
+                'Team Total': 'TEAM_TOTAL', 'Alt Team Total': 'TEAM_TOTAL',
+                '1H Alt Spread': 'SPREAD', '1H Alt Total': 'TOTAL', '1H Team Total': 'TEAM_TOTAL'}
 PROPS = {'Rec Yds', 'Receptions', 'Rush Yds', 'Rush+Rec Yds', 'Pass TDs', 'Pass Yds'}
 
 
@@ -26,10 +27,12 @@ def _market(row, event_id, spec=None):
     prefix = '1H ' if half else ''
     number = r'([+-]?[0-9]+(?:\.[0-9]+)?)'
     if kind == 'TEAM_TOTAL':
-        match = re.fullmatch('([A-Z]+) (Over|Under) ' + number, row['selection'])
+        # D2 writes "NYJ Over 20.5"; the runner (extra_markets) writes "NYJ TT Over 20.5" / "NYJ 1H TT Over 10.5".
+        label = '1H TT ' if half else '(?:TT )?'
+        match = re.fullmatch('([A-Z]+) ' + label + '(Over|Under) ' + number, row['selection'])
         if not match or spec is None or match[1] not in (home, away):
             raise ledger.Blocked('INVALID_CSV_SELECTION')
-        return Market('NFL', event_id, kind, 'FG', match[2].upper(), line=match[3],
+        return Market('NFL', event_id, kind, '1H' if half else 'FG', match[2].upper(), line=match[3],
                       team_id=spec['home_id'] if match[1] == home else spec['away_id'],
                       settlement='POSTED_RULES')
     if kind == 'TOTAL':

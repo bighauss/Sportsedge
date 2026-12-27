@@ -82,12 +82,39 @@ class GapHold(unittest.TestCase):
         self.assertEqual([w.split(":")[0] + w.split(":")[1] for _, w in refused],
                          ["Spread above HOLD_GAP_OVER_12", "Spread below HOLD_GAP_OVER_12"])
 
+    def test_gap_is_measured_on_the_no_vig_basis_when_the_line_can_push(self):
+        # The no-vig price is a chance given no push; a whole-number rung's p_model is not.
+        def r(p, m, k): return dict(row(1, "Alt Spread", p, .05, f"1|SIDE|{p}"), p_model=m, p_market=k, p_push=.10)
+        kept, refused = R.gap_hold([r("hidden", .57, .5), r("not_a_gap", .37, .5)])     # .633 and .411 given no push
+        self.assertEqual([x["pick"] for x in kept], ["not_a_gap"])
+        self.assertIn("HOLD_GAP_OVER_12", refused[0][1])
+        self.assertIn("HOLD_GAP_UNKNOWN", R.gap_hold([dict(r("all_push", .5, .5), p_push=1.0)])[1][0][1])
+
     def test_run_names_the_hold_and_ranks_nothing_over_12(self):
         cap = fixture()
         card, _, wh, _ = R.run(copy.deepcopy(INTAKE), cap, dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00"),
                                lambda *_: cap["_weather"])
         self.assertTrue(all(abs(r["p_model"] - r["p_market"]) <= .12 + 1e-9 for r in card))
         self.assertTrue(any("HOLD_GAP_OVER_12" in w for _, w in wh))
+
+
+class Disposition(unittest.TestCase):
+    """Every priced row says why it is or is not on the card, so no consumer can revive a dropped row."""
+    NOW = dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00")
+
+    def test_every_evaluated_row_carries_all_its_reasons(self):
+        cap = fixture()
+        for g in cap["games"]: g["seasonType"] = "postseason"
+        card, _, wh, ctx = R.run(copy.deepcopy(INTAKE), cap, self.NOW, lambda *_: cap["_weather"])
+        ev = ctx["evaluated"]
+        self.assertTrue(ev)
+        for r in ev:
+            self.assertEqual(r["admitted"], r["reasons"] == [], r)
+            if r["ev_blend"] <= 0: self.assertIn("NO_POSITIVE_BLENDED_EV", r["reasons"])
+            if r["direction"] == "over" and r["line"] > r["proj"]: self.assertIn("CONTRADICTS_PROJECTION", r["reasons"])
+            if r["direction"] == "over": self.assertIn("BIAS_SUSPECT_431", r["reasons"])
+            if abs(r["p_model"] / (1 - (r["p_push"] or 0)) - r["p_market"]) > .1201: self.assertIn("HOLD_GAP_OVER_12", r["reasons"])
+        self.assertEqual(sum(r["admitted"] for r in ev), len(card))
 
 
 class GamesPlayed(unittest.TestCase):

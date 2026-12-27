@@ -6,7 +6,8 @@ return empty lists; CFBD has no injury endpoint). So injuries come from this fol
 In the GitHub app: add `models/cfb/injuries/<YYYY-MM-DD>.json` (copy `EXAMPLE.json`, which uses
 placeholder names), then run **CFB RUN IT** with `injuries_path` set to that file.
 
-- `reviewed_utc`: when you checked (UTC). Older than 6 h -> card says INJURY_REVIEW_STALE.
+- `reviewed_utc`: when you checked (UTC). Older than 6 h -> card says INJURY_REVIEW_STALE. Older than
+  24 h -> it covers no team: games with an `OUT` row are withheld, and a bowl run does not start.
 - `teams_reviewed`: every team you checked, **even if it has no injuries**. Teams on the
   card that are not listed show `INJURY_COVERAGE_PARTIAL` / "injury coverage missing".
 - `injuries[]`: `team`, `player`, `position`, `status` (OUT / DOUBTFUL / QUESTIONABLE / PROBABLE),

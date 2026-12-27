@@ -24,6 +24,7 @@ import csv
 import json
 import re
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -38,14 +39,26 @@ TIP_TOLERANCE_S = 900
 ALIAS = {"umass": "massachusetts", "appalachianstate": "appstate", "appalachiannstate": "appstate", "mdeasternshore": "marylandeasternshore",
          "mdeastern": "marylandeasternshore", "saintjosephs": "stjosephs", "albanyny": "ualbany", "etsu": "easttennesseestate", "umkc": "kansascity",
          "semissouri": "southeastmissouristate", "csubakersfield": "calstatebakersfield",
-         "nichollsstate": "nicholls", "saintbonaventure": "stbonaventure"}
+         "nichollsstate": "nicholls", "saintbonaventure": "stbonaventure", "miamifl": "miami"}
 
 
 class BoardConflict(ValueError):
     """Two different quotes for the same game/period/market: refuse the whole board."""
 
 
+# Schools X for which "X State" is a different Division I school (season-2027 schedule).
+STATE_TWINS = frozenset(
+    "alabama arizona arkansas chicago colorado delaware florida georgia idaho illinois indiana iowa jacksonville "
+    "kansas kentucky michigan missouri montana newmexico northdakota northwestern ohio oklahoma oregon portland "
+    "sandiego sanfrancisco southcarolina southdakota tennessee texas utah washington".split())
+
+TWINS = ({"miami", "miamioh"}, {"stmarys", "mountstmarys"})      # other schools whose names contain each other
+
+
 def norm(s):
+    s = "".join(c for c in unicodedata.normalize("NFKD", s.replace("…", "")) if not unicodedata.combining(c))
+    s = re.sub(r"^\s*#?\d{1,2}\s+", "", s)                  # poll rank printed before the name
+    s = re.sub(r"\bst\.?\s*$", "state", s, flags=re.I)     # "Michigan St." is Michigan State, never Michigan
     s = s.lower().replace("…", "").replace("'", "").replace("saint ", "st ").replace("st. ", "st ")
     return re.sub(r"[^a-z0-9]", "", s)
 
@@ -53,22 +66,32 @@ def norm(s):
 def score(dk, cb):
     """3 exact/alias, 2 DK-truncated prefix, 1 substring (len>=5), 0 none."""
     a, b = norm(dk), norm(cb)
+    if dk.endswith("…") and a == b:
+        return 0                                              # shown cut off, so the school's name is longer than b
     a = ALIAS.get(a, a)
     if a == b:
         return 3
     if dk.endswith("…") and b.startswith(a):
         return 2
+    if any(x == y + "state" and y in STATE_TWINS or {x, y} in TWINS for x, y in ((a, b), (b, a))):
+        return 0
     if len(a) >= 5 and (a in b or b in a):
         return 1
     return 0
 
 
 def find(away, home, lookup):
-    """(lookup_game, swapped, n_candidates); None when there is no single best match."""
+    """(lookup_game, swapped, n_candidates); None when there is no single best match.
+
+    A substring (1) counts only beside a team that is certain: two loose names are another game at the same hour
+    (Georgia @ Tennessee against Georgia Southern @ Tennessee Tech)."""
+    def pair(a, b):
+        return min(a, b) if max(a, b) >= 2 else 0
+
     best = []
     for g in lookup:
-        s0 = min(score(away, g["away_cbbd"]), score(home, g["home_cbbd"]))
-        s1 = min(score(away, g["home_cbbd"]), score(home, g["away_cbbd"]))
+        s0 = pair(score(away, g["away_cbbd"]), score(home, g["home_cbbd"]))
+        s1 = pair(score(away, g["home_cbbd"]), score(home, g["away_cbbd"]))
         if s0:
             best.append((s0, False, g))
         if s1:
@@ -86,6 +109,14 @@ def ct_to_utc(date, tm):
 
 def _sgn(v):
     return v if v.startswith(("-", "+")) else "+" + v
+
+
+def _mirror(a, b):
+    """True when the two teams' spreads are the same number with opposite signs (a misread sign or digit is not)."""
+    try:
+        return float(a.replace("\u2212", "-")) == -float(b.replace("\u2212", "-"))
+    except ValueError:
+        return a.strip().upper() == b.strip().upper() and not re.search(r"\d", a)          # both "PK"
 
 
 def build(date, pages, tt_pages, lookup):
@@ -111,13 +142,21 @@ def build(date, pages, tt_pages, lookup):
                 continue
             games[norm(A)] = games[norm(H)] = (H, A, g["tip_utc"])
             sp, tot, ml = x["sp"], x["tot"], x["ml"]
-            # sp: [DK-away line, DK-away px, DK-home line, DK-home px]; CBBD home = DK away when swapped
-            h_line, h_px, a_px = (_sgn(sp[0]), sp[1], sp[3]) if swapped else (_sgn(sp[2]), sp[3], sp[1])
             base = dict(sport="CBB", home=H, away=A, period=per, tip_utc=g["tip_utc"], source="screenshot")
-            rows.append(dict(base, market="SPREAD", line=h_line, price_a=h_px, price_b=a_px))
-            if not (tot[0].startswith("O ") and tot[2].startswith("U ") and tot[0][2:] == tot[2][2:]):
-                raise BoardConflict(f"{key} {per}: over/under lines disagree {tot}")
-            rows.append(dict(base, market="TOTAL", line=tot[0][2:], price_a=tot[1], price_b=tot[3]))
+            # sp: [DK-away line, DK-away px, DK-home line, DK-home px]; CBBD home = DK away when swapped
+            if sp:
+                if not _mirror(sp[0], sp[2]):
+                    raise BoardConflict(f"{key} {per}: the two sides' spreads do not mirror {sp[0]} / {sp[2]}")
+                h_line, h_px, a_px = (_sgn(sp[0]), sp[1], sp[3]) if swapped else (_sgn(sp[2]), sp[3], sp[1])
+                rows.append(dict(base, market="SPREAD", line=h_line, price_a=h_px, price_b=a_px))
+            else:
+                audit.append((per, key, "SPREAD_NOT_POSTED"))
+            if tot:
+                if not (tot[0].startswith("O ") and tot[2].startswith("U ") and tot[0][2:] == tot[2][2:]):
+                    raise BoardConflict(f"{key} {per}: over/under lines disagree {tot}")
+                rows.append(dict(base, market="TOTAL", line=tot[0][2:], price_a=tot[1], price_b=tot[3]))
+            else:
+                audit.append((per, key, "TOTAL_NOT_POSTED"))
             if ml:
                 rows.append(dict(base, market="ML", line="", price_a=ml[0] if swapped else ml[1],
                                  price_b=ml[1] if swapped else ml[0]))
@@ -129,7 +168,7 @@ def build(date, pages, tt_pages, lookup):
     for per, items in tt_pages:
         for t in items:
             k = ALIAS.get(norm(t["team"]), norm(t["team"]))
-            hit = [v for kk, v in games.items() if kk == k]
+            hit = [] if t["team"].endswith("…") else [v for kk, v in games.items() if kk == k]
             if not hit:  # exact or alias only: substring fallbacks mis-assign (Louisiana Tech vs Louisiana)
                 hit = list({v for v in games.values() if max(score(t["team"], v[0]), score(t["team"], v[1])) == 3})
             if len(hit) != 1:

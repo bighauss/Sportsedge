@@ -126,8 +126,8 @@ def situational_census(event, *, roster, rest, weather):
         issues.append("OFFICIAL_INACTIVES_NOT_CONFIRMED")
     home_rest = _num(s["home_rest_days"], "HOME_REST_DAYS", 0, 30)
     away_rest = _num(s["away_rest_days"], "AWAY_REST_DAYS", 0, 30)
-    travel = _num(s["away_travel_km"], "AWAY_TRAVEL_KM", 0, 7500)
-    zones = _num(s["away_time_zones_crossed"], "AWAY_TIME_ZONES", 0, 6)
+    travel = _num(s["away_travel_km"], "AWAY_TRAVEL_KM", 0, 20038)      # half the earth round
+    zones = _num(s["away_time_zones_crossed"], "AWAY_TIME_ZONES", 0, 12)
     for name, value in (
         ("HOME_REST_DAYS", home_rest), ("AWAY_REST_DAYS", away_rest),
         ("AWAY_TRAVEL_KM", travel), ("AWAY_TIME_ZONES", zones),

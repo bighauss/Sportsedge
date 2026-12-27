@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import json
 import math
+import re
+from collections import Counter
 from statistics import NormalDist
 
 N = NormalDist()
@@ -53,6 +55,15 @@ def nv(a, b):
     return x / (x + y), y / (x + y)
 
 
+OVERROUND_RANGE = (-0.005, 0.25)   # same admission rule as the CBB and CFB runners
+
+
+def pair_refusal(a, b):
+    """Reason if a two-sided quote cannot be one real book pair (implied sum out of range), else ''."""
+    over = imp(a) + imp(b) - 1
+    return "" if OVERROUND_RANGE[0] <= over <= OVERROUND_RANGE[1] else f"novig_sum_out_of_range:{over:.3f}"
+
+
 def cover(mu, sd, line):
     if line == int(line):
         hi = N.cdf((line + 0.5 - mu) / sd)
@@ -67,8 +78,7 @@ def pois_ge(lam, k):
 def _row(game, mkt, sel, odds, pw, pp, mkp, note, kind="game", **extra):
     d = dec(odds)
     ev = pw * (d - 1) - (1 - pw - pp)
-    bw = BLEND_MODEL * pw + (1 - BLEND_MODEL) * mkp * (1 - pp)
-    bev = bw * (d - 1) - (1 - bw - pp)
+    bev = blended_ev(pw, pp, mkp, odds)
     r = dict(game=game, kind=kind, market=mkt, selection=sel, odds=odds,
              model_p=pw, p_push=pp, market_p=mkp, raw_ev=ev, blended_ev=bev,
              note=note, status=None, reject_reason="", qualifies=False,
@@ -116,6 +126,21 @@ def _bad_game(g, with_h1=True):
     return ""
 
 
+def _conflicting_quote(g, with_h1=True):
+    """Reason when a moneyline and its spread name different favourites, else ''."""
+    for pre in ("", "h1_") if with_h1 else ("",):
+        if _favourites_disagree(g[pre + "spread"], g[pre + "ml_a"], g[pre + "ml_h"]):
+            return f"conflicting_quote:{pre}moneyline_vs_{pre}spread"
+    return ""
+
+
+def _favourites_disagree(spread, ml_a, ml_h):
+    """True when a spread of 2.5+ and the moneyline name different favourites: one of the two quotes has its
+    sides swapped (which one is unknown), so the game cannot be priced."""
+    pa, ph = imp(ml_a), imp(ml_h)
+    return abs(spread) >= 2.5 and pa != ph and (ph > pa) != (spread < 0)
+
+
 H1_FIELDS = ("h1_spread", "h1_a", "h1_h", "h1_total", "h1_o", "h1_u", "h1_ml_a", "h1_ml_h")
 H1_NO_PRICE = "NO_PRICE:1h_lines_not_on_board"
 
@@ -155,7 +180,7 @@ def _bad_prop(x):
     kind = PROP_MARKETS[x["file"]][3]
     if not _num(k) or k <= 0 or (kind == "p" and k != int(k)) or k > 1000:
         return "invalid_input:line"
-    return ""
+    return pair_refusal(x["odds"], x["under"]) if _american(x.get("under")) else ""
 
 
 def game_rows(g, proj, legacy_note_rounding=True, include_h1=True):
@@ -210,16 +235,31 @@ def game_rows(g, proj, legacy_note_rounding=True, include_h1=True):
                 r["status"] = "filtered_contradicts_projection"
                 r["reject_reason"] = (f"projection {r['proj_value']:.3f} "
                                       f"(compared as {t}) not on {'Over' if over else 'Under'} side of {r['line']}")
+    for mkt in dict.fromkeys(r["market"] for r in out):
+        pair = [r for r in out if r["market"] == mkt]
+        why = pair_refusal(pair[0]["odds"], pair[1]["odds"])
+        for r in pair if why else ():
+            r.update(status="rejected_input", reject_reason=why, model_p=None)   # kept as a row, never priced
     return out
+
+
+def _h1_blank_offers(g):
+    return [("1H Spread", f"{g['home']} 1H spread"), ("1H Spread", f"{g['away']} 1H spread"),
+            ("1H Total", "1H Over"), ("1H Total", "1H Under"),
+            ("1H ML", f"{g['home']} 1H ML"), ("1H ML", f"{g['away']} 1H ML")]
 
 
 def game_offers(g):
     """The 12 original offers of a well-formed game input, in game_rows order,
-    without pricing: used to keep each known offer when the game is rejected."""
-    a, h, sp, s1 = g["away"], g["home"], g["spread"], g["h1_spread"]
-    return [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
-            ("Total", f"Over {g['total']}", g["o"]), ("Total", f"Under {g['total']}", g["u"]),
-            ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"]),
+    without pricing: used to keep each known offer when the game is rejected.
+    With no 1H quote on the board (audit D7) the six 1H offers carry no odds."""
+    a, h, sp, s1 = g["away"], g["home"], g["spread"], g.get("h1_spread")
+    fg = [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
+          ("Total", f"Over {g['total']}", g["o"]), ("Total", f"Under {g['total']}", g["u"]),
+          ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"])]
+    if _h1_absent(g):
+        return fg + [(m, sel, None) for m, sel in _h1_blank_offers(g)]
+    return fg + [
             ("1H Spread", f"{h} 1H {s1:+g}", g["h1_h"]), ("1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"]),
             ("1H Total", f"1H Over {g['h1_total']}", g["h1_o"]), ("1H Total", f"1H Under {g['h1_total']}", g["h1_u"]),
             ("1H ML", f"{h} 1H ML", g["h1_ml_h"]), ("1H ML", f"{a} 1H ML", g["h1_ml_a"])]
@@ -252,14 +292,17 @@ def prop_row(x, gm, proj, market_total):
     return row
 
 
+PROP_SEL = re.compile(r"^(.+) \d+(?:\.\d+)?\+ ")        # "Name 50+ Rec Yds", half-point lines included
+
+
 def _signal(x):
     s = x["selection"]
     if x["market"] in ("Spread", "Moneyline", "1H Spread", "1H ML", "Alt Spread", "1H Alt Spread"):
         return x["game"] + s.split()[0]
     if "Total" in x["market"]:
         return x["game"] + ("O" if "Over" in s else "U")
-    p = s.split(" ")
-    return p[0] + p[1] + x["market"]
+    m = PROP_SEL.match(s)
+    return x["game"], m.group(1) if m else s, x["market"]
 
 
 def team_abbr(name, abbr):
@@ -271,6 +314,10 @@ def team_abbr(name, abbr):
     top = max(n for n, _ in hits)
     found = {v for n, v in hits if n == top}
     return found.pop() if len(found) == 1 else None
+
+
+def _prop_key(x, abbr):
+    return (*(team_abbr(t, abbr) for t in x["game"]), x["file"], " ".join(x["player"].split()), x["line"])
 
 
 def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
@@ -302,7 +349,7 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             elif gm not in projections:
                 reason = "missing_input:projection"
             else:
-                reason = _bad_proj(projections[gm])
+                reason = _conflicting_quote(g, with_h1=not h1_absent) or _bad_proj(projections[gm])
         built = None
         if not reason:
             try:
@@ -311,9 +358,7 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
                     built += [dict(game=gm, kind="game", market=mkt, selection=sel, odds=None,
                                    status="rejected_input", reject_reason=H1_NO_PRICE, input_index=i,
                                    qualifies=False, on_image=False, display_rank=None)
-                              for mkt, sel in (("1H Spread", f"{g['home']} 1H spread"), ("1H Spread", f"{g['away']} 1H spread"),
-                                               ("1H Total", "1H Over"), ("1H Total", "1H Under"),
-                                               ("1H ML", f"{g['home']} 1H ML"), ("1H ML", f"{g['away']} 1H ML"))]
+                              for mkt, sel in _h1_blank_offers(g)]
             except (ArithmeticError, ValueError, TypeError) as exc:
                 reason = f"pricing_error:{type(exc).__name__}"
         if reason and well_formed:
@@ -332,7 +377,10 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
         seen_games.add(gm)
         proj[gm], mtot[gm] = projections[gm], g["total"]
         rows.extend(built)
-    seen_props = set()
+    seen_props, prop_prices = set(), {}
+    for x in props:
+        if not _bad_prop(x):
+            prop_prices.setdefault(_prop_key(x, abbr), set()).add((x["odds"], x.get("under")))
     for i, x in enumerate(props):
         reason = _bad_prop(x)
         xd = x if isinstance(x, dict) else {}
@@ -349,7 +397,9 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             rows.append(dict(base, reject_reason="unknown_team")); continue
         gm = f"{ha}@{hh}"
         base["game"] = gm
-        key = (gm, x["file"], x["player"], x["line"])
+        key = _prop_key(x, abbr)
+        if len(prop_prices[key]) > 1:            # which quote is current is unknown: hold every copy, as for games
+            rows.append(dict(base, reject_reason="conflicting_duplicate_offer")); continue
         if key in seen_props:
             rows.append(dict(base, reject_reason="duplicate_offer")); continue
         seen_props.add(key)
@@ -357,10 +407,34 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             rows.append(dict(base, reject_reason="game_not_on_slate")); continue
         try:
             rows.append(prop_row(x, gm, proj[gm], mtot[gm]))
+            rows[-1]["other_side_odds"] = x["under"] if _american(x.get("under")) else None
         except (ArithmeticError, ValueError, TypeError) as exc:
             rows.append(dict(base, reject_reason=f"pricing_error:{type(exc).__name__}"))
 
-    # qualification (v3 card rule), then dedupe by signal in blended-EV order
+    qualify(rows)
+    mark_display(rows)
+
+    attempted = 12 * len(seen_games) + rejected_offer_rows + malformed_games + len(props)
+    summary = dict(filter_basis="v3_note_1dp" if legacy_note_rounding else "full_precision",
+                   games_input=len(games), props_input=len(props), attempted_rows=attempted, **tallies(rows))
+    if summary["ledger_rows"] != attempted:
+        raise AssertionError(f"denominator mismatch {summary}")
+    return rows, summary
+
+
+def blended_ev(pw, pp, market_p, odds):
+    """EV at the v3 blend; the no-vig market price is a chance given no push."""
+    d, bw = dec(odds), BLEND_MODEL * pw + (1 - BLEND_MODEL) * market_p * (1 - pp)
+    return bw * (d - 1) - (1 - bw - pp)
+
+
+def tallies(rows):
+    return dict(ledger_rows=len(rows), status_counts=dict(Counter(r["status"] for r in rows)),
+                qualifies=sum(r["qualifies"] for r in rows), on_image=sum(r["on_image"] for r in rows))
+
+
+def qualify(rows):
+    """v3 card rule on every row whose status is still None, then dedupe by signal in blended-EV order."""
     live = [r for r in rows if r["status"] is None]
     elig = sorted([r for r in live if EV_MIN <= r["raw_ev"] <= EV_MAX and r["blended_ev"] > 0],
                   key=lambda r: -r["blended_ev"])
@@ -379,9 +453,15 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
                            "below_2pct" if r["raw_ev"] < EV_MIN else
                            "nonpositive_blended_ev" if r["blended_ev"] <= 0 else
                            "deduped_same_signal")
-    # display subset: top N by raw EV, max props per game
+    return rows
+
+
+def mark_display(rows):
+    """Display subset of the qualifying rows no policy holds: top N by raw EV, max props per game."""
     per_game, rank = {}, 0
-    for r in sorted([r for r in rows if r["qualifies"]], key=lambda r: -r["raw_ev"]):
+    for r in rows:
+        r["on_image"], r["display_rank"] = False, None
+    for r in sorted([r for r in rows if r["qualifies"] and not r.get("policy_holds")], key=lambda r: -r["raw_ev"]):
         if rank >= IMAGE_TOP_N:
             break
         if r["kind"] == "prop":
@@ -390,14 +470,4 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             per_game[r["game"]] = per_game.get(r["game"], 0) + 1
         rank += 1
         r["on_image"], r["display_rank"] = True, rank
-
-    attempted = 12 * len(seen_games) + rejected_offer_rows + malformed_games + len(props)
-    from collections import Counter
-    summary = dict(filter_basis="v3_note_1dp" if legacy_note_rounding else "full_precision",
-                   games_input=len(games), props_input=len(props), attempted_rows=attempted,
-                   ledger_rows=len(rows), status_counts=dict(Counter(r["status"] for r in rows)),
-                   qualifies=sum(r["qualifies"] for r in rows),
-                   on_image=sum(r["on_image"] for r in rows))
-    if summary["ledger_rows"] != attempted:
-        raise AssertionError(f"denominator mismatch {summary}")
-    return rows, summary
+    return rows

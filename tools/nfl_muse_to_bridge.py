@@ -20,8 +20,12 @@ import argparse
 import csv
 import io
 import json
+import os
+import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SCHEMA = "sportsedge-run-it-v1"
 PART_LIMIT = 50_000
@@ -46,10 +50,82 @@ G_HDR = ["home", "away", "market", "period", "side", "line", "price_a", "price_b
 P_HDR = ["player", "team", "market", "line", "price_over", "price_under", "original_market"]
 
 
+CODES = set(TEAMS.values())
+_SPELL = {}     # upper-cased spelling -> code: "BUFFALO BILLS", "BILLS", and the captures' "BUF BILLS"
+for _name, _c in TEAMS.items():
+    for _t in (_name, _name.split()[-1]):
+        _SPELL[_t.upper()] = _c
+CITY = {"LA": ("LA", "LAC"), "LAR": ("LA",), "NY": ("NYG", "NYJ"), "WSH": ("WAS",), "JAC": ("JAX",)}
+
+
 def code(t):
-    t = (t or "").strip()
-    t = TEAMS.get(t, t).upper()
-    return CODE_ALIAS.get(t, t)
+    """Team code for any spelling the captures use: code, full name, nickname, or 'CODE Nickname'.
+    A city prefix must agree with the nickname ('BUF Jets' stays unresolved)."""
+    t = " ".join((t or "").split()).upper()
+    t = CODE_ALIAS.get(t, t)
+    if t in CODES:
+        return t
+    if t in _SPELL:
+        return _SPELL[t]
+    head, _, nick = t.partition(" ")
+    c = _SPELL.get(nick)
+    return c if c and c in CITY.get(head, (head,)) else t
+
+
+def _implied(o):
+    try:
+        v = float(str(o).replace("\u2212", "-").replace("+", ""))
+    except ValueError:
+        return None
+    return None if abs(v) < 100 else (100 / (v + 100) if v > 0 else -v / (100 - v))
+
+
+def _first_side_p(r):
+    a, b = _implied(r.get("over_price")), _implied(r.get("under_price"))
+    return None if a is None or b is None else a / (a + b)
+
+
+def _line(r):
+    try:
+        return float(r.get("line") or "")
+    except ValueError:
+        return None
+
+
+def swapped_quotes(cap_rows):
+    """{row index: hold reason} for quotes whose two sides contradict the rest of the board.
+
+    Transcription can swap the two prices of a row. Two checks need no outside data:
+      * a main spread of 2.5+ and its moneyline name different favourites: which one is wrong is
+        unknown, so both are held (same period);
+      * an alternate ladder (3+ rungs) whose Over gets likelier as the line rises, or whose spread
+        side gets less likely with more points: the whole ladder is held."""
+    main, ladders, out = {}, {}, {}
+    for i, r in enumerate(cap_rows):
+        mk, g = r["market"].strip(), game_teams(r["game"])
+        half = mk.startswith("1H ")
+        base = mk[3:] if half else mk
+        if base in ("Spread", "Moneyline", "ML"):
+            main.setdefault((g, half), {}).setdefault("Spread" if base == "Spread" else "ML", []).append(i)
+        elif base in ("Alt Spread", "Alt Total", "Alt Team Total"):
+            ladders.setdefault((g, half, base, code(r.get("team"))), []).append(i)
+    for m in main.values():
+        for i in m.get("Spread", []):
+            x = _line(cap_rows[i])
+            for j in m.get("ML", []):
+                p = _first_side_p(cap_rows[j])
+                if x is not None and p is not None and abs(x) >= 2.5 and p != 0.5 and (p > 0.5) != (x < 0):
+                    out[i] = out[j] = "SPREAD_MONEYLINE_CONFLICT"
+    for (_, _, base, _), idx in ladders.items():
+        pts = [(x, p) for x, p in ((_line(cap_rows[i]), _first_side_p(cap_rows[i])) for i in idx)
+               if x is not None and p is not None]
+        if len({x for x, _ in pts}) < 3:
+            continue
+        mx, mp = sum(x for x, _ in pts) / len(pts), sum(p for _, p in pts) / len(pts)
+        cov = sum((x - mx) * (p - mp) for x, p in pts)
+        if cov * (1 if base == "Alt Spread" else -1) < 0:
+            out.update(dict.fromkeys(idx, "LADDER_SIDES_REVERSED"))
+    return out
 
 
 def game_teams(game):
@@ -57,7 +133,52 @@ def game_teams(game):
     return code(home), code(away)
 
 
+def _clean(r):
+    """Cells as stripped text (a short CSV row reads as None) with a typographic minus made a real one."""
+    return {k: re.sub("[\u2212\u2013]", "-", v or "").strip() if k in ("line", "over_price", "under_price")
+            else v or "" for k, v in r.items() if k is not None}
+
+
+CT = ZoneInfo("America/Chicago")
+MAX_SPREAD = timedelta(minutes=30)     # how much older than --captured-utc the oldest row may be
+
+
+def _row_time(r, captured):
+    """A row's own observation instant, or None. CT text carries no date: a clock well ahead of the capture
+    is the previous evening's."""
+    if (r.get("observed_utc") or "").strip():
+        return datetime.strptime(r["observed_utc"].strip(), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    text = re.sub(r"\s*CT$", "", (r.get("capture_time_ct") or "").strip())
+    for fmt in ("%I:%M %p", "%H:%M"):
+        try:
+            t = datetime.strptime(text, fmt).time()
+        except ValueError:
+            continue
+        at = datetime.combine(captured.astimezone(CT).date(), t, CT)
+        return at - timedelta(days=1) if at > captured + timedelta(hours=3) else at
+    return None
+
+
+def check_clock(cap_rows, captured_utc):
+    """The bridge's 6-hour freshness gate reads --captured-utc only, so it must not be newer than the rows."""
+    captured = datetime.strptime(captured_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    times = [t for t in (_row_time(r, captured) for r in cap_rows) if t is not None]
+    if times and captured - min(times) > MAX_SPREAD:
+        raise ValueError("CAPTURED_UTC_LATER_THAN_OLDEST_ROW " +
+                         min(times).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def hold_list(text):
+    """Canonical hold list. An unknown name is refused: a hold that matches no team withholds nothing."""
+    out = [code(t) for t in (text or "").split(",") if t.strip()]
+    for c in out:
+        if c not in CODES:
+            raise ValueError(f"HOLD_TEAM_UNKNOWN {c}")
+    return ",".join(out)
+
+
 def convert(cap_rows, inactive_rows):
+    cap_rows = [_clean(r) for r in cap_rows]
     games, props, skipped = [], [], {}
 
     def skip(reason):
@@ -67,11 +188,18 @@ def convert(cap_rows, inactive_rows):
     for r in cap_rows:
         if r["market"] == "Spread":
             main_spread[game_teams(r["game"])] = r
-    for r in cap_rows:
+    held = swapped_quotes(cap_rows)
+    for i, r in enumerate(cap_rows):
         mk = r["market"].strip()
         home, away = game_teams(r["game"])
         if not home or not away:
             skip("NO_GAME"); continue
+        if home not in CODES or away not in CODES:
+            skip("TEAM_UNKNOWN"); continue
+        if i in held:
+            skip(held[i]); continue
+        if mk == "1H Moneyline":        # the captures' label for the 1H ML market
+            mk = "1H ML"
         o, u, line = r.get("over_price", "").strip(), r.get("under_price", "").strip(), r.get("line", "").strip()
         if mk in ("Spread", "Alt Spread"):
             ms = main_spread.get((home, away))
@@ -120,11 +248,24 @@ def convert(cap_rows, inactive_rows):
             t = code(r.get("team"))
             if not r.get("player", "").strip() or t not in (home, away):
                 skip("PROP_IDENTITY"); continue
+            if mk == "Anytime TD":
+                # Anytime is the 1+ event whichever way the capture writes its line.
+                if line not in ("", "0.5", "1", "1.0", "1+"):
+                    skip("ANYTIME_TD_LINE"); continue
+                line = "0.5"
+            elif o and not u and re.fullmatch(r"\d+(\.0)?\+?", line):
+                # A yes-only whole number is a DK "5+" milestone, not over 5: never priced as the wrong bet.
+                skip("ONE_SIDED_WHOLE_LINE"); continue
             props.append([r["player"].strip(), t, PROPS[mk], line, o, u, mk])
         else:
             skip("UNSUPPORTED_MARKET:" + mk)
-    inactive = sorted({f"{r['player'].strip()}|{code(r['team'])}" for r in inactive_rows
-                       if r.get("player", "").strip() and len(code(r.get("team"))) <= 3})
+    inactive = set()
+    for r in inactive_rows:
+        if (r.get("player") or "").strip():
+            if code(r.get("team")) not in CODES:   # dropping him would leave an inactive player's props priced
+                raise ValueError(f"INACTIVE_TEAM_UNKNOWN {r['player'].strip()} {r.get('team')}")
+            inactive.add(f"{r['player'].strip()}|{code(r['team'])}")
+    inactive = sorted(inactive)
     return games, props, inactive, skipped
 
 
@@ -179,13 +320,20 @@ def main(argv=None):
     x = a.parse_args(argv)
     cap = list(csv.DictReader(open(x.capture, encoding="utf-8-sig")))
     ina = list(csv.DictReader(open(x.inactives, encoding="utf-8-sig"))) if x.inactives else []
-    games, props, inactive, skipped = convert(cap, ina)
+    try:
+        check_clock(cap, x.captured_utc)
+        hold = hold_list(x.hold_teams)
+        games, props, inactive, skipped = convert(cap, ina)
+    except ValueError as e:
+        return f"REFUSED: {e}"
     reqs = requests(games, props, inactive, request_id=x.request_id, captured_utc=x.captured_utc,
-                    week=x.week, hold_teams=x.hold_teams)
+                    week=x.week, hold_teams=hold)
     out = Path(x.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for r in reqs:
-        (out / f"request_part_{r['part']}.md").write_text(comment(r))
+        fd = os.open(out / f"request_part_{r['part']}.md", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(comment(r))
     print(json.dumps({"capture_rows": len(cap), "game_rows": len(games), "prop_rows": len(props),
                       "inactive_players": len(inactive), "skipped": skipped, "parts": len(reqs)}))
 

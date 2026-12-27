@@ -308,16 +308,25 @@ def _offered(samples, inp, game):
                          offer.get("player_id"),offer.get(price_key),offer.get("book","")))
     # Two different prices for one (market, side, line, player, book) cannot both be the offer:
     # every copy is held as CONFLICTING_QUOTE (no EV), never priced by input order.
+    # "8.5" and "8.50", "over" and "OVER", "+110" and "110" are the same offer written twice.
+    def offer_key(market,side,line,pid,book):
+        try:
+            line = str(float(line) + 0.0)          # text, because nan never equals itself
+        except (TypeError,ValueError,OverflowError):
+            line = str(line).strip()
+        return market,str(side).strip().lower(),line,pid,str(book).strip().upper()
+
     prices = {}
     for market,side,line,pid,price,book in rows:
-        prices.setdefault((market,side,str(line),pid,str(book).strip().upper()),set()).add(str(price).strip())
+        odds = _odds(price)
+        prices.setdefault(offer_key(market,side,line,pid,book),set()).add(str(price).strip() if odds is None else odds)
     output = []
     for market,side,line,pid,price,book in rows:
         result = settle(samples,market,side,line,player_id=pid)
         odds = _odds(price)
         status = result["status"]
         raw_ev = None
-        if len(prices[(market,side,str(line),pid,str(book).strip().upper())]) > 1:
+        if len(prices[offer_key(market,side,line,pid,book)]) > 1:
             status = "CONFLICTING_QUOTE"
             result = dict(result,reason="CONFLICTING_PRICES_SAME_OFFER")
         if status == "SIMULATED_RESEARCH":

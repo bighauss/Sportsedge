@@ -42,7 +42,8 @@ CBB_MILESTONES = {"PLAYER_POINTS_AT_LEAST", "PLAYER_REBOUNDS_AT_LEAST", "PLAYER_
                   "PLAYER_PA_AT_LEAST"}
 # One live main line per event/period: a new main line REPLACES the old one (ladders keep every line).
 CBB_MAIN_LINE = {"SPREAD", "TOTAL", "ML"}
-CBB_PERIODS = {"FG", "H1", "H2"}
+# Accepted spelling -> the label models/cbb/cbb_run_it.py and the C1H/C2H adapters read.
+CBB_PERIODS = {"FG": "FG", "1H": "1H", "H1": "1H", "2H": "2H", "H2": "2H"}
 AMERICAN = re.compile(r"[+-]?\d{3,5}")
 
 
@@ -125,7 +126,7 @@ def _line_reason(market, line, period="FG"):
     if not isinstance(line, str) or not re.fullmatch(r"[+-]?(\d+(\.\d+)?|\.\d+)", line.strip()):
         return "ROW_LINE_INVALID"   # rejects '', nan, inf, 1e-10 scientific notation
     x = Decimal(line.strip())
-    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "H2") else CBB_LINE_BOUNDS
+    table = CBB_HALF_LINE_BOUNDS if period in ("H1", "H2", "1H", "2H") else CBB_LINE_BOUNDS
     lo, hi = table.get(market, MILESTONE_BOUNDS)
     if not lo <= x <= hi:
         return "ROW_LINE_OUT_OF_RANGE"
@@ -291,7 +292,7 @@ def _cbb_row_reason(r, now, request_cap):
     return None
 
 
-def normalize_cbb(board_csv, captured_utc, now):
+def normalize_cbb(board_csv, captured_utc, now, *, mainline_only=False):
     """Validate and reconcile CBB rows. Returns (csv_text, exclusions, counts).
 
     Reconciliation is order-independent: rows are grouped by market identity and the
@@ -302,7 +303,7 @@ def normalize_cbb(board_csv, captured_utc, now):
         raise BridgeError("REQUEST_PAYLOAD_TYPE")
     request_cap = _check_capture(captured_utc, now)
     try:
-        rows = list(csv.reader(io.StringIO(board_csv)))
+        rows = list(csv.reader(io.StringIO(board_csv), strict=mainline_only))
     except csv.Error:
         raise BridgeError("BOARD_CSV") from None
     if not rows or [h.strip() for h in rows[0]] != CBB_HEADER:
@@ -316,10 +317,22 @@ def normalize_cbb(board_csv, captured_utc, now):
             excluded.append({"row": n, "reason": "ROW_COLUMN_COUNT"})
             continue
         r = dict(zip(CBB_HEADER, (c.strip() for c in raw)))
+        if mainline_only:
+            note = r["note"].strip().upper()
+            if (r["market"].startswith("ALT_") or r["market"] in CBB_MILESTONES
+                    or note in {"ALT", "ALTERNATE", "ALT_SPREAD", "ALT_TOTAL"}):
+                excluded.append({"row": n, "reason": "ROW_ALTERNATE_OUT_OF_SCOPE",
+                                 "market": r["market"], "player": r["player"]})
+                continue
+            if note == "HELD_ORIENTATION_UNVERIFIED":
+                excluded.append({"row": n, "reason": "HELD_ORIENTATION_UNVERIFIED",
+                                 "market": r["market"], "player": r["player"]})
+                continue
         why = _cbb_row_reason(r, now, request_cap)
         if why:
             excluded.append({"row": n, "reason": why, "market": r["market"], "player": r["player"]})
             continue
+        r["period"] = CBB_PERIODS[r["period"]]
         r["line"] = canon_line(r["line"])
         r["price_a"] = canon_price(r["price_a"])
         r["price_b"] = canon_price(r["price_b"]) if r["price_b"] else ""
@@ -525,6 +538,22 @@ NFL_WORKLOAD_MARKETS = {"rec yds", "receptions", "rush+rec yds", "anytime td", "
 NFL_INACTIVE = re.compile(r"[^|\n]{2,60}\|[A-Z]{2,3}")  # "Player Name|TEAM" (official inactive list)
 
 
+NFL_TEAM_ALIAS = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # = nfl_usage_props
+
+
+def nfl_team(code):
+    code = (code or "").strip()
+    return NFL_TEAM_ALIAS.get(code, code)
+
+
+def _nfl_line_ok(v, signed):
+    """DK lines are whole or half points; only a spread can be zero or negative."""
+    if not finite_number(v):
+        return False
+    x = float(v)
+    return (x * 2).is_integer() and (signed or x > 0)
+
+
 def player_key(name):
     """Name key that survives suffixes and punctuation: 'Chris Godwin Jr.' == 'Chris Godwin'."""
     s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
@@ -539,7 +568,8 @@ NFL_PRICE_COLS = {"games_csv": ("price_a", "price_b"), "props_csv": ("price_over
 def _nfl_quote_key(board, d):
     """Exact market identity of a validated row. A spread/moneyline quoted from the away side is
     the same two-way market as the home-side row with the line negated and prices swapped."""
-    k = {c: v for c, v in d.items() if c not in NFL_PRICE_COLS[board]}
+    k = {c: nfl_team(v) if c in ("home", "away", "team") else v
+         for c, v in d.items() if c not in NFL_PRICE_COLS[board]}
     if board == "games_csv" and k["market"] == "moneyline":
         k["line"] = ""      # a moneyline has no line; boards may carry PK, ML or N/A there
     if board == "games_csv" and k["market"] == "total":
@@ -561,7 +591,46 @@ def _nfl_quote_prices(board, d):
     return a, b
 
 
-def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, official_inactive_positions=()):
+NFL_ORDINARY_MAINLINE = frozenset({"spread", "total", "team_total", "moneyline"})
+NFL_CURRENT_PERIODS = frozenset({"FG", "REG", "1H", "2H", "Q1", "Q2", "Q3", "Q4"})
+
+
+def _explicit_alt(row):
+    # Only declared market labels; absence is NOT proof of mainline status.
+    return any(set(re.split(r"[\s_-]+", row.get(field, "").strip().casefold()))
+               & {"alt", "alternate", "alternates"}
+               for field in ("market", "original_market"))
+
+
+def _nfl_current_mainline_reason(row):
+    if row["home"] == row["away"]:
+        return "GAME_SELF_MATCH"
+    if _explicit_alt(row):
+        return "OWNER_EXPLICIT_ALT_DIAGNOSTIC_ONLY"
+    m = row["market"]
+    if m not in NFL_ORDINARY_MAINLINE:
+        return None  # separate special-market contract, not an authorized straight selection
+    if row["period"] not in NFL_CURRENT_PERIODS:
+        return "GAME_PERIOD"
+    sides = ("", "game", "home", "away") if m == "total" else ("home", "away")
+    if row["side"] not in sides:
+        return "GAME_SIDE"
+    if row.get("selection") or row.get("params"):
+        return "GAME_ORDINARY_SELECTION_OR_PARAMS"
+    if not (american_ok(row["price_a"]) and american_ok(row["price_b"])):
+        return "GAME_PRICE"
+    if m != "moneyline":
+        value = row["line"]
+        if (len(value) > 32 or not re.fullmatch(r"[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)", value)
+                or value.partition(".")[2].rstrip("0") not in ("", "5")):
+            return "GAME_LINE"
+        if m in ("total", "team_total") and Decimal(value) < 0:
+            return "GAME_LINE"
+    return None
+
+
+def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, official_inactive_positions=(),
+                  current_mainline_preflight=False):
     """Validate the NFL D2 games board and U1 props board; bad rows are excluded with a reason.
 
     games: home,away,market,period,side,line,price_a,price_b[,selection,params] (d2_board format;
@@ -574,7 +643,7 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, offic
     Position metadata is not accepted via the public request schema.
     """
     _check_capture(captured_utc, now)
-    out_keys = {(player_key(x.split("|")[0]), x.split("|")[1]) for x in inactive}
+    out_keys = {(player_key(x.split("|")[0]), nfl_team(x.split("|")[1])) for x in inactive}
     excl, out, sources = [], {}, {}
     for key, header, text in (("games_csv", NFL_GAMES_HEADER, games_csv), ("props_csv", NFL_PROPS_HEADER, props_csv)):
         # Strict decoding: an unclosed or misplaced quote can silently merge or
@@ -594,7 +663,7 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, offic
     # present, even when that player's own quote row is subsequently rejected.
     roles = {}
     for name, team, position in official_inactive_positions:
-        identity = (player_key(name), team)
+        identity = (player_key(name), nfl_team(team))
         if identity in out_keys:
             roles.setdefault(identity, set()).add(position)
     # A listed inactive WR can change targets and passing volume even if
@@ -606,8 +675,8 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, offic
         player_col, team_col = hdr.index("player"), hdr.index("team")
         for row in rows:
             if len(row) > max(player_col, team_col) and (
-                    player_key(row[player_col]), row[team_col].strip()) in out_keys:
-                held_teams.add(row[team_col].strip())
+                    player_key(row[player_col]), nfl_team(row[team_col])) in out_keys:
+                held_teams.add(nfl_team(row[team_col]))
     kept = {"games_csv": 0, "props_csv": 0}
     for key, (hdr, rows) in sources.items():
         buf = io.StringIO()
@@ -623,9 +692,10 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, offic
             d = dict(zip(hdr, (c.strip() for c in r)))
             if key == "games_csv":
                 reason = None
-                if not (NFL_TEAM.fullmatch(d.get("home", "")) and NFL_TEAM.fullmatch(d.get("away", ""))):
+                if not (NFL_TEAM.fullmatch(d.get("home", "")) and NFL_TEAM.fullmatch(d.get("away", ""))) \
+                        or nfl_team(d["home"]) == nfl_team(d["away"]):
                     reason = "GAME_IDENTITY"
-                elif not finite_number(d.get("line")) and d.get("market") != "moneyline":
+                elif d.get("market") != "moneyline" and not _nfl_line_ok(d.get("line"), not d["market"].endswith("total")):
                     reason = "GAME_LINE"
                 elif not american_ok(d.get("price_a", "")) or not (
                         american_ok(d.get("price_b", "")) or (not d.get("price_b") and d.get("selection"))):
@@ -634,19 +704,28 @@ def normalize_nfl(games_csv, props_csv, captured_utc, now, inactive=(), *, offic
                 reason = None
                 if not d.get("player") or not NFL_TEAM.fullmatch(d.get("team", "")) or not d.get("market"):
                     reason = "PROP_IDENTITY"
-                elif (player_key(d["player"]), d["team"]) in out_keys:
+                elif (player_key(d["player"]), nfl_team(d["team"])) in out_keys:
                     reason = "PROP_PLAYER_INACTIVE"
-                elif d["team"] in held_teams and d.get("market", "").lower() in NFL_WORKLOAD_MARKETS:
+                elif nfl_team(d["team"]) in held_teams and d.get("market", "").lower() in NFL_WORKLOAD_MARKETS:
                     reason = "PROP_TEAMMATE_OF_INACTIVE_HELD"
-                elif not finite_number(d.get("line")):
+                elif not _nfl_line_ok(d.get("line"), False):
                     reason = "PROP_LINE"
                 elif not american_ok(d.get("price_over", "")) or (
                         d.get("price_under") and not american_ok(d["price_under"])):
                     reason = "PROP_PRICE"
+            if not reason and current_mainline_preflight:
+                if key == "games_csv":
+                    reason = _nfl_current_mainline_reason(d)
+                elif _explicit_alt(d):
+                    reason = "OWNER_EXPLICIT_ALT_DIAGNOSTIC_ONLY"
             if reason:
                 excl.append({"row": i, "board": key, "reason": reason})
                 continue
-            groups.setdefault(_nfl_quote_key(key, d), []).append((i, r, _nfl_quote_prices(key, d)))
+            identity = dict(d)
+            if current_mainline_preflight and key == "games_csv" and d["market"] in NFL_ORDINARY_MAINLINE:
+                # A display note is not an ordinary offer identity; retain raw row.
+                identity.pop("note", None)
+            groups.setdefault(_nfl_quote_key(key, identity), []).append((i, r, _nfl_quote_prices(key, d)))
         # One quote per exact market (period kept distinct): identical copies keep the first,
         # differing prices hold every copy rather than guess which one DK showed last.
         conflict = "GAME_QUOTE_CONFLICT" if key == "games_csv" else "PROP_QUOTE_CONFLICT"

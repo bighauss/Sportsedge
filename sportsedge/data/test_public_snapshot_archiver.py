@@ -280,3 +280,34 @@ class ManualOnlyRuling(unittest.TestCase):
         self.assertNotIn("haslametrics", buf.getvalue())
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(A.main(["archive", "torvik_team_results", "--out", tempfile.mkdtemp(), "--execute"]), 2)
+
+    def test_every_other_repo_fetcher_refuses_too(self):
+        import contextlib, importlib.util, io, urllib.request
+        from unittest import mock
+        from sportsedge.data import loaders
+        spec = importlib.util.spec_from_file_location("pull_hasla", A.ROOT / "research/crosscheck/pull_haslametrics.py")
+        pull = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pull)
+        err = io.StringIO()
+        with mock.patch.object(urllib.request, "urlopen", side_effect=AssertionError("no request may be made")) as u, \
+                contextlib.redirect_stderr(err), mock.patch("sys.argv", ["x"]):
+            with mock.patch.dict("sys.modules", {"pandas": mock.MagicMock()}):
+                data, meta = loaders.barttorvik_teams(2027)
+            self.assertEqual(pull.main(), 2)
+        self.assertEqual(u.call_count, 0)
+        self.assertIsNone(data)
+        self.assertIn("MANUAL_ONLY_OWNER_RULING", meta["error"])
+        self.assertIn("MANUAL_ONLY_OWNER_RULING", err.getvalue())
+
+    def test_reparse_still_works_after_the_season_in_the_url_rolls_over(self):
+        from datetime import date
+        from unittest import mock
+        out = Path(tempfile.mkdtemp())
+        for name, body, parse in (("savant_expected_batter", savant_csv(), A.parse_savant_expected),
+                                  ("torvik_team_results", torvik_csv(), A.parse_torvik)):
+            url = A.sources(date(2026, 11, 10))[name]["url"]
+            A.archive(name, dict(SPEC, url=url, parse=parse), out, opener=Opener({url: body}), clock=clock())
+            folder = next((out / name).iterdir())
+            real = A.sources
+            with mock.patch.object(A, "sources", lambda today=None: real(today or date(2027, 11, 10))):
+                self.assertGreater(len(A.reparse(folder)), 50, name)

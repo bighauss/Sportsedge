@@ -124,6 +124,8 @@ def prepare(parts, now):
         elif full["sport"] == "NFL":
             text, excl, counts = B.normalize_nfl(full["games_csv"], full.get("props_csv", ""),
                                                  full["captured_utc"], now, full.get("inactive_players", []))
+            kept = counts["games_kept"] + counts["props_kept"]   # the row totals handle() reads for every sport
+            counts = dict(counts, rows_in=kept + len(excl), rows_kept=kept, rows_excluded=len(excl))
         else:
             text, excl, counts = B.normalize_cfb(full["lines_json"], full["captured_utc"], now)
     except B.BridgeError as e:
@@ -577,6 +579,7 @@ def main(argv):
             if int(c["id"]) not in done:
                 post(blocked_receipt(c, code if now - ts(c["created_at"]) <= EXPIRE else f"EXPIRED_{code}"))
         rids = sorted(reqs, key=lambda r: min(c["created_at"] for c, _ in reqs[r]))
+    crashed = []
     for rid in rids:
         parts = reqs.get(rid, [])
         if not parts:
@@ -585,9 +588,15 @@ def main(argv):
         if action is None:
             print(f"{rid}: nothing to do")
             continue
-        result = handle(rid, parts, action, post, now, repo, model_sha, run_id, mode == "scan",
-                        refresh=lambda: gh_comments(slug, issue))
+        try:
+            result = handle(rid, parts, action, post, now, repo, model_sha, run_id, mode == "scan",
+                            refresh=lambda: gh_comments(slug, issue))
+        except Exception as e:  # one broken request must not starve the rest; the job still fails below
+            crashed.append(f"{rid}:{type(e).__name__}")   # type only: this log is public
+            continue
         print(f"{rid}: {action[0]} attempt {action[1]} -> {result}")
+    if crashed:
+        sys.exit("BRIDGE_REQUEST_CRASHED " + " ".join(crashed))
 
 
 if __name__ == "__main__":

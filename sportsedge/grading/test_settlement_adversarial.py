@@ -136,5 +136,17 @@ class IrreversibleStatuses(unittest.TestCase):
                          "UNGRADED")
 
 
+def test_a_tied_college_final_is_not_a_final():
+    # College football and basketball cannot end level: a tie is a score taken before overtime.
+    for sport in ("CBB", "CFB", "NFL"):
+        e = {"sport": sport, "event_id": "g", "status": "final", "home_score": 70, "away_score": 70}
+        for s in ({"market": "moneyline", "side": "home"}, {"market": "spread", "side": "home", "line": 1.5}, {"market": "total", "side": "over", "line": 130.5}):
+            r = settle({"sport": sport, "event_id": "g", "price": -110, **s}, e)
+            if sport == "NFL":
+                assert r.result in ("P", "W")
+            else:
+                assert (r.result, r.reason) == ("UNGRADED", "TIED_FINAL_NOT_POSSIBLE"), (sport, s)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,12 +28,14 @@ def simulate_deterministic(
     n: int = 10000,
     seed: int = 17,
     rounds: int = 4,
-    cut_after: int = 2,
+    cut_after: int | None = 2,
     cut_size: int = 65,
     course_par: float = 72,
     common_sd: float = 0.0,
 ) -> dict[str, Any]:
-    """Validate, canonically sort by player_id, and delegate to frozen simulate()."""
+    """Validate, canonically sort by player_id, and delegate to frozen simulate().
+
+    cut_after=None is an event without a cut: make_cut is then None (does not apply), never 0."""
     _frozen_sim.validate_field(players, rounds=rounds)
     ordered = sorted(players, key=lambda p: p["player_id"])
     result = _frozen_sim.simulate(
@@ -48,6 +50,9 @@ def simulate_deterministic(
     )
     canonical_players = {pid: result["players"][pid] for pid in sorted(result["players"].keys())}
     out = dict(result)
+    if cut_after is None:
+        canonical_players = {pid: {**v, "make_cut": None} for pid, v in canonical_players.items()}
+        out["limitations"] = [*result["limitations"], "NO_CUT_EVENT"]
     out["players"] = canonical_players
     out["wrapper_schema"] = WRAPPER_SCHEMA
     out["input_order_canonicalized"] = True

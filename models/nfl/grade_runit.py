@@ -4,7 +4,7 @@ Reads only local files: the runner's out dir (experimental_card.json, ledger.jso
 scoreboard JSON, and optional ESPN game-summary JSONs for player props. Writes nothing itself.
 
 Settlement (fail closed: anything not settleable is NO_RESULT with a reason, never guessed):
-  * Full game includes OT (ESPN final score). 1H = Q1+Q2 linescores; needs >= 2 periods.
+  * Full game includes OT (ESPN final score). 1H = Q1+Q2 linescores; needs >= 2 periods that add up to the final.
   * Spread / Alt Spread / 1H:  "<TEAM> [1H ]<line:+g>"  -> team margin + line vs 0.
   * Total / Alt Total / 1H:    "[1H ]Over|Under <L>".   Team totals: "<TEAM> [1H ]TT Over|Under <L>".
   * Moneyline / 1H ML:         "<TEAM> [1H ]ML"; a tie settles PUSH (2-way market).
@@ -14,7 +14,11 @@ Settlement (fail closed: anything not settleable is NO_RESULT with a reason, nev
 """
 import json
 import re
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ET = ZoneInfo("America/New_York")
 
 ESPN_ALIAS = {"WSH": "WAS", "LAR": "LA"}
 PROP_STAT = {  # market: [(box category, label), ...] summed
@@ -30,10 +34,27 @@ def _abbr(t, alias):
     return alias.get(a, a)
 
 
-def finals(scoreboard, alias=ESPN_ALIAS):
-    """{"AWAY@HOME": {...}} from an ESPN scoreboard dict. Duplicate keys are marked DUPLICATE."""
-    out = {}
+def _this_run(event, asof, days=7):
+    """The event is on the run's US Eastern date or within `days` after it; an undated event is not."""
+    try:
+        at = datetime.fromisoformat(str(event.get("date")).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return at.tzinfo is not None and 0 <= (at.astimezone(ET).date() - asof).days <= days
+
+
+def finals(scoreboard, alias=ESPN_ALIAS, asof_utc=None):
+    """{"AWAY@HOME": {...}} from an ESPN scoreboard dict. Duplicate keys are marked DUPLICATE. With the run's
+    asof_utc, only games of the seven days after it count: the same teams can meet there again."""
+    out, asof = {}, None
+    if asof_utc is not None:
+        asof = datetime.fromisoformat(asof_utc.replace("Z", "+00:00"))
+        if asof.tzinfo is None:
+            raise ValueError("the run's asof_utc has no timezone")
+        asof = asof.astimezone(ET).date()
     for e in scoreboard.get("events", []):
+        if asof is not None and not _this_run(e, asof):
+            continue
         c = e["competitions"][0]
         side = {x["homeAway"]: x for x in c["competitors"]}
         key = f"{_abbr(side['away'], alias)}@{_abbr(side['home'], alias)}"
@@ -41,21 +62,28 @@ def finals(scoreboard, alias=ESPN_ALIAS):
             out[key] = {"status": "DUPLICATE"}
             continue
         ls = {k: [float(q["value"]) for q in side[k].get("linescores", [])] for k in ("away", "home")}
+        pts = {k: float(side[k]["score"]) if side[k].get("score") not in (None, "") else None for k in ("away", "home")}
         n = min(len(ls["away"]), len(ls["home"]))
+        half = n >= 2 and all(sum(ls[k]) == pts[k] for k in ls)      # a dropped quarter would shift the half
         out[key] = dict(event_id=e.get("id"), status=e["status"]["type"]["name"],
-                        a=float(side["away"]["score"]), h=float(side["home"]["score"]),
-                        a1=sum(ls["away"][:2]) if n >= 2 else None, h1=sum(ls["home"][:2]) if n >= 2 else None,
+                        a=pts["away"], h=pts["home"],
+                        a1=sum(ls["away"][:2]) if half else None, h1=sum(ls["home"][:2]) if half else None,
                         periods=n)
     return out
 
 
 def box_stats(summary):
-    """{display name: {(category, label): float}} from an ESPN game summary dict."""
-    out = {}
+    """{display name: {(category, label): float}} from an ESPN game summary dict; None for a name two men share."""
+    out, who = {}, {}
     for t in summary.get("boxscore", {}).get("players", []):
         for st in t.get("statistics", []):
             for a in st.get("athletes", []):
-                d = out.setdefault(a["athlete"]["displayName"], {})
+                name, pid = a["athlete"]["displayName"], a["athlete"].get("id")
+                if who.setdefault(name, pid) != pid:
+                    out[name] = None
+                d = out.setdefault(name, {})
+                if d is None:
+                    continue
                 for lab, v in zip(st.get("labels", []), a.get("stats", [])):
                     try:
                         d[(st["name"], lab)] = float(v)
@@ -77,6 +105,8 @@ def settle(row, fin, boxes=None):
         return "NO_RESULT", "DUPLICATE_GAME"
     if g["status"] != "STATUS_FINAL":
         return "NO_RESULT", f"NOT_FINAL:{g['status']}"
+    if g["a"] is None or g["h"] is None:
+        return "NO_RESULT", "FINAL_SCORE_MISSING"
     away, home = row["game"].split("@")
     sel, mkt = row["selection"], row["market"]
     if row.get("kind") == "prop":
@@ -110,7 +140,7 @@ def settle(row, fin, boxes=None):
 
 
 def _settle_prop(row, g, boxes):
-    m = re.fullmatch(r"(.+?) (\d+)\+ (.+)", row["selection"])
+    m = re.fullmatch(r"(.+?) (\d+(?:\.5)?)\+ (.+)", row["selection"])
     if not m or m.group(3) not in PROP_STAT:
         return "NO_RESULT", "UNSUPPORTED_PROP"
     box = boxes.get(g.get("event_id"))
@@ -122,11 +152,13 @@ def _settle_prop(row, g, boxes):
     if len(hits) != 1:
         return "NO_RESULT", "PLAYER_NOT_FOUND" if not hits else "PLAYER_AMBIGUOUS"
     stats = box[hits[0]]
+    if stats is None:
+        return "NO_RESULT", "PLAYER_AMBIGUOUS"
     keys = PROP_STAT[m.group(3)]
     if not any(k in stats for k in keys):
         return "NO_RESULT", "STAT_MISSING"
     v = sum(stats.get(k, 0.0) for k in keys)
-    return ("WIN" if v >= int(m.group(2)) else "LOSS"), ""
+    return ("WIN" if v >= float(m.group(2)) else "LOSS"), ""
 
 
 def units(odds, result):
@@ -147,7 +179,8 @@ def tally(rows):
 def grade_dir(out_dir, scoreboard, summaries=(), alias=ESPN_ALIAS):
     """Grade experimental plays, withheld rows and second-opinion leans of one runner output dir."""
     out_dir = Path(out_dir)
-    fin = finals(scoreboard, alias)
+    manifest = out_dir / "manifest.json"                        # the runner always writes one
+    fin = finals(scoreboard, alias, json.loads(manifest.read_text())["asof_utc"] if manifest.exists() else None)
     boxes = {}
     for s in summaries:
         eid = s.get("header", {}).get("id")

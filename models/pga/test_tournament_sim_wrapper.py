@@ -71,5 +71,16 @@ class TestPgaTournamentSimWrapper(unittest.TestCase):
             W.simulate_deterministic([_player("P1"), bad_sg], n=10)
 
 
+    def test_no_cut_event_has_no_make_cut_probability(self):
+        """Regression: an event without a cut reported make_cut 0.0, a certain miss, for every golfer."""
+        field = [_player("P1"), _player("P2")]
+        res = W.simulate_deterministic(field, n=50, seed=7, cut_after=None)
+        self.assertTrue(all(v["make_cut"] is None for v in res["players"].values()))
+        self.assertIn("NO_CUT_EVENT", res["limitations"])
+        with_cut = W.simulate_deterministic(field, n=50, seed=7)
+        self.assertTrue(all(v["make_cut"] == 1 for v in with_cut["players"].values()))
+        self.assertNotIn("NO_CUT_EVENT", with_cut["limitations"])
+
+
 if __name__ == "__main__":
     unittest.main()

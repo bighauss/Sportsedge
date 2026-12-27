@@ -28,6 +28,40 @@ PROPS = [
 ]
 
 
+class SwappedSides(unittest.TestCase):
+    """A main spread of 2.5+ and a moneyline naming the other favourite: one of them is transcribed with its
+    sides swapped (seen in the Dec 6 2026 captures), so the game is held instead of priced as a huge edge."""
+
+    def reasons(self, **kw):
+        rows, _ = L.build_ledger([dict(GAME, **kw)], [], PROJ, ABBR)
+        return {r["reject_reason"] for r in rows if r["status"] == "rejected_input"}
+
+    def test_full_game_conflict_is_rejected(self):
+        self.assertEqual(self.reasons(ml_a=-170, ml_h=150), {"conflicting_quote:moneyline_vs_spread"})
+
+    def test_first_half_conflict_is_rejected(self):
+        self.assertEqual(self.reasons(h1_spread=-3, h1_ml_a=-150, h1_ml_h=130),
+                         {"conflicting_quote:h1_moneyline_vs_h1_spread"})
+
+    def test_consistent_and_near_pickem_quotes_still_price(self):
+        self.assertEqual(self.reasons(), set())
+        self.assertEqual(self.reasons(spread=-1.5, ml_a=-112, ml_h=-108), set())
+
+
+class RejectedGameWithoutFirstHalf(unittest.TestCase):
+    """A board with no 1H lines (audit D7) whose game is rejected keeps one row per offer; it must not crash the run."""
+
+    def test_no_projection_duplicate_and_conflict(self):
+        g = {k: v for k, v in GAME.items() if not k.startswith("h1")}
+        for games, proj, reason in (([g], {}, "missing_input:projection"), ([g, dict(g)], PROJ, "duplicate_offer"),
+                                    ([dict(g, ml_a=-170, ml_h=150)], PROJ, "conflicting_quote:moneyline_vs_spread")):
+            rows, s = L.build_ledger(games, [], proj, ABBR)
+            self.assertEqual(s["attempted_rows"], 12 * len(games), reason)
+            self.assertIn(reason, {r["reject_reason"] for r in rows})
+            hit = [r for r in rows if r["reject_reason"] == reason]
+            self.assertEqual(len([r for r in hit if r["odds"] is not None]), 6)
+
+
 class LedgerTests(unittest.TestCase):
     def setUp(self):
         self.rows, self.s = L.build_ledger([GAME], PROPS, PROJ, ABBR)
@@ -250,6 +284,40 @@ class H1AbsentD7(unittest.TestCase):
         g = dict(self.G); g.pop("ml_h")
         rows, _ = L.build_ledger([g], [], {"CHI@BUF": (23.0, 25.6)}, {})
         self.assertEqual(rows[0]["reject_reason"], "missing_input:ml_h")
+
+
+class ImpossiblePairRefused(unittest.TestCase):
+    """At model weight 0 the card EV is the no-vig price, so a pair that sums below 1 (a capture error;
+    real ones sit in the Dec 13 and Dec 15 2026 files) was the only way onto the card."""
+    G = dict(GAME, ml_a=150, ml_h=150)
+
+    def test_negative_overround_pair_never_prices_but_the_rest_of_the_game_does(self):
+        rows, s = L.build_ledger([self.G], [], PROJ, ABBR)
+        ml = [r for r in rows if r["market"] == "Moneyline"]
+        self.assertEqual(len(rows), 12)
+        self.assertEqual({(r["status"], r["model_p"], r["qualifies"]) for r in ml}, {("rejected_input", None, False)})
+        self.assertTrue(all(r["reject_reason"].startswith("novig_sum_out_of_range:") for r in ml))
+        self.assertTrue(all(r["model_p"] is not None for r in rows if r["market"] != "Moneyline"))
+
+    def test_typo_price_pair_refused(self):
+        rows, _ = L.build_ledger([dict(GAME, o=-900, u=-110)], [], PROJ, ABBR)
+        self.assertEqual({r["status"] for r in rows if r["market"] == "Total"}, {"rejected_input"})
+
+    def test_prop_and_extra_pairs(self):
+        import extra_markets as XM
+        rows, _ = L.build_ledger([GAME], [dict(prop("Qual QB", 240, 130), under=120)], PROJ, ABBR)
+        self.assertTrue(rows[-1]["reject_reason"].startswith("novig_sum_out_of_range:"))
+        x = dict(game="AAA@BBB", market="Alt Total", line=40.5, over=120, under=110)
+        out = XM.extra_rows([x], {"AAA@BBB": GAME}, PROJ)
+        self.assertEqual([r["status"] for r in out], ["rejected_input"])
+        self.assertTrue(out[0]["reject_reason"].startswith("novig_sum_out_of_range:"))
+
+    def test_runner_card_is_empty_at_weight_zero(self):
+        import runit_nfl as RN
+        g = dict(self.G, book="DraftKings")
+        base = {"AAA@BBB": {"away_pts": 24.0, "home_pts": 25.0, "source": "T", "ratings_half_present": True}}
+        res = RN.run({"games": [g], "props": []}, base, abbr=ABBR, config={"book": "DraftKings"})
+        self.assertEqual([r["selection"] for r in res["card"]], [])
 
 
 class TwoSidedPropD6(unittest.TestCase):

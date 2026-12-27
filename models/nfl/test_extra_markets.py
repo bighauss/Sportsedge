@@ -27,6 +27,26 @@ def extras(rows):
     return [r for r in rows if r.get("market") in XM.MARKETS]
 
 
+class ReversedLadder(unittest.TestCase):
+    """An alternate ladder whose Over shortens as the line rises has Over/Under swapped (seen in HOU@PIT
+    Dec 6 and MIN@NE Dec 10 2026): every rung is held; a sound ladder and 1-2 rungs are priced."""
+
+    def test_reversed_total_ladder_is_rejected_and_sound_one_priced(self):
+        bad = [alt_tot("NYJ@BUF", 35.5 + i, over=-110 - 10 * i, under=100 + 8 * i) for i in range(4)]
+        good = [alt_tot("NYJ@BUF", 35.5 + i, over=-190 + 20 * i, under=150 - 10 * i, period="1H ") for i in range(4)]
+        rows = extras(run(bad + good + [tt("NYJ@BUF", "BUF", 23.5)]))
+        self.assertEqual([r["reject_reason"] for r in rows if r["market"] == "Alt Total"], ["LADDER_SIDES_REVERSED"] * 4)
+        self.assertFalse([r for r in rows if r["market"] != "Alt Total" and r["status"] == "rejected_input"])
+        two = extras(run(bad[:2]))
+        self.assertFalse([r for r in two if r["status"] == "rejected_input"])
+
+    def test_reversed_spread_ladder_is_rejected_from_either_team_side(self):
+        bad = [alt_sp("NYJ@BUF", "BUF", -6.5, -150, 130), alt_sp("NYJ@BUF", "BUF", -3.5, 100, -120),
+               alt_sp("NYJ@BUF", "NYJ", -2.5, -170, 145)]   # BUF +2.5 at +145: gets longer with more points
+        rows = extras(run(bad))
+        self.assertEqual({r.get("reject_reason") for r in rows}, {"LADDER_SIDES_REVERSED"})
+
+
 class Probabilities(unittest.TestCase):
     def test_sides_sum_to_one(self):
         g = {"away": "NYJ", "home": "BUF"}

@@ -68,7 +68,7 @@ def build(rows, *, calendar=()) -> IdMap:
         eid = r.get("event_id")
         if any(type(v) not in (str, int) or not v or not str(v).strip() for v in (pid, eid)):
             raise ValueError("ROW_MISSING_ID")
-        pid, eid = str(pid), str(eid)
+        pid, eid = str(pid).strip(), str(eid).strip()
         g = golfers.setdefault(pid, ([], set()))
         _add_name(g[0], r.get("player_name"))
         g[1].add(eid)

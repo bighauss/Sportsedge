@@ -18,6 +18,15 @@ class OwnerScope(unittest.TestCase):
     def test_unparseable_left_to_validators(self):
         self.assertIsNone(S.refusal([None, "x"], moneyline=True))
 
+    def test_float_spelled_prices_cannot_skip_the_band_or_the_cap(self):
+        # Downstream pricers read "-200.0", -200.0 and U+2212 minus as -200, so the scope must too.
+        for p in (-200.0, "-200.0", " -200 ", "\u2212200", -180.5):
+            self.assertEqual(S.refusal([p, 165], moneyline=True), S.ML_REASON, p)
+        for p in (300.0, "+300.0", "1e3", float("inf")):
+            self.assertEqual(S.refusal([p, -400], moneyline=False), S.MAX_REASON, p)
+        for p in (-150.0, "-150.0", float("nan"), "nan", True):
+            self.assertIsNone(S.refusal([p, 130], moneyline=True), p)
+
 
 class OwnerExclusions(unittest.TestCase):
     def test_illinois_college_teams_excluded(self):

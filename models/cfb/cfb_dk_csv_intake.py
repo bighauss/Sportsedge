@@ -22,6 +22,9 @@ flipped with its prices swapped. Fail closed:
     are withheld (SPREAD_SIGN_DISAGREES_ML Spread); when at least SIGN_MIN_DISAGREE checked games
     disagree and they are more than half of the checked games, the whole file is refused
     (SPREAD_SIGN_CONVENTION_MISMATCH, exit 2), the rule of models/cbb/cbb_capture_sign_guard.py;
+  * an unreadable capture clock -> BAD_CAPTURE_TIME (exit 2); "08:58 AM" and zero-padded 24-hour clocks are read;
+  * a lone spread/total row whose no-vig price is more than MAX_OFF_EVEN from 50% is a ladder rung with a
+    main-market label -> MAIN_LINE_LOOKS_LIKE_ALT_RUNG, not used as the main line;
   * one CFBD game under two DK labels, both with supported rows -> DUPLICATE_GAME_LABEL (exit 2); a label with
     no supported row is reported NO_SUPPORTED_MARKET and cannot poison another label;
   * lines must be plain decimal half points ("3", "3.0", "-3.50"; never "1e1" or "-3.5000000000000001");
@@ -59,6 +62,9 @@ from zoneinfo import ZoneInfo
 CT = ZoneInfo("America/Chicago")
 IN_SCOPE = {"Spread", "Moneyline", "Total", "Team Total", "1H Spread", "1H Total"}
 ALT_SCOPE = {"Alt Spread", "Alt Total"}
+LABELS = {"1st Half Spread": "1H Spread", "1st Half Total": "1H Total",      # DK's long labels, same markets
+          "Alternate Spread": "Alt Spread", "Alternate Total": "Alt Total"}
+MAX_OFF_EVEN = 0.15     # data-integrity bound (as cfb_alt_lines.MAX_OFF_MAIN); DK mains sit within 0.05
 # DK display names that differ from CFBD school names (exact, extend only with evidence)
 DK_TO_CFBD = {"Miami FL": "Miami", "Miami OH": "Miami (OH)", "Appalachian State": "App State"}
 MAX_CAPTURE_AGE = dt.timedelta(hours=36)   # vs --asof-utc; a bowl-day capture taken the evening before passes
@@ -66,7 +72,7 @@ SIGN_MIN_DISAGREE = 5
 REQUIRED_COLUMNS = ("team", "game", "market", "line", "over_price", "under_price", "capture_time_ct")
 
 
-class IntakeError(Exception):
+class IntakeError(ValueError):
     pass
 
 
@@ -115,7 +121,16 @@ def _total_line(s):
 
 
 def capture_utc(date, hhmm_ct):
-    t = dt.datetime.strptime(hhmm_ct.strip(), "%I:%M %p").time()
+    s = re.sub(r"\s*CT$", "", str(hhmm_ct or "").strip())
+    for fmt, shape in (("%I:%M %p", r".*[AaPp][Mm]"), ("%H:%M", r"\d\d:\d\d"), ("%H:%M:%S", r"\d\d:\d\d:\d\d")):
+        if re.fullmatch(shape, s):
+            try:
+                t = dt.datetime.strptime(s, fmt).time()
+                break
+            except ValueError:
+                pass
+    else:       # "7:48" could be 7:48 PM: never guessed
+        raise IntakeError(f"BAD_CAPTURE_TIME:{hhmm_ct}")
     local = dt.datetime.combine(dt.date.fromisoformat(date), t, CT)
     first, second = local.astimezone(dt.timezone.utc), local.replace(fold=1).astimezone(dt.timezone.utc)
     if first != second:   # the repeated fall-back hour: minute text cannot say which
@@ -138,8 +153,18 @@ def row_observed(date, r):
     return t
 
 
-def convert(rows, games, capture_date, asof_utc=None):
-    """-> (intake lines, report [(game label, state)])."""
+def _is_alt_market(market):
+    return bool(set(re.split(r"[\s_-]+", market.strip().casefold())) & {"alt", "alternate", "alternates"})
+
+
+def _off_even(a, b):
+    """Distance of side a's no-vig probability from 50%."""
+    pa, pb = _implied(a), _implied(b)
+    return abs(pa / (pa + pb) - 0.5)
+
+
+def convert(rows, games, capture_date, asof_utc=None, *, mainline_only=False):
+    """-> (intake lines, report [(game label, state)]). mainline_only leaves every alternate market out first."""
     cutoff = None
     if asof_utc is not None:
         try:
@@ -153,9 +178,11 @@ def convert(rows, games, capture_date, asof_utc=None):
         key = frozenset((norm(game["awayTeam"]), norm(game["homeTeam"])))
         pairs.setdefault(key, []).append(game)
     by_game = {}
-    for r in rows:
-        by_game.setdefault(r["game"], []).append(r)
     lines, report = [], []
+    for r in rows:
+        if mainline_only and _is_alt_market(r["market"]):
+            report.append((r["game"], "OWNER_EXCLUDED_ALT " + r["market"])); continue
+        by_game.setdefault(r["game"], []).append({**r, "market": LABELS.get(r["market"], r["market"])})
     seen_ids, sign_checked, sign_bad = {}, 0, 0
     for label, rs in by_game.items():
         parts = [p.strip() for p in label.split(" @ ")]
@@ -188,11 +215,14 @@ def convert(rows, games, capture_date, asof_utc=None):
             continue
         refusal = "CAPTURED_AFTER_KICKOFF"
         latest = None
-        q, alt_bad, notes, ml_bad = {}, set(), [], False
+        q, alt_bad, notes, ml_bad, skipped = {}, set(), [], False, {}
         for r in rs:
             if r["market"] not in IN_SCOPE and r["market"] not in ALT_SCOPE:
-                if norm(r["market"]) in NEAR_MISS and f"MARKET_NOT_READ {r['market']!r}" not in notes:
-                    notes.append(f"MARKET_NOT_READ {r['market']!r}")
+                if norm(r["market"]) in NEAR_MISS:
+                    if f"MARKET_NOT_READ {r['market']!r}" not in notes:
+                        notes.append(f"MARKET_NOT_READ {r['market']!r}")
+                elif not (r.get("player") or "").strip() and (r["over_price"] or "").strip() and (r["under_price"] or "").strip():
+                    skipped[r["market"]] = skipped.get(r["market"], 0) + 1
                 continue
             try:
                 observed = row_observed(capture_date, r)
@@ -255,6 +285,10 @@ def convert(rows, games, capture_date, asof_utc=None):
             q[k] = v
         if q is None:
             report.append((label, refusal)); continue
+        notes += [f"MARKET_NOT_CONVERTED {m} x{n}" for m, n in sorted(skipped.items())]
+        for k, v in list(q.items()):
+            if k[0] in IN_SCOPE and k[0] != "Moneyline" and None not in v and _off_even(*v[1:]) > MAX_OFF_EVEN:
+                notes.append(f"MAIN_LINE_LOOKS_LIKE_ALT_RUNG {k[0]} {v[0]:g}"); del q[k]
         L = {"awayTeam": g["awayTeam"], "homeTeam": g["homeTeam"], "cfbd_game_id": g["id"]}
 
         if cutoff and latest:
@@ -357,6 +391,7 @@ def main(argv=None):
     a.add_argument("--season-type", default="postseason", choices=("regular", "postseason", "both"))
     a.add_argument("--cfbd-games", help="CFBD /games JSON file (offline); default: fetch with CFBD_API_KEY")
     a.add_argument("--asof-utc", help="Prediction cutoff with UTC offset. Omit only for legacy intake.")
+    a.add_argument("--mainline-only", action="store_true", help="leave alternate lines out (reported OWNER_EXCLUDED_ALT)")
     a.add_argument("--out", required=True)
     x = a.parse_args(argv)
     raw = open(x.csv, "rb").read()
@@ -366,13 +401,18 @@ def main(argv=None):
         if missing or len(set(header)) != len(header):
             raise IntakeError(f"BAD_HEADER missing={missing} duplicate={sorted({c for c in header if header.count(c) > 1})}")
         games = json.load(open(x.cfbd_games)) if x.cfbd_games else fetch_games(x.season, x.season_type)
-        lines, report = convert(list(csv.DictReader(raw.decode("utf-8-sig").splitlines())), games, x.capture_date, x.asof_utc)
+        rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+        if any(None in row or None in row.values() for row in rows):     # a stray comma moves every later column
+            raise IntakeError("BAD_ROW_WIDTH")
+        lines, report = convert(rows, games, x.capture_date, x.asof_utc, mainline_only=x.mainline_only)
     except IntakeError as e:
         print(f"INTAKE_REFUSED {e}", file=sys.stderr); return 2
     except ValueError as e:   # AMBIGUOUS_CT_TIME / OBSERVED_UTC_DISAGREES_WITH_CT / bad capture time
         print(f"INTAKE_REFUSED {e}", file=sys.stderr); return 2
     doc = {"captured": f"{x.capture_date} DraftKings capture {os.path.basename(x.csv)}",
            "source_csv_sha256": hashlib.sha256(raw).hexdigest(), "lines": lines}
+    if x.mainline_only:
+        doc["market_scope"] = "MAINLINE_ONLY"
     if x.asof_utc:
         doc["asof_utc"] = x.asof_utc
     fd = os.open(x.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

@@ -165,7 +165,7 @@ class Importer(unittest.TestCase):
         rows = list(csv.DictReader((out / "ratings_pit.csv").open()))
         self.assertEqual(len(rows), 361)   # 360 teams + one refusal row kept in the denominator
         self.assertEqual([r["status"] for r in rows if r["source"] == HS], ["REFUSED_MANIFEST"])
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(Exception, "PUBLIC_REPOSITORY_PATH_FORBIDDEN"):
             RS.write_table([], HERE / "pit_forbidden")
 
 

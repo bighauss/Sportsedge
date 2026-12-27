@@ -138,6 +138,27 @@ class GovernanceTests(unittest.TestCase):
                 with self.assertRaisesRegex(GovernanceError, "MANIFEST_REQUIRED"):
                     self.evaluate(paths=[p])
 
+    def test_frozen_copies_challenger_freezes_and_graded_records_are_protected(self):
+        for p in (
+            "research/r5/nfl/sportsedge_v5.py",            # byte-identical copy of the frozen engine
+            "research/nfl_props_wl2/params.json", "research/nfl_props_wl2/FREEZE_WL2.md",
+            "research/nfl_props_wl2/PREREG_WL2.md", "research/line_replay/params_NFL_GAME.json",
+            "research/line_replay/FORWARD_PREREG.md", "research/cfb_baseline_pit/cfb_b1_params.json",
+            "research/nfl_challengers/FREEZE.json", "research/line_replay/holdout/holdout_CFB.json",
+            "research/cbb_tt_forward/PREREGISTRATION_20261204.md",
+            "nfl/research/bayesratings_frozen_config.json", "research/cbb_first_half/fit_2025_26.json",
+            "ledger/grades_2026-11-15.md", "ledger/seed_2026-11-15.csv",
+            "ledger/grades_2026-11-15_props_boxscore.json",
+            "sportsedge/grading/settlement.py",
+        ):
+            with self.subTest(path=p):
+                self.assertTrue((GOLDEN_PATH.parents[2] / p).is_file(), p)
+                self.assertTrue(is_protected(p))
+        for p in ("research/line_replay/RESULTS.md", "docs/COMPLETION_LEDGER.md",
+                  "research/nfl_props_wl2/evaluate.py", "ledger/test_prediction_log.py"):
+            with self.subTest(path=p):
+                self.assertFalse(is_protected(p))
+
     def test_trusted_manifest_accepts_a_declared_review_not_certification(self):
         report = self.evaluate(base_manifest())
         self.assertEqual(report["state"], "PASS_DECLARED_REVIEW_ONLY")
@@ -303,6 +324,8 @@ class GovernanceTests(unittest.TestCase):
         calls = []
         def fake_git(repo, args):
             calls.append(args)
+            if args[0] == "merge-base":
+                return (BASE + "\n").encode()
             if args[0] == "diff":
                 return b"RISK_POLICY.md\x00"
             if args[0] == "show":
@@ -311,10 +334,11 @@ class GovernanceTests(unittest.TestCase):
         with patch("tools.agent_change_governance._git", side_effect=fake_git):
             out=inspect_pr(Path("/tmp"), base_commit=BASE, head_commit=HEAD, pr_number=45)
         self.assertEqual(out["state"], "PASS_DECLARED_REVIEW_ONLY")
-        self.assertEqual(calls[0], [
-            "diff", "--no-renames", "--name-only", "-z", BASE, HEAD
+        self.assertEqual(calls[:2], [
+            ["merge-base", "--all", BASE, HEAD],
+            ["diff", "--no-renames", "--name-only", "-z", BASE, HEAD],
         ])
-        self.assertEqual(calls[1], [
+        self.assertEqual(calls[2], [
             "show", f"{HEAD}:docs/governance/changes/pr-45.json"
         ])
 
@@ -322,11 +346,11 @@ class GovernanceTests(unittest.TestCase):
         calls=[]
         def fake_git(repo,args):
             calls.append(args)
-            return b"docs/research/notes.md\x00"
+            return (BASE + "\n").encode() if args[0] == "merge-base" else b"docs/research/notes.md\x00"
         with patch("tools.agent_change_governance._git", side_effect=fake_git):
             out=inspect_pr(Path("/tmp"),base_commit=BASE,head_commit=HEAD,pr_number=45)
         self.assertEqual(out["state"], "PASS_NO_PROTECTED_DIFF")
-        self.assertEqual(len(calls),1)
+        self.assertEqual([c[0] for c in calls], ["merge-base", "diff"])
 
     def test_first_governed_pr_manifest_self_check(self):
         manifest_path = GOLDEN_PATH.parents[2] / (
@@ -348,8 +372,88 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(out["protected_paths"], d["protected_paths"])
         self.assertEqual(out["official_counted"], 0)
 
+    def test_branch_behind_main_is_judged_on_its_own_changes_only(self):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            def git(*a):
+                return subprocess.run(["git", "-C", d, "-c", "user.name=x", "-c", "user.email=x@x.invalid", *a],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            def commit(path, text):
+                (Path(d) / path).parent.mkdir(parents=True, exist_ok=True)
+                (Path(d) / path).write_text(text)
+                git("add", "-A"); git("commit", "-qm", path)
+                return git("rev-parse", "HEAD")
+            git("init", "-q", "-b", "main")
+            fork = commit("models/a.py", "1")
+            base = commit("models/a.py", "2")                      # main moved on in a protected file
+            git("checkout", "-q", "-b", "docs", fork)
+            docs = commit("README.md", "docs only")
+            self.assertEqual(inspect_pr(Path(d), base_commit=base, head_commit=docs, pr_number=5)["state"],
+                             "PASS_NO_PROTECTED_DIFF")
+            model = commit("models/b.py", "3")
+            with self.assertRaisesRegex(GovernanceError, "MANIFEST_REQUIRED"):
+                inspect_pr(Path(d), base_commit=base, head_commit=model, pr_number=5)
+            git("checkout", "-q", "--orphan", "alone"); alone = commit("x.md", "no common history")
+            with self.assertRaisesRegex(GovernanceError, "GIT_READ"):
+                inspect_pr(Path(d), base_commit=base, head_commit=alone, pr_number=5)
+
+    def test_criss_cross_history_cannot_hide_a_protected_revert(self):
+        """With two merge bases `git diff base...head` silently picks one. A branch that merged an old PR and
+        main, and undid main's model change in that merge, showed no protected path yet merges as the revert."""
+        for old_pr_newer in (False, True):
+            with tempfile.TemporaryDirectory() as d, self.subTest(old_pr_newer=old_pr_newer):
+                clock = iter(range(1, 50))
+
+                def git(*a):
+                    when = f"2026-12-0{next(clock)}T00:00:00Z" if a[0] in ("commit", "merge") else "2026-12-09T00:00:00Z"
+                    return subprocess.run(["git", "-C", d, "-c", "user.name=x", "-c", "user.email=x@x.invalid", *a],
+                                          check=True, capture_output=True, text=True,
+                                          env={"PATH": "/usr/bin:/bin", "HOME": d, "GIT_AUTHOR_DATE": when,
+                                               "GIT_COMMITTER_DATE": when}).stdout.strip()
+
+                def commit(path, text, branch):
+                    git("checkout", "-q", branch)
+                    (Path(d) / path).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(d) / path).write_text(text)
+                    git("add", "-A"); git("commit", "-qm", path)
+                    return git("rev-parse", "HEAD")
+                git("init", "-q", "-b", "main"); git("commit", "-qm", "root", "--allow-empty")
+                commit("models/a.py", "old model", "main")
+                git("branch", "oldpr")
+                steps = [("models/a.py", "fixed model", "main"), ("docs.md", "note", "oldpr")]
+                tips = {b: commit(p, t, b) for p, t, b in (steps if old_pr_newer else steps[::-1])}
+                git("checkout", "-q", "-b", "sneaky", tips["oldpr"])
+                git("merge", "-q", "--no-commit", "--no-ff", tips["main"])
+                (Path(d) / "models/a.py").write_text("old model")
+                (Path(d) / "harmless.md").write_text("the only change the old check saw")
+                git("add", "-A"); git("commit", "-qm", "sync with main")
+                head = git("rev-parse", "HEAD")
+                git("checkout", "-q", "main"); git("merge", "-q", "--no-ff", "-m", "old pr", tips["oldpr"])
+                base = git("rev-parse", "HEAD")
+                with self.assertRaisesRegex(GovernanceError, "MANIFEST_REQUIRED"):
+                    inspect_pr(Path(d), base_commit=base, head_commit=head, pr_number=5)
+                git("merge", "-q", "--no-ff", "-m", "x", "sneaky")
+                self.assertEqual((Path(d) / "models/a.py").read_text(), "old model")   # it really lands
+
+    def test_files_that_would_shadow_the_gate_are_protected(self):
+        """The gate runs as `python -m tools.agent_change_governance` from the checkout root, so a merged
+        json.py, tools.py or tools/__init__.py would run in its place for every later PR."""
+        for p in ("json.py", "argparse/__init__.py", "subprocess.py", "tools.py", "tools/__init__.py",
+                  "tools/agent_change_governance/__init__.py", "decimal.pyc", "hashlib.cpython-312-x86_64-linux-gnu.so",
+                  ".github/actions/setup/action.yml", ".github/CODEOWNERS",
+                  "tools/private_api/vault_public_key.txt", "tools/private_api/pull.py",
+                  "docs/research/NFL_D2_EOH_PREREG_20261221.md", "research/cbb_combined/forward/GRADE_20261219.md"):
+            with self.subTest(path=p):
+                self.assertTrue(is_protected(p))
+        for p in ("tools/run_sim_board.py", "research/json.py", "docs/README.md", "tests/test_console_status_page.py"):
+            with self.subTest(path=p):
+                self.assertFalse(is_protected(p))
+
     def test_missing_head_manifest_fails_closed(self):
         def fake_git(repo,args):
+            if args[0] == "merge-base":
+                return (BASE + "\n").encode()
             if args[0] == "diff":
                 return b"models/nfl/weights.py\x00"
             raise GovernanceError("GIT_READ_OR_REVISION_FAILED")

@@ -22,8 +22,10 @@ RUN IT CBB
 
 - `request_id`: lowercase letters/digits/dashes, 3–64 chars, **new for every request**.
 - `sport`: `CBB`, `CFB` or `NFL`.
+- `period`: `FG`, `1H` or `2H` for CBB (`H1`/`H2` are accepted and rewritten).
 - `capture_source`: `screenshot`, `pdf` or `muse`.
-- Side order is part of the contract: SPREAD/ALT_SPREAD/ML `price_a` = away, `price_b` = home;
+- Side order is part of the contract: SPREAD/ALT_SPREAD/ML `price_a` = home, `price_b` = away,
+  and a spread's `line` is the **home** line (corrected Dec 26 2026; the runner never read it the other way);
   TOTAL/ALT_TOTAL/TT_HOME/TT_AWAY/BOTH_TEAM_TOTAL `price_a` = **Over**, `price_b` = Under;
   `PLAYER_*_AT_LEAST` `price_a` = yes, `price_b` blank. The bridge passes `--totals-order-verified` on that basis.
 - CBB `board_csv`: header exactly as above (same format as `models/cbb/lines/*.csv`).

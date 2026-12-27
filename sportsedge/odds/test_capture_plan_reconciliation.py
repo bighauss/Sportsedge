@@ -218,7 +218,7 @@ class ReconcileTests(unittest.TestCase):
     def test_create_only_output_cannot_overwrite_previous_audit(self):
         self.both()
         reconcile(self.plan,self.output)
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(Exception,"OUTPUT_MUST_BE_NEW_JSON"):
             reconcile(self.plan,self.output)
         self.assertEqual(json.loads(self.output.read_text())["official_counted"],0)
 
