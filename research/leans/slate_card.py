@@ -19,8 +19,13 @@ import sys
 from lean2 import select
 
 
+def _cell(s):
+    """Rendered text: no '|' or line breaks (they would break or forge table rows)."""
+    return " ".join(str(s).replace("|", "/").split())
+
+
 def tier(r):
-    if r.get("evidence") == "NEGATIVE":   # historical out-of-sample record says this kind of lean loses
+    if str(r.get("evidence") or "").strip().upper() == "NEGATIVE":   # historical out-of-sample record says this kind of lean loses
         return "C"
     return "A" if float(r["ev_blend"]) > 0 else "B"
 
@@ -28,8 +33,9 @@ def tier(r):
 def build(rows_by_sport, games, holds=None):
     holds = holds or {}
     out, ranked = [], []
-    for sport, rows in rows_by_sport.items():
-        listed = list(games.get(sport, []))
+    for sport in dict.fromkeys([*rows_by_sport, *games]):   # a listed sport with no rows still counts
+        rows = rows_by_sport.get(sport, [])
+        listed = list(dict.fromkeys(games.get(sport, [])))   # a game listed twice is one game (one stake)
         stray = sorted({r["game"] for r in rows} - set(listed))
         if stray:
             raise ValueError(f"rows for games not on the {sport} slate: {stray}")
@@ -42,9 +48,9 @@ def build(rows_by_sport, games, holds=None):
             entry = dict(sport=sport, game=g, leans=leans)
             if not leans:
                 n = holds.get(sport, {}).get(g, 0)
-                entry["no_lean_reason"] = (n if isinstance(n, str) else
+                entry["no_lean_reason"] = (n if isinstance(n, str) and n.strip() else
                                            f"{n} positive rows held by runner guards (model/market disagreement)"
-                                           if n else "no row with model EV > 0 inside owner price scope")
+                                           if n and not isinstance(n, str) else "no row with model EV > 0 inside owner price scope")
             out.append(entry)
             ranked += leans
     ranked.sort(key=lambda x: ("ABC".index(x["tier"]), -float(x["ev_raw"])))
@@ -56,9 +62,10 @@ def markdown(card):
     L = ["| # | Tier | Sport | Game | Pick | DK | Model p | DK no-vig p | Model EV | Wtd EV | Reason |",
          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, x in enumerate(card["ranked"], 1):
-        L.append(f"| {i} | {x['tier']} | {x['sport']} | {x['game']} | {x['market']}: {x['pick']} | {x['odds']} | "
-                 f"{x['p_model']:.3f} | {x['p_market']:.3f} | {x['ev_raw']*100:+.1f}% | {x['ev_blend']*100:+.1f}% | {x['reason']} |")
-    none = [f"- {g['sport']} {g['game']}: NO LEAN ({g['no_lean_reason']})" for g in card["games"] if not g["leans"]]
+        L.append(f"| {i} | {x['tier']} | {_cell(x['sport'])} | {_cell(x['game'])} | {_cell(x['market'])}: {_cell(x['pick'])} | "
+                 f"{_cell(x['odds'])} | {float(x['p_model']):.3f} | {float(x['p_market']):.3f} | {float(x['ev_raw'])*100:+.1f}% | "
+                 f"{float(x['ev_blend'])*100:+.1f}% | {_cell(x['reason'])} |")
+    none = [f"- {_cell(g['sport'])} {_cell(g['game'])}: NO LEAN ({_cell(g['no_lean_reason'])})" for g in card["games"] if not g["leans"]]
     return "\n".join(L + ([""] + none if none else [])) + "\n"
 
 

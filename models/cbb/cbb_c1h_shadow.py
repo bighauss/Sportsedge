@@ -4,7 +4,9 @@ Frozen model: research/cbb_first_half/cbb_1h.py + fit_2025_26.json (PREREG_cbb_1
 re-expresses the same pricing on the run-it board format and changes nothing frozen:
   mu_m1 = s_m * (-home FG spread),  mu_t1 = s_t * FG total,  1H team = (mu_t1 +/- mu_m1) / 2,
   normal with continuity correction (whole lines push), fitted TRAIN SDs.
-The fit file is pinned by hash; a changed file fails closed. Counted forward rows remain the
+The fit file is pinned by hash; a changed file fails closed. Since 2026-12-26 the card reads
+fit_2025_26_v2_pregame.json (same fit_1h.py procedure and split, Torvik pre-game list instead of the leaked
+cols 20/19); the v1 fit_2025_26.json stays as the preregistered forward-test file. Counted forward rows remain the
 preregistered population (receipted morning captures) graded by cbb_1h.py, not this display.
 1H moneyline (owner scope Dec 13 2026, amendment A3): home wins the half when the 1H margin exceeds 0.5
 under the same normal; a tied half is assumed to push (TIE_PUSH_ASSUMED, DK two-way 1H ML rule not verified
@@ -13,8 +15,8 @@ here). Any other 1H market is reported NO_MODEL_C1H_SCOPE.
 import hashlib, json, math
 from pathlib import Path
 
-FIT_PATH = Path(__file__).resolve().parents[2] / "research" / "cbb_first_half" / "fit_2025_26.json"
-FIT_SHA256 = "c918a1f1fb8d781ab3cf7de34ca927dce33d84a44ce4630fc833f3005c7cdef5"
+FIT_PATH = Path(__file__).resolve().parents[2] / "research" / "cbb_first_half" / "fit_2025_26_v2_pregame.json"
+FIT_SHA256 = "d62fbcf281a6780a6f3889eac97e6419b0c0366e59ca0c9356b7399c0f389229"
 STATUS = "C1H_ON_CARD_UNVALIDATED"
 MARKETS = ("SPREAD", "TOTAL", "TT_HOME", "TT_AWAY", "ML")
 TIE_RULE = "TIE_PUSH_ASSUMED"

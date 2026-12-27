@@ -33,3 +33,27 @@ class Lean1(unittest.TestCase):
         self.assertEqual(family("1H Spread"), "1H side")
         self.assertEqual(family("1H Total"), "1H total")
         self.assertEqual(family("Pittsburgh TT"), "Pittsburgh TT")
+
+
+class Lean2Guards(unittest.TestCase):
+    def test_invalid_ev_or_probability_never_selected(self):
+        for k in (dict(ev_raw=float("nan")), dict(ev_raw="nan"), dict(ev_raw=float("inf")),
+                  dict(p_model=1.7), dict(p_market=float("nan")), dict(p_model=-.1)):
+            self.assertEqual(select([dict(row("G", "Total", "Over", .05), **k)]), {}, k)
+
+    def test_alt_word_anywhere_is_out(self):
+        for m in ("1H Alt Spread", "Spread (Alt)", "Alternate Total", " alt spread"):
+            self.assertEqual(select([row("G", m, "A", .05)]), {}, m)
+        self.assertTrue(select([row("G", "Halt TT", "Over", .05)]))
+
+    def test_family_case_insensitive_and_tie_order(self):
+        p = select([row("G", "Total", "Over 40.5", .05), row("G", "total ", "Under 40.5", .04)])
+        self.assertEqual(len(p["G"]), 1)
+        self.assertEqual(family(" moneyline"), "FG side")
+        a = [row("G", "Total", "Over 40.5", .05), row("G", "Total", "Under 40.5", .05)]
+        self.assertEqual(select(a)["G"][0]["pick"], select(a[::-1])["G"][0]["pick"])
+
+    def test_word_odds_parse_or_drop_row_only(self):
+        p = select([dict(row("G", "Total", "O", .05), odds="EVEN"), dict(row("H", "Total", "O", .05), odds="pk"),
+                    row("C", "Total", "O", .05), dict(row("D", "Total", "O", .05), odds="\u2212110")])
+        self.assertEqual(sorted(p), ["C", "D", "G"])

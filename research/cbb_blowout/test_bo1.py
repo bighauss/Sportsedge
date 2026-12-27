@@ -35,6 +35,16 @@ def test_blank_team_spread_is_home_line(tmp_path):
     assert g["h_line"] == 3.5 and g["p_home"] > 0.5
 
 
+def test_flipped_sign_capture_is_refused(tmp_path):
+    m = load()
+    p = tmp_path / "c.csv"
+    p.write_text("player,team,game,market,line,over_price,under_price,capture_time_ct\n" + "".join(
+        f",,Away{i} @ Home{i},Spread,+7.5,-110,-110,09:00 AM\n,,Away{i} @ Home{i},Moneyline,,-300,+240,09:00 AM\n"
+        for i in range(6)))
+    with pytest.raises(ValueError, match="SPREAD_SIGN_CONVENTION_MISMATCH"):
+        m.dk_spreads(p)
+
+
 def test_fit_file_matches_constant():
     m = load()
     fit = json.loads((HERE / "results" / "bo1_fit_train2022_25_hold2026.json").read_text())["fit"]
@@ -45,3 +55,10 @@ def test_fit_file_matches_constant():
 def test_public_output_has_no_market_probabilities():
     src = (HERE / "bo1_forward.py").read_text()
     assert 'k != "p_dk"' in src and 'out.pop("_rows_local")' in src and "LOCAL_with_market" in src
+
+
+def test_bo1_forward_is_invalidated_after_leak_audit():
+    # 2026-12-26: DELTA was fit on current-rating Torvik columns; BO1 rows must never count.
+    src = (HERE / "bo1_forward.py").read_text()
+    assert 'status="INVALIDATED_TRAINING_LEAK_NOT_COUNTED_PAPER_0U"' in src
+    assert '"FORWARD_SHADOW_PAPER_0U" if counted' not in src

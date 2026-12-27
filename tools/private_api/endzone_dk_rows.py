@@ -3,6 +3,9 @@
 The owner's own capture (screenshots or Muse) wins wherever both have the same player and market;
 EndzoneAPI fills the gaps. Every row keeps `source` and `captured_at`. Rows are refused unless they are
 DraftKings, two-sided, finite, and captured strictly before the game's scheduled start (point-in-time).
+Every two-sided pair (prop over/under, game spread/total/moneyline, owner board games too) must also pass
+pair_sanity: |price| <= MAX_ABS_PRICE and overround within OVERROUND_RANGE (the CFB/CBB runner rule), so
+a +150/+150 pair or a +50000 typo is refused. A board matchup listed both ways (A@B and B@A) is refused.
 
   python tools/private_api/endzone_dk_rows.py --endzone PROPS.json [--endzone ...] [--capture ROWS.json]
       --asof-utc 2026-12-26T20:30:00Z --out rows.json [--compare-out diff.json]
@@ -35,6 +38,24 @@ def _price(x):
     if not math.isfinite(a) or not a.is_integer() or -100 < a < 100:
         raise ValueError("bad price")
     return int(a)
+
+
+# Same admission rule as models/cfb/cfb_run_it.quote_sanity / models/cbb/cbb_run_it.main_quote_sanity.
+MAX_ABS_PRICE = 5000
+OVERROUND_RANGE = (-0.005, 0.25)
+
+
+def _imp(a):
+    return 100 / (a + 100) if a > 0 else -a / (-a + 100)
+
+
+def pair_sanity(a, b):
+    """Raise ValueError when a two-sided pair of valid American prices cannot be a real quote."""
+    if abs(a) > MAX_ABS_PRICE or abs(b) > MAX_ABS_PRICE:
+        raise ValueError("IMPLAUSIBLE_PRICE_MAGNITUDE")
+    over = _imp(a) + _imp(b) - 1
+    if not OVERROUND_RANGE[0] <= over <= OVERROUND_RANGE[1]:
+        raise ValueError(f"NOVIG_SUM_OUT_OF_RANGE: overround {over:.3f}")
 
 
 def _line(x):
@@ -98,6 +119,7 @@ def endzone_rows(props, asof_utc):
             if not math.isfinite(line) or line <= 0:   # every mapped prop is an over/under on a count or yardage
                 raise ValueError("bad line")
             o, u = _price(p["over_odds"]), _price(p["under_odds"])
+            pair_sanity(o, u)
         except (KeyError, TypeError, ValueError, OverflowError) as e:
             refused.append({"player": who, "market": p.get("market") if isinstance(p, dict) else None,
                             "reason": str(e)}); continue
@@ -216,6 +238,8 @@ def endzone_game_rows(odds_payloads, asof_utc):
                    "game_id": g.get("game_id")}
             if not all(math.isfinite(row[k]) for k in ("spread", "total")) or row["total"] <= 0:
                 raise ValueError("bad line")
+            for _, a, b in PAIRS:
+                pair_sanity(row[a], row[b])
         except (KeyError, TypeError, ValueError, OverflowError) as e:
             refused.append({"game": key, "reason": str(e)}); continue
         rows.append(row)
@@ -241,6 +265,7 @@ def merge_games(capture, endzone):
 CODES = {"pass_yds": "8.03.30", "reception_yds": "8.03.35", "rush_yds": "8.03.40",
          "receptions": "8.03.46", "pass_tds": "8.03.53"}
 GROUPS = (("spread", "sp_a", "sp_h"), ("total", "o", "u"), ("ml_a", "ml_h"))
+PAIRS = tuple((g[0], g[-2], g[-1]) for g in GROUPS)
 
 
 def validate_owner(r, asof, start):
@@ -281,12 +306,14 @@ def build_board(cb, games, rows, asof):
             raise ValueError("missing board book")
         _price(x["odds"])
     by_id = {}
-    seen = set()
+    seen, seen_teams = set(), set()
     for g in merge_games(cb.get("games", []), games):
         pair = (g["away"], g["home"])
         if pair in seen or pair[0] == pair[1]:
             raise ValueError("ambiguous matchup")
-        seen.add(pair)
+        if frozenset(pair) in seen_teams:
+            raise ValueError(f"matchup listed in both orientations: {pair[1]}@{pair[0]} and {pair[0]}@{pair[1]}")
+        seen.add(pair); seen_teams.add(frozenset(pair))
         validate_owner(g, asof, "kickoff")
         matches = [b for b in games if (b["away"], b["home"]) == pair]
         if len(matches) > 1:
@@ -309,6 +336,7 @@ def build_board(cb, games, rows, asof):
                 if b and value != b[k]:
                     result["game_diffs"].append([pair, k, value, b[k]])
                 g[k] = value
+            pair_sanity(g[group[-2]], g[group[-1]])
             g["market_sources"][group[0]] = [src["source"], src["captured_at"]]
         gid = g.get("game_id") or b.get("game_id")
         if gid:

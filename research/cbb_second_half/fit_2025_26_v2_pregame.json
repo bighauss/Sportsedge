@@ -1,0 +1,174 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U",
+ "model": "C2H",
+ "torvik_loader": "tvk_pregame.pregame (last-column pre-game list)",
+ "inputs": {
+  "super_sked_sha256": "0065b7733efe9402d184adca56e1c5ac72c5d7865ecce3fea7aa924cb5a64d24",
+  "scoreboards_n": 43,
+  "scoreboards_manifest_sha256": "9e18e5cf7fa7348ddeec0a711b607a30bbac155ba007687d7631f47e021b79c9"
+ },
+ "ot_scope": "OT_INCLUDED_ASSUMED",
+ "join": "ESPN_UTC_DATE_OR_PRIOR_DAY_PLUS_FINAL_SCORE_PAIR_UNIQUE_ONLY",
+ "joined": 1634,
+ "unmatched": 413,
+ "train_n": 794,
+ "hold_n": 840,
+ "train_ot_rate": 0.0416,
+ "hold_ot_rate": 0.069,
+ "split": "2026-01-15",
+ "cal_margin_b": 0.9967,
+ "cal_total": [
+  16.2459,
+  0.8929
+ ],
+ "cal_team": [
+  3.1901,
+  0.9588
+ ],
+ "halves": {
+  "1H": {
+   "s_m": 0.5386,
+   "s_t": 0.4717,
+   "train": {
+    "n": 794,
+    "sd_m": 9.699,
+    "sd_t": 10.645,
+    "sd_tt": 7.223,
+    "mean_m": -0.243,
+    "mean_t": 0.0,
+    "mean_tt": 0.0
+   },
+   "holdout": {
+    "n": 840,
+    "sd_m": 9.447,
+    "sd_t": 10.45,
+    "sd_tt": 7.049,
+    "mean_m": -0.398,
+    "mean_t": -0.005,
+    "mean_tt": 0.027
+   },
+   "holdout_coverage_at_train_sd": {
+    "margin": {
+     "0.674": 0.5345,
+     "1.0": 0.6988,
+     "1.645": 0.9095
+    },
+    "total": {
+     "0.674": 0.506,
+     "1.0": 0.694,
+     "1.645": 0.9083
+    },
+    "team": {
+     "0.674": 0.5173,
+     "1.0": 0.697,
+     "1.645": 0.9071
+    }
+   }
+  },
+  "2H_OT": {
+   "s_m": 0.4614,
+   "s_t": 0.5283,
+   "train": {
+    "n": 794,
+    "sd_m": 9.163,
+    "sd_t": 12.873,
+    "sd_tt": 7.913,
+    "mean_m": -0.197,
+    "mean_t": 0.0,
+    "mean_tt": -0.0
+   },
+   "holdout": {
+    "n": 840,
+    "sd_m": 8.879,
+    "sd_t": 12.43,
+    "sd_tt": 7.675,
+    "mean_m": -0.585,
+    "mean_t": 1.275,
+    "mean_tt": 0.67
+   },
+   "holdout_coverage_at_train_sd": {
+    "margin": {
+     "0.674": 0.5024,
+     "1.0": 0.6988,
+     "1.645": 0.906
+    },
+    "total": {
+     "0.674": 0.55,
+     "1.0": 0.7369,
+     "1.645": 0.9119
+    },
+    "team": {
+     "0.674": 0.5071,
+     "1.0": 0.7095,
+     "1.645": 0.9208
+    }
+   }
+  },
+  "2H_REG": {
+   "s_m": 0.4591,
+   "s_t": 0.5203,
+   "train": {
+    "n": 794,
+    "sd_m": 9.169,
+    "sd_t": 11.719,
+    "sd_tt": 7.45,
+    "mean_m": -0.212,
+    "mean_t": 0.0,
+    "mean_tt": 0.0
+   },
+   "holdout": {
+    "n": 840,
+    "sd_m": 8.779,
+    "sd_t": 10.936,
+    "sd_tt": 7.05,
+    "mean_m": -0.666,
+    "mean_t": 0.83,
+    "mean_tt": 0.447
+   },
+   "holdout_coverage_at_train_sd": {
+    "margin": {
+     "0.674": 0.5095,
+     "1.0": 0.7036,
+     "1.645": 0.9143
+    },
+    "total": {
+     "0.674": 0.5167,
+     "1.0": 0.7333,
+     "1.645": 0.9202
+    },
+    "team": {
+     "0.674": 0.5,
+     "1.0": 0.7006,
+     "1.645": 0.9232
+    }
+   }
+  }
+ },
+ "rho_m": -0.1702,
+ "rho_t": 0.1573,
+ "holdout_rho_m": -0.2011,
+ "holdout_rho_t": 0.1833,
+ "derived_holdout_coverage": {
+  "fg_margin": {
+   "sd": 12.156,
+   "coverage": {
+    "0.674": 0.5155,
+    "1.0": 0.7167,
+    "1.645": 0.919
+   }
+  },
+  "half_total_diff": {
+   "sd": 15.36,
+   "coverage": {
+    "0.674": 0.5381,
+    "1.0": 0.7167,
+    "1.645": 0.9143
+   }
+  }
+ },
+ "normal_reference": {
+  "0.674": 0.5,
+  "1.0": 0.6827,
+  "1.645": 0.9
+ }
+}

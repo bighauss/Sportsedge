@@ -1,0 +1,120 @@
+{
+ "status": "RESEARCH_ONLY_PAPER_0U_NOT_ADOPTED",
+ "torvik_loader": "tvk_pregame.pregame (last-column pre-game list)",
+ "cut": 15.0,
+ "train": [
+  2022,
+  2023,
+  2024,
+  2025
+ ],
+ "hold": [
+  2026
+ ],
+ "fit": {
+  "n": 1849,
+  "delta": 1.409,
+  "tau": -0.172
+ },
+ "inputs": {
+  "2022": "c889b5bb2d2a0185813d3060da6c29032f8caf5735a6872428e4de22cd8eafe1",
+  "2023": "a7f18fcb8060e7f3cd041f1d103f8c69bc4ddadfd6c094d44ef23ac8339f878a",
+  "2024": "81e86dc2e7cbd658b1c2ada8484a71bb244c04c6528eeb50f8e5aac2d9568a87",
+  "2025": "0cd8b69ca41034b6ee6cfb22600785cb9b1b2bf4a714a89ee6722d9e59442562",
+  "2026": "0065b7733efe9402d184adca56e1c5ac72c5d7865ecce3fea7aa924cb5a64d24"
+ },
+ "per_season": {
+  "2022": {
+   "n": 394,
+   "delta": 2.273,
+   "tau": -0.941,
+   "eval_with_train_fit": {
+    "n": 394,
+    "margin_rmse_raw": 12.893,
+    "margin_rmse_bo1": 12.721,
+    "total_rmse_raw": 16.278,
+    "total_rmse_bo1": 16.269,
+    "fav_bias_raw": 2.273,
+    "total_bias_raw": -0.941
+   }
+  },
+  "2023": {
+   "n": 427,
+   "delta": 0.689,
+   "tau": 0.435,
+   "eval_with_train_fit": {
+    "n": 427,
+    "margin_rmse_raw": 12.373,
+    "margin_rmse_bo1": 12.375,
+    "total_rmse_raw": 17.228,
+    "total_rmse_bo1": 17.234,
+    "fav_bias_raw": 0.689,
+    "total_bias_raw": 0.435
+   }
+  },
+  "2024": {
+   "n": 458,
+   "delta": 1.826,
+   "tau": 0.196,
+   "eval_with_train_fit": {
+    "n": 458,
+    "margin_rmse_raw": 12.569,
+    "margin_rmse_bo1": 12.442,
+    "total_rmse_raw": 16.307,
+    "total_rmse_bo1": 16.31,
+    "fav_bias_raw": 1.826,
+    "total_bias_raw": 0.196
+   }
+  },
+  "2025": {
+   "n": 570,
+   "delta": 1.018,
+   "tau": -0.389,
+   "eval_with_train_fit": {
+    "n": 570,
+    "margin_rmse_raw": 12.798,
+    "margin_rmse_bo1": 12.764,
+    "total_rmse_raw": 15.739,
+    "total_rmse_bo1": 15.736,
+    "fav_bias_raw": 1.018,
+    "total_bias_raw": -0.389
+   }
+  },
+  "2026": {
+   "n": 645,
+   "delta": 0.426,
+   "tau": 1.794,
+   "eval_with_train_fit": {
+    "n": 645,
+    "margin_rmse_raw": 12.636,
+    "margin_rmse_bo1": 12.667,
+    "total_rmse_raw": 17.559,
+    "total_rmse_bo1": 17.578,
+    "fav_bias_raw": 0.426,
+    "total_bias_raw": 1.794
+   }
+  }
+ },
+ "conference_nov_dec_control": {
+  "2022": {
+   "n": 11,
+   "fav_bias": -3.061
+  },
+  "2023": {
+   "n": 27,
+   "fav_bias": -2.309
+  },
+  "2024": {
+   "n": 6,
+   "fav_bias": 5.289
+  },
+  "2025": {
+   "n": 17,
+   "fav_bias": -7.906
+  },
+  "2026": {
+   "n": 22,
+   "fav_bias": 2.728
+  }
+ }
+}

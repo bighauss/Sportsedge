@@ -2,8 +2,9 @@
 
 Same construction as the frozen C1H fit (research/cbb_first_half/fit_1h.py), extended to the second half and
 to the 1H-2H dependence. Inputs (local, free/public, NOT committed):
-  * Torvik super_sked 2025-26 CSV (pre-game projections: col 8 team A, 14 team B, 20 proj A, 19 proj B;
-    final score A col 27, B col 28; D2 rows dropped as in fit_1h.py);
+  * Torvik super_sked 2025-26 CSV; pre-game projections and final A/B scores come from the frozen last-column
+    list via research/cbb_blowout/tvk_pregame.pregame (v2, 2026-12-26; D2 rows dropped as in fit_1h.py).
+    The v1 fit read cols 20/19 (tempo and a current-rating projection: leak) and is kept unchanged;
   * ESPN scoreboards with half linescores (sb_YYYYMMDD.json).
 Join: the frozen fit joins on normalised names via a Torvik forward module that is not present here, so this
 fit joins on (ESPN UTC date or the day before, final-score pair), and keeps only unique matches. The join
@@ -21,9 +22,13 @@ Fitted on TRAIN, for k in {1H, 2H_OT, 2H_REG}:
 
   python3 -I fit_2h.py SUPER_SKED.csv SCOREBOARD_DIR OUT.json
 """
-import csv, glob, json, math, statistics as st, sys
+import csv, glob, hashlib, json, math, statistics as st, sys
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cbb_blowout"))
+from tvk_pregame import LayoutError, pregame  # noqa: E402
 
 SPLIT = date(2026, 1, 15)
 Z = (0.674, 1.0, 1.645)
@@ -33,10 +38,15 @@ def torvik(path):
     out = defaultdict(list)
     for r in csv.reader(open(path)):
         try:
-            if r[2].startswith("D2") or not r[19] or not r[20]:
+            if r[2].startswith("D2"):
+                continue
+            g = pregame(r)
+            if g is None:
                 continue
             m, d, y = (int(x) for x in r[1].split("/"))
-            out[(date(2000 + y, m, d), float(r[27]), float(r[28]))].append((float(r[20]), float(r[19])))
+            out[(date(2000 + y, m, d), g[5], g[6])].append((g[2], g[3]))
+        except LayoutError:
+            raise
         except (ValueError, IndexError):
             continue
     return out
@@ -136,7 +146,12 @@ def main():
     rows, miss = join(torvik(sys.argv[1]), halves(sys.argv[2]))
     tr = [r for r in rows if r["d"] < SPLIT]; ho = [r for r in rows if r["d"] >= SPLIT]
     cal = calib(tr)
-    out = dict(status="RESEARCH_ONLY_PAPER_0U", model="C2H", ot_scope="OT_INCLUDED_ASSUMED",
+    sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+    sb = sorted(glob.glob(f"{sys.argv[2]}/sb_*.json"))
+    pins = dict(super_sked_sha256=sha(sys.argv[1]), scoreboards_n=len(sb), scoreboards_manifest_sha256=hashlib.sha256(
+        "".join(f"{sha(p)}  {Path(p).name}\n" for p in sb).encode()).hexdigest())
+    out = dict(status="RESEARCH_ONLY_PAPER_0U", model="C2H", torvik_loader="tvk_pregame.pregame (last-column pre-game list)",
+               inputs=pins, ot_scope="OT_INCLUDED_ASSUMED",
                join="ESPN_UTC_DATE_OR_PRIOR_DAY_PLUS_FINAL_SCORE_PAIR_UNIQUE_ONLY", joined=len(rows), unmatched=miss,
                train_n=len(tr), hold_n=len(ho), train_ot_rate=round(st.fmean(r["ot"] for r in tr), 4),
                hold_ot_rate=round(st.fmean(r["ot"] for r in ho), 4), split=SPLIT.isoformat(),

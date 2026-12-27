@@ -120,5 +120,95 @@ class BowlSafety(unittest.TestCase):
         self.assertTrue(C.convert(BASE,GAMES,"2026-12-19","2026-12-19T14:58:00Z")[0])
 
 
+class InputGuards(unittest.TestCase):
+    """Adversarial intake findings, 2026-12-26 (synthetic rows)."""
+
+    def test_spread_sign_contradicting_moneyline_withheld(self):
+        rows = [row("Alpha @ Beta", "Spread", "+7.5", "-110", "-110"),
+                row("Alpha @ Beta", "Moneyline", "", "-300", "+240"),
+                row("Alpha @ Beta", "Alt Spread", "+10.5", "+250", "-330"),
+                row("Alpha @ Beta", "Total", "51.5", "-110", "-110")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        L = lines[0]
+        self.assertFalse({"spread", "spreadHomeOdds", "spreadAwayOdds", "altSpreads"} & set(L))
+        self.assertEqual((L["homeMoneyline"], L["overUnder"]), (-300, 51.5))
+        self.assertIn(("Alpha @ Beta", "SPREAD_SIGN_DISAGREES_ML Spread"), rep)
+
+    def test_spread_sign_checked_after_flip_and_pickem_unchecked(self):
+        rows = [row("Beta @ Alpha", "Spread", "3.5", "-105", "-115"), row("Beta @ Alpha", "Moneyline", "", "+145", "-170")]
+        self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["spread"], -3.5)
+        rows = [row("Alpha @ Beta", "Spread", "0", "-110", "-110"), row("Alpha @ Beta", "Moneyline", "", "+105", "-125")]
+        self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["spread"], 0.0)
+
+    def test_spread_sign_mismatch_on_most_games_refuses_file(self):
+        games, rows = [], []
+        for i in range(5):
+            games.append({"id": 10 + i, "awayTeam": f"A{i}", "homeTeam": f"H{i}", "startDate": "2026-12-19T20:00:00Z"})
+            rows += [row(f"A{i} @ H{i}", "Spread", "+6.5", "-110", "-110"), row(f"A{i} @ H{i}", "Moneyline", "", "-250", "+200")]
+        with self.assertRaisesRegex(C.IntakeError, "SPREAD_SIGN_CONVENTION_MISMATCH"):
+            C.convert(rows, games, "2026-12-12")
+
+    def test_alt_spread_team_column_reads_named_side(self):
+        away = BASE[:3] + [row("Alpha @ Beta", "Alt Spread", "+10.5", "-330", "+250", team="Alpha")]
+        home = BASE[:3] + [row("Alpha @ Beta", "Alt Spread", "-10.5", "+250", "-330", team="Beta")]
+        for rows in (away, home):
+            self.assertEqual(C.convert(rows, GAMES, "2026-12-12")[0][0]["altSpreads"], [[-10.5, 250, -330]])
+        # the same rung written for both sides is one quote, not a conflict
+        lines, _ = C.convert(away + home[3:], GAMES, "2026-12-12")
+        self.assertEqual(lines[0]["altSpreads"], [[-10.5, 250, -330]])
+        lines, rep = C.convert(BASE[:3] + [row("Alpha @ Beta", "Alt Spread", "-10.5", "+250", "-330", team="Zeta")],
+                               GAMES, "2026-12-12")
+        self.assertNotIn("altSpreads", lines[0])
+        self.assertTrue(any("ALT_LADDER_DROPPED Alt Spread" in s and "Zeta" in s for _, s in rep))
+
+    def test_stale_capture_refused_against_asof(self):
+        self.assertEqual(C.convert(BASE, GAMES, "2026-12-12", "2026-12-19T15:00:00Z"),
+                         ([], [("Alpha @ Beta", "CAPTURE_STALE")]))
+        # 36 h is the bound: 08:58 CT = 14:58Z; 36 h later is accepted, one minute more is not
+        lines, rep = C.convert(BASE, [dict(GAMES[0], startDate="2026-12-21T20:00:00Z")], "2026-12-18",
+                               "2026-12-20T02:58:00Z")
+        self.assertEqual(rep, [("Alpha @ Beta", "OK")])
+        lines, rep = C.convert(BASE, [dict(GAMES[0], startDate="2026-12-21T20:00:00Z")], "2026-12-18",
+                               "2026-12-20T02:59:00Z")
+        self.assertEqual(rep, [("Alpha @ Beta", "CAPTURE_STALE")])
+
+    def test_nonpositive_totals_refused(self):
+        for market, team in (("Total", ""), ("1H Total", ""), ("Team Total", "Beta")):
+            for line in ("-51.5", "0", "-0"):
+                with self.subTest(market=market, line=line), self.assertRaisesRegex(C.IntakeError, "NONPOSITIVE_TOTAL"):
+                    C.convert([row("Alpha @ Beta", market, line, "-110", "-110", team=team)], GAMES, "2026-12-12")
+        lines, rep = C.convert(BASE[:3] + [row("Alpha @ Beta", "Alt Total", "-40.5", "-110", "-110")], GAMES, "2026-12-12")
+        self.assertNotIn("altTotals", lines[0])
+        self.assertTrue(any("ALT_LADDER_DROPPED Alt Total" in s for _, s in rep))
+
+    def test_unused_rows_are_reported(self):
+        rows = [row("Alpha @ Beta", "Total", "51.5", "-110", ""),
+                row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110", team="Beta"),
+                row("Alpha @ Beta", "Team Total", "27.5", "-110", "-110", team="Zeta"),
+                row("Alpha @ Beta", "Spread ", "-3.5", "-110", "-110"),
+                row("Alpha @ Beta", "Anytime TD", "", "+150", "", team="Alpha")]
+        _, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertEqual(sorted(s for _, s in rep), ["MARKET_NOT_READ 'Spread '", "OK", "ONE_SIDED Total",
+                                                     "TEAM_ROW_NOT_READ Spread Beta", "TEAM_TOTAL_TEAM_NOT_IN_GAME Zeta"])
+
+    def test_same_game_under_two_labels_refused(self):
+        rows = BASE[:3] + [row("Beta @ Alpha", "Spread", "-6.5", "-110", "-110")]
+        with self.assertRaisesRegex(C.IntakeError, "DUPLICATE_GAME_LABEL"):
+            C.convert(rows, GAMES, "2026-12-12")
+
+    def test_cli_ambiguous_time_exits_2(self):
+        import csv
+        games = [{"id": 3, "awayTeam": "Alpha", "homeTeam": "Beta", "startDate": "2026-11-01T18:00:00Z"}]
+        with tempfile.TemporaryDirectory() as d:
+            p, g, o = (os.path.join(d, n) for n in ("c.csv", "g.json", "i.json"))
+            with open(p, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(BASE[0])); w.writeheader()
+                w.writerow(dict(BASE[0], capture_time_ct="01:30 AM"))
+            json.dump(games, open(g, "w"))
+            self.assertEqual(C.main([p, "--capture-date", "2026-11-01", "--season", "2026", "--cfbd-games", g,
+                                     "--out", o]), 2)
+            self.assertFalse(os.path.exists(o))
+
+
 if __name__ == "__main__":
     unittest.main()

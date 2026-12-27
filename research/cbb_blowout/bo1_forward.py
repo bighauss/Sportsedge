@@ -15,6 +15,8 @@ import csv, hashlib, json, math, sys
 from pathlib import Path
 
 sys.path.insert(0, sys.argv[1]); import forward as F  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from models.cbb.cbb_capture_sign_guard import require_spread_sign_convention  # noqa: E402
 O = F.O
 DELTA, CUT, SD_MARGIN = 6.294, 15.0, 12.5          # DELTA: TRAIN 2022-25 fit (results/bo1_fit_train2022_25_hold2026.json)
 EXCLUDED = {F.norm(x) for x in ("Tennessee", "Illinois", "Illinois State", "Northern Illinois", "Southern Illinois", "SIUE",
@@ -37,7 +39,9 @@ def bo1_margin(m, month, conf):
 
 def dk_spreads(path):
     out = {}
-    for r in csv.DictReader(open(path, encoding="utf-8-sig")):
+    rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    require_spread_sign_convention(rows, source=Path(path).name)   # flipped-sign file: refuse, never price
+    for r in rows:
         if r["market"].strip() != "Spread" or (r.get("player") or "").strip() or " @ " not in r["game"]:
             continue
         aw, hm = (F.norm(x.strip()) for x in r["game"].split(" @ ", 1))
@@ -93,7 +97,10 @@ def run(snapshot, receipt, morning, espn, receipt_log=None):
         bump("SCORED")
     ll = lambda p, y: -(y * math.log(min(max(p, 1e-6), 1 - 1e-6)) + (1 - y) * math.log(min(max(1 - p, 1e-6), 1 - 1e-6)))
     agg = {k: round(sum(ll(r[f"p_{k}"], r["y"]) for r in rows) / len(rows), 5) for k in ("raw", "bo1", "dk")} if rows else None
-    return dict(status=("FORWARD_SHADOW_PAPER_0U" if counted else "EXPLORATORY_NOT_COUNTED_PAPER_0U"),
+    # 2026-12-26 audit: DELTA 6.294 was fit on Torvik super_sked cols 13/19/20 (current ratings, tempo) with
+    # swapped scores (tvk_pregame.py). On the true pre-game list DELTA ~1.4 and BO1 worsens the holdout, so no
+    # BO1 forward row may count until the owner re-preregisters a refit.
+    return dict(status="INVALIDATED_TRAINING_LEAK_NOT_COUNTED_PAPER_0U", receipt_before_cutoff=counted,
                 slate_date_ct=rec["slate_date_ct"], torvik_sha256=rec["sha256"],
                 morning_sha256=hashlib.sha256(Path(morning).read_bytes()).hexdigest(),
                 espn_sha256=hashlib.sha256(Path(espn).read_bytes()).hexdigest(),
