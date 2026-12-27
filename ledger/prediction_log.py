@@ -4,7 +4,7 @@ Logging/audit only. Does NOT change any model formula, weight, threshold or rule
 
 Every "run it" should call log_run(rows) BEFORE games start: one row per priced side.
 Row fields: ts_utc, sport, game, start_utc, market, pick, price_american, model_p, market_p_novig
-Later: grade(game, pick, result) with result in {W, L, P}.
+Later: grade(game, pick, result, start_utc=...) with result in {W, L, P}; recorded grades are final.
 Audit: python ledger/prediction_log.py audit   (uses only rows logged before start_utc)
 CLV is intentionally not used (Isaac removed it).
 """
@@ -83,15 +83,24 @@ def log_run(new_rows):
     _write(rows)
 
 
-def grade(game, pick, result, market=None):
+def grade(game, pick, result, market=None, start_utc=None):
+    """Grade the matching ungraded rows; returns how many. A recorded grade is never changed, and a
+    game text that matches two start times (a rematch) needs start_utc."""
+    if result not in ("W", "L", "P"):
+        raise ValueError("RESULT_INVALID")
     rows = _read()
-    n = 0
-    for r in rows:
-        if r["game"] == game and r["pick"] == pick and (market is None or r["market"] == market):
-            r["result"] = result
-            n += 1
-    _write(rows)
-    return n
+    hit = [r for r in rows if r["game"] == game and r["pick"] == pick and (market is None or r["market"] == market)
+           and (start_utc is None or r["start_utc"] == start_utc)]
+    if len({r["start_utc"] for r in hit}) > 1:
+        raise ValueError("AMBIGUOUS_GAME: several start times match; pass start_utc")
+    if any(r["result"] not in ("", result) for r in hit):
+        raise ValueError("ALREADY_GRADED: a recorded grade is not changed")
+    todo = [r for r in hit if not r["result"]]
+    for r in todo:
+        r["result"] = result
+    if todo:
+        _write(rows)
+    return len(todo)
 
 
 def _profit(price, res):

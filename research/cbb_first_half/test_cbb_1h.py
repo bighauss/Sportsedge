@@ -1,12 +1,17 @@
-"""Synthetic end-to-end check of the CBB 1H grader (no live provider data). Needs the Torvik forward module
-(research/torvik_pace_forward/forward.py, branch claude/torvik-pace-forward-20261205): set TORVIK_FORWARD_DIR."""
-import csv, io, json, os, subprocess, sys
+"""Synthetic end-to-end check of the CBB 1H grader (no live provider data). TORVIK_FORWARD_DIR may name the
+real Torvik forward module (research/torvik_pace_forward, branch claude/torvik-pace-forward-20261205)."""
+import csv, io, json, os, subprocess, sys, tempfile
 from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
 FDIR = os.environ.get("TORVIK_FORWARD_DIR", "")
-pytestmark = pytest.mark.skipif(not (Path(FDIR) / "forward.py").exists(), reason="TORVIK_FORWARD_DIR not set")
+_STUB = None
+if not (Path(FDIR) / "forward.py").is_file():
+    # The real module lives on another branch, so these tests never ran in CI. They use only its name join.
+    _STUB = tempfile.TemporaryDirectory()
+    FDIR = _STUB.name
+    (Path(FDIR) / "forward.py").write_text("def norm(x):\n    return ''.join(c for c in x.lower() if c.isalnum())\n")
 
 
 def team(loc, score, h1):

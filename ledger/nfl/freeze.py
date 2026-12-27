@@ -19,7 +19,7 @@ import argparse, json, os, re, shutil, stat, subprocess, sys
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import RUNS_DIR, sha256_file  # noqa: E402
+from common import RUNS_DIR, _utc, sha256_file  # noqa: E402
 
 
 def _git_head():
@@ -43,8 +43,10 @@ def freeze(game, board, projection, picks, commits=None, start_utc=None, note=No
     out = os.path.join(runs_dir, run_id)
     if os.path.exists(out):
         raise FileExistsError(f"run folder exists, refusing to overwrite: {out}")
-    if start_utc and now.isoformat() >= start_utc.replace("Z", "+00:00"):
-        print("WARNING: capture time is at/after start_utc - run is NOT pregame", file=sys.stderr)
+    start = _utc(start_utc)                     # instants, not text: "03:00+02:00" is 01:00Z
+    if start_utc and (start is None or now >= start):
+        print("WARNING: capture time is at/after start_utc, or start_utc is not a time with a zone - run is NOT pregame",
+              file=sys.stderr)
     if not start_utc:
         print("WARNING: no start_utc given - pregame cannot be verified; manifest pregame=False",
               file=sys.stderr)
@@ -69,7 +71,7 @@ def freeze(game, board, projection, picks, commits=None, start_utc=None, note=No
         "run_id": run_id, "sport": "NFL", "game": game,
         "capture_utc": now.isoformat(timespec="seconds"),
         "start_utc": start_utc,
-        "pregame": bool(start_utc) and now.isoformat() < start_utc.replace("Z", "+00:00"),
+        "pregame": start is not None and now < start,
         "commits": commits, "board_sha256": files["inputs/board.csv"],
         "files": files, "pick_sets": sorted(picks), "note": note,
     }

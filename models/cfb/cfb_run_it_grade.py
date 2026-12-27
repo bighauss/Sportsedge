@@ -87,10 +87,10 @@ def result(row, g, pstats):
     H, A = g["homeTeam"], g["awayTeam"]; hp, ap = g.get("homePoints"), g.get("awayPoints")
     if hp is None or ap is None or not g.get("completed"): return None, "NO_FINAL"
     if not (_valid_score(hp) and _valid_score(ap)): return None, "SCORE_INVALID"
+    if hp == ap: return None, "NO_FINAL"     # no ties in college football: unfinished data, stays pending
     m, pick = row.get("market") or "", row.get("pick") or ""
     if m == "ML":
         if pick not in (H, A): return None, "PICK_TEAM_UNMATCHED"
-        if hp == ap: return "P", None
         return ("W" if (pick == H) == (hp > ap) else "L"), None
     if m in ("Spread", "1H Spread", "Alt Spread"):
         if m == "1H Spread":
@@ -156,6 +156,9 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
         if e.get("type") != "CARD_FROZEN" or e.get("source") != "cfb_run_it": continue
         for i, r in enumerate(e["rows"]):
             if (e["card_sha256"], i) in done: census["already_graded"] += 1; continue
+            ko = r.get("kickoff_utc")
+            if ko and _utc(e["appended_utc"]) >= _utc(ko):     # registered late: not a pregame prediction
+                census["not_registered_before_kickoff"] += 1; continue
             gs = by_id.get(str(r.get("cfbd_game_id")), [])
             if len(gs) != 1: census["pending_or_ambiguous_final"] += 1; continue
             teams = (gs[0].get("homeTeam"), gs[0].get("awayTeam"))
@@ -171,7 +174,8 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                     import second_source as SS
                     from datetime import datetime
                     tip = datetime.fromisoformat(str(gs[0]["startDate"]).replace("Z", "+00:00"))
-                    verdict, _ = SS.confirm(int(gs[0]["homePoints"]), int(gs[0]["awayPoints"]), tip, second_source)
+                    verdict, _ = SS.confirm(int(gs[0]["homePoints"]), int(gs[0]["awayPoints"]), tip, second_source,
+                                            teams=teams)
                 if verdict != "SECOND_SOURCE_AGREES":
                     census["held:" + verdict] += 1; continue
                 census["second_source_confirmed"] += 1
@@ -196,6 +200,11 @@ def grade(ledger_path, finals, players_payload, receipts, now=None, second_sourc
                 **{k: r[k] for k in ("market_home_ml_p", "mid_favourite_ml_band") if k in r}}, now=now)
             census["graded" if res else "ungraded:" + why] += 1
     return dict(census)
+
+def _utc(v):
+    from datetime import datetime
+    return datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+
 
 def _ll(p, y):
     p = min(1 - 1e-9, max(1e-9, p)); return -math.log(p if y else 1 - p)

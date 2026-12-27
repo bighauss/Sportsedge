@@ -108,7 +108,8 @@ class HistoricalGradeTests(unittest.TestCase):
     def test_all_496_oracle(self):
         p=ROOT/'source'/'census.json'
         if not p.exists():p=Path('/mnt/data/census.json')
-        if p.exists():
+        if not p.exists():self.skipTest('census.json is not in the repo')
+        else:
             from tempfile import TemporaryDirectory
             with TemporaryDirectory() as d:
                 result=h.run(p,d);self.assertEqual(result['grade_corrections'],70)

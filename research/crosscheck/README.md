@@ -50,6 +50,7 @@ NFL window jobs (before the first Sunday window):
 - `receipts_2026-12-12/` holds the Dec 12 pull receipts: hashes and counts, no data. The pulled CSVs and the Haslametrics raw XML are third-party data and are **not** committed. Pullers write to `research/lane_intakes/`, which is gitignored.
 - Paths in "Integration commands" above are workspace paths. In the repo the scripts are under `research/crosscheck/`; `pull_nfelo.py` and `pull_dratings.py` need `beautifulsoup4` and `lxml`.
 - **Known defect, not yet fixed:** in `hasla_torvik_divergence.py` the aliases `siu edwardsville`→`siue` and `siue`→`siu edwardsville` point opposite ways, so SIU Edwardsville never matches across the two systems. The script lists it as unmatched (visible, not silent). Nothing prices from this file.
+- **Dec 26 2026 owner ruling:** Haslametrics is manual only. `pull_haslametrics.py` now refuses before any request, so its bytes no longer match the bundle hash; the original is in git history.
 - This puller is the shared Haslametrics puller named in `research/cbb_hasla/PREREG_CBB_HASLA_BLEND.md`. Committing it is that test plan's start condition.
 
 ### Offline peer comparison next to the canonical CBB card

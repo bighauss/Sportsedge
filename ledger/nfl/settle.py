@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (SETTLE_DIR, _profit, fnum, market_family, normalize_row, price_of,  # noqa: E402
-                    read_csv, read_json, is_held)
+                    read_csv, read_json, is_held, score)
 from freeze import verify  # noqa: E402
 
 
@@ -61,7 +61,7 @@ def grade_row(row, finals, stats):
     if fam.startswith("prop:"):
         stat = fam[5:]
         player = (row.get("player") or "").strip().lower()
-        val = stats.get((player, stat))
+        val = fnum(stats.get((player, stat)))
         if val is None:
             return "NG", f"no stat {row.get('player')}/{stat}"
         if pl in ("yes", "no"):
@@ -79,10 +79,12 @@ def grade_row(row, finals, stats):
         p = (finals.get("periods") or {}).get(per.upper())
         if not p:
             return "NG", f"no {per.upper()} score"
-        a, h = float(p[0]), float(p[1])
+        a, h = score(p[0]), score(p[1])
     else:
         kind = market if market in ("home_tt", "away_tt") else fam
-        a, h = float(finals["away_score"]), float(finals["home_score"])
+        a, h = score(finals["away_score"]), score(finals["home_score"])
+    if a is None or h is None:
+        return "NG", "score is not a whole number of points"
     kind = {"moneyline": "ml", "h2h": "ml", "spreads": "spread", "totals": "total"}.get(kind, kind)
     if kind == "total":
         side = _ou_side(pl)
@@ -98,7 +100,7 @@ def grade_row(row, finals, stats):
         if line is None:
             return "NG", "team total missing line"
         return _cmp(h if kind == "home_tt" else a, line, side), None
-    team = pick.split()[0].upper()
+    team = (pick.split() or [""])[0].upper()
     if team not in (away, home):
         return "NG", f"pick team {team} not in {away}@{home}"
     mine, theirs = (a, h) if team == away else (h, a)

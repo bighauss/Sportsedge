@@ -37,6 +37,16 @@ class Window(unittest.TestCase):
             self.assertTrue((out / "experimental_card.json").exists())
             self.assertEqual(oct((out / "p2s_paired.jsonl").stat().st_mode & 0o777), "0o600")
 
+    def test_evening_eastern_run_keeps_tonights_kickoff(self):
+        # 00:30Z on Dec 14 is 7:30 pm ET on Dec 13: the 8:15 pm game is still to come.
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "games.csv"
+            p.write_text("gameday,gametime,away_team,home_team,away_score\n2026-12-13,20:15,PIT,JAX,\n")
+            want = {"PIT@JAX": "2026-12-14T01:15:00Z"}
+            self.assertEqual(W.kickoffs_from_history(p, "2026-12-13T16:10:00Z"), want)
+            self.assertEqual(W.kickoffs_from_history(p, "2026-12-14T00:30:00Z"), want)
+            self.assertEqual(W.kickoffs_from_history(p, "2026-12-14T05:30:00Z"), {})
+
 
 if __name__ == "__main__":
     unittest.main()

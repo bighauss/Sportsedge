@@ -28,8 +28,9 @@ def load_week(date_from, date_to, runs_dir=RUNS_DIR, settle_dir=SETTLE_DIR):
         sp = os.path.join(settle_dir, m["run_id"] + ".json")
         settle = read_json(sp)[-1] if os.path.exists(sp) else None
         quarantined = bool(settle and (settle.get("quarantined") or not settle.get("run_integrity_ok", True)))
-        out.append({"manifest": m, "projection": proj, "settlement": None if quarantined else settle,
-                    "quarantined": quarantined})
+        late = bool(m.get("start_utc")) and m.get("pregame") is not True   # no start time at all: counted, named below
+        out.append({"manifest": m, "projection": proj, "settlement": None if quarantined or late else settle,
+                    "quarantined": quarantined, "not_pregame": late})
     return out
 
 
@@ -51,7 +52,9 @@ def build(runs, pick_set=None, title="NFL weekly scorecard"):
     L = [f"# {title}", ""]
     settled = [r for r in runs if r["settlement"]]
     q = sum(1 for r in runs if r.get("quarantined"))
+    late = sum(1 for r in runs if r.get("not_pregame"))
     L.append(f"Runs frozen: {len(runs)} | settled: {len(settled)} | quarantined (excluded): {q} | "
+             f"not pregame (excluded): {late} | no start time given: {sum(not r['manifest'].get('start_utc') for r in runs)} | "
              "hypothetical 1u at frozen price, approved stake 0")
     L.append("")
     # model vs market
@@ -126,7 +129,9 @@ def build(runs, pick_set=None, title="NFL weekly scorecard"):
                   and (pick_set is None or g["pick_set"] == pick_set)]
             L.append(f"- {m['game']}: {f['away']} {f['away_score']} - {f['home']} {f['home_score']} | {_rec(gr)}")
         else:
-            L.append(f"- {m['game']}: {'QUARANTINED (integrity failure, excluded)' if r.get('quarantined') else 'not settled'}")
+            why = ("QUARANTINED (integrity failure, excluded)" if r.get("quarantined") else
+                   "NOT PREGAME (frozen after kickoff, excluded)" if r.get("not_pregame") else "not settled")
+            L.append(f"- {m['game']}: {why}")
     return "\n".join(L) + "\n"
 
 

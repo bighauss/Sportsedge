@@ -22,6 +22,17 @@ class TestOddsAdapter(unittest.TestCase):
         for price in (1.0,float("nan"),True):
             with self.subTest(price=price):
                 self.assertEqual(run(data(price))["rows"],[])
+    def test_two_prices_for_one_golfer_at_one_book_are_both_held(self):
+        """Regression: 3.5 and 9.0 for the same golfer at the same book were both returned as offers."""
+        two=data();two[0]["bookmakers"][0]["markets"][0]["outcomes"]+=[dict(name=" golfer a",price=9.0),dict(name="Golfer B",price=5.0)]
+        r=run(two)
+        self.assertEqual([x["golfer_name_unmapped"] for x in r["rows"]],["Golfer B"])
+        self.assertEqual([x["reason"] for x in r["blocked"]],["CONFLICTING_QUOTE"]*2)
+        same=data();same.append(same[0])
+        r=run(same)
+        self.assertEqual((len(r["rows"]),r["blocked"]),(1,[]))
+        other=data();other[0]["bookmakers"].append({**other[0]["bookmakers"][0],"key":"fanduel","markets":data(4.0)[0]["bookmakers"][0]["markets"]})
+        self.assertEqual(len(run(other)["rows"]),2)
     def test_poststart(self):
         self.assertEqual(run(captured_utc="2026-11-17T10:00:00Z",asof_utc="2026-11-17T10:00:00Z")["rows"],[])
     def test_unsupported_market(self):

@@ -1,0 +1,33 @@
+{
+ "_note": "normal SD of the two ridge baselines and period shares of margin and total, from 2022-2024 walk-forward games",
+ "sd": {
+  "screen": 17.499,
+  "ridge": 16.244
+ },
+ "share": {
+  "1H": [
+   0.5563,
+   0.5095
+  ],
+  "2H": [
+   0.4437,
+   0.4905
+  ],
+  "1Q": [
+   0.2479,
+   0.2132
+  ],
+  "2Q": [
+   0.3084,
+   0.2962
+  ],
+  "3Q": [
+   0.2521,
+   0.2208
+  ],
+  "4Q": [
+   0.1889,
+   0.2588
+  ]
+ }
+}

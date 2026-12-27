@@ -100,13 +100,11 @@ def cfbd_get(path: str, api_key: str, **params):
 # ---------------- CBB (BartTorvik) ----------------
 def barttorvik_teams(season_end_year: int):
     """Nov 2026 games belong to the 2027 season. Check the header row on first use."""
-    import pandas as pd
-
     def _f():
-        url = f"https://barttorvik.com/{season_end_year}_team_results.csv"
-        with urllib.request.urlopen(url, timeout=30) as r:
-            return pd.read_csv(io.BytesIO(r.read()))
-    return _safe(f"barttorvik {season_end_year}_team_results", "pandas", _f)
+        # Owner ruling 2026-12-26: Torvik is manual only. Import an owner-downloaded file with
+        # sportsedge/validation/daily_ratings_capture.py --import-torvik.
+        raise PermissionError("MANUAL_ONLY_OWNER_RULING: Torvik is not fetched automatically")
+    return _safe(f"barttorvik {season_end_year}_team_results", None, _f)
 
 
 # ---------------- NBA ----------------

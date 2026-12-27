@@ -75,6 +75,11 @@ class IdMapTests(unittest.TestCase):
         m = build([row], calendar=cal + [dict(cal[0], season=2025)])
         self.assertIsNone(event_id_for_label(m, "The Masters", season=2024))
 
+    def test_spaces_around_an_id_do_not_make_a_second_golfer(self):
+        """Regression: " 12" and "12" were two golfers and "e1 " was a second event."""
+        m = build([dict(player_id=" 12", event_id="e1", player_name="A"), dict(player_id=12, event_id="e1 ", player_name="A")])
+        self.assertEqual((list(m.golfers), list(m.events)), (["12"], ["e1"]))
+
     def test_empty_map_ok(self):
         m = build([])
         self.assertIsInstance(m, IdMap)

@@ -93,8 +93,6 @@ class Convert(unittest.TestCase):
             self.assertEqual(len(doc["source_csv_sha256"]), 64)
 
 
-
-
 class BowlSafety(unittest.TestCase):
     def test_bad_main_lines(self):
         for line in ("NaN", "inf", "51.25"):
@@ -119,6 +117,52 @@ class BowlSafety(unittest.TestCase):
             self.assertFalse(C.convert(BASE,GAMES,"2026-12-19",cutoff)[0])
         self.assertTrue(C.convert(BASE,GAMES,"2026-12-19","2026-12-19T14:58:00Z")[0])
 
+
+class CaptureLabelsAndClocks(unittest.TestCase):
+    """Shapes seen in the owner's Dec 2026 DK captures (synthetic prices)."""
+
+    def test_long_market_labels_are_not_silently_dropped(self):
+        rows = [row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110"), row("Alpha @ Beta", "Total", "51.5", "-112", "-108"),
+                row("Alpha @ Beta", "1st Half Spread", "-1.5", "-115", "-105"),
+                row("Alpha @ Beta", "1st Half Total", "24.5", "-110", "-110"),
+                row("Alpha @ Beta", "Alternate Spread", "-6.5", "+130", "-155"),
+                row("Alpha @ Beta", "Alternate Total", "54.5", "+120", "-145")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertEqual(rep, [("Alpha @ Beta", "OK")])
+        self.assertEqual((lines[0]["h1Spread"], lines[0]["h1Total"]), (-1.5, 24.5))
+        self.assertEqual((lines[0]["altSpreads"], lines[0]["altTotals"]), ([[-6.5, 130, -155]], [[54.5, 120, -145]]))
+
+    def test_unsupported_two_sided_markets_are_reported(self):
+        lines, rep = C.convert(BASE + [row("Alpha @ Beta", "1Q Total", "10.5", "-110", "-110"),
+                                       row("Alpha @ Beta", "Alt Team Total", "30.5", "+120", "-150", team="Beta")] * 2,
+                               GAMES, "2026-12-12")
+        self.assertEqual(len(lines), 1)
+        self.assertIn(("Alpha @ Beta", "MARKET_NOT_CONVERTED 1Q Total x2"), rep)
+        self.assertIn(("Alpha @ Beta", "MARKET_NOT_CONVERTED Alt Team Total x2"), rep)
+        self.assertFalse([s for _, s in rep if "Anytime TD" in s])      # one-sided props stay out of scope
+
+    def test_team_total_for_an_unknown_team_is_reported(self):
+        _, rep = C.convert(BASE + [row("Alpha @ Beta", "Team Total", "20.5", "-110", "-110", team="BETA ST")], GAMES, "2026-12-12")
+        self.assertIn(("Alpha @ Beta", "TEAM_TOTAL_TEAM_NOT_IN_GAME BETA ST"), rep)
+
+    def test_24h_capture_clock(self):
+        for t, kept in (("08:14", True), ("19:01:00", False), ("08:58 AM CT", True)):
+            with self.subTest(t=t):
+                lines, rep = C.convert([row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110", t=t)], GAMES, "2026-12-19")
+                self.assertEqual(bool(lines), kept, rep)
+
+    def test_unreadable_capture_clock_is_a_named_refusal(self):
+        for t in ("7:48", "", None, "noon"):       # "7:48" could be 7:48 PM: never guessed
+            with self.subTest(t=t), self.assertRaisesRegex(C.IntakeError, "BAD_CAPTURE_TIME"):
+                C.convert([row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110", t=t)], GAMES, "2026-12-12")
+
+    def test_lone_ladder_rung_labelled_as_a_main_market_is_not_a_main_line(self):
+        rows = [row("Alpha @ Beta", "Spread", "-3.5", "-110", "-110"), row("Alpha @ Beta", "Total", "67.5", "+500", "-1000"),
+                row("Alpha @ Beta", "Alt Total", "51.5", "-110", "-110")]
+        lines, rep = C.convert(rows, GAMES, "2026-12-12")
+        self.assertEqual(lines[0]["spread"], -3.5)
+        self.assertNotIn("overUnder", lines[0])
+        self.assertIn(("Alpha @ Beta", "MAIN_LINE_LOOKS_LIKE_ALT_RUNG Total 67.5"), rep)
 
 class InputGuards(unittest.TestCase):
     """Adversarial intake findings, 2026-12-26 (synthetic rows)."""

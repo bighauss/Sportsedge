@@ -1,0 +1,182 @@
+{
+ "1H over + game over": {
+  "n": 1537,
+  "observed": 0.3428757319453481,
+  "sim_joint": 0.3595256994144437,
+  "independent": 0.23053230709173714,
+  "log_loss_joint": 0.6441163446667756,
+  "log_loss_independent": 0.6757628715184606,
+  "diff": {
+   "mean": -0.03164652685168509,
+   "ci95": [
+    -0.04532191385500046,
+    -0.018651982578939123
+   ],
+   "blocks": 31,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "QB pass yds over + game over": {
+  "n": 3060,
+  "observed": 0.2977124183006536,
+  "sim_joint": 0.2998725490196078,
+  "independent": 0.24195180947712416,
+  "log_loss_joint": 0.6086274918214042,
+  "log_loss_independent": 0.6169441485889088,
+  "diff": {
+   "mean": -0.00831665676750459,
+   "ci95": [
+    -0.014592653421552906,
+    -0.0013985666007649018
+   ],
+   "blocks": 30,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "QB pass yds over + team wins": {
+  "n": 3060,
+  "observed": 0.27320261437908494,
+  "sim_joint": 0.27482532679738564,
+  "independent": 0.24882974346405232,
+  "log_loss_joint": 0.534456074759334,
+  "log_loss_independent": 0.5353782016452315,
+  "diff": {
+   "mean": -0.000922126885897549,
+   "ci95": [
+    -0.0032704063851856937,
+    0.0017476791468333808
+   ],
+   "blocks": 30,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "QB pass yds over + top receiver over": {
+  "n": 3060,
+  "observed": 0.3761437908496732,
+  "sim_joint": 0.3162328431372549,
+  "independent": 0.2451630637254902,
+  "log_loss_joint": 0.6709402133893699,
+  "log_loss_independent": 0.703598109815909,
+  "diff": {
+   "mean": -0.032657896426539046,
+   "ci95": [
+    -0.03862587142252118,
+    -0.0263975987520774
+   ],
+   "blocks": 30,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "favourite covers + over": {
+  "n": 1537,
+  "observed": 0.24788549121665582,
+  "sim_joint": 0.24776382563435262,
+  "independent": 0.23549002212101497,
+  "log_loss_joint": 0.5558015609121622,
+  "log_loss_independent": 0.5593959773035908,
+  "diff": {
+   "mean": -0.003594416391428742,
+   "ci95": [
+    -0.00641724879038218,
+    -0.000882280752921877
+   ],
+   "blocks": 31,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "home leads at half + wins": {
+  "n": 1537,
+  "observed": 0.45738451528952506,
+  "sim_joint": 0.4679095640858816,
+  "independent": 0.3672975972674041,
+  "log_loss_joint": 0.5643928357837281,
+  "log_loss_independent": 0.5851110912152705,
+  "diff": {
+   "mean": -0.020718255431542296,
+   "ci95": [
+    -0.036077255207762095,
+    -0.0065248646145453695
+   ],
+   "blocks": 31,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "home over + away over": {
+  "n": 1537,
+  "observed": 0.22316200390370852,
+  "sim_joint": 0.22817566688353938,
+  "independent": 0.22749295510735196,
+  "log_loss_joint": 0.5325880711318486,
+  "log_loss_independent": 0.5317478405876994,
+  "diff": {
+   "mean": 0.0008402305441491075,
+   "ci95": [
+    -0.000910247718241753,
+    0.00246801861504774
+   ],
+   "blocks": 31,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "home wins + over": {
+  "n": 1537,
+  "observed": 0.2810670136629798,
+  "sim_joint": 0.29186597267404035,
+  "independent": 0.2898677996096291,
+  "log_loss_joint": 0.5564376725601203,
+  "log_loss_independent": 0.5566161042280847,
+  "diff": {
+   "mean": -0.00017843166796441232,
+   "ci95": [
+    -0.0014865200131186928,
+    0.0010907845112882156
+   ],
+   "blocks": 31,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ },
+ "lead back over + team wins": {
+  "n": 3060,
+  "observed": 0.3359477124183007,
+  "sim_joint": 0.26489395424836604,
+  "independent": 0.24505841928104574,
+  "log_loss_joint": 0.5927590471724125,
+  "log_loss_independent": 0.6020907950897554,
+  "diff": {
+   "mean": -0.009331747917342986,
+   "ci95": [
+    -0.01113665802122814,
+    -0.007470382033150866
+   ],
+   "blocks": 30,
+   "block_unit": "block",
+   "seed": 7,
+   "reps": 2000,
+   "state": "RESEARCH_ONLY"
+  }
+ }
+}

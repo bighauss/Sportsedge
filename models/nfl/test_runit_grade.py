@@ -102,6 +102,25 @@ class RunitGrade(unittest.TestCase):
         self.assertEqual([r["market"] for r in rep["csv_rows"]],
                          ["Alt Spread"]*2 + ["Alt Total"]*2 + ["Alt Team Total"]*2 + ["Anytime TD"])
 
+    def test_runner_team_totals_and_first_half_extras_are_graded(self):
+        """extra_markets selections ("TEN TT Over 10.5", "TEN 1H TT Under 3.5", 1H alt lines) settle, they are not blocked."""
+        exp = [("Team Total", "TEN TT Over 9.5", "W"), ("Team Total", "TEN TT Under 9.5", "L"),
+               ("Team Total", "DET TT Over 31", "P"),
+               ("1H Team Total", "TEN 1H TT Over 3.5", "L"), ("1H Team Total", "DET 1H TT Over 20.5", "W"),
+               ("1H Alt Spread", "TEN 1H +20.5", "W"), ("1H Alt Spread", "DET 1H -20.5", "L"),
+               ("1H Alt Total", "1H Over 23.5", "W"), ("1H Alt Total", "1H Under 23.5", "L"),
+               ("Team Total", "NYJ TT Over 9.5", "PICK_EVIDENCE_BLOCKED"),       # not a team of this game
+               ("1H Team Total", "TEN TT Over 3.5", "PICK_EVIDENCE_BLOCKED"),    # period missing in the selection
+               ("Team Total", "TEN 1H TT Over 3.5", "PICK_EVIDENCE_BLOCKED")]    # period contradicts the market
+        plays = [dict(lrow("TEN@DET", m, sel, -110), experimental_rank=i) for i, (m, sel, _) in enumerate(exp, 1)]
+        (self.run / "experimental_card.json").write_text(json.dumps({"plays": plays, "withheld": []}))
+        got = [r["status"] for r in self.grade(self.prepare())["csv_rows"]]
+        self.assertEqual(got, [w for *_, w in exp])
+
+    def test_every_runner_game_market_has_a_grader_label(self):
+        import runit_nfl
+        self.assertEqual(set(runit_nfl.FAMILY) - set(nfl_frozen_csv.GAME_MARKETS), set())
+
     def test_duplicate_espn_event_receipts_cannot_silently_overwrite(self):
         first = summary("401", "NYJ", "DEN", "20", "7", [7, 7, 0, 10], [3, 7, 3, 7])
         good = self.espn["401"]

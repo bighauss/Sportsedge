@@ -28,6 +28,15 @@ class TestPgaPreflight(unittest.TestCase):
         self.assertEqual(set(r["blocked"][0]["reasons"]),{"INVALID_ODDS","INVALID_LINE"})
     def test_unsupported_market_blocked(self):
         self.assertIn("UNKNOWN_MARKET",preflight([row(market="imaginary")])["blocked"][0]["reasons"])
+    def test_one_offer_written_two_ways_is_a_collision(self):
+        """Regression: line 68.5 and 68.50 passed as two offers, both accepted at different prices."""
+        a=row(market="round_score",line="68.5",round="R1",side="over",odds_american="-110")
+        for other in (dict(line="68.50"),dict(line=68.5),dict(side="OVER"),dict(source="synthetic "),dict(round="r1"),
+                      dict(player_id=" pga-1"),dict(captured_utc="2026-11-15T12:00:00.000Z")):
+            r=preflight([a,{**a,"odds_american":"+140",**other}])
+            self.assertEqual(r["accepted"],[],other)
+            self.assertTrue(all("DUPLICATE_SNAPSHOT_COLLISION" in b["reasons"] for b in r["blocked"]))
+        self.assertEqual(len(preflight([a,{**a,"line":"69.5"}])["accepted"]),2)
     def test_retains_all_blocked(self):
         r=preflight([row(market="fake"),row(odds_american="bad")])
         self.assertEqual(len(r["blocked"]),2)
@@ -56,6 +65,12 @@ class TestPgaPreflight(unittest.TestCase):
 
     def test_missing_and_malformed(self):
         self.assertEqual(len(preflight([None,{},row(captured_utc="2026-11-15T12:00:00")])["blocked"]),3)
+
+    def test_unhashable_market_blocks_that_row_only(self):
+        """Regression: a list-valued market raised TypeError and lost the whole batch."""
+        out=preflight([row(),row(market=["top5"])])
+        self.assertEqual(len(out["accepted"]),1)
+        self.assertIn("UNKNOWN_MARKET",out["blocked"][0]["reasons"])
 
 if __name__=="__main__":
     unittest.main()

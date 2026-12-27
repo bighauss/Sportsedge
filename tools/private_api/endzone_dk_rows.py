@@ -15,9 +15,12 @@ PROPS.json: the opened body of a get_player_props call ({"data": {"props": [...]
 ROWS.json: card rows already built from the owner's capture ({rows:[...]} or a list).
 The output feeds research/experimental_card/card.py --props unchanged. PAPER/0u.
 """
-import argparse, json, math, os, re, sys
-from datetime import datetime
+import argparse, json, math, os, re, sys, unicodedata
+from datetime import datetime, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from nfl_muse_to_bridge import code as team_code  # noqa: E402  the one table of NFL team spellings
 
 MARKET = {"player_reception_yds": "reception_yds", "player_receptions": "receptions",
           "player_rush_yds": "rush_yds", "player_rush_attempts": "rush_attempts",
@@ -93,6 +96,27 @@ def _line(x):
     return value
 
 
+MAX_AGE = timedelta(hours=24)   # an EndzoneAPI quote older than this at run time is history, not a price
+SUFFIX = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def _name(who, suffix=True):
+    """Player name without case, accents, punctuation and spacing; suffix=False also drops Jr./III."""
+    text = unicodedata.normalize("NFKD", str(who))
+    words = re.sub(r"[^\w\s]|_", "", "".join(c for c in text if not unicodedata.combining(c))).casefold().split()
+    while not suffix and len(words) > 2 and words[-1] in SUFFIX:
+        words.pop()
+    return "".join(words)
+
+
+def _fresh(rows, asof, refused):
+    """The latest quotes that are still a current price. Checked after the vintages are compared."""
+    old = [r for r in rows if asof - _t(r["captured_at"]) > MAX_AGE]
+    refused += [dict({k: r[k] for k in ("player", "market", "away", "home") if k in r},
+                     reason="captured more than 24 h before the run") for r in old]
+    return [r for r in rows if r not in old]
+
+
 TIME_FIELDS = ("captured_at", "scheduled_start", "kickoff")
 
 
@@ -165,33 +189,45 @@ def endzone_rows(props, asof_utc):
     # a provider player id must name one player, and one name must not cover two ids, across the whole game
     by_name, by_id = {}, {}
     for r in rows:
-        k = (r["game_id"],)
         if r.get("gsis_id"):
-            by_name.setdefault(k + (r["player"].strip().casefold(),), set()).add(r["gsis_id"])
-            by_id.setdefault(k + (r["gsis_id"],), set()).add(r["player"].strip().casefold())
+            by_name.setdefault((r["game_id"], _name(r["player"])), set()).add(r["gsis_id"])
+            by_id.setdefault((r["game_id"], r["gsis_id"]), set()).add(_name(r["player"], suffix=False))
     bad = {k for k, v in by_name.items() if len(v) > 1}
     bad_ids = {k for k, v in by_id.items() if len(v) > 1}
-    held = [r for r in rows if (r["game_id"], r["player"].strip().casefold()) in bad
+    held = [r for r in rows if (r["game_id"], _name(r["player"])) in bad
             or (r["game_id"], r.get("gsis_id")) in bad_ids]
     refused += [{"player": r["player"], "market": r["market"], "reason": "ambiguous player identity (name vs id)"}
                 for r in held]
     rows = [r for r in rows if r not in held]
+
+    def who(r):    # the id where the name has one (one id may be spelled two ways), else the name
+        name = (r["game_id"], _name(r["player"]))
+        return (r["game_id"], *(by_name.get(name) or {name[1]}), r["market"])
     # one row per player and market: the latest capture before start
-    selected = _latest(rows, lambda r: (r["game_id"], r["player"].strip().casefold(),
-                                         r["market"]), refused)
+    selected = _fresh(_latest(rows, who, refused), asof, refused)
     return sorted(selected, key=lambda r: (r["market"], r["player"], str(r["game_id"]))), refused
 
 
-def same_offer(a, b):
-    return (a["player"].strip().casefold() == b["player"].strip().casefold()
+def same_offer(a, b, suffix=True):
+    return (_name(a["player"], suffix) == _name(b["player"], suffix)
             and a["market"] == b["market"]
             and (not a.get("game_id") or a["game_id"] == b.get("game_id")))
 
 
+def _provider_rows(capture, endzone):
+    """For each owner row, the EndzoneAPI rows of the same offer. The full name decides; only when no row has
+    it may a missing or different suffix match, never a row that another owner row names in full."""
+    full = [[b for b in endzone if same_offer(r, b)] for r in capture]
+    taken = {id(b) for found in full for b in found}
+    return [found or [b for b in endzone if id(b) not in taken and same_offer(r, b, suffix=False)
+                      and not (r.get("gsis_id") and b.get("gsis_id") and r["gsis_id"] != b["gsis_id"])]
+            for r, found in zip(capture, full)]
+
+
 def merge(capture, endzone):
     out = [dict(r, source=r.get("source", "owner_capture")) for r in capture]
-    for r in capture:
-        matches = [b for b in endzone if same_offer(r, b)]
+    found = _provider_rows(capture, endzone)
+    for r, matches in zip(capture, found):
         for b in matches:
             if r.get("gsis_id") and b.get("gsis_id") and r["gsis_id"] != b["gsis_id"]:
                 raise ValueError("conflicting player IDs")
@@ -199,15 +235,16 @@ def merge(capture, endzone):
                 raise ValueError("conflicting prop event clocks")
         if len(matches) > 1:
             raise ValueError("ambiguous owner prop requires game_id")
-    return out + [b for b in endzone if not any(same_offer(r, b) for r in capture)]
+    used = {id(b) for matches in found for b in matches}
+    return out + [b for b in endzone if id(b) not in used]
 
 
 def compare(capture, endzone):
     matched, diffs = 0, []
-    for r in capture:
-        e = next((b for b in endzone if same_offer(r, b)), None)
-        if not e:
+    for r, found in zip(capture, _provider_rows(capture, endzone)):
+        if not found:
             continue
+        e = found[0]
         matched += 1
         d = {k: (r.get(k), e[k]) for k in ("line", "over", "under") if r.get(k) is not None and
              float(r.get(k)) != float(e[k])}
@@ -281,15 +318,25 @@ def endzone_game_rows(odds_payloads, asof_utc):
     bad = {gid for gid, s in ident.items() if len(s) > 1}
     refused += [{"game": gid, "reason": "conflicting event identity across vintages"} for gid in sorted(bad)]
     rows = [r for r in rows if r["game_id"] not in bad]
-    return _latest(rows, lambda r: r["game_id"] or (r["away"], r["home"], r["kickoff"]),
-                   refused), refused
+    rows = _latest(rows, lambda r: r["game_id"] or (r["away"], r["home"], r["kickoff"]), refused)
+    return _fresh(rows, asof, refused), refused
+
+
+def pair_of(g):
+    """(away, home) as team codes, so "Cincinnati Bengals", "CIN Bengals" and "CIN" are one team."""
+    return team_code(g.get("away")), team_code(g.get("home"))
 
 
 def merge_games(capture, endzone):
     """Owner capture first; EndzoneAPI fills games (away, home) the capture lacks."""
-    have = {(g.get("away"), g.get("home")) for g in capture}
+    have = {pair_of(g): g for g in capture}
+    for g in endzone:
+        mine = have.get(pair_of(g)[::-1])
+        if mine and not (mine.get("kickoff") and abs(_t(mine["kickoff"]) - _t(g["kickoff"])) > timedelta(days=3)):
+            # two teams meet once a week: this is a side error, not a second game
+            raise ValueError("matchup listed in both orientations (capture and EndzoneAPI): " + "@".join(pair_of(g)))
     return [dict(g, source=g.get("source", "owner_capture")) for g in capture] + \
-        [g for g in endzone if (g["away"], g["home"]) not in have]
+        [g for g in endzone if pair_of(g) not in have]
 
 
 CODES = {"pass_yds": "8.03.30", "reception_yds": "8.03.35", "rush_yds": "8.03.40",
@@ -307,15 +354,14 @@ def validate_owner(r, asof, start):
         raise ValueError("owner snapshot outside pregame window")
 
 
-def stamp_owner(capture, endzone, captured_utc, key, match):
+def stamp_owner(capture, endzone, captured_utc, key, find):
     """Owner captures carry one capture time per file, not per row: stamp it (--captured-utc) and take the
     start time and game id from the matching EndzoneAPI row. Unmatched rows need their own start time."""
     out = []
-    for r in capture:
+    for r, matches in zip(capture, find(capture, endzone)):
         r = dict(r)
         if not r.get("captured_at") and captured_utc:
             r["captured_at"] = captured_utc
-        matches = [b for b in endzone if match(r, b)]
         if len(matches) > 1:
             raise ValueError("ambiguous owner event, supply an explicit game_id")
         m = matches[0] if matches else None
@@ -341,7 +387,7 @@ def build_board(cb, games, rows, asof):
     by_id = {}
     seen, seen_teams = set(), set()
     for g in merge_games(cb.get("games", []), games):
-        pair = (g["away"], g["home"])
+        pair = pair_of(g)
         key = (_team(pair[0]), _team(pair[1]))   # "IND " / "ind" name one team: no case/space bypass
         refuse_alt(g)
         if frozenset(key) in seen_teams and key not in seen:
@@ -350,7 +396,7 @@ def build_board(cb, games, rows, asof):
             raise ValueError("ambiguous matchup")
         seen.add(key); seen_teams.add(frozenset(key))
         validate_owner(g, asof, "kickoff")
-        matches = [b for b in games if (b["away"], b["home"]) == pair]
+        matches = [b for b in games if pair_of(b) == pair]
         if len(matches) > 1:
             raise ValueError("multiple events for matchup")
         b = matches[0] if matches else {}
@@ -380,15 +426,15 @@ def build_board(cb, games, rows, asof):
             g["game_id"] = gid
             by_id[gid] = g
         result["games"].append(g)
-        for team in pair:
+        for team in (g["away"], g["home"]):
             if result["abbr"].setdefault(team, team) != team:
                 raise ValueError("team alias conflict")
-    events = {(g["away"], g["home"]): g for g in result["games"]}
+    events = {pair_of(g): g for g in result["games"]}
     for prop in result["props"]:
         teams = prop.get("game")
         if not isinstance(teams, (tuple, list)) or len(teams) != 2:
             raise ValueError("missing owner prop matchup")
-        matchup = tuple(result["abbr"].get(t, t) for t in teams)
+        matchup = tuple(team_code(result["abbr"].get(t, t)) for t in teams)
         event = events.get(matchup)
         if not event or _t(event["kickoff"]) != _t(prop["scheduled_start"]):
             raise ValueError("owner prop matchup or kickoff mismatch")
@@ -396,7 +442,8 @@ def build_board(cb, games, rows, asof):
             raise ValueError("owner prop game ID mismatch")
         if prop.get("under") is not None:
             _price(prop["under"])
-        prop["game"] = list(matchup)
+        prop["game"] = [event["away"], event["home"]]
+    owner, listed = list(result["props"]), {_name(r["player"]) for r in rows}
     for r in rows:
         game = by_id.get(r.get("game_id"))
         code = CODES.get(r["market"])
@@ -409,8 +456,10 @@ def build_board(cb, games, rows, asof):
         else:
             teams = [game["away"], game["home"]]
             k = int(line) + 1
-            if any(x["game"] == teams and x["file"] == code and x["line"] == k
-                   and x["player"].strip().casefold() == r["player"].strip().casefold() for x in result["props"]):
+            same = [x for x in result["props"] if x["game"] == teams and x["file"] == code and x["line"] == k]
+            if any(_name(x["player"]) == _name(r["player"]) for x in same) or any(
+                    x in owner and _name(x["player"]) not in listed    # a suffix one source leaves out
+                    and _name(x["player"], suffix=False) == _name(r["player"], suffix=False) for x in same):
                 reason = "existing board offer"
             else:
                 result["props"].append(dict(r, book="DK", game=teams, file=code,
@@ -442,7 +491,7 @@ def main(argv=None):
         d = json.loads(Path(f).read_text())
         props += (d.get("data", d)).get("props", [])
     ez, refused = endzone_rows(props, a.asof_utc)
-    cap = stamp_owner(_load_rows(a.capture) if a.capture else [], ez, a.captured_utc, "scheduled_start", same_offer)
+    cap = stamp_owner(_load_rows(a.capture) if a.capture else [], ez, a.captured_utc, "scheduled_start", _provider_rows)
     asof = _t(a.asof_utc)
     for i, r in enumerate(cap):
         if any(same_offer(r, b) or same_offer(b, r) for b in cap[:i]):
@@ -463,7 +512,7 @@ def main(argv=None):
     if a.board_out or (a.compare_out and (a.capture_board or a.endzone_odds)):
         gm, grefused = endzone_game_rows([json.loads(Path(f).read_text()) for f in a.endzone_odds], a.asof_utc)
         cb = json.loads(Path(a.capture_board).read_text()) if a.capture_board else {}
-        pair = lambda g, b: (g.get("away"), g.get("home")) == (b["away"], b["home"])
+        pair = lambda mine, theirs: [[b for b in theirs if pair_of(b) == pair_of(g)] for g in mine]
         cb = dict(cb, games=stamp_owner(cb.get("games", []), gm, a.captured_utc, "kickoff", pair),
                   props=[dict(x, captured_at=x.get("captured_at") or a.captured_utc) for x in cb.get("props", [])])
         board = build_board(cb, gm, rows, asof)

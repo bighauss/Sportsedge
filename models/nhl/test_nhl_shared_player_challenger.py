@@ -107,13 +107,11 @@ class PlayerSharedTests(unittest.TestCase):
 
     def test_missing_duplicate_cross_team_and_nonfinite_player_inputs_block(self):
         arr = profiles()
-        for changed in (arr[:-1], [dict(x) for x in arr], [dict(x) for x in arr]):
-            if len(changed) == 36 and changed[0]["player_id"] == "h-01":
-                if changed[1]["player_id"] == "h-02":
-                    changed[1]["player_id"] = "h-01"
-                else:
-                    changed[0]["shots_per_60"] = math.nan
-            with self.assertRaises(player.Blocked):
+        twice, not_a_number = [dict(x) for x in arr], [dict(x) for x in arr]
+        twice[1]["player_id"] = "h-01"
+        not_a_number[0]["shots_per_60"] = math.nan
+        for name, changed in (("missing", arr[:-1]), ("twice", twice), ("nan", not_a_number)):
+            with self.subTest(name), self.assertRaises(player.Blocked):
                 player.allocate(self.p, self.s[:1], changed, GOALIES)
         wrong = profiles()
         wrong[0]["side"] = "away"

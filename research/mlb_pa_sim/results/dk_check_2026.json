@@ -1,0 +1,123 @@
+{
+ "unmatched_quotes": 159,
+ "HITS": {
+  "n": 2910,
+  "games": 165,
+  "mean_model": 0.5817857417454015,
+  "over_rate": 0.5735395189003436,
+  "vs_dk": {
+   "n": 2910,
+   "log_loss_model": 0.6675011956686663,
+   "log_loss_dk": 0.6666417980988215,
+   "brier_model": 0.23731524010118507,
+   "brier_dk": 0.23691789389050327,
+   "log_loss_diff": {
+    "mean": 0.0008593975698448229,
+    "ci95": [
+     -0.002131648786859332,
+     0.0038757101431026115
+    ],
+    "blocks": 165,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  },
+  "flat_stake": {
+   "n": 1047,
+   "roi": {
+    "mean": -0.027841935617331885,
+    "ci95": [
+     -0.08101365675158428,
+     0.027631145943596558
+    ],
+    "blocks": 164,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  }
+ },
+ "TOTAL_BASES": {
+  "n": 678,
+  "games": 94,
+  "mean_model": 0.4087057457824724,
+  "over_rate": 0.41887905604719766,
+  "vs_dk": {
+   "n": 678,
+   "log_loss_model": 0.6820279425315748,
+   "log_loss_dk": 0.6778709186679904,
+   "brier_model": 0.24435037203647125,
+   "brier_dk": 0.2423936503081272,
+   "log_loss_diff": {
+    "mean": 0.004157023863584349,
+    "ci95": [
+     -0.0017569264844585482,
+     0.010261435463082601
+    ],
+    "blocks": 94,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  },
+  "flat_stake": {
+   "n": 217,
+   "roi": {
+    "mean": -0.08347093327699123,
+    "ci95": [
+     -0.22120657982148767,
+     0.06157247155509679
+    ],
+    "blocks": 84,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  }
+ },
+ "PITCHER_K": {
+  "n": 298,
+  "games": 162,
+  "mean_model": 0.5269966512518441,
+  "over_rate": 0.4865771812080537,
+  "vs_dk": {
+   "n": 298,
+   "log_loss_model": 0.710670142194063,
+   "log_loss_dk": 0.6855856892816274,
+   "brier_model": 0.25690954503534885,
+   "brier_dk": 0.2462314342595464,
+   "log_loss_diff": {
+    "mean": 0.025084452912435624,
+    "ci95": [
+     0.0027638560456165243,
+     0.05012485174430024
+    ],
+    "blocks": 162,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  },
+  "flat_stake": {
+   "n": 199,
+   "roi": {
+    "mean": -0.001964556607202861,
+    "ci95": [
+     -0.11766081900269423,
+     0.1195442360304053
+    ],
+    "blocks": 139,
+    "block_unit": "game",
+    "seed": 7,
+    "reps": 2000,
+    "state": "RESEARCH_ONLY"
+   }
+  }
+ }
+}

@@ -22,16 +22,18 @@ ML_REASON = "OWNER_ML_BAND: moneyline price outside -179..+199 is not priced"
 MAX_REASON = "OWNER_MAX_PRICE: a price longer than +250 is not priced"
 
 
-def _int(v):
+def _price(v):
+    """The number any downstream pricer would read ("-200.0", -200.0, U+2212 minus included), or None."""
     try:
-        return int(str(v).strip())
+        p = float(str(v).strip().replace("\u2212", "-"))
     except (TypeError, ValueError):
         return None          # unparseable prices are left to the runner's own validators
+    return None if p != p else p
 
 
 def refusal(prices, *, moneyline):
     """Reason code if this quote's prices break the owner scope, else None."""
-    ps = [p for p in map(_int, prices) if p is not None]
+    ps = [p for p in map(_price, prices) if p is not None]
     if moneyline and any(not ML_BAND[0] <= p <= ML_BAND[1] for p in ps):
         return ML_REASON
     if any(p > MAX_PLAY_PRICE for p in ps):

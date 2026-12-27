@@ -1,6 +1,9 @@
+import csv
+import io
 import itertools
 import json
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -198,6 +201,21 @@ class CbbReconcile(unittest.TestCase):
         self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="H1")), [])
         self.assertEqual(CbbRows.one(self, row("TT_AWAY", "9.5", period="H2")), ["ROW_LINE_OUT_OF_RANGE"])
         self.assertEqual(CbbRows.one(self, row("TT_HOME", "12.5", period="FG")), ["ROW_LINE_OUT_OF_RANGE"])
+
+    def test_half_rows_reach_the_runner_under_the_runners_own_label(self):
+        # The runner prices period "1H" only; the bridge accepted "H1" only, so no first-half row could be priced.
+        for given, want in (("H1", "1H"), ("1H", "1H"), ("H2", "2H"), ("2H", "2H")):
+            text, excl, _ = norm(row(), row("TOTAL", "68.5", period=given))
+            self.assertEqual(excl, [], given)
+            self.assertEqual({r["period"] for r in csv.DictReader(io.StringIO(text))}, {"FG", want}, given)
+        text, excl, _ = norm(row("TOTAL", "68.5", period="H1"), row("TOTAL", "68.5", period="1H"))
+        self.assertEqual(reasons(excl), ["DUPLICATE"])         # one market, whichever spelling
+
+    def test_documented_side_order_is_the_order_the_runner_prices(self):
+        # models/cbb/cbb_run_it.py: price_a = home / over, checked 43/43. The bridge doc said away first.
+        doc = (Path(__file__).resolve().parents[1] / "docs/RUN_IT_BRIDGE.md").read_text()
+        self.assertIn("SPREAD/ALT_SPREAD/ML `price_a` = home, `price_b` = away", doc)
+        self.assertNotIn("`price_a` = away", doc)
 
     def test_equivalent_price_strings_canonical_output(self):
         # Re-review 1: comparison AND output canonical, so any order gives one receipt.
@@ -448,6 +466,26 @@ class Nfl(unittest.TestCase):
         ):
             with self.subTest(games=games, props=props), self.assertRaisesRegex(B.BridgeError, code):
                 B.normalize_nfl(games, props, "2026-11-28T17:30:00Z", NOW)
+
+    def test_nfl_team_aliases_are_one_team(self):
+        """'LAR' in the inactive list and 'LA' on the prop row left an inactive player priced."""
+        for listed, quoted in (("LAR", "LA"), ("LA", "LAR"), ("WSH", "WAS"), ("JAC", "JAX")):
+            g = NFL_G + "\nLA,SEA,total,FG,home,44.5,-110,-110"
+            p = NFL_P + f"\nOut Guy,{quoted},rec yds,80.5,-110,-110\nMate Guy,{listed},rec yds,40.5,-110,-110"
+            text, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW, [f"Out Guy|{listed}"])
+            self.assertEqual(reasons(excl), ["PROP_PLAYER_INACTIVE", "PROP_TEAMMATE_OF_INACTIVE_HELD"], (listed, quoted))
+        g = NFL_G + "\nLA,SEA,total,FG,home,44.5,-110,-110\nLAR,SEA,total,FG,home,44.5,-150,+130"
+        _, excl, _ = B.normalize_nfl(g, "", "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(reasons(excl), ["GAME_QUOTE_CONFLICT"] * 2)
+
+    def test_nfl_impossible_identity_and_lines_are_excluded(self):
+        g = NFL_G + ("\nNE,NE,total,FG,home,44.5,-110,-110\nLA,LAR,total,FG,home,44.5,-110,-110"
+                     "\nNE,BUF,total,FG,home,-44.5,-110,-110\nNE,BUF,spread,FG,home,4.25,-110,-110"
+                     "\nNE,BUF,spread,FG,home,-4.5,-110,-110")
+        p = NFL_P + "\nA B,NE,rec yds,-80.5,-110,-110\nA B,NE,rec yds,80.25,-110,-110\nA B,NE,rec yds,80.5,-110,-110"
+        _, excl, counts = B.normalize_nfl(g, p, "2026-11-28T17:30:00Z", NOW)
+        self.assertEqual(reasons(excl), ["GAME_IDENTITY"] * 2 + ["GAME_LINE"] * 2 + ["PROP_LINE"] * 2)
+        self.assertEqual((counts["games_kept"], counts["props_kept"]), (1, 1))
 
     def test_nfl_duplicate_game_quote_kept_once(self):
         g = (NFL_G + "\nMIN,DET,spread,FG,home,4.5,-110,-110\nMIN,DET,spread,FG,home,+4.50,-110,-110"
@@ -1177,7 +1215,7 @@ class RunnerContract(unittest.TestCase):
 
     def flags_in(self, path):
         import re
-        return set(re.findall(r"[\"'](--[a-z][a-z-]+)[\"']", (REPO / path).read_text()))
+        return set(re.findall(r"[\"'](--[a-z][a-z0-9-]+)[\"']", (REPO / path).read_text()))
 
     def check(self, acc, runner):
         if not (REPO / runner).exists():
@@ -1201,13 +1239,35 @@ class RunnerContract(unittest.TestCase):
         self.check(acc, "models/cfb/cfb_run_it.py")
 
 
+    def test_nfl_flags(self):
+        """Every flag the bridge passes to the four NFL scripts exists in that script."""
+        with tempfile.TemporaryDirectory() as d:
+            sched = Path(d) / "private" / "nflwh" / "schedules"
+            sched.mkdir(parents=True)
+            ko = (datetime.now(timezone.utc) + timedelta(days=2)).strftime("%Y-%m-%d")
+            (sched / "s.csv").write_text(f"home_team,away_team,gameday,gametime\nDET,TEN,{ko},13:00\n")
+            text, _, _ = B.normalize_nfl(nfl_req()["games_csv"], nfl_req()["props_csv"], "2026-11-28T17:30:00Z", NOW)
+            cmds, orig = [], M.subprocess.run
+            done = type("Done", (), {"returncode": 0, "stderr": ""})
+            M.subprocess.run = lambda cmd, **kw: cmds.append(cmd) or done
+            try:
+                M.run_model({"sport": "NFL", "input": text, "season": 2026, "week": 13, "hold_teams": "",
+                             "exclusions": []}, Path(d), REPO)
+            finally:
+                M.subprocess.run = orig
+        self.assertEqual([c[1] for c in cmds], ["research/nfl_warehouse/warehouse.py", "research/nfl_drive_sim/d2_board.py",
+                                                "research/nfl_usage_props/cli.py", "research/nfl_experimental_card/render.py"])
+        for c in cmds:
+            self.assertLessEqual({a for a in c if a.startswith("--")}, self.flags_in(c[1]), c[1])
+
+
 class MainCli(unittest.TestCase):
     """main() end to end with GitHub and the runner mocked: event, lost event + scan, replay."""
 
-    def run_main(self, mode, comments, event=None):
+    def run_main(self, mode, comments, event=None, posted=None):
         import os
         import tempfile
-        posted = []
+        posted = [] if posted is None else posted
         saved = (M.gh_comments, M.gh_post, M.run_model, B.now_utc, dict(os.environ))
         M.gh_comments = lambda slug, issue: comments + [dict(cmt(b, M.BOT), id=900 + i) for i, b in enumerate(posted)]
         M.gh_post = lambda slug, issue, body: posted.append(body)
@@ -1231,6 +1291,30 @@ class MainCli(unittest.TestCase):
         posted = self.run_main("event", [c], {"issue": {"number": 583}, "comment": c})
         self.assertIn("ACCEPTED", posted[0])
         self.assertIn("run-it:terminal:cbb-test-1", posted[-1])
+
+    def test_nfl_request_reaches_the_runner(self):
+        """normalize_nfl's counts had no rows_kept, so handle() died on every NFL request."""
+        c = dict(cmt(nfl_block()), id=1)
+        posted = self.run_main("event", [c], {"issue": {"number": 583}, "comment": c})
+        self.assertIn("rows in 2, kept 2, excluded 0", posted[0])
+        self.assertIn("run-it:terminal:nfl-test-1", posted[-1])
+
+    def test_one_crashing_request_does_not_starve_the_rest_of_the_queue(self):
+        bad, good = dict(cmt(block(request_id="cbb-aaa-1")), id=1), dict(cmt(block()), id=2)
+        orig = M.handle
+        def handle(rid, *a, **k):
+            if rid == "cbb-aaa-1":
+                raise KeyError("secret detail")
+            return orig(rid, *a, **k)
+        M.handle, posted = handle, []
+        try:
+            with self.assertRaises(SystemExit) as e:
+                self.run_main("scan", [bad, good], posted=posted)
+        finally:
+            M.handle = orig
+        self.assertIn("run-it:terminal:cbb-test-1", posted[-1])
+        self.assertNotIn("secret detail", str(e.exception))     # the public log names the type only
+        self.assertIn("KeyError", str(e.exception))
 
     def test_lost_event_recovered_by_scan_then_replay_is_noop(self):
         c = dict(cmt(block()), id=1)

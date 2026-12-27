@@ -18,3 +18,7 @@
 Once **at least 200 independently verified, forward-logged and graded rows** have accrued, examine the 10%+ versus 2-5% model-minus-market disagreement groups, including sample sizes, market mix, uncertainty intervals, paired market baselines, and selection dependence. This is an *evaluation checkpoint*, not automatic permission to add a cap or claim positive EV. Any selection-rule change requires a separate explicitly approved candidate and untouched out-of-sample confirmation.
 
 **Release status: PAPER / 0u. No model, thresholds, formulas, or selection rules changed.**
+
+## Update 2026-12-26: the log exists, the count is still zero
+- `sportsedge/validation/forecast_log.py` is the canonical prediction log for all five sports: one private, hash-chained row per priced side, written before the start, with book, capture time, both prices, source hash, model and draw hashes, probabilities, EV and simulation error. `forecast_grade.py` attaches results from two origins or holds; `forecast_report.py` scores it. `ledger/prediction_log.py` stays only as the older helper other files import.
+- `tools/run_sim_board.py` writes to it (research lane, engines in `sportsedge/sim/engines.py`). **The official RUN IT runners do not yet**, so gate 1 above is still open. No real board has been logged: **n=0**.

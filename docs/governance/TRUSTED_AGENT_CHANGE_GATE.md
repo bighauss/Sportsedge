@@ -10,7 +10,10 @@ branch protection. It is a fail-closed *change-intake* check.
 **Protected file families:** `RISK_POLICY.md`, `CLAUDE.md`,
 `AGENTS.md`, `sportsedge_v5.py`, all `models/`, `research/risk/`,
 `research/freezes/`, `sportsedge/odds/`, `.github/workflows/`,
-the governance tools, and the versioned synthetic golden fixture.
+the governance tools, and the versioned synthetic golden fixture. Since
+December 26, 2026 also `sportsedge/grading/`, every copy of `sportsedge_v5.py`,
+graded ledger records (`ledger/**/grades_*`, `seed_*`) and frozen research
+records (`*FREEZE*`, `*PREREG*`, `*params*.json`, `*holdout*.json`).
 
 A PR touching any protected file must carry
 `docs/governance/changes/pr-<PR_NUMBER>.json` with:

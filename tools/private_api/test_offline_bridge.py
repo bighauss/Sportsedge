@@ -176,7 +176,7 @@ class OwnerCaptureStamps(unittest.TestCase):
         ez, _ = E.endzone_rows([p(), dict(p(), game_id="other")], NOW)
         owner = {"player":"A", "market":"reception_yds"}
         with self.assertRaisesRegex(ValueError, "ambiguous"):
-            E.stamp_owner([owner], ez, NOW, "scheduled_start", E.same_offer)
+            E.stamp_owner([owner], ez, NOW, "scheduled_start", E._provider_rows)
 
 
 class BoardIdentity(unittest.TestCase):

@@ -41,6 +41,11 @@ POSITIONS = set().union(*POSITION_GROUPS.values())
 SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
+def game_types(phase):
+    """nflverse game_type values of a report phase. Playoff rows carry the round, not POST."""
+    return ["POST", "WC", "DIV", "CON", "SB"] if phase == "post" else [phase.upper()]
+
+
 def position_group(pos):
     for group, members in POSITION_GROUPS.items():
         if pos in members:
@@ -333,7 +338,7 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
     if "schedule" in data:
         schedule = data["schedule"]
         events = schedule.filter((pl.col("season") == season) & (pl.col("week") == week)
-                    & (pl.col("game_type") == phase.upper())
+                    & pl.col("game_type").is_in(game_types(phase))
                     & ((pl.col("home_team") == team) | (pl.col("away_team") == team)))
         if events.height != 1:
             raise ValueError("Event identity missing or ambiguous")
@@ -371,7 +376,7 @@ def team_feed(directory, *, team, nickname, cutoff, kickoff, season, week, phase
     statuses, reports = {}, None
     if "injuries" in data:
         reports = data["injuries"].filter((pl.col("team") == team) & (pl.col("week") == week)
-                    & (pl.col("season") == season) & (pl.col("game_type") == phase.upper()))
+                    & (pl.col("season") == season) & pl.col("game_type").is_in(game_types(phase)))
         for r in reports.iter_rows(named=True):
             statuses.setdefault(r["gsis_id"], set()).add((r["report_status"] or "").upper())
     rows = [r for r in depth.filter(pl.col("dt") == stamp).iter_rows(named=True)
@@ -433,7 +438,7 @@ def freeze_week(directory, cutoff):
 
     teams = dict(frame("teams").select("team_abbr", "team_nick").iter_rows())
     schedule = frame("schedule").filter((pl.col("week") == manifest["week"]) &
-                                        (pl.col("game_type") == manifest["phase"].upper()))
+                                        pl.col("game_type").is_in(game_types(manifest["phase"])))
     rows, adjustments = [], []
     for event in schedule.iter_rows(named=True):
         start = datetime.fromisoformat(f"{event['gameday']}T{event['gametime']}").replace(

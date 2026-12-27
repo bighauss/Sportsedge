@@ -88,10 +88,11 @@ class T(unittest.TestCase):
     def test_example_file_valid(self):
         INJ.load_manual(os.path.join(os.path.dirname(__file__), "injuries", "EXAMPLE.json"))
 
-    def test_no_coverage_list_keeps_legacy_eligibility(self):
+    def test_no_coverage_list_is_not_full_coverage(self):
+        # was: no list -> no reason, i.e. a missing list read as "every team reviewed" (changed Dec 26 2026)
         fresh = {"injuries": [], "injuries_reviewed_utc": "2026-11-21T14:00:00Z"}
         self.assertEqual(R.eligibility(fresh, dt.datetime.fromisoformat(NOW), ["UCLA"])["reasons"],
-                         ["MODEL_UNVALIDATED_PAPER_0U"])
+                         ["MODEL_UNVALIDATED_PAPER_0U", "INJURY_COVERAGE_PARTIAL: UCLA"])
 
 if __name__ == "__main__":
     unittest.main()

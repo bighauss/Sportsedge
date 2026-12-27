@@ -137,7 +137,7 @@ NFLVERSE_ID = re.compile(r"\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}")   # e.g. 2026_17_
 
 def slate_inputs_from_history(history_csv, slate, asof_utc, window=8):
     """Fill R2's validated pregame inputs that the board lacks from the upcoming game's own nflverse row:
-    rest days, roof, and the QB-change flag (listed starter differs from the team's modal starter over its
+    rest days, roof, neutral site, and the QB-change flag (listed starter differs from the team's modal starter over its
     last `window` completed games, at least 3; same rule as nfl_game_model.qb_change_flags). Values on the
     board win. Returns (new slate list, notes). Rows are pre-kickoff schedule facts (point-in-time)."""
     import csv as _csv
@@ -271,6 +271,28 @@ def apply_weather_reports(slate, reports, asof_utc):
     return out, notes
 
 
+def history_warnings(history_csv, slate, asof_utc):
+    """Notes (never a block) for a history file missing finals of earlier games in asof's season, and for slate
+    games whose nflverse kickoff is at or before asof."""
+    import csv as _csv
+    import nfl_game_model as G
+    et = ZoneInfo("America/New_York")
+    now = datetime.fromisoformat(asof_utc.replace("Z", "+00:00")).astimezone(et)
+    day = now.date().isoformat()
+    canon = lambda t: G.TEAM_ALIAS.get(t, t)
+    rows = [r for r in _csv.DictReader(open(history_csv)) if r.get("gameday")]
+    season = max((r["season"] for r in rows if r["gameday"] <= day), default=None)
+    late = [r for r in rows if r["season"] == season and r["gameday"] < day and r.get("home_score") in ("", None)]
+    out = [f"STALE_HISTORY: {len(late)} games before {day} have no final score in the history file "
+           f"(first {min(r['gameday'] for r in late)}); R2 did not train on them"] if late else []
+    slated = {(canon(x["away"]), canon(x["home"])): f"{x['away']}@{x['home']}" for x in slate}
+    for r in rows:
+        gm = slated.get((canon(r["away_team"]), canon(r["home_team"])))
+        if gm and r["gameday"] == day and r.get("gametime") and now.strftime("%H:%M") >= r["gametime"].zfill(5):
+            out.append(f"{gm}: ALREADY_KICKED_OFF at asof ({r['gametime']} ET)")
+    return out
+
+
 def r2_base_projections(history_csv, slate, asof_utc):
     """Fit R2 on completed games strictly before asof and project the slate.
     Slate games may carry home_qb_new/away_qb_new, home_rest/away_rest, wind,
@@ -292,8 +314,9 @@ def r2_base_projections(history_csv, slate, asof_utc):
         raise ValueError("no history before asof")
     last = max(g["season"] for g in train)
     model = G.Model(R2_CFG).fit([g for g in train if g["season"] >= last - 3], cut)
-    base, notes = {}, list(fill_notes)
+    base, notes = {}, history_warnings(history_csv, slate, asof_utc) + list(fill_notes)
     for x in slate:
+        x = {k: v for k, v in x.items() if v is not None}       # null means not given
         if x.get("schedule_orientation_reversed") or x.get("schedule_identity_mismatch") or \
                 x.get("schedule_venue_conflict"):
             continue   # noted by slate_inputs_from_history; the game is left unprojected (NO_MODEL)
@@ -416,7 +439,7 @@ def _cluster(r):
     """CBB lane cluster: one position per game and side (team), points direction, or prop player."""
     sel = r["selection"]
     if r.get("kind") == "prop":
-        m = re.match(r"^(.*) \d+\+ ", sel)
+        m = L.PROP_SEL.match(sel)
         return r["game"], "PROP|" + (m.group(1) if m else sel)
     if sel.startswith(("Over", "1H Over")):
         return r["game"], "PTS|UP"
@@ -428,10 +451,16 @@ def _cluster(r):
 def experimental_card(rows, games_by_key, weight):
     """CBB-parity EXPERIMENTAL card (PAPER/0u): blend EV at `weight`; owner price scope on the whole quote
     (ML band -179..+199 on both sides, no price longer than +250); best-first, one per (game, cluster), at
-    most 3 per game. Returns (plays, [(row, reason)]). Does not touch card_ev or the validated card."""
+    most 3 per game. Returns (plays, [(row, reason)]) and writes the rank or the reason on every priced ledger row.
+    Does not touch card_ev or the validated card."""
     cands = []
     for r in rows:
-        if r.get("model_p") is None or r.get("policy_holds") or r.get("status") == "filtered_contradicts_projection":
+        if r.get("model_p") is None:
+            continue
+        r["experimental_withheld_reason"] = ("POLICY_HOLD: " + ";".join(r["policy_holds"]) if r.get("policy_holds") else
+                                             "CONTRADICTS_PROJECTION" if r.get("status") == "filtered_contradicts_projection"
+                                             else "NO_POSITIVE_BLENDED_EV")
+        if r.get("policy_holds") or r.get("status") == "filtered_contradicts_projection":
             continue
         d, pp = L.dec(r["odds"]), r.get("p_push", 0.0)
         bw = weight * r["model_p"] + (1 - weight) * r["market_p"] * (1 - pp)
@@ -442,19 +471,20 @@ def experimental_card(rows, games_by_key, weight):
     for ev, r in sorted(cands, key=lambda t: -t[0]):
         g = games_by_key.get(r["game"], {})
         quote = [g[f] for f in QUOTE_FIELDS.get(r["market"], ()) if g.get(f) is not None] or [r["odds"]]
-        why = OS.refusal(quote + [r["odds"]], moneyline=r["market"] in ("Moneyline", "1H ML"))
+        why = OS.refusal(quote + [r["odds"], r.get("other_side_odds")], moneyline=r["market"] in ("Moneyline", "1H ML"))
         c = _cluster(r)
         if why is None and c in seen:
             why = "STACK_CAP_CLUSTER: same game and cluster as a higher-ranked play"
         if why is None and per_game.get(r["game"], 0) >= MAX_PLAYS_PER_GAME:
             why = f"STACK_CAP_GAME: game already has {MAX_PLAYS_PER_GAME} ranked plays"
+        r["experimental_withheld_reason"] = why
         x = dict(r, experimental_ev=ev, experimental_label=EXPERIMENTAL_LABEL, approved_stake_u=0)
         x.pop("card_ev", None)
-        if why:
-            held.append((x, why))
+        if why:       # the ledger's `on_card` is the old v3 rule; on this list it would read as a play
+            held.append((dict(x, status="withheld", ledger_status=r.get("status")), why))
             continue
         seen.add(c); per_game[r["game"]] = per_game.get(r["game"], 0) + 1
-        x["experimental_rank"] = len(plays) + 1
+        x["experimental_rank"] = r["experimental_rank"] = len(plays) + 1
         plays.append(x)
     return plays, held
 
@@ -503,12 +533,15 @@ def policy_candidate(row, game, forecast, base_meta, r2=True):
 def apply_policy(rows, games_by_key, forecasts, base_audit, r2=True):
     for r in rows:
         r["approved_stake_u"] = 0
+        c = policy_candidate(r, games_by_key.get(r["game"]), forecasts.get(r["game"]),
+                             base_audit.get(r["game"]), r2)
         if r.get("model_p") is None:
             r["policy"] = None
             r["card_eligible"] = False
+            # A main row whose price was refused still has a line: its points hold must reach the other markets.
+            if abs(c.get("points_gap", 0)) > P.NFL_V22["spread_total_hold_pts"] and r["odds"] is not None:
+                r["policy_holds"] = ["NFL_GAP_HOLD_GT_6PTS"]
             continue
-        c = policy_candidate(r, games_by_key.get(r["game"]), forecasts.get(r["game"]),
-                             base_audit.get(r["game"]), r2)
         res = P.evaluate(c)
         r["policy"] = {"general": res["general"], "nfl": res["nfl"], "cluster_id": res["cluster_id"]}
         holds = res["general"]["holds"] + res["nfl"]["holds"]
@@ -663,7 +696,6 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     props, bad_props = split_book(board.get("props", []), cfg["book"])
     rows, summary = L.build_ledger([g for _, g in games], [p for _, p in props], forecasts,
                                    abbr or board.get("abbr", {}), cfg["legacy_note_rounding"])
-    native_rows = list(rows)  # preserve the ledger_summary cohort before extensions
     for kind, bad in (("game", bad_games), ("prop", bad_props)):
         for i, x in bad:
             rows.append(dict(game=(f"{x.get('away')}@{x.get('home')}" if kind == "game" and isinstance(x, dict)
@@ -679,7 +711,7 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     priced = {r["game"] for r in rows if r.get("model_p") is not None and r["market"] in ("Spread", "Total")}
     rows += XM.extra_rows([x for _, x in extra], {k: g for k, g in gk.items() if k in priced}, forecasts)
     for i, x in bad_extra:
-        rows.append(dict(game=x.get("game") if isinstance(x, dict) else "?", kind="game", market="ALL",
+        rows.append(dict(game=str(x.get("game")) if isinstance(x, dict) else "?", kind="game", market="ALL",
                          selection=f"extra input #{i}", odds=None, status="rejected_input",
                          reject_reason=f"non_{cfg['book']}_book:{x.get('book') if isinstance(x, dict) else None}",
                          qualifies=False, on_image=False, display_rank=None, model_p=None))
@@ -687,27 +719,9 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
         reprice_r2(rows, gk, forecasts)
     rank(rows, cfg["card_model_weight"])
     apply_policy(rows, gk, forecasts, faudit["base"], cfg["pricing"] == "R2_KEYWEIGHTED")
-    if cfg["pricing"] == "R2_KEYWEIGHTED":
-        # The native display and summary were ranked on legacy values. Recount
-        # the same native cohort after final pricing, policy and dedup.
-        from collections import Counter
-        for r in native_rows:
-            r["on_image"], r["display_rank"] = False, None
-        per_game, rank_index = {}, 0
-        for r in sorted((r for r in native_rows if r.get("card_eligible")),
-                        key=lambda r: -r["raw_ev"]):
-            if rank_index >= L.IMAGE_TOP_N:
-                break
-            if r["kind"] == "prop":
-                if per_game.get(r["game"], 0) >= L.IMAGE_MAX_PROPS_PER_GAME:
-                    continue
-                per_game[r["game"]] = per_game.get(r["game"], 0) + 1
-            rank_index += 1
-            r["on_image"], r["display_rank"] = True, rank_index
-        summary.update(status_counts=dict(Counter(r["status"] for r in native_rows)),
-                       qualifies=sum(bool(r.get("qualifies")) for r in native_rows),
-                       card_eligible=sum(bool(r.get("card_eligible")) for r in native_rows),
-                       on_image=sum(bool(r.get("on_image")) for r in native_rows))
+    L.mark_display(rows)                          # the first display set predates the holds, the repricing and the extras
+    summary.update(L.tallies(rows), attempted_rows=len(rows),
+                   card_eligible=sum(bool(r.get("card_eligible")) for r in rows))
     # validated card: market-first EV > 0, no policy hold (usually empty at weight 0)
     card = sorted([r for r in rows if r.get("model_p") is not None and r.get("card_ev", -1) > 0
                    and not r.get("policy_holds") and r.get("status") != "filtered_contradicts_projection"],

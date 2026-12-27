@@ -37,6 +37,40 @@ class Convert(unittest.TestCase):
         self.assertIn(["BAL", "TB", "team_total", "FG", "away", "17.5", "+200", "-260", "", "Alt Team Total"], g)
         self.assertEqual(ina, ["Chris Godwin Jr.|TB"])
 
+    def test_capture_team_spellings_resolve_to_codes(self):
+        """The archived captures spell teams 'BUF Bills', 'LA Rams', 'NY Jets', 'Kansas City Chiefs', 'LAR'."""
+        for text, want in {"BUF Bills": "BUF", "SF 49ers": "SF", "LA Rams": "LA", "LA Chargers": "LAC", "NY Jets": "NYJ",
+                           "NY Giants": "NYG", "Kansas City Chiefs": "KC", "LAR": "LA", "was commanders": "WAS",
+                           "Washington Commanders": "WAS", "KC": "KC"}.items():
+            self.assertEqual(C.code(text), want, text)
+        g, p, _, skipped = C.convert([cap("Spread", "-10.5", game="NE Patriots @ KC Chiefs"),
+                                      cap("Team Total", "17.5", team="NE", game="NE Patriots @ KC Chiefs"),
+                                      cap("Rushing Yards", "60.5", team="LAR", player="A B", game="LA Rams @ SF 49ers")], [])
+        self.assertEqual((skipped, [r[:2] for r in g], p[0][:2]), ({}, [["KC", "NE"], ["KC", "NE"]], ["A B", "LA"]))
+
+    def test_unknown_team_is_skipped_by_name_not_passed_through(self):
+        g, p, _, skipped = C.convert([cap("Total", "43.5", game="Foo Bars @ KC Chiefs"), cap("Total", "43.5", game="NY @ KC")], [])
+        self.assertEqual((g, p, skipped), ([], [], {"TEAM_UNKNOWN": 2}))
+
+    def test_captured_1h_moneyline_label_is_the_1h_ml_market(self):
+        g, _, _, skipped = C.convert([cap("1H Moneyline", "", "-120", "+105")], [])
+        self.assertEqual((g, skipped), ([["BAL", "TB", "moneyline", "1H", "home", "", "-120", "+105", "", "1H ML"]], {}))
+
+    def test_moneyline_that_contradicts_the_spread_holds_both(self):
+        rows = [cap("Spread", "+8.5", "-110", "-110"), cap("Moneyline", "", "-400", "+320"), cap("Total", "44.5")]
+        g, _, _, skipped = C.convert(rows, [])
+        self.assertEqual(([r[2] for r in g], skipped), (["total"], {"SPREAD_MONEYLINE_CONFLICT": 2}))
+        g, _, _, skipped = C.convert([cap("Spread", "+1.5"), cap("Moneyline", "", "-112", "-108")], [])   # near pick'em is legal
+        self.assertEqual((len(g), skipped), (2, {}))
+
+    def test_ladder_with_reversed_sides_is_held(self):
+        up = [cap("Alt Total", str(35.5 + i), str(-110 - 10 * i), str(100 + 8 * i)) for i in range(5)]
+        ok = [cap("Alt Total", str(35.5 + i), str(-150 + 10 * i), "+100", game="KC @ LAC") for i in range(5)]
+        sp = [cap("Alt Spread", str(-6.5 + i), str(150 - 10 * i), "-170") for i in range(4)] + [cap("Spread", "-2.5")]
+        g, _, _, skipped = C.convert(up + ok + sp, [])
+        self.assertEqual(skipped, {"LADDER_SIDES_REVERSED": 5})
+        self.assertEqual(len(g), 10)
+
     def test_dst_anytime_routes_to_d2_and_retains_quote_through_bridge(self):
         rows = [cap("Anytime TD", "0.5", "+550", "", team="BAL", player="BAL D/ST"),
                 cap("Anytime TD", "1", "+700", "", team="TB", player="Tampa Bay Buccaneers D/ST"),
@@ -236,6 +270,68 @@ class Convert(unittest.TestCase):
         self.assertEqual([r["original_market"] for r in sides], [r["market"] for r in rows for _ in range(2)])
         self.assertIn("1H Spread", sides[0]["what"])
         self.assertIn("+2.5 away", sides[1]["what"])
+
+    def test_unicode_minus_and_short_rows_do_not_cost_the_board(self):
+        g, p, _, skipped = C.convert([cap("Spread", "\u22122.5", "\u2212108", "\u2212112"),
+                                      dict(cap("Total", "44.5"), under_price=None, over_price=None)], [])
+        self.assertEqual(g[0][5:8], ["-2.5", "-108", "-112"])
+        self.assertEqual((len(g), skipped), (2, {}))         # the bridge then excludes the unpriced total by row
+
+    def test_inactive_with_an_unknown_team_refuses_instead_of_dropping_him(self):
+        """'Tampa' was silently dropped from the inactive list, so his props stayed on the board."""
+        with self.assertRaisesRegex(ValueError, "INACTIVE_TEAM_UNKNOWN Chris Godwin"):
+            C.convert(ROWS, [{"player": "Chris Godwin", "team": "Tampa"}])
+        self.assertEqual(C.convert(ROWS, [{"player": "", "team": ""}])[2], [])
+
+    def test_player_anytime_td_is_the_one_plus_event(self):
+        rows = [cap("Anytime TD", ln, "+150", "", team="TB", player=f"P {i}")
+                for i, ln in enumerate(("", "0.5", "1", "1+", "2"))]
+        _, p, _, skipped = C.convert(rows, [])
+        self.assertEqual([r[3] for r in p], ["0.5"] * 4)     # line 1 was priced as "over 1", i.e. two touchdowns
+        self.assertEqual(skipped, {"ANYTIME_TD_LINE": 1})
+
+    def test_one_sided_whole_number_prop_is_held(self):
+        """A yes-only "5" is DK's 5+ milestone; pricing it as over 5 is a different bet."""
+        rows = [cap("Receptions", ln, "+120", u, team="TB", player="Mike Evans")
+                for ln, u in (("5", ""), ("5+", ""), ("4.5", ""), ("5", "-140"))]
+        _, p, _, skipped = C.convert(rows, [])
+        self.assertEqual([(r[3], r[5]) for r in p], [("4.5", ""), ("5", "-140")])
+        self.assertEqual(skipped, {"ONE_SIDED_WHOLE_LINE": 2})
+
+    def test_capture_clock_must_not_make_old_rows_look_fresh(self):
+        old = dict(cap("Total", "44.5"), observed_utc="2026-12-13T09:00:00Z", capture_time_ct="3:00 AM")
+        fresh = dict(cap("Total", "44.5"), observed_utc="2026-12-13T16:22:00Z", capture_time_ct="10:22 AM")
+        C.check_clock([fresh, cap("Total", "44.5")], "2026-12-13T16:24:00Z")
+        with self.assertRaisesRegex(ValueError, "CAPTURED_UTC_LATER_THAN_OLDEST_ROW"):
+            C.check_clock([fresh, old], "2026-12-13T16:24:00Z")
+        ct_only = {k: v for k, v in old.items() if k != "observed_utc"}
+        with self.assertRaisesRegex(ValueError, "CAPTURED_UTC_LATER_THAN_OLDEST_ROW"):
+            C.check_clock([ct_only], "2026-12-13T16:24:00Z")
+        with self.assertRaisesRegex(ValueError, "CAPTURED_UTC_LATER_THAN_OLDEST_ROW"):   # 8 PM is last night's board
+            C.check_clock([dict(ct_only, capture_time_ct="8:00 PM")], "2026-12-13T16:24:00Z")
+        C.check_clock([old, fresh], "2026-12-13T09:00:00Z")  # the oldest row's own clock is the honest one
+
+    def test_request_files_are_private_and_never_overwritten(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "cap.csv"
+            with open(src, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(ROWS[0])); w.writeheader(); w.writerows(ROWS)
+            args = ["--capture", str(src), "--captured-utc", "2026-12-13T16:24:00Z", "--week", "14",
+                    "--request-id", "nfl-cli-1", "--out-dir", str(Path(d) / "o")]
+            import contextlib
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(C.main(args))
+                part = Path(d) / "o" / "request_part_1.md"
+                self.assertEqual(part.stat().st_mode & 0o777, 0o600)       # it holds DK prices
+                with self.assertRaises(FileExistsError):
+                    C.main(args)
+
+    def test_hold_teams_are_canonical_or_refused(self):
+        self.assertEqual(C.hold_list("LAR, Dolphins,no"), "LA,MIA,NO")
+        self.assertEqual(C.hold_list(""), "")
+        with self.assertRaisesRegex(ValueError, "HOLD_TEAM_UNKNOWN XYZ"):
+            C.hold_list("NO,XYZ")
 
     def test_alt_spread_without_main_line_is_skipped(self):
         g, _, _, skipped = C.convert([cap("Alt Spread", "+3.5")], [])

@@ -26,14 +26,13 @@ RUNNER = ROOT / "runner-src"
 sys.path.insert(0, str(RUNNER / "engine"))
 sys.path.insert(0, str(ROOT / "ledger" / "nfl"))
 
-try:
-    import run_nfl
-except ImportError:
-    # Rusty Bill repair R6 (Dec 25 2026): runner-src/ exists only in the pinned
-    # PR #474 + PR #472 checkouts this acceptance test was written against. In
-    # a plain tree the import aborted pytest collection for the whole ledger/
-    # suite, masking every other ledger test. Skip honestly instead.
-    run_nfl = None
+if not RUNNER.is_dir() and "PINNED_RUNNER_SHA" not in os.environ:
+    # Only nfl-cross-pr-acceptance.yml checks the pinned runner out as runner-src/. Anywhere else this
+    # module cannot run; skip it by name instead of breaking collection of the whole ledger suite. The
+    # workflow sets PINNED_RUNNER_SHA, so a missing checkout there still fails.
+    raise unittest.SkipTest("runner-src checkout required (nfl-cross-pr-acceptance.yml)")
+
+import run_nfl
 import freeze
 import settle
 import scorecard
@@ -71,9 +70,6 @@ ROWS = [
 ]
 
 
-@unittest.skipIf(run_nfl is None,
-                 "runner-src/run_nfl.py not present in this tree: cross-PR acceptance "
-                 "needs the pinned PR #474 runner + PR #472 ledger checkouts")
 class CrossPRRunnerLedgerAcceptance(unittest.TestCase):
     def test_pinned_revisions_and_original_bytes(self):
         expected_runner = os.environ["PINNED_RUNNER_SHA"]

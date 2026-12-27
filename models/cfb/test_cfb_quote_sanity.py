@@ -55,6 +55,33 @@ class CfbQuoteSanity(unittest.TestCase):
         self.assertTrue(R.quote_sanity(-10000, -110).startswith("IMPLAUSIBLE_PRICE_MAGNITUDE"))
 
 
+class CfbLineAdmission(unittest.TestCase):
+    """A bad line is withheld by name; it never crashes the slate, prices NaN or prices a quarter point."""
+
+    def test_bad_lines_withheld_by_name(self):
+        bad = {"spread": ("x", float("nan"), float("inf"), True, 3.25), "overUnder": (0, -36.5, float("inf"), "", 36.25)}
+        for key, market in (("spread", "Spread"), ("overUnder", "Total")):
+            for v in bad[key]:
+                with self.subTest(key=key, v=v):
+                    card, projs, wh, _ = go(**{key: v})
+                    self.assertFalse(mich(card, market))
+                    self.assertIn(("UCLA @ Michigan", f"{market}: INVALID_LINE: line is not a usable number"), wh)
+                    self.assertEqual(len(projs), 2)
+
+    def test_pickem_spread_is_a_line(self):
+        out, refused = R.admit_quotes(dict(INTAKE["lines"][0], spread=0), "g")
+        self.assertEqual((out["spread"], refused), (0, []))
+
+    def test_text_numbers_are_priced_as_numbers_and_render(self):
+        base, _, _, _ = go()
+        intake = copy.deepcopy(INTAKE)
+        intake["lines"][0].update(spread="+3.5", spreadHomeOdds="-110", spreadAwayOdds="-110", overOdds="-110", underOdds="-110")
+        cap = fixture(); now = dt.datetime.fromisoformat("2026-11-21T15:00:00+00:00")
+        card, projs, wh, _ = R.run(intake, cap, now, lambda *_: cap["_weather"])
+        self.assertEqual([(r["market"], r["pick"], r["odds"]) for r in card], [(r["market"], r["pick"], r["odds"]) for r in base])
+        self.assertIn("## Ranked by blended EV", R.render(R.to_doc(card, projs, wh, intake, now, [])))
+
+
 class CfbDuplicateIntakeGame(unittest.TestCase):
     """A game listed twice in the intake (same or conflicting quotes) is withheld whole, never priced twice."""
 

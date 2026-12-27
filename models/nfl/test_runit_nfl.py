@@ -125,14 +125,22 @@ class Runner(unittest.TestCase):
     def test_no_game_cap(self):
         with self.assertRaises(ValueError):
             self.run_it(config={"game_cap_u": 2})
-        res = self.run_it()
+        base = copy.deepcopy(BASE)
+        base["NYJ@BUF"].update(away_pts=19.5, home_pts=28.0)     # BASE leaves no eligible row, so no cluster to look at
+        res = R.run(copy.deepcopy(BOARD), base)
+        self.assertGreater(sum(c["size"] for c in res["clusters"].values()), 1)
         self.assertTrue(all(c["unit_cap_u"] is None for c in res["clusters"].values()))
 
     def test_market_first_card_and_second_opinion(self):
         res = self.run_it()
         # weight 0 on -110/-110 DK markets: market-first EV is just the vig, so no validated card
         self.assertEqual(res["config"]["card_model_weight"], 0.0)
-        self.assertTrue(all(r["card_ev"] > 0 for r in res["card"]))
+        self.assertEqual(res["card"], [])
+        full = self.run_it(config={"card_model_weight": 1.0})["card"]
+        self.assertTrue(full)
+        self.assertTrue(all(r["card_ev"] > 0 and not r["policy_holds"] for r in full))
+        self.assertEqual([r["card_rank"] for r in full], list(range(1, len(full) + 1)))
+        self.assertEqual([r["card_ev"] for r in full], sorted((r["card_ev"] for r in full), reverse=True))
         self.assertTrue(all(r["second_opinion_label"] == "MODEL_ONLY_UNVALIDATED" for r in res["second_opinion"]))
         evs = [r["raw_ev"] for r in res["second_opinion"]]
         self.assertEqual(evs, sorted(evs, reverse=True))

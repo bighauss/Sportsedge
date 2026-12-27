@@ -6,6 +6,7 @@ total, normal with continuity correction, fitted TRAIN SDs. The card of record i
 """
 import copy, json, math, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1]))
 import cbb_c1h_shadow as C
@@ -46,6 +47,30 @@ class FrozenConstants(unittest.TestCase):
             p.write_text(json.dumps(j))
             with self.assertRaises(C.FitTampered):
                 C.load_fit(p)
+
+
+class DuplicateRows(unittest.TestCase):
+    """Dec 26 2026 audit: two different FG main spreads for one game silently used whichever came first,
+    so the 1H price depended on row order. Full-game markets already quarantine duplicate slots."""
+    def test_conflicting_fg_anchor_is_refused_in_either_order(self):
+        rest = [row("TOTAL", "150"), row("SPREAD", "-5.5", period="1H"), row("TOTAL", "70.5", period="1H")]
+        for lines in (("-10", "-20"), ("-20", "-10")):
+            with self.subTest(lines=lines):
+                rows, skipped = C.price([row("SPREAD", x) for x in lines] + rest, totals_order=ok)
+                self.assertEqual(rows, [])
+                self.assertEqual({s["reason"] for s in skipped}, {"FG_ANCHOR_AMBIGUOUS"})
+
+    def test_repeated_identical_anchor_is_one_anchor(self):
+        rows, _ = C.price([row("SPREAD", "-10"), row("SPREAD", "-10.0"), row("TOTAL", "150"),
+                           row("SPREAD", "-5.5", period="1H")], totals_order=ok)
+        self.assertEqual(len(rows), 1)
+
+    def test_same_first_half_rung_posted_twice_is_quarantined(self):
+        b = [row("SPREAD", "-10"), row("TOTAL", "150"), row("TOTAL", "70.5", "-110", "-110", "1H"),
+             row("TOTAL", "70.5", "+150", "-190", "1H"), row("TOTAL", "71.5", "-105", "-115", "1H")]
+        rows, skipped = C.price(b, totals_order=ok)
+        self.assertEqual([r["line"] for r in rows], [71.5])
+        self.assertEqual([s["reason"] for s in skipped], ["DUPLICATE_1H_RUNG"] * 2)
 
 
 class Pricing(unittest.TestCase):
@@ -150,9 +175,15 @@ class RunnerIntegration(unittest.TestCase):
         # 1H rows stay in the same pool, and appear ranked only when their card EV is positive.
         self.assertIn("1h_total", md2.split("### All priced sides")[1])
         ranked_sec = md2.split("### All priced sides")[0]
-        for r in h1:
-            if r["card_ev"] > 0:
-                self.assertIn(r["market"], ranked_sec)
+        self.assertFalse([r for r in h1 if r["card_ev"] > 0])      # nothing here is ranked at weight 0
+        self.assertNotIn("| 1h_", ranked_sec)
+        with mock.patch.object(R, "CARD_EV_WEIGHT_MODEL", 1.0):
+            sides = {(r["market"], r["side"]) for r in R.ev_report_rows(card2, x2)
+                     if r["market"].startswith("1h_") and r["card_ev"] > 0}
+            ranked_sec = R.render(card2, n2, x2).split("### All priced sides")[0]
+        self.assertTrue(sides)
+        for market, side in sides:
+            self.assertIn(f"| {market} | {side} |", ranked_sec)
 
     def test_screenshot_board_1h_rows_find_their_bound_fg_anchor(self):
         import test_cbb_screenshot_bindings as SB

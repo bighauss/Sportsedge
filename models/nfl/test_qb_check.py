@@ -1,5 +1,6 @@
 """Tests for qb_check (synthetic depth charts and schedule; not real data)."""
 import csv
+import datetime
 import sys
 import tempfile
 import unittest
@@ -72,6 +73,20 @@ class Check(unittest.TestCase):
         r = self.run_check({"AAA": chart(("Bo Backup", ""))}, upcoming_away_qb="Bo Backup")
         self.assertEqual(r["AAA"]["modal_last_n"], "Al Starter")
         self.assertEqual((r["AAA"]["qb_new_nflverse"], r["AAA"]["qb_new_espn"]), (1, 1))
+
+    def test_evening_run_after_utc_midnight_still_finds_tonights_game(self):
+        """nflverse gameday is the US Eastern date: at 00:30Z (7:30 PM ET the day before) tonight's game is upcoming."""
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "games.csv")
+            history(p)
+            up = [r for r in csv.DictReader(open(p)) if not r["away_score"]][0]
+            day = datetime.date.fromisoformat(up["gameday"])
+            asof = f"{day + datetime.timedelta(days=1)}T00:30:00Z"
+            slate = [dict(away=up["away_team"], home=up["home_team"])]
+            for r in Q.check(slate, p, asof, {}):
+                self.assertNotIn("NO_NFLVERSE_ROW", r["warning"])
+        with self.assertRaises(ValueError):
+            Q.eastern_day("2026-12-20T15:00:00")          # no timezone
 
     def test_no_nflverse_row(self):
         with tempfile.TemporaryDirectory() as d:

@@ -73,16 +73,70 @@ def quote_sanity(pa, pb):
     return None
 
 
+QUOTE_LINE = {"spreadHomeOdds": "spread", "h1HomeOdds": "h1Spread", "overOdds": "overUnder", "h1Over": "h1Total",
+              "homeTTOver": "homeTT", "awayTTOver": "awayTT"}
+
+
+def _line_number(v, signed):
+    """The line as a number on DK's half-point grid (a total must be positive), else ValueError."""
+    if isinstance(v, bool):
+        raise ValueError
+    x = float(v)
+    if not math.isfinite(x) or x * 2 != int(x * 2) or (x <= 0 and not signed):
+        raise ValueError
+    return x if isinstance(v, str) else v
+
+
+# DK is compared with DK here, never with the model. The probability bound is the ladder's (ALT.MAX_OFF_MAIN);
+# in 2,192 archived games with both markets it is crossed twice.
+SIDE_MIN_PTS, SIDE_MIN_P, MAX_TT_OFF_SPREAD = 1.5, 0.05, 6.0
+
+
+def side_conflicts(q):
+    """{market: reason} for admitted markets of one game that cannot all be listed from the same side."""
+    have = lambda *ks: all(q.get(k) is not None for k in ks)
+    out = {}
+    p = M.novig(q["homeMoneyline"], q["awayMoneyline"])[0] if have("homeMoneyline", "awayMoneyline") else None
+    s = q["spread"] if have("spread", "spreadHomeOdds", "spreadAwayOdds") else None
+    h = q["h1Spread"] if have("h1Spread", "h1HomeOdds", "h1AwayOdds") else None
+    against_ml = lambda x: abs(x) >= SIDE_MIN_PTS and abs(p - 0.5) >= SIDE_MIN_P and (x > 0) == (p > 0.5)
+    if s is not None and p is not None and (against_ml(s) or abs(M.pgt(-s, 0, M.SD_MARGIN) - p) > ALT.MAX_OFF_MAIN):
+        why = "MARKETS_DISAGREE: the spread and the moneyline do not name the same favorite at a similar strength"
+        return {"Spread": why, "ML": why, **({"1H Spread": why} if h is not None else {})}
+    if h is not None and (against_ml(h) if p is not None else
+                          s is not None and min(abs(h), abs(s)) >= SIDE_MIN_PTS and (h > 0) != (s > 0)):
+        out["1H Spread"] = "MARKETS_DISAGREE: the first-half spread favors the other team"
+    if s is not None and have("homeTT", "awayTT", "homeTTOver", "homeTTUnder", "awayTTOver", "awayTTUnder") \
+            and abs(q["homeTT"] - q["awayTT"] + s) > MAX_TT_OFF_SPREAD:
+        out["{H} TT"] = out["{A} TT"] = "MARKETS_DISAGREE: the two team totals do not fit the spread"
+    return out
+
+
 def admit_quotes(line, label):
-    """Copy of line with refused quotes blanked (the pricer skips them), plus named withholds."""
+    """Copy of line with refused quotes blanked (the pricer skips them), plus named withholds. Numbers
+    written as text ("-110", "+3.5") are admitted as numbers, so the card holds what it renders."""
     out, refused = dict(line), []
     for market, ka, kb in QUOTE_PAIRS:
-        if line.get(ka) is None or line.get(kb) is None:
+        kl = QUOTE_LINE.get(ka)
+        have = [line.get(k) is not None for k in (ka, kb, kl) if k]
+        if not any(have):
             continue
-        why = quote_sanity(line[ka], line[kb])
+        why = quote_sanity(line[ka], line[kb]) if all(have) else "INCOMPLETE_QUOTE: a price or the line is missing"
+        if not why:
+            out[ka], out[kb] = _american(line[ka]), _american(line[kb])
+            if kl and line.get(kl) is not None:
+                try:
+                    out[kl] = _line_number(line[kl], kl in ("spread", "h1Spread"))
+                except (TypeError, ValueError, OverflowError):
+                    why = "INVALID_LINE: line is not a usable number"
         if why:
             out[ka] = out[kb] = None
             refused.append((label, f"{market.format(H=line['homeTeam'], A=line['awayTeam'])}: {why}"))
+    conflicts = side_conflicts(out)
+    for market, ka, kb in QUOTE_PAIRS:
+        if market in conflicts:
+            out[ka] = out[kb] = None
+            refused.append((label, f"{market.format(H=line['homeTeam'], A=line['awayTeam'])}: {conflicts[market]}"))
     return out, refused
 
 
@@ -113,10 +167,11 @@ MAX_MODEL_MARKET_GAP = 0.12
 def gap_hold(card):
     kept, refused = [], []
     for r in card:
-        if r.get("p_model") is None or r.get("p_market") is None:
+        push = r.get("p_push") or 0.0
+        if r.get("p_model") is None or r.get("p_market") is None or not 0 <= push < 1:
             refused.append((r["game"], f"{r['market']} {r['pick']}: HOLD_GAP_UNKNOWN: row has no probabilities"))
             continue
-        gap = abs(r["p_model"] - r["p_market"])
+        gap = abs(r["p_model"] / (1 - push) - r["p_market"])     # the no-vig price is a chance given no push
         if gap <= MAX_MODEL_MARKET_GAP + 1e-9:
             kept.append(r)
         else:
@@ -944,7 +999,7 @@ def gate_injury_rows(intake, now_utc):
     channel's own clocks -- the intake capture time and injuries_reviewed_utc,
     receipted for the manual file and surfaced by eligibility() -- so there
     is no per-row verified label to protect. The review clock additionally
-    GATES the whole channel (see _injury_review_block): unverifiable review
+    GATES each team's rows (see _injury_review_blocks): unverifiable review
     time excludes the rows and withholds affected games. Returns
     ({team: reason}, [verified stamp times]). The intake dict is only
     rebound when a row was actually dropped."""
@@ -970,22 +1025,30 @@ def gate_injury_rows(intake, now_utc):
                 intake[key] = kept
     return bad, obs
 
-def _injury_review_block(intake, now_utc):
-    """The injury channel's own vintage clock (audit C1 round 5). Injury rows
-    carry no per-row timestamps (the schema's norm), so the channel's
-    provenance is injuries_reviewed_utc: the moment the feed's rows were
-    reviewed. When that clock is future, missing, or unparseable, the rows
-    cannot be shown to precede the forecast cutoff. Round 4 only added a
-    card eligibility reason in those states and the rows still moved the
-    forecast (one OUT QB row: margin -2.31 -> -7.81, total 55.13 -> 49.63,
-    identically in all three states). Returns the block reason, or None when
-    the review clock is usable -- including when the channel carries no
-    applied rows at all (then there is nothing to exclude and no game is
-    affected). Staleness is NOT a block: it stays an eligibility reason
-    (INJURY_REVIEW_STALE), as before."""
-    if not intake.get("injuries"):
-        return None
-    raw = intake.get("injuries_reviewed_utc")
+def _injury_review_blocks(intake, now_utc):
+    """The injury channel's own vintage clock (audit C1 round 5), per team. Injury rows
+    carry no per-row timestamps (the schema's norm), so a row's provenance is the
+    moment its feed was reviewed: injuries_reviewed_utc, or injury_row_clocks when a
+    manual file was merged with inline rows (each keeps its own review time). When a
+    clock is future, missing, or unparseable, the row cannot be shown to precede the
+    forecast cutoff. Round 4 only added a card eligibility reason in those states and
+    the rows still moved the forecast (one OUT QB row: margin -2.31 -> -7.81, total
+    55.13 -> 49.63, identically in all three states). Returns {team: block reason};
+    a team without a row is never blocked: there is nothing to exclude. A review older
+    than INJURY_ROW_MAX_AGE_H is no review of today's availability and blocks the same way;
+    between INJURY_MAX_AGE_H and that it is only an eligibility reason."""
+    clocks, out = intake.get("injury_row_clocks"), {}
+    for team in sorted({str(r.get("team")) for r in intake.get("injuries") or [] if isinstance(r, dict)}):
+        for raw in (clocks.get(team, [None]) if clocks is not None else [intake.get("injuries_reviewed_utc")]):
+            why = _review_clock_problem(raw, now_utc)
+            if why:
+                out[team] = why
+                break
+    return out
+
+INJURY_ROW_MAX_AGE_H = 24
+
+def _review_clock_problem(raw, now_utc):
     if raw is None:
         return ("injuries_reviewed_utc missing: the injury rows cannot be shown "
                 "to precede the forecast cutoff")
@@ -996,7 +1059,15 @@ def _injury_review_block(intake, now_utc):
     if t > now_utc:
         return (f"injuries_reviewed_utc {raw!r} is after the forecast cutoff "
                 f"{now_utc.isoformat()}")
+    if now_utc - t > dt.timedelta(hours=INJURY_ROW_MAX_AGE_H):
+        return f"injuries_reviewed_utc {raw!r} is older than {INJURY_ROW_MAX_AGE_H} h: availability must be checked again"
     return None
+
+def _injury_coverage_gap(intake, teams, now_utc):
+    """Teams nobody has reviewed. A review without a usable clock (see _review_clock_problem) covers no team."""
+    if _review_clock_problem(intake.get("injuries_reviewed_utc"), now_utc):
+        return sorted(set(teams))
+    return INJ.missing_coverage(intake, teams)
 
 def _intake_clock_gate(intake, now_utc):
     """The lines channel's own clock: an intake whose stated capture time is
@@ -1038,6 +1109,17 @@ def norm(s):
 
 class Fail(Exception):
     pass
+
+
+def kickoff_ct_gap(text, ko):
+    """Seconds between DK's "2:30 PM" / "14:30" (CT) and the CFBD kickoff on the nearest day; ValueError if unreadable.
+    "2:30" alone could be either half of the day and is not guessed."""
+    t = re.sub(r"\s*CT$", "", str(text).strip(), flags=re.I)
+    clock = dt.datetime.strptime(t, "%I:%M %p" if re.search(r"[AP]M$", t, re.I) else "%H:%M").time()
+    if re.fullmatch(r"\d:\d\d", t):
+        raise ValueError
+    day = ko.astimezone(CT).date()
+    return min(abs((ko - dt.datetime.combine(day + dt.timedelta(days=d), clock, CT)).total_seconds()) for d in (-1, 0, 1))
 
 
 def kickoff_tbd(game):
@@ -1652,6 +1734,21 @@ def _capture_vintage(capture_observed_utc, now_utc):
         return None, None
     return ("POST_CUTOFF", t) if t >= now_utc else ("OK", t)
 
+EVALUATED_FIELDS = ("gameId", "game", "market", "pick", "line", "odds", "direction", "proj", "p_model", "p_market", "p_blend",
+                    "p_push", "ev_raw", "ev_blend", "vintage_status", "input_sha256", "ctx_inputs_sha256")
+
+
+def row_reasons(r, bowl_ids, on_card):
+    """Every reason one priced row is off the card ([] = on it). The model's own filter drops a row without
+    naming it, so a reader of the holds alone could bring a contradicted row back as a pick."""
+    out = [] if r["ev_blend"] > 0 else ["NO_POSITIVE_BLENDED_EV"]
+    if M.contradicts(r):
+        out.append("CONTRADICTS_PROJECTION")
+    for refused in (bowl_over_bias([r], bowl_ids)[1], gap_hold([r])[1], ml_band_hold([r])[1]):
+        out += [w.split(": ")[1].split(" ")[0] for _, w in refused]
+    return out if out or id(r) in on_card else ["STACK_CAP"]
+
+
 def verify_pricing_blend(rows):
     """Check frozen pricing arithmetic before ranking. This confers no approval."""
     w = M.P_BLEND_MODEL
@@ -1714,14 +1811,21 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             obs.append(capture_when)
     teamkey = {norm(r["team"]): r["team"] for r in adv}
     def resolve(name):
+        if not isinstance(name, str):
+            return None
         n = norm(name.replace("…", ""))
         for c in [n] + ALIASES.get(n, []):
             if c in teamkey: return teamkey[c]
         c = [v for k, v in teamkey.items() if k.startswith(n)] if name.endswith("…") else []
         return c[0] if len(c) == 1 else None
-    if injury_file is not None:   # (doc, path): manual phone file overrides inline intake rows
-        merged = INJ.merge(intake.copy(), injury_file[0], injury_file[1], resolve)
-        intake.clear(); intake.update(merged)
+    try:
+        if injury_file is not None:   # (doc, path): manual phone file overrides inline intake rows
+            merged = INJ.merge(intake.copy(), injury_file[0], injury_file[1], resolve)
+        else:
+            merged = INJ.clean_inline(intake, resolve) if "injuries" in intake and not legacy_inputs else dict(intake)
+    except INJ.InjuryFileError as e:
+        raise Fail(str(e)) from None
+    intake.clear(); intake.update(merged)
     if "injuries" not in intake and not allow_no_injury_feed:
         raise Fail("INJURY_INTAKE_MISSING")
     if not legacy_inputs:
@@ -1730,12 +1834,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         obs += inj_obs
     observed_max = max(obs) if obs else None
     # Injury review-clock gate (C1 round 5): with an unverifiable review
-    # clock the injury rows are excluded from the projection inputs entirely
-    # (inj = [] below, so the ctx digest binds the exclusion), and the lines
-    # loop withholds every game involving a team that carries an applied row.
-    inj_review_block = None if legacy_inputs else _injury_review_block(intake, now_utc)
-    inj_teams = {r.get("team") for r in intake.get("injuries", []) if isinstance(r, dict)}
-    inj = [] if inj_review_block else intake.get("injuries", [])
+    # clock a team's injury rows are excluded from the projection inputs entirely
+    # (so the ctx digest binds the exclusion), and the lines loop withholds
+    # every game of that team.
+    inj_blocked = {} if legacy_inputs else _injury_review_blocks(intake, now_utc)
+    inj = [r for r in intake.get("injuries", []) if not inj_blocked or r.get("team") not in inj_blocked]
     venues = {v.get("id"): v for v in gated_cap["venues"]}
     ctx = {"adv": M.by(adv, "team"),
            "lm": M.league_means([r for r in adv if r["team"] not in adv_bad]) if not legacy_inputs
@@ -1775,7 +1878,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         games_by_pair[k] = None if k in games_by_pair else g     # duplicate pair -> unusable
     games_by_pair = {k: v for k, v in games_by_pair.items() if v is not None}
     ptable, vol = ptable_all, vol_all
-    rows, projs, withheld, meta, bowl_ids = [], [], [], {}, set()
+    rows, projs, withheld, meta, bowl_ids = [], [], list(intake.get("injuries_not_applied", ())), {}, set()
     fbs = {t["school"] for t in gated_cap["teams"] if t.get("school")}
     if legacy_inputs:
         print(LEGACY_INPUT_STAMP, file=sys.stderr)
@@ -1800,10 +1903,13 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             record["input_integrity"] = LEGACY_INPUT_STAMP
     # a game listed twice in the intake (same or conflicting quotes) is withheld whole, never priced twice
     pair = lambda L: (resolve(L["awayTeam"]) or L["awayTeam"], resolve(L["homeTeam"]) or L["homeTeam"])
-    n_lines = {}
+    n_lines, named = {}, []
     for L in intake["lines"]:
+        if not isinstance(L, dict) or not all(isinstance(L.get(k), str) and L[k].strip() for k in ("awayTeam", "homeTeam")):
+            withheld.append(("unnamed game", "LINE_NEEDS_TWO_TEAM_NAMES: the record is not priced")); continue
+        named.append(L)
         n_lines[pair(L)] = n_lines.get(pair(L), 0) + 1
-    for L in intake["lines"]:
+    for L in named:
         label = f"{L['awayTeam']} @ {L['homeTeam']}"
         if n_lines[pair(L)] > 1:
             withheld.append((label, f"DUPLICATE_INTAKE_GAME: {n_lines[pair(L)]} intake lines for one game")); continue
@@ -1818,10 +1924,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
             vint = [f"{t}: {vintage_bad[t]}" for t in (A, H) if t in vintage_bad]
             if vint:
                 withheld.append((label, "AGGREGATE_VINTAGE_UNVERIFIABLE -> " + "; ".join(vint))); continue
-            if inj_review_block and any(t in inj_teams for t in (A, H)):
-                affected = [t for t in (A, H) if t in inj_teams]
+            if any(t in inj_blocked for t in (A, H)):
                 withheld.append((label, "INJURY_VINTAGE_UNVERIFIABLE -> "
-                                 + "; ".join(f"{t}: {inj_review_block}" for t in affected))); continue
+                                 + "; ".join(f"{t}: {inj_blocked[t]}" for t in (A, H) if t in inj_blocked))); continue
             lstate, line_time, lwhy = _row_vintage_state(L, now_utc)
             if "asof_utc" in intake and (line_time is None or line_time > _parse_vintage_ts(intake["asof_utc"])):
                 withheld.append((label, "LINE_VINTAGE_UNVERIFIABLE: missing or after intake cutoff"))
@@ -1850,9 +1955,11 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         if ko is None or ko.tzinfo is None:
             withheld.append((label, "KICKOFF_TIME_INVALID: CFBD start date is missing or unreadable")); continue
         if L.get("kickoff_ct"):
-            want = dt.datetime.combine(ko.astimezone(CT).date(),
-                                       dt.datetime.strptime(L["kickoff_ct"], "%I:%M %p").time(), CT)
-            if abs((ko - want).total_seconds()) > 20 * 60:
+            try:
+                gap_s = kickoff_ct_gap(L["kickoff_ct"], ko)
+            except ValueError:
+                withheld.append((label, f"KICKOFF_CT_UNREADABLE: {L['kickoff_ct']!r}")); continue
+            if gap_s > 20 * 60:
                 withheld.append((label, f"kickoff mismatch: DK {L['kickoff_ct']} CT vs CFBD {ko.astimezone(CT):%-I:%M %p} CT")); continue
         if g.get("completed") or ko <= now_utc:
             withheld.append((label, f"kicked off {ko.astimezone(CT):%-I:%M %p} CT before run")); continue
@@ -1890,7 +1997,7 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         if "injuries" not in intake:
             pj["notes"].append("injuries: none supplied")
         else:
-            gap = INJ.missing_coverage(intake, (A, H))
+            gap = [] if legacy_inputs else _injury_coverage_gap(intake, (A, H), now_utc)
             if gap: pj["notes"].append("injury coverage missing: " + ", ".join(gap))
             for r in intake.get("injuries_listed", []):
                 if r["team"] in (A, H):
@@ -1989,6 +2096,10 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
     card, band_refused = ml_band_hold(card)
     card, capped = lane_caps(card)
     withheld += bias_refused + gap_refused + band_refused + capped
+    # Every priced market is saved, not only the card's plays: these rows are the only pregame record
+    # that shows what the model was offered and passed on, so the denominator is whole.
+    ctx["evaluated"] = [{k: r.get(k) for k in EVALUATED_FIELDS} | {"admitted": not why, "reasons": why}
+                        for r, why in ((r, row_reasons(r, bowl_ids, {id(x) for x in card})) for r in rows)]
     for row in card:
         row["pricing_model_weight"] = M.P_BLEND_MODEL
         row.pop("stars", None)
@@ -2034,7 +2145,7 @@ def eligibility(intake, now_utc, teams=(), aggregate_vintage_unverified=(),
                     reasons.append("INJURY_REVIEW_FUTURE")
                 elif delta > INJURY_MAX_AGE_H * 3600:
                     reasons.append("INJURY_REVIEW_STALE")
-        gap = INJ.missing_coverage(intake, teams)
+        gap = _injury_coverage_gap(intake, teams, now_utc)
         if gap: reasons.append("INJURY_COVERAGE_PARTIAL: " + ", ".join(gap))
     return {"state": "RESEARCH_ONLY", "official_counted": 0, "approved_stake_u": 0, "reasons": reasons}
 
@@ -2058,7 +2169,7 @@ def _observed_max(receipts, intake, extra):
             cands.append(t)
     return max(cands) if cands else None
 
-def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=(),
+def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=(), evaluated=(),
            aggregate_vintage_unverified=(), input_vintage_unverified=(), observed_max_utc=None,
            weather_vintage=None):
     """Two separate records: raw model projections and the market-adjusted card."""
@@ -2105,7 +2216,8 @@ def to_doc(card, projs, withheld, intake, now_utc, receipts, *, prop_coverage=()
             "card": {"schema": "sportsedge-cfb-run-it-card-v1", "run_utc": now_utc.isoformat(),
                      "lineage": lineage, "weather_vintage": weather_vintage,
                      "pricing_model_weight": M.P_BLEND_MODEL, "lines_captured": intake.get("captured"), "eligibility": eligibility(intake, now_utc, [t for p in projs for t in (p["away"], p["home"])], aggregate_vintage_unverified, input_vintage_unverified, weather_vintage=weather_vintage, tree_dirty=bool(lineage["tree_dirty"])),
-                     "input_coverage": source_summary, "receipts": receipts, "rows": rows, "withheld": [list(w) for w in withheld],
+                     "input_coverage": source_summary, "receipts": receipts, "rows": rows,
+                     "evaluated": [dict(r, kickoff_utc=ko.get(r["game"])) for r in evaluated], "withheld": [list(w) for w in withheld],
                      "prop_coverage": coverage}}
 
 def recheck(doc, now_utc):
@@ -2123,6 +2235,7 @@ def recheck(doc, now_utc):
             keep.append(r)
     for i, r in enumerate(keep, 1):
         r["rank"] = i
+    c["evaluated"] = [r for r in c.get("evaluated", []) if r["game"] not in started]
     c["rows"] = keep; c["rechecked_utc"] = now_utc.isoformat()
     doc["model_projections"]["games"] = [g for g in doc["model_projections"]["games"] if g["game"] not in started]
     return doc
@@ -2195,22 +2308,27 @@ def freeze_ledger(doc, ledger_path, now_utc=None):
     if c.get("eligibility", {}).get("official_counted", 0) != 0 or c.get("eligibility", {}).get("approved_stake_u", 0) != 0:
         raise ledger.LedgerRefused("CARD_NON_PAPER")
     ids = {g["game"]: str(g["cfbd_game_id"]) for g in doc["model_projections"]["games"]}
-    game_ids = sorted({ids[r["game"]] for r in c["rows"] if r["game"] in ids})
-    if any(r["game"] not in ids for r in c["rows"]):
+    recorded = c["rows"] + c.get("evaluated", [])
+    game_ids = sorted({ids[r["game"]] for r in recorded if r["game"] in ids})
+    if any(r["game"] not in ids for r in recorded):
         raise ledger.LedgerRefused("CARD_ROW_WITHOUT_GAME_ID")
     prior = ledger.verify(ledger_path)
     seen = {str(g) for e in prior if e.get("type") == "CARD_FROZEN" for g in e.get("game_ids", [])}
     dup = sorted(seen.intersection(game_ids))
     if dup:
         raise ledger.LedgerRefused("GAME_ALREADY_FROZEN:" + ",".join(dup))
-    card_sha = sha256(json.dumps(c, sort_keys=True, separators=(",", ":"), allow_nan=False, default=str).encode())
-    rows = [r | {"cfbd_game_id": ids[r["game"]]} for r in c["rows"]]
     now = now_utc.astimezone(dt.timezone.utc) if now_utc else store.now_utc()
+    started = sorted({ids[r["game"]] for r in recorded if dt.datetime.fromisoformat(r["kickoff_utc"]) <= now})
+    if started:     # the recheck may be hours old: the ledger is pregame evidence, so check the clock again
+        raise ledger.LedgerRefused("GAME_ALREADY_KICKED_OFF:" + ",".join(started) + ": run --recheck first")
+    card_sha = sha256(json.dumps(c, sort_keys=True, separators=(",", ":"), allow_nan=False, default=str).encode())
+    rows, evaluated = ([r | {"cfbd_game_id": ids[r["game"]]} for r in c.get(k, [])] for k in ("rows", "evaluated"))
     return ledger.append(ledger_path, {
         "type": "CARD_FROZEN", "source": "cfb_run_it", "card_schema": c.get("schema"),
         "card_sha256": card_sha, "card_run_utc": c["run_utc"], "card_rechecked_utc": c["rechecked_utc"],
         "model_file_sha256": doc["model_projections"].get("model_file_sha256"),
-        "game_ids": game_ids, "rows": json.loads(json.dumps(rows, default=str))}, now=now)
+        "game_ids": game_ids, "rows": json.loads(json.dumps(rows, default=str)),
+        "evaluated": json.loads(json.dumps(evaluated, default=str))}, now=now)
 
 def _service_start_utc():
     """Actual wall-clock start of this run; --now never moves it."""
@@ -2223,6 +2341,8 @@ def _prospective_postseason_review(doc, service_start):
     reviewed = dt.datetime.fromisoformat(doc["reviewed_utc"].replace("Z", "+00:00"))
     if reviewed > service_start:
         raise Fail("INJURY_FILE_REVIEWED_AFTER_RUN_START: availability review is timestamped after this run began")
+    if service_start - reviewed > dt.timedelta(hours=INJURY_ROW_MAX_AGE_H):
+        raise Fail(f"INJURY_FILE_REVIEW_STALE: availability review is older than {INJURY_ROW_MAX_AGE_H} h; check again before a bowl run")
 
 def main(argv=None):
     service_start = _service_start_utc()
@@ -2332,7 +2452,7 @@ def main(argv=None):
     except Fail as e:
         print(f"BLOCKED {e}", file=sys.stderr); return 2
     os.makedirs(x.out, exist_ok=True)
-    doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"],
+    doc = to_doc(card, projs, withheld, intake, now, receipts, prop_coverage=ctx["prop_coverage"], evaluated=ctx.get("evaluated", ()),
                  aggregate_vintage_unverified=ctx["aggregate_vintage_unverified"],
                  input_vintage_unverified=ctx["input_vintage_unverified"],
                  observed_max_utc=ctx.get("observed_max_utc"),

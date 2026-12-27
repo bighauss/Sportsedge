@@ -61,6 +61,21 @@ class T(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertTrue(audit[0][2].startswith("NO_UNIQUE_CBBD_MATCH"))
 
+    def test_state_twin_is_a_different_school(self):
+        # Feb 20 2027: both Dakota pairs tip together. If one game is missing from the schedule lookup, its
+        # prices must not land on the other pair.
+        rows, audit = build(D, [("FG", [game("South Dakota State", "North Dakota State")])], [],
+                            [look("South Dakota", "North Dakota")])
+        self.assertEqual(rows, [])
+        self.assertTrue(audit[0][2].startswith("NO_UNIQUE_CBBD_MATCH"))
+        # a short form with no twin still matches
+        rows, _ = build(D, [("FG", [game("Alcorn", "Bravo")])], [], [look("Alcorn State", "Bravo")])
+        self.assertEqual({r["away"] for r in rows}, {"Alcorn State"})
+
+    def test_accented_school_name_matches(self):
+        rows, _ = build(D, [("FG", [game("San Jose State", "Bravo")])], [], [look("San José State", "Bravo")])
+        self.assertEqual({r["away"] for r in rows}, {"San José State"})
+
     def test_team_total_exact_only(self):
         # "Louisiana Tech" must not attach to a Louisiana game via substring.
         rows, audit = build(D, [("FG", [game("Marshall", "Louisiana")])],
@@ -84,6 +99,49 @@ class T(unittest.TestCase):
     def test_identical_inputs_identical_output(self):
         args = (D, [("FG", [game("Kansas", "Ohio State")])], [], [look("Ohio State", "Kansas", neutral="True")])
         self.assertEqual(build(*args), build(*args))
+
+    def test_two_loose_name_matches_are_not_a_game(self):
+        # The real game is missing from the lookup; another one tips at the same minute.
+        for dk, cb in ((("Georgia", "Tennessee"), ("Georgia Southern", "Tennessee Tech")), (("Kansas", "Miami"), ("Arkansas", "Miami (OH)")),
+                       (("South Dakota St.", "North Dakota St."), ("South Dakota", "North Dakota")),       # Feb 20 2027
+                       (("Michigan St", "Bravo"), ("Michigan", "Bravo")), (("Miami OH", "Bravo"), ("Miami", "Bravo")),
+                       (("Miami", "Bravo"), ("Miami (OH)", "Bravo")), (("Saint Mary's", "Bravo"), ("Mount St. Mary's", "Bravo")),
+                       (("North Carolina…", "Bravo"), ("North Carolina", "Bravo"))):                       # shown cut off, so a longer name
+            with self.subTest(dk=dk):
+                rows, audit = build(D, [("FG", [game(*dk)])], [], [look(*cb)])
+                self.assertEqual(rows, [])
+                self.assertTrue(audit[0][2].startswith("NO_UNIQUE_CBBD_MATCH"))
+
+    def test_real_short_forms_still_match(self):
+        for dk, cb in ((("Michigan St.", "Iowa St"), ("Michigan State", "Iowa State")), (("Miami FL", "Bravo"), ("Miami", "Bravo")),
+                       (("Miami OH", "Bravo"), ("Miami (OH)", "Bravo")), (("Prairie View", "Bravo"), ("Prairie View A&M", "Bravo")),
+                       (("North Carolina A…", "Bravo"), ("North Carolina A&T", "Bravo")), (("#5 Kansas", "12 Bravo"), ("Kansas", "Bravo")),
+                       (("Saint John's", "Bravo"), ("St. John's", "Bravo"))):
+            with self.subTest(dk=dk):
+                rows, _ = build(D, [("FG", [game(*dk)])], [], [look(*cb), look("Michigan", "Iowa")])
+                self.assertEqual({(r["away"], r["home"]) for r in rows}, {cb})
+
+    def test_a_cut_off_team_total_name_is_not_the_shorter_school(self):
+        rows, audit = build(D, [("FG", [game("North Carolina", "Bravo")])],
+                            [("FG", [dict(team="North Carolina…", over="70.5", op="-110", up="-110")])], [look("North Carolina", "Bravo")])
+        self.assertEqual(by(rows, "TT_AWAY"), [])
+        self.assertIn(("FG", "TT North Carolina…", "TT_NO_GAME(0)"), audit)
+
+    def test_spread_sides_that_do_not_mirror_stop_the_build(self):
+        for sp in (("-6.5", "-106", "+7.5", "-114"), ("-6.5", "-106", "-6.5", "-114")):
+            with self.subTest(sp=sp), self.assertRaises(BoardConflict):
+                build(D, [("FG", [game("Alpha", "Bravo", sp=sp)])], [], [look("Alpha", "Bravo")])
+        rows, _ = build(D, [("FG", [game("Alpha", "Bravo", sp=("0", "-110", "0", "-110"))])], [], [look("Alpha", "Bravo")])
+        self.assertEqual(by(rows, "SPREAD")[0]["line"], "+0")
+
+    def test_a_market_not_posted_is_named_and_the_rest_kept(self):
+        for k, market, code in (("sp", "SPREAD", "SPREAD_NOT_POSTED"), ("tot", "TOTAL", "TOTAL_NOT_POSTED")):
+            with self.subTest(k=k):
+                rows, audit = build(D, [("FG", [dict(game("Alpha", "Bravo"), **{k: []}), game("Kansas", "Ohio State")])], [],
+                                    [look("Alpha", "Bravo"), look("Kansas", "Ohio State")])
+                self.assertEqual(len(by(rows, market)), 1)
+                self.assertEqual(len(rows), 5)
+                self.assertIn(("FG", "Alpha @ Bravo", code), audit)
 
 
 if __name__ == "__main__":

@@ -33,6 +33,10 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (compatible; SportsEdge
 
 
 def main() -> int:
+    # Owner ruling 2026-12-26: Haslametrics is manual only, so this puller no longer makes a request.
+    print("MANUAL_ONLY_OWNER_RULING haslametrics_ratings: not fetched automatically", file=sys.stderr)
+    return 2
+    # ---- retired fetch code, kept as the record of how the 2026-12-12 receipt was made ----
     now_ct = datetime.now(CT)
     date_str = sys.argv[1] if len(sys.argv) > 1 else now_ct.strftime("%Y-%m-%d")
     req = urllib.request.Request(URL, headers={"User-Agent": UA})

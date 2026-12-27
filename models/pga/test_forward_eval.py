@@ -49,5 +49,33 @@ class ForwardEvalTests(unittest.TestCase):
         self.assertEqual(list(out2["metrics"].keys()), ["make_cut", "top10"])
         self.assertEqual(out1["metrics"], out2["metrics"])
 
+    def test_one_pass_iterator_keeps_the_denominator(self):
+        """Regression: a generator was consumed by the duplicate scan, so every row vanished
+        (accepted 0, blocked []) with no reason."""
+        rows = [row(), row(event_id="e2", outcome=5)]
+        self.assertEqual(evaluate(iter(rows)), evaluate(rows))
+        self.assertEqual((evaluate(iter(rows))["accepted"], len(evaluate(iter(rows))["blocked"])), (1, 1))
+
+    def test_one_golfer_cannot_both_make_and_miss_the_cut(self):
+        """Regression: two snapshots of one bet with outcomes 1 and 0 were both scored."""
+        out = evaluate([row(outcome=1), row(asof_utc="2026-11-14T13:00:00Z", outcome=0), row(player_id="golfer-2")])
+        self.assertEqual(out["accepted"], 1)
+        self.assertEqual([b["reasons"] for b in out["blocked"]], [["OUTCOME_CONTRADICTS_ITSELF"]]*2)
+        bad = evaluate([row(outcome=1), row(asof_utc="2026-11-14T13:00:00Z", outcome=None)])
+        self.assertEqual(bad["accepted"], 1)
+
+    def test_same_moment_written_two_ways_is_a_collision(self):
+        """Regression: 12:00:00Z and 12:00:00.000Z were two snapshots, so one forecast counted twice."""
+        for other in ("2026-11-14T12:00:00.000Z", "2026-11-14T12:00Z"):
+            out = evaluate([row(), row(asof_utc=other)])
+            self.assertEqual((out["accepted"], len(out["blocked"])), (0, 2))
+        self.assertEqual(evaluate([row(), row(player_id=" golfer-1")])["accepted"], 0)
+
+    def test_unhashable_identity_blocks_that_row_only(self):
+        """Regression: one list-valued id raised TypeError and lost the whole ledger."""
+        out = evaluate([row(), row(event_id=["e2"])])
+        self.assertEqual(out["accepted"], 1)
+        self.assertIn("INVALID_EVENT", out["blocked"][0]["reasons"])
+
 if __name__=="__main__":
     unittest.main()

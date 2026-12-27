@@ -58,5 +58,34 @@ class PregameClock(unittest.TestCase):
                                      _row("2026-12-03T04:00:00+00:00", "2026-12-03T04:00:00Z")]), 1)
 
 
+class GradeNeverRewritesHistory(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        old = pl.PATH; pl.PATH = os.path.join(d.name, "log.csv"); self.addCleanup(setattr, pl, "PATH", old)
+        for start in ("2026-10-04T17:00:00Z", "2026-12-20T18:00:00Z"):   # division rematch, same game text
+            pl.log_run([dict(_row("2026-10-01T00:00:00Z", start, result=""), game="CAR @ NO", pick="NO -3")])
+
+    def results(self):
+        return [r["result"] for r in pl._read()]
+
+    def test_rematch_needs_the_start_time(self):
+        with self.assertRaisesRegex(ValueError, "AMBIGUOUS_GAME"):
+            pl.grade("CAR @ NO", "NO -3", "W")
+        self.assertEqual(self.results(), ["", ""])
+        self.assertEqual(pl.grade("CAR @ NO", "NO -3", "W", start_utc="2026-12-20T18:00:00Z"), 1)
+        self.assertEqual(self.results(), ["", "W"])
+
+    def test_a_recorded_grade_is_not_changed_and_only_wlp_is_accepted(self):
+        s = "2026-10-04T17:00:00Z"
+        pl.grade("CAR @ NO", "NO -3", "L", start_utc=s)
+        self.assertEqual(pl.grade("CAR @ NO", "NO -3", "L", start_utc=s), 0)    # idempotent
+        with self.assertRaisesRegex(ValueError, "ALREADY_GRADED"):
+            pl.grade("CAR @ NO", "NO -3", "W", start_utc=s)
+        with self.assertRaisesRegex(ValueError, "RESULT_INVALID"):
+            pl.grade("CAR @ NO", "NO -3", "win", start_utc=s)
+        self.assertEqual(self.results(), ["L", ""])
+
+
 if __name__ == "__main__":
     unittest.main()

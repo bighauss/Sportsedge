@@ -1,11 +1,11 @@
 """Shared helpers. Reuses ledger/prediction_log.py (profit + no-vig) instead of duplicating."""
-import csv, hashlib, json, os, sys
+import csv, hashlib, json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEDGER = os.path.dirname(HERE)
 if LEDGER not in sys.path:
     sys.path.insert(0, LEDGER)
-from prediction_log import _profit, novig_two_way  # noqa: E402,F401
+from prediction_log import _profit, _utc, novig_two_way  # noqa: E402,F401
 
 RUNS_DIR = os.path.join(HERE, "runs")
 SETTLE_DIR = os.path.join(HERE, "settlements")
@@ -37,10 +37,18 @@ def price_of(row):
 
 
 def fnum(v, default=None):
+    """A finite number, or the default. NaN compares false with everything, so it would settle every Under as a win."""
     try:
-        return float(v)
+        x = float(v)
     except (TypeError, ValueError):
         return default
+    return x if math.isfinite(x) else default
+
+
+def score(v):
+    """Points as a whole, non-negative number (numeric text allowed), or None."""
+    x = None if isinstance(v, bool) else fnum(v)
+    return x if x is not None and x >= 0 and x == int(x) else None
 
 
 def truthy(v):

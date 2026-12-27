@@ -81,3 +81,44 @@ def test_top_x_counts_validated_on_every_path():
         for inside in (True, False):
             with pytest.raises(ValueError):
                 settle_top_x(inside_paid_places=inside, **kw)
+
+
+def test_yes_no_facts_must_be_real_booleans():
+    """Regression: a text flag such as "False" (a CSV cell) is truthy, so a golfer who missed the cut,
+    finished outside the places or did not win settled WON."""
+    from research.pga import dk_settlement_rules as R
+    ok = {
+        R.settle_top_x: dict(inside_paid_places=True, inc_ties=False),
+        R.settle_outright: dict(is_winner=True, playoff_held=False),
+        R.settle_withdrawn: dict(took_a_stroke=True),
+        R.settle_matchup: dict(a_started=True, b_started=True, tie_offered=False),
+        R.settle_round_matchup: dict(a_finished_round=True, b_finished_round=True, tie_offered=False),
+        R.settle_make_cut: dict(started=True, made_cut=True),
+        R.event_status: dict(official_result=True),
+        R.settle_round_market: dict(par_changed_after_bet=True),
+        R.settle_group_market: dict(all_started=True, any_official_result=True),
+    }
+    other = {R.settle_matchup: dict(a_rounds=4, b_rounds=4, a_score=280, b_score=281),
+             R.settle_round_matchup: dict(a_score=70, b_score=71), R.event_status: dict(holes_completed=72)}
+    for fn, flags in ok.items():
+        fn(**flags, **other.get(fn, {}))
+        for name in flags:
+            for bad in ("False", "0", "no", 0, 1, None, float("nan")):
+                with pytest.raises(ValueError):
+                    fn(**{**flags, name: bad}, **other.get(fn, {}))
+
+
+def test_outright_needs_at_least_one_leader():
+    """Regression: tied_first=0 (nobody led) with is_winner=True settled WON."""
+    for playoff in (True, False):
+        with pytest.raises(ValueError):
+            settle_outright(is_winner=True, playoff_held=playoff, tied_first=0)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 1.0, 0.5, -110, True, "3.5", None])
+def test_a_return_needs_real_decimal_odds(bad):
+    """Regression: American -110 passed as decimal odds paid a winner -111 units, and NaN paid NaN."""
+    for s in (settle_outright(is_winner=True, playoff_held=True), settle_outright(is_winner=False, playoff_held=True),
+              settle_top_x(inside_paid_places=True, tied_at_cutoff=3)):
+        with pytest.raises(ValueError, match="ODDS_INVALID"):
+            s.net_return(bad)

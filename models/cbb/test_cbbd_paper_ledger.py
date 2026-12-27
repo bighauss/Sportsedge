@@ -311,6 +311,83 @@ class SecondSourceGradingTest(LedgerBase):
         self.assertEqual(res["census"]["held:SECOND_SOURCE_HOME_AWAY_REVERSED"], 1)
         self.assertNotIn("attached", res["census"])
 
+    def finals_with_source_ids(self, results, source_ids, **fields):
+        """CBBD /games rows carry ESPN's event id in `sourceId`; rebuild the capture with it."""
+        rows = provider_games(results, tip=TIP)
+        for g, sid in zip(rows, source_ids):
+            g.update(sourceId=sid, **fields)
+        raw = json.dumps(rows).encode()
+        rp, mp = self.dir / "s.raw.json", self.dir / "s.manifest.json"
+        rp.write_bytes(raw)
+        mp.write_text(json.dumps({
+            "format": "CBBD_GAMES_CAPTURE_V1", "provider": "collegebasketballdata",
+            "documented_endpoint": BASE, "season": SEASON, "local_observed_utc": OBS,
+            "source_sha256": hashlib.sha256(raw).hexdigest(), "source_bytes": len(raw),
+            "returned_rows": len(rows), "credential_persisted": False}))
+        out = self.dir / "s.finals.json"
+        out.unlink(missing_ok=True)
+        finals_from_capture(rp, mp, output_path=out)
+        return json.loads(out.read_text()), rp, mp
+
+    def test_another_game_with_the_same_score_never_confirms(self):
+        """Dec 26 2026 audit: a wrong CBBD final (80-78) was confirmed by a DIFFERENT ESPN game that
+        ended 80-78 in the same window. ESPN's event id (CBBD sourceId) must identify the game."""
+        self.freeze(self.make_card())
+        f, rp, mp = self.finals_with_source_ids([("9001", 1, 2, 80, 78)], ["800"])
+        res = L.append(self.ledger, L.final_entries(f, rp, mp, second_source=self.espn((80, 77), (80, 78))),
+                       clock=lambda: T_LATER)
+        self.assertNotIn("attached", res["census"])
+        self.assertEqual(res["census"]["held:SECOND_SOURCE_UNCONFIRMED"], 1)
+
+    def test_source_id_absent_from_espn_is_held(self):
+        self.freeze(self.make_card())
+        f, rp, mp = self.finals_with_source_ids([("9001", 1, 2, 80, 78)], ["555"])
+        res = L.append(self.ledger, L.final_entries(f, rp, mp, second_source=self.espn((80, 78))),
+                       clock=lambda: T_LATER)
+        self.assertNotIn("attached", res["census"])
+
+    def test_source_id_match_confirms(self):
+        self.freeze(self.make_card())
+        f, rp, mp = self.finals_with_source_ids([("9001", 1, 2, 80, 78)], ["801"])
+        res = L.append(self.ledger, L.final_entries(f, rp, mp, second_source=self.espn((80, 77), (80, 78))),
+                       clock=lambda: T_LATER)
+        self.assertEqual(res["census"]["attached"], 1)
+
+    def reversed_espn(self, home, away, h=78, a=80):
+        """ESPN lists the same event with the teams the other way round."""
+        import cbb_second_source as SS
+        ev = [{"id": "800", "date": TIP, "competitions": [{"status": {"type": {"completed": True}}, "competitors": [
+            {"homeAway": "home", "score": str(h), "team": {"location": home}},
+            {"homeAway": "away", "score": str(a), "team": {"location": away}}]}]}]
+        return SS.espn_events([json.dumps({"events": ev}).encode()])
+
+    def attach_named(self, second, neutral):
+        f, rp, mp = self.finals_with_source_ids([("9001", 1, 2, 80, 78)], ["800"],
+                                                homeTeam="Alpha State", awayTeam="Bravo", neutralSite=neutral)
+        return L.append(self.ledger, L.final_entries(f, rp, mp, second_source=second), clock=lambda: T_LATER)
+
+    def test_reversed_neutral_designation_is_confirmed_by_team_names(self):
+        """Dec 19 2026: 6 of 89 finals were neutral games ESPN lists the other way round; all were held."""
+        self.freeze(self.make_card())
+        res = self.attach_named(self.reversed_espn("Bravo", "Alpha State"), True)
+        self.assertEqual(res["census"]["attached"], 1)
+        final = [e for e in L.read(self.ledger) if e["kind"] == "FINAL_ATTACHED"][0]["payload"]["final"]
+        self.assertEqual((final["home_score"], final["away_score"]), (80, 78))   # CBBD orientation is kept
+
+    def test_reversed_stays_held_at_a_home_venue_or_when_names_do_not_swap(self):
+        for espn, neutral in ((("Bravo", "Alpha State"), False), (("Alpha State", "Bravo"), True), (("Bravo", "Alpha"), True)):
+            with self.subTest(espn=espn, neutral=neutral):
+                self.ledger.unlink(missing_ok=True)
+                self.freeze(self.make_card())
+                res = self.attach_named(self.reversed_espn(*espn), neutral)
+                self.assertEqual(res["census"]["held:SECOND_SOURCE_HOME_AWAY_REVERSED"], 1)
+
+    def test_without_source_id_two_games_on_the_same_score_are_ambiguous(self):
+        self.freeze(self.make_card())
+        res = self.attach2([("9001", 1, 2, 80, 78)], self.espn((80, 78), (80, 78)))
+        self.assertNotIn("attached", res["census"])
+        self.assertEqual(res["census"]["held:SECOND_SOURCE_AMBIGUOUS"], 1)
+
     def test_cli_flag_wired(self):
         import inspect
         self.assertIn("--espn-scoreboard", inspect.getsource(L.main))

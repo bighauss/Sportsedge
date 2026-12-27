@@ -53,4 +53,13 @@ def parse_outrights(payload, *, sport_key, captured_utc, asof_utc):
                                      "status":"UNVERIFIED_ID_AND_PROVIDER"})
         except (KeyError,TypeError,ValueError,OverflowError):
             blocked.append({"event":event.get("id"),"reason":"INVALID_PROVIDER_STRUCTURE"})
+    offers = {}
+    for r in rows:
+        offers.setdefault((str(r["event_id"]),str(r["bookmaker"])," ".join(r["golfer_name_unmapped"].split()).casefold()),[]).append(r)
+    rows = []
+    for same in offers.values():                    # equal copies are one offer; different prices are none
+        if len({r["decimal_odds"] for r in same}) == 1:
+            rows.append(same[0])
+        else:
+            blocked += [{"event":r["event_id"],"reason":"CONFLICTING_QUOTE"} for r in same]
     return {"rows":rows,"blocked":blocked,"status":"PAPER_0U_NO_MODEL_EDGE"}

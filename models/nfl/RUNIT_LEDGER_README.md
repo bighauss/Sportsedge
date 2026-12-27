@@ -34,8 +34,9 @@ python3 models/nfl/grade_runit.py <out_dir> <espn_scoreboard.json> [--summary <e
 This grades the experimental plays, the withheld rows and the second-opinion leans of one runner output at notional 1u each. It is PAPER / 0u. Inputs are local files only: the ESPN NFL scoreboard for the date, plus ESPN game summaries for any game with prop rows.
 
 Settlement rules:
+- Only games from the run's US Eastern date to seven days after it count, so a rematch or an old scoreboard cannot settle a row.
 - Full-game markets include OT.
-- 1H is Q1 + Q2.
+- 1H is Q1 + Q2, and the quarters must add up to the final.
 - A moneyline tie, full game or 1H, is a PUSH because these are 2-way markets.
 - A prop wins when the stat is at or above the "k+" threshold.
 - Anything that cannot be settled is `NO_RESULT` with a reason and is never guessed. The reasons are: game missing, duplicated or not final; no 1H scores; unparsed selection; no box score; player not found or ambiguous; stat missing; unsupported prop.

@@ -497,7 +497,9 @@ def reparse(folder, today=None, *, write=False, clock=None):
     """
     folder = Path(folder)
     rec = json.loads((folder / "receipt.json").read_text())
-    spec = sources(today).get(rec["source"])
+    # The Torvik and Savant URLs carry a season: read the registry as it stood on the capture date.
+    captured = today or datetime.fromisoformat(rec["request_started_utc"].replace("Z", "+00:00")).date()
+    spec = sources(captured).get(rec["source"])
     if spec is None or spec["url"] != rec["url"] or not rec.get("pages"):
         raise SnapshotError("RECEIPT_SOURCE_UNKNOWN")
     page = rec["pages"][-1]

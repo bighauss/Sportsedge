@@ -79,3 +79,19 @@ market's correlation signal, but that cap alone lets opposite sides through; `ST
 
 - Reusable as-is for other sports: the alternate-line ladder pricer (`models/common/alt_line_pricing.py`, #799; same math as CBB's native score model), per-run receipts (sha256 of original bytes), the frozen-model sha pin, `run_id` as the only non-deterministic output field, PAPER ledger hash chain.
 - CFB-specific and should not be forced on others: opponent-adjusted CFBD advanced stats, week-faded talent prior, bowl opt-out file, postseason week remap.
+
+## Challenger status, Dec 26 2026 (local branch, not merged, PAPER / 0u)
+
+`research/cfb_drive_sim/` holds a separate challenger. It is built and scored, not wired into a runner or a
+card, and the frozen model above is unchanged. Numbers and failures: `RESULT.md` in that folder.
+
+| Component | Status now | What is still missing |
+|---|---|---|
+| Drive simulation: possessions, clock, field position, score state, garbage time, halves, quarters | Built; six of six prereg rules passed on 1,537 games of 2025-2026 | DraftKings' close is still more accurate |
+| Overtime by season's rules (2018 and before, 2019-2020, 2021 on) | Built | Rate simulated 4.2%, seen 5.0% |
+| Player workloads (pass, rush, receive, INT, anytime / 2+ / first TD) reconciled to the team | Built; four of four prereg rules passed against a trailing mean | Inactive list, longest plays, kicker by name, defensive players |
+| Correlated markets and full board through `JointDraws` and `price_board` | Built | Book rules for voids stay with the caller |
+| 1H moneyline, quarters, 2H, alternate team totals | Priced by the challenger's draws | DraftKings' tie rule for the 1H moneyline; no captured quarter lines to compare |
+| Signed talent in the ratings (v2) | Confirmed on held-out seasons as an input | 2027 forward test (`PREREG_v2.md`) |
+| Line and sack efficiency | Tested, no gain, not kept | |
+| Transfers, coaching changes, bowl motivation, opt-outs | Not in the challenger | No source with a dated, pre-game record was found |

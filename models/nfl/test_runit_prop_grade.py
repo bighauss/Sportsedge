@@ -58,6 +58,10 @@ class PropGrade(unittest.TestCase):
                        prop("Amon-Ra St. Brown 89+ Rec Yds", "Rec Yds")])
         self.assertEqual(got, ["W", "L", "W", "W", "L"])
 
+    def test_half_point_rungs_settle_and_other_fractions_do_not_parse(self):
+        got = self.go([prop(f"Amon-Ra St. Brown {k}+ Rec Yds", "Rec Yds") for k in ("87.5", "88", "88.5", "88.25")])
+        self.assertEqual(got, ["W", "W", "L", "SELECTION_UNPARSEABLE"])
+
     def test_category_absent_for_a_listed_player_is_zero(self):
         self.assertEqual(self.go([prop("Amon-Ra St. Brown 1+ Rush Yds", "Rush Yds")]), ["L"])
 

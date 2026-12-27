@@ -192,6 +192,20 @@ def _main_ref(card, gid):
     return ref
 
 
+def capture_reason(captured_utc, tipoff_utc, freeze, max_age_hours):
+    """Why a quote captured at ``captured_utc`` may not be priced at ``freeze`` (aware datetime), or None."""
+    try:
+        cap = NM.utc(str(captured_utc), "captured_utc")
+        tip = NM.utc(tipoff_utc, "tipoff_utc")
+    except NM.Pass:
+        return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
+    if cap >= tip: return "CAPTURED_AFTER_TIP: quote not pregame"
+    if cap > freeze: return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
+    if (freeze - cap).total_seconds() > max_age_hours * 3600:
+        return f"STALE_QUOTE: older than {max_age_hours:g}h at freeze"
+    return None
+
+
 def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
                   totals_order=None, event_id=None):
     """Price alt spread/total and team-total rungs for PROJECTED games. Returns (rows, rejected).
@@ -211,16 +225,7 @@ def price_ladders(board_rows, match, slate_rows, card, cfg, captured_utc, *,
     skipped = []
 
     def stamp_reason(b, g):
-        try:
-            cap = NM.utc(str(b.get("captured_utc") or captured_utc), "captured_utc")
-            tip = NM.utc(g["tipoff_utc"], "tipoff_utc")
-        except NM.Pass:
-            return "CAPTURE_TIME_INVALID: capture time missing or not UTC Z"
-        if cap >= tip: return "CAPTURED_AFTER_TIP: quote not pregame"
-        if cap > freeze: return "CAPTURED_AFTER_FREEZE: quote newer than the card freeze"
-        if (freeze - cap).total_seconds() > cfg["max_quote_age_hours"] * 3600:
-            return f"STALE_QUOTE: older than {cfg['max_quote_age_hours']:g}h at freeze"
-        return None
+        return capture_reason(b.get("captured_utc") or captured_utc, g["tipoff_utc"], freeze, cfg["max_quote_age_hours"])
     # pass 1: match every relevant board row (main + ladder) to build the event <-> game binding
     cand = []
     for b in board_rows:

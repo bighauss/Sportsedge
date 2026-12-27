@@ -61,6 +61,40 @@ class ProjectionBridgeAcceptance(unittest.TestCase):
         self.assertGreater(p.expected_home,0)
         self.assertGreater(p.expected_away,0)
 
+    def _mlb_folder(self, d):
+        import csv
+        from models.mlb import make_samples
+        old=make_samples.OUT
+        make_samples.OUT=d
+        try:
+            make_samples.main()
+        finally:
+            make_samples.OUT=old
+        def edit(name, fn):
+            path=Path(d)/name
+            with path.open(newline="") as fh:
+                rows=fn(list(csv.DictReader(fh)))
+            with path.open("w", newline="") as fh:
+                w=csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        return edit
+
+    def test_mlb_missing_starter_or_lineup_is_not_a_projection(self):
+        """Regression: the bridge skipped the model's own input guard, so an unknown starter or an
+        absent batting order came back as a league-average score forecast."""
+        for name, fn, reason in (
+                ("games.csv", lambda r: [dict(x, away_sp_id="NOBODY") for x in r], "AWAY_STARTER_MISSING"),
+                ("lineups.csv", lambda r: [x for x in r if x["team"] != "BBB"], "HOME_LINEUP_NOT_NINE")):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                self._mlb_folder(d)(name, fn)
+                with self.assertRaisesRegex(ValueError, "MLB_FEATURE_INPUT_BLOCKED:.*"+reason):
+                    from_claude_sport("MLB",{"folder":d},"G1",asof_utc=ASOF)
+
+    def test_mlb_repeated_game_row_is_not_resolved_by_file_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._mlb_folder(d)("games.csv", lambda r: r+[dict(r[0], home_rating_runs="9")])
+            with self.assertRaisesRegex(ValueError, "MLB_DUPLICATE_GAME_ID"):
+                from_claude_sport("MLB",{"folder":d},"G1",asof_utc=ASOF)
+
     def test_nfl_frozen_ridge_recomputation_gate(self):
         source=(
           "team,off,def,gp,lg,hfa,asof,half_life,ridge\n"

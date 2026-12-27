@@ -1,0 +1,37 @@
+# Data used. PAPER / 0u
+
+SportsDataverse GitHub releases (`sportsdataverse/sportsdataverse-data`, CC BY 4.0, ESPN-derived tables),
+fetched 2026-12-26 02:15 UTC, seasons 2022-2027 (2027 = the current 2026-27 season):
+play-by-play, schedules, player box, team box. No raw row is committed. No ESPN, CBBD, CFBD, Torvik,
+Haslametrics or DraftKings request was made. URL pattern:
+`https://github.com/sportsdataverse/sportsdataverse-data/releases/download/<tag>/<file>`
+
+DraftKings lines come from the owner's own capture archive (private, scoring only, never a model input).
+
+SHA-256 of the files:
+```
+75a702d5c8db85bfd7ad30bc046a801742b88ac3f7a900d7e05450a6a4c10276  mbb_schedule_2022.parquet
+1a75500bd669a2e0f01b39623a1aa28d8d4cc1b8658f8adbabfc5319c73c496c  mbb_schedule_2023.parquet
+27889ecf392a9a6281e7898dc39d51a2f4a4576f689533dda0d67c4d57d52602  mbb_schedule_2024.parquet
+e01bf54b51c8d71b00cd8144e9a022ed170af2c2e57787b1cef672340891c45b  mbb_schedule_2025.parquet
+480896940f9502e537513386efa1ece6ed9cac0bcd8bd30f3493aa6254912aec  mbb_schedule_2026.parquet
+31b6993ebb2be52cf6cb9fb88e9e753b8b0b359c92237e8c2a124ed499dcc7e6  mbb_schedule_2027.parquet
+5b6a29a8f2723908679d88d95c4c70103cabce50a5a9c174df712ad821468d9e  play_by_play_2022.parquet
+3e0e3a5bbdc9a875214d70fe556e2f49fb054be56fd938ac668c2c97afe49e48  play_by_play_2023.parquet
+71c7e7665bc05df30e7ce514b13da2b30209036fc36fc4200cd0f033b710f6c2  play_by_play_2024.parquet
+dedc024cc61cdc7aa4580d816fe343b449be28282479a84912c679001ef1b5df  play_by_play_2025.parquet
+94085a4999a071953617f1b46b9b867999fab1209900ef17ef77a1448fadb434  play_by_play_2026.parquet
+881afbac6a399462d01c81213b83bfe0872a8d74084b3bee7e30d9abfec75c5e  play_by_play_2027.parquet
+d3ad00d2504f2c1c408879ec5ff846413de55e2d246cef0a017020a13a70d6e9  player_box_2022.parquet
+b43e17a8f146bdda83c55a6d151b21630ff6f1cc1e7721a5b1f1fd2d3049ca57  player_box_2023.parquet
+fa60cedde3d1d2a9d69051aeb2eb341366cd5600b603be379e938facc9347ac3  player_box_2024.parquet
+71d03a625de693e5b8291205022bb14a55f42aeae7be93f96b3d9e2818e13342  player_box_2025.parquet
+12ab6673e0d869245f4a7357ac29898a755f4c3358353cc3d2d14b3a87297c08  player_box_2026.parquet
+7b0ea1960ad8ad129f0caa7024cf14c6bd0b1b0128c4f46124ff7c81eef5983f  player_box_2027.parquet
+71825e47319d18d4ce6ae50e4570acee6fb0ae0593c727c27d166f05a8b90fd8  team_box_2022.parquet
+408314fd6860d16a0fa53548525272b474d683a1fcb38bf230893d38fbeeb517  team_box_2023.parquet
+1bcd0510d61d63d64971dc3bc44d582ac7ebc6d45142ebaa99cb62d4b2f7ec01  team_box_2024.parquet
+efd3ed1a32c108fba5f90fcf6dd5a9725f179fce1ee8d8b173f1b98f04f8b891  team_box_2025.parquet
+9cc4a0b24281f81187d59d924280b14cd0b8e0eb7db47f272889b5b8204ed712  team_box_2026.parquet
+2ef41a1aed89ec811219c09358be200f55f0ab5b200d7d0a0f47a5cba74d705f  team_box_2027.parquet
+```
