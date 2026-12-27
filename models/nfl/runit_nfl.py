@@ -471,11 +471,20 @@ def split_book(items, book):
 
 # ---------------- 3. policy ----------------
 
+def given_no_push(row):
+    """win / (1 - push), or None when the pair is not a possible win/push probability."""
+    p, push = row.get("model_p"), row.get("p_push")
+    for v in (p, push):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v < 1:
+            return None
+    return p / (1 - push) if p + push <= 1 + 1e-9 else None
+
+
 def policy_candidate(row, game, forecast, base_meta):
     fam = FAMILY.get(row["market"], "PROP" if row["kind"] == "prop" else row["market"])
-    p, push = row.get("model_p"), row.get("p_push") or 0.0
-    # DK no-vig is a chance of winning given no push; compare the model on the same basis
-    c = {"market_family": fam, "p_model": p if p is None or push >= 1 else p / (1 - push), "p_market_novig": row.get("market_p"),
+    # DK no-vig is a chance of winning given no push; put rows R2 priced on the same basis
+    p = given_no_push(row) if row.get("pricing") == "R2_KEYWEIGHTED" else row.get("model_p")
+    c = {"market_family": fam, "p_model": p, "p_market_novig": row.get("market_p"),
          "price_american": row.get("odds"), "event_id": row["game"],
          "ratings_half_present": (base_meta or {}).get("ratings_half_present")}
     if game and forecast and fam in ("SPREAD", "TOTAL"):
@@ -502,6 +511,8 @@ def apply_policy(rows, games_by_key, forecasts, base_audit):
         res = P.evaluate(c)
         r["policy"] = {"general": res["general"], "nfl": res["nfl"], "cluster_id": res["cluster_id"]}
         holds = res["general"]["holds"] + res["nfl"]["holds"]
+        if c["p_model"] is None:
+            holds.append("INVALID_WIN_PUSH_P")
         r["policy_holds"] = holds
         r["card_eligible"] = bool(r.get("qualifies")) and not holds
         if r.get("qualifies") and holds:
