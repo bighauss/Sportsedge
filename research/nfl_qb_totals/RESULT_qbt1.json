@@ -1,0 +1,72 @@
+{
+ "data_sha256": "fc6adf31acabfc0f8628d2bb572329486a5c981a35701dedf72983bb3b9c9a89",
+ "primary_total_qb_change": {
+  "n": 1051,
+  "weeks": 164,
+  "slope": -0.1707,
+  "intercept": 0.6052,
+  "se": 0.1335,
+  "ci95": [
+   -0.4323,
+   0.0909
+  ]
+ },
+ "decision": "CLOSED",
+ "descriptive": {
+  "total_no_qb_change": {
+   "n": 1404,
+   "weeks": 189,
+   "slope": -0.1808,
+   "intercept": 0.6634,
+   "se": 0.1198,
+   "ci95": [
+    -0.4157,
+    0.054
+   ]
+  },
+  "spread_qb_change": {
+   "n": 1051,
+   "weeks": 164,
+   "slope": -0.0458,
+   "intercept": -0.2776,
+   "se": 0.0979,
+   "ci95": [
+    -0.2377,
+    0.1461
+   ]
+  },
+  "total_qb_change_2018_2020": {
+   "n": 319,
+   "weeks": 55,
+   "slope": -0.4725,
+   "intercept": -0.0067,
+   "se": 0.2699,
+   "ci95": [
+    -1.0016,
+    0.0565
+   ]
+  },
+  "total_qb_change_2021_2025": {
+   "n": 631,
+   "weeks": 94,
+   "slope": 0.0271,
+   "intercept": 0.6248,
+   "se": 0.1694,
+   "ci95": [
+    -0.3049,
+    0.3591
+   ]
+  },
+  "total_qb_change_2026_2026": {
+   "n": 101,
+   "weeks": 15,
+   "slope": -0.9111,
+   "intercept": 3.3645,
+   "se": 0.325,
+   "ci95": [
+    -1.548,
+    -0.2742
+   ]
+  }
+ }
+}
