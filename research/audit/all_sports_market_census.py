@@ -72,6 +72,9 @@ def _id(value, name, empty=False):
 def _utc(value, name):
     if type(value) is not str:
         raise ValueError("UTC_REQUIRED:" + name)
+    # fromisoformat silently truncates significant digits finer than one microsecond.
+    if any(digits[6:].strip("0") for digits in re.findall(r"[.,]([0-9]+)", value)):
+        raise ValueError("INVALID_UTC:" + name)
     try:
         instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -92,7 +95,7 @@ def _line(value):
         raise ValueError("INVALID_LINE") from exc
     if not number.is_finite() or abs(number) > 1000000:
         raise ValueError("INVALID_LINE")
-    return str(number.normalize())
+    return "0" if number.is_zero() else str(number.normalize())
 
 
 def _hash(value, field):
@@ -167,7 +170,12 @@ def assess(data):
         if offer_key in seen_offers:
             raise ValueError("DUPLICATE_PROVIDER_OFFER_ID")
         seen_offers.add(offer_key)
-        identity = (key, family, period, selection, participant, stat, line, book, settlement, legs)
+        # price_sgp binds a set of exact leg identities and settles their conjunction.
+        # Canonicalize only the duplicate key for its supported research sports;
+        # the submitted order (and all receipt hashes) remains unchanged below.
+        identity_legs = (tuple(sorted(legs))
+                         if family == "SGP" and sport in FIVE_SPORT_RESEARCH_PRICER else legs)
+        identity = (key, family, period, selection, participant, stat, line, book, settlement, identity_legs)
         if identity in seen_outcomes:
             raise ValueError("DUPLICATE_EXACT_OUTCOME")
         seen_outcomes.add(identity)

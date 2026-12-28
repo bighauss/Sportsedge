@@ -1338,17 +1338,31 @@ def weather_values(d, kickoff_utc):
     hrs = hourly.get("time")
     if not isinstance(hrs, list):
         raise Fail("WEATHER_PAYLOAD_MALFORMED")
-    tgt = kickoff_utc.strftime("%Y-%m-%dT%H:00")
-    if tgt not in hrs:
+    # weather_url requests UTC, with naive ISO minute labels in its response.
+    # Kickoffs are instants; localize to UTC before flooring (including DST folds).
+    if not isinstance(kickoff_utc, dt.datetime) or kickoff_utc.utcoffset() is None:
+        raise Fail("WEATHER_KICKOFF_TIME_INVALID")
+    if ("utc_offset_seconds" in d and
+            (type(d["utc_offset_seconds"]) is not int or d["utc_offset_seconds"] != 0)):
+        raise Fail("WEATHER_TIMEZONE_MISMATCH")
+    if "timezone" in d and d["timezone"] not in ("UTC", "GMT", "Etc/UTC", "Etc/GMT"):
+        raise Fail("WEATHER_TIMEZONE_MISMATCH")
+    start = kickoff_utc.astimezone(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    needed = [(start + dt.timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M") for k in range(4)]
+    if needed[0] not in hrs:
         raise Fail("FORECAST_HOUR_MISSING")
-    i = hrs.index(tgt)
+    i = hrs.index(needed[0])
     if i + 3 >= len(hrs):
         raise Fail("FORECAST_HOUR_MISSING")
+    if hrs[i:i + 4] != needed or any(hrs.count(label) != 1 for label in needed):
+        raise Fail("FORECAST_HOURS_AMBIGUOUS_OR_NONCONTIGUOUS")
     rows = [i + k for k in range(4)]  # strict 4-hour game window; never duplicate last hour
     for key in ("wind_speed_10m", "precipitation", "snowfall"):
         arr = hourly.get(key)
         if not isinstance(arr, list) or len(arr) <= rows[-1]:
             raise Fail(f"WEATHER_SERIES_SHORT:{key}")
+        if len(arr) != len(hrs):
+            raise Fail(f"WEATHER_SERIES_CLOCK_LENGTH_MISMATCH:{key}")
     wind = max(_nonneg_finite(hourly["wind_speed_10m"][j], "wind_speed_10m") for j in rows)
     rain = sum(_nonneg_finite(hourly["precipitation"][j], "precipitation") for j in rows)
     snow = sum(_nonneg_finite(hourly["snowfall"][j], "snowfall") for j in rows)
@@ -1863,7 +1877,9 @@ def run(intake, cap, now_utc, weather_fetch=fetch_weather, allow_no_injury_feed=
         except Fail as exc:
             withheld.append((label, str(exc))); continue
         ven = venues.get(g.get("venueId"), {})
-        dome = bool(ven.get("dome"))
+        dome = ven.get("dome")
+        if type(dome) is not bool:
+            withheld.append((label, "VENUE_DOME_UNVERIFIED: expected a CFBD boolean dome flag")); continue
         if not dome:
             lat = next((v for v in (ven.get("latitude"), M.g(ven, "location.x"), M.g(ven, "location.latitude")) if v is not None), None)
             lon = next((v for v in (ven.get("longitude"), M.g(ven, "location.y"), M.g(ven, "location.longitude")) if v is not None), None)
