@@ -1,0 +1,62 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 878,
+  "base_commit": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+  "protected_paths": [
+    "models/cbb/cbb_ratings_snapshots.py",
+    "models/cbb/test_cbb_ratings_snapshots.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CBB ratings-snapshot date and receipt checks (Dot's independently reviewed V3 patch, applied on main fe7286bc). Stricter date and receipt validation for the CBB ratings snapshots. No rating pulls; CBB model weight stays 0; PAPER/0u. No frozen file, threshold, stake or workflow changed.",
+  "assumptions": [
+    "No model weight, EV limit, risk cap, frozen file, workflow or schedule changed; PAPER/0u.",
+    "Reviewed patch applied unchanged; tests pass on this branch in all four suites."
+  ],
+  "agent_identity": "claude-code-session-01QV6fmNVCacB7jWu8trK7ge",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "CBB ratings-snapshot inputs accepted without date/receipt checks",
+    "before": null,
+    "unit": "files",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cbb -p 'test_cbb_ratings_snapshots.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cbb -p 'test_cbb_ratings_snapshots.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

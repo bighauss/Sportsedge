@@ -19,10 +19,10 @@ def torvik_bytes(shift=0.0):
     return ("\n".join(lines) + "\n").encode()
 
 
-def hasla_bytes():
+def hasla_bytes(md="November 21, 2026"):
     mr = "".join(f'<mr rk="{i + 1}" t="{t}" c="SYN" oe="{101 + i % 13}" de="{99 - i % 7}" ou="67" du="68"/>'
                  for i, t in enumerate(TEAMS))
-    return f"<ratings>{mr}</ratings>".encode()
+    return f'<mydata>{mr}<dt md="{md}"/></mydata>'.encode()
 
 
 def deliver(root, name, source, vintage, capture, *, state="CAPTURED", late=False, body=None, sha=None):
@@ -30,7 +30,8 @@ def deliver(root, name, source, vintage, capture, *, state="CAPTURED", late=Fals
     d.mkdir(parents=True)
     m = {"source": source, "vintage_date": vintage, "capture_utc": capture, "state": state, "late_pull": late}
     if state == "CAPTURED":
-        body = body if body is not None else (torvik_bytes() if source.startswith("torvik") else hasla_bytes())
+        body = body if body is not None else (torvik_bytes() if source.startswith("torvik") else
+                                              hasla_bytes(datetime.fromisoformat(vintage).strftime("%B %d, %Y")))
         raw = "raw.csv" if source.startswith("torvik") else "raw.xml"
         (d / raw).write_bytes(body)
         m.update(raw_file=raw, raw_sha256=sha or "sha256:" + hashlib.sha256(body).hexdigest())
@@ -42,13 +43,16 @@ TV, HS = "torvik_team_results", "haslametrics_ratings"
 
 def deliver_daily(root, kind, day, pulled, *, body=None, **over):
     """The owner's real daily-job layout: flat <kind>_<day>.json beside <kind>_<day>.csv/.xml."""
-    body = body if body is not None else (torvik_bytes() if kind == "torvik" else hasla_bytes())
+    md = over.get("file_as_of", datetime.fromisoformat(day).strftime("%B %d, %Y"))
+    body = body if body is not None else (torvik_bytes() if kind == "torvik" else hasla_bytes(md))
     ext, url = (".csv", "https://barttorvik.com/2027_team_results.csv") if kind == "torvik" else \
                (".xml", "https://haslametrics.com/ratings.xml")
     (Path(root) / f"{kind}_{day}{ext}").write_bytes(body)
     m = {"url": url, "pulled_at_utc": pulled, "as_of_local_date": day, "as_of_timezone": "America/Chicago",
          "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(), "team_rows": len(TEAMS),
          "evidence_state": "verified-by-pull", "route": "synthetic", "last_modified": "x"}
+    if kind == "haslametrics":
+        m["file_as_of"] = md
     m.update(over)
     (Path(root) / f"{kind}_{day}.json").write_text(json.dumps(m))
 

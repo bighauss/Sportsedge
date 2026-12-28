@@ -32,7 +32,9 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
+import xml.etree.ElementTree as ET
 import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -58,19 +60,98 @@ def _utc(s):
     return datetime.fromisoformat(s[:-1] + "+00:00")
 
 
+def bind_hasla_file_date(rec, body, capture_date, manifest_date=None, *, require_manifest=False):
+    """Bind the observed Haslametrics <mydata><dt md="..."/> vendor date to raw bytes.
+
+    The capture receipt and vendor vintage are separate claims. Older source dates
+    remain visible diagnostic flags; missing, contradictory or future dates fail closed.
+    This does not authenticate the provider, clock, or model.
+    """
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError:
+        raise SnapshotError("FILE_AS_OF_XML_INVALID") from None
+    if root.tag != "mydata":
+        raise SnapshotError("FILE_AS_OF_XML_SCHEMA")
+    # A namespaced date-like marker is an unsupported/ambiguous schema, not
+    # a second date to interpret. The observed vendor marker is unnamespaced.
+    markers = [x for x in root.iter() if isinstance(x.tag, str) and x.tag.rsplit("}", 1)[-1] == "dt"]
+    if (len(markers) != 1 or markers[0].tag != "dt" or root.find("dt") is not markers[0]
+            or set(markers[0].attrib) != {"md"}
+            or len(markers[0]) or (markers[0].text or "").strip()):
+        raise SnapshotError("FILE_AS_OF_XML_MISSING_OR_AMBIGUOUS")
+    def as_date(value):
+        if not isinstance(value, str) or not value.strip():
+            raise SnapshotError("FILE_AS_OF_UNREADABLE")
+        try:
+            return datetime.strptime(value.strip(), "%B %d, %Y").date()
+        except ValueError:
+            raise SnapshotError("FILE_AS_OF_UNREADABLE") from None
+    embedded = as_date(markers[0].get("md"))
+    rec["vendor_file_as_of"] = embedded.isoformat()
+    if require_manifest and (not isinstance(manifest_date, str) or not manifest_date.strip()):
+        raise SnapshotError("FILE_AS_OF_MANIFEST_REQUIRED")
+    if manifest_date is not None and as_date(manifest_date) != embedded:
+        raise SnapshotError("FILE_AS_OF_MANIFEST_CONFLICT")
+    if embedded > capture_date:
+        raise SnapshotError("FILE_AS_OF_AFTER_CAPTURE_DATE")
+    if embedded < capture_date:
+        rec["flags"].append(f"FILE_AS_OF_{embedded.isoformat()}")
+
+
+def _manifest_json(path):
+    """Reject duplicate receipt keys before trusting any date or digest claim."""
+    def unique(pairs):
+        out = {}
+        for key, value in pairs:
+            if key in out:
+                raise SnapshotError("DUPLICATE_MANIFEST_KEY")
+            out[key] = value
+        return out
+    def nonfinite(value):
+        raise SnapshotError("MANIFEST_NONFINITE_JSON")
+    def finite_float(value):
+        parsed = float(value)
+        if not math.isfinite(parsed):
+            nonfinite(value)
+        return parsed
+    try:
+        m = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+                       parse_constant=nonfinite, parse_float=finite_float)
+    except (json.JSONDecodeError, UnicodeError):
+        raise SnapshotError("MANIFEST_JSON_INVALID") from None
+    if not isinstance(m, dict):
+        raise SnapshotError("MANIFEST_NOT_OBJECT")
+    return m
+
+
 def read_manifest(path):
     """One manifest -> vintage record. Refusals and failed checks are records too, never dropped."""
     path = Path(path)
-    m = json.loads(path.read_text(encoding="utf-8"))
-    rec = {"manifest": str(path), "source": m.get("source"), "vintage_date": m.get("vintage_date"),
-           "capture_utc": m.get("capture_utc"), "raw_sha256": None, "late_pull": False, "flags": [],
+    rec = {"manifest": str(path), "source": None, "vintage_date": None,
+           "capture_utc": None, "raw_sha256": None, "late_pull": False, "flags": [],
            "status": None, "rows": None}
     try:
+        m = _manifest_json(path)
+        # Keep refusal records safe for hashable grouping and chronology.
+        for key in ("source", "vintage_date", "capture_utc"):
+            if isinstance(m.get(key), str):
+                rec[key] = m[key]
         if rec["source"] not in PARSERS:
             raise SnapshotError("UNKNOWN_SOURCE")
-        vd = date.fromisoformat(str(rec["vintage_date"]))
+        if rec["vintage_date"] is None:
+            raise SnapshotError("VINTAGE_DATE_STRING_REQUIRED")
+        vd = date.fromisoformat(rec["vintage_date"])
+        if vd.isoformat() != rec["vintage_date"]:
+            raise SnapshotError("VINTAGE_DATE_CANONICAL_REQUIRED")
         cap = _utc(rec["capture_utc"])
-        labelled_late = m.get("late_pull") is True or "late-pull" in (m.get("labels") or [])
+        labels = m.get("labels", [])
+        if not isinstance(labels, list) or not all(isinstance(label, str) for label in labels):
+            raise SnapshotError("MANIFEST_LABELS_STRING_LIST_REQUIRED")
+        late = m.get("late_pull", False)
+        if type(late) is not bool:
+            raise SnapshotError("MANIFEST_LATE_PULL_BOOL_REQUIRED")
+        labelled_late = late or "late-pull" in labels
         cap_ct = cap.astimezone(CT)
         if cap_ct.date() != vd:
             raise SnapshotError("VINTAGE_DATE_NOT_CAPTURE_CT_DATE")
@@ -90,6 +171,8 @@ def read_manifest(path):
         rec["raw_sha256"] = got
         if not re.fullmatch(r"[0-9a-f]{64}", want) or got != want:
             raise SnapshotError("RAW_SHA256_MISMATCH")
+        if rec["source"] == "haslametrics_ratings":
+            bind_hasla_file_date(rec, body, vd, m.get("file_as_of"))
         parse, tempo = PARSERS[rec["source"]]
         rec["rows"] = [{"team": r["team"], "conf": r["conf"], "adj_oe": r["adj_oe"], "adj_de": r["adj_de"],
                         "tempo": r[tempo]} for r in parse(body)]
@@ -112,8 +195,9 @@ def read_daily(path):
     rec = {"manifest": str(path), "source": source, "vintage_date": day, "capture_utc": None,
            "raw_sha256": None, "late_pull": False, "flags": [], "status": None, "rows": None}
     try:
-        m = json.loads(path.read_text(encoding="utf-8"))
-        rec["capture_utc"] = m.get("pulled_at_utc")
+        m = _manifest_json(path)
+        if isinstance(m.get("pulled_at_utc"), str):
+            rec["capture_utc"] = m["pulled_at_utc"]
         if urllib_host(m.get("url")) != host:
             raise SnapshotError("URL_HOST_NOT_SOURCE")
         if m.get("as_of_local_date") != day or m.get("as_of_timezone") != "America/Chicago":
@@ -138,13 +222,8 @@ def read_daily(path):
         rows = parse(body)
         if m.get("team_rows") != len(rows):
             raise SnapshotError("TEAM_ROWS_MISMATCH")
-        if kind == "haslametrics" and m.get("file_as_of"):
-            try:
-                fa = datetime.strptime(str(m["file_as_of"]), "%B %d, %Y").date()
-            except ValueError:
-                raise SnapshotError("FILE_AS_OF_UNREADABLE") from None
-            if fa < date.fromisoformat(day):
-                rec["flags"].append(f"FILE_AS_OF_{fa.isoformat()}")
+        if kind == "haslametrics":
+            bind_hasla_file_date(rec, body, date.fromisoformat(day), m.get("file_as_of"), require_manifest=True)
         rec["rows"] = [{"team": r["team"], "conf": r["conf"], "adj_oe": r["adj_oe"], "adj_de": r["adj_de"],
                         "tempo": r[tempo]} for r in rows]
         rec["status"] = "CAPTURED_LATE_PULL" if rec["late_pull"] else "CAPTURED"
@@ -256,6 +335,8 @@ def cross_check(card, names, recs):
             if v:
                 s.update(vintage_date=v["vintage_date"], capture_utc=v["capture_utc"], raw_sha256=v["raw_sha256"],
                          late_pull=v["late_pull"], vintage_flags=list(v["flags"]))
+                if "vendor_file_as_of" in v:
+                    s["vendor_file_as_of"] = v["vendor_file_as_of"]
                 if type(row.get("neutral")) is not bool:
                     s["status"], proj = "NO_VERIFIED_VENUE", None
                 else:
