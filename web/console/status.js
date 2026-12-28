@@ -2,19 +2,11 @@
 (function () {
   'use strict';
 
-  function isBool(value) {
-    return value === true || value === false;
-  }
-
-  function isCount(value) {
-    return typeof value === 'number' && Number.isFinite(value) && Math.floor(value) === value;
-  }
-
   function usable(data) {
     var i;
     if (!data || typeof data !== 'object') return false;
-    if (!isBool(data.certified) || !isBool(data.live_execution) || !isBool(data.merge_pause)) return false;
-    if (!isCount(data.official_counted) || !isCount(data.approved_stake_u)) return false;
+    if (data.certified !== false || data.live_execution !== false || data.merge_pause !== true) return false;
+    if (data.official_counted !== 0 || data.approved_stake_u !== 0) return false;
     if (!Object.prototype.hasOwnProperty.call(data, 'final_card') || data.final_card !== null) return false;
     if (data.source !== 'web/console/status.json') return false;
     if (!Array.isArray(data.commands) || data.commands.length === 0) return false;
@@ -73,4 +65,8 @@
     .catch(function () {
       /* Keep the zeros already printed in status.html. */
     });
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { usable: usable };
+  }
 })();
