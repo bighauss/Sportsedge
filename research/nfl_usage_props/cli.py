@@ -7,6 +7,10 @@ python research/nfl_usage_props/cli.py --wh WAREHOUSE --season 2026 --week 15 \
 passed through: game, over_price, under_price, capture_time_ct, book). Prices do not enter projections; capture aliases are copied to the renderer fields.
 Without --lines, every projected player of the week's teams is written with means only.
 Conflicting aliases and explicitly non-DK quoted rows are held.
+Only documented capture columns and price aliases cross the quote-input boundary. Those
+fields are raw labels/quotes, not authenticated IDs, source evidence, or current role proof.
+A finite bridge display alias may be retained only if it matches the computed U1 market.
+Derived research fields are set here; copied approvals, stakes, EV, and probabilities are not accepted.
 Only player-games with (season, week) strictly before the target week enter the model, and every
 table is read with warehouse.as_of(freeze_utc). Output carries DK prices if the input did: keep it private.
 """
@@ -21,6 +25,22 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import usage_props as U  # noqa: E402
+
+CAPTURE_COLUMNS = frozenset(("player", "team", "game", "market", "line", "over_price",
+                             "under_price", "capture_time_ct", "book", "price_over", "price_under"))
+
+# The bridge's finite, exact human-facing DK labels, intentionally kept separate
+# from generic capture columns. They are descriptive only, not source attestation.
+_MUSE_DISPLAY_MARKETS = {
+    "Passing Yards": "pass_yds", "Passing TDs": "pass_tds", "Pass Attempts": "pass_att",
+    "Completions": "pass_cmp", "Receiving Yards": "rec_yds", "Receptions": "receptions",
+    "Rushing Yards": "rush_yds", "Rush + Rec Yards": "rush_rec_yds", "Anytime TD": "anytime_td",
+    "Interceptions": "pass_int", "Rushing Attempts": "rush_att",
+    "Rushing TDs": "rush_tds", "Rushing Touchdowns": "rush_tds",
+    "Receiving TDs": "rec_tds", "Receiving Touchdowns": "rec_tds",
+    "Pass + Rush Yards": "pass_rush_yds", "Passing + Rushing Yards": "pass_rush_yds",
+    "2+ TDs": "td_2plus", "2+ Touchdowns": "td_2plus",
+}
 
 OUT_EXTRA = ["status", "u1_market", "u1_mean", "p_over", "p_under", "p_push", "tgt_share", "carry_share",
              "att_share", "rz_carry_share", "rz_tgt_share", "snap_share", "team_pass_att", "team_carries",
@@ -70,8 +90,14 @@ def price_rows(e, lines, params):
         idx.setdefault((norm(m["name"]), m["team"]), []).append(pid)
     out = []
     for row in lines:
-        r = dict(row)
+        # Do not echo arbitrary source columns into the derived projection schema.
+        r = {k: v for k, v in row.items() if k in CAPTURE_COLUMNS}
         mk = U.market_of(r.get("market", ""))
+        # Only a known exact original label for the SAME computed U1 market
+        # may be retained. A label cannot create or change the model market.
+        original = row.get("original_market")
+        if type(original) is str and mk is not None and _MUSE_DISPLAY_MARKETS.get(original) == mk:
+            r["original_market"] = original
         r["u1_market"], r["model_status"] = mk or "", U.STATUS
         team = team_code(r.get("team", ""))
         cands = idx.get((norm(r.get("player", "")), team), [])
