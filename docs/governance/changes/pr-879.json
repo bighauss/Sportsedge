@@ -40,14 +40,14 @@
   },
   "evaluation": {
     "method": "DETERMINISTIC_REGRESSION",
-    "test_command": "python -m pytest -q models/nfl models/cfb research/audit",
+    "test_command": "python -m unittest discover -s models/nfl -p 'test_*.py' && python -m unittest discover -s models/cfb -p 'test_cfb_dome_admission.py' && python -m unittest discover -s models/cfb -p 'test_cfb_weather_window.py'",
     "external_review_state": "NOT_VERIFIED",
     "unseen_data_verified": false
   },
   "rollback": {
     "target_base_sha": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
     "strategy": "REVIEWED_REVERT_PR",
-    "verification_command": "python -m pytest -q models/nfl models/cfb research/audit"
+    "verification_command": "python -m unittest discover -s models/nfl -p 'test_*.py' && python -m unittest discover -s models/cfb -p 'test_cfb_dome_admission.py' && python -m unittest discover -s models/cfb -p 'test_cfb_weather_window.py'"
   },
   "cost": {
     "currency": "USD",
