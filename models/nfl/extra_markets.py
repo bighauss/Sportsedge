@@ -18,6 +18,7 @@ Pricing:
 - FG alt spread: the same key-weighted margin PMF as `reprice_r2`; FG alt total: the same Normal with push.
 - 1H alt spread / total: the ledger's 1H Normal (SD_1H) on half the FG margin / total.
 """
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -27,8 +28,14 @@ import runit_ledger as L
 
 HERE = Path(__file__).resolve().parent
 N = NormalDist()
-R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
-TTK_1H = json.loads((HERE / "team_totals" / "ttk_1h_weights.json").read_text())
+def _load_pricing_dependency(path):
+    raw = path.read_bytes()
+    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+
+
+R2_DIST, R2_DIST_SHA256 = _load_pricing_dependency(HERE / "game_model_r2" / "dist.json")
+TTK_1H_FILE = HERE / "team_totals" / "ttk_1h_weights.json"
+TTK_1H, TTK_1H_SHA256 = _load_pricing_dependency(TTK_1H_FILE)
 SD_M, SD_T = R2_DIST["sd_margin_fit_2016_2020"], R2_DIST["sd_total_fit_2016_2020"]
 SD_TT = math.sqrt((SD_M ** 2 + SD_T ** 2) / 4)
 SD_TT_1H = L.SD_1H / math.sqrt(2)
@@ -151,11 +158,39 @@ def priced_pair(x, g, proj):
             (f"{opp} {pre}{-line:+g}", b, 1 - w - push, push, pb, -tm, pr)], basis
 
 
-def extra_rows(extra, games, forecasts):
+def _held_offer_sides(x, i, game):
+    """Enumerate known side labels and offered inputs without calling a pricer."""
+    market, line = x["market"], float(x["line"])
+    pre = "1H " if market.startswith("1H") else ""
+    if "Team Total" in market:
+        labels = [f"{x['team']} {pre}TT {s} {line:g}" for s in ("Over", "Under")]
+    elif "Total" in market:
+        labels = [f"{pre}{s} {line:g}" for s in ("Over", "Under")]
+    else:
+        opp = game["away"] if x["team"] == game["home"] else game["home"]
+        labels = [f"{x['team']} {pre}{line:+g}", f"{opp} {pre}{-line:+g}"]
+    result = []
+    for label, odds in zip(labels, _prices(x)):
+        quoted = L._american(odds)
+        row = _reject(x, i, "ADJUSTMENT_EVENT_HELD" if quoted else "NO_PRICE:side_not_on_board")
+        row.update(selection=label, odds=odds if quoted else None, extra_input_index=i)
+        result.append(row)
+    return result
+
+
+def extra_rows(extra, games, forecasts, adjustment_held_games=None):
     """Rows for the `extra` board section, in input order, with the ledger's v3 qualification rule
     (2% <= raw EV <= 25% and blended EV > 0) and its projection-direction filter for totals."""
     out = []
     for i, x in enumerate(extra):
+        held = (adjustment_held_games or {}).get(x.get("game")) if isinstance(x, dict) and isinstance(x.get("game"), str) else None
+        if held is not None:
+            why = _bad(x, {x["game"]: held})
+            if why is None:
+                out.extend(_held_offer_sides(x, i, held))
+            else:
+                out.append(_reject(x, i, why))
+            continue
         why = _bad(x, games)
         if why is None and x["game"] not in forecasts:
             why = "NO_PROJECTION"

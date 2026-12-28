@@ -41,7 +41,15 @@ import owner_price_scope as OS  # noqa: E402
 import extra_markets as XM  # noqa: E402
 
 RUNNER_VERSION = "RUNIT_NFL_20261129_R2"
-R2_DIST = json.loads((HERE / "game_model_r2" / "dist.json").read_text())
+# Pin the bytes actually parsed; re-reading only when writing a manifest could
+# incorrectly bind a newer revision than the one used during this run.
+_R2_DIST_FILE = HERE / "game_model_r2" / "dist.json"
+_r2_bytes = _R2_DIST_FILE.read_bytes()
+R2_DIST = json.loads(_r2_bytes)
+_R2_DIST_SHA256 = hashlib.sha256(_r2_bytes).hexdigest()
+del _r2_bytes
+_OWNER_SCOPE_FILE = Path(OS.__file__)
+_OWNER_SCOPE_SHA256 = hashlib.sha256(_OWNER_SCOPE_FILE.read_bytes()).hexdigest()
 R2_CFG = {"use_qb": True, "use_rest": True, "use_weather": True, "half_life_days": 120, "ridge": 8}
 DEFAULT_CONFIG = {
     "book": "DK",
@@ -114,16 +122,41 @@ def build_forecasts(base, adjustments=(), providers=()):
             audit["notes"].append(f"provider {name}: {len(got)} adjustments")
         except Exception as exc:  # feed failure never blocks RUN IT
             audit["notes"].append(f"provider {name} unavailable ({type(exc).__name__}); zero adjustment")
+    # The wire format drops verified subject, effect and revision IDs. Two rows on
+    # a side may be a replay, a revision, or different people. Do not choose a
+    # winner or infer player identity from free text. Isolate the affected game.
+    grouped = {}
+    for a in adj:
+        if not validate_adjustment(a) and a["game"] in pts:
+            grouped.setdefault((a["game"], a["side"]), []).append(a)
+    blocked = {}
+    for key, rows in grouped.items():
+        if len(rows) < 2:
+            continue
+        first = rows[0]
+        if all(row == first for row in rows[1:]):
+            blocked[key] = "unbound_adjustment_repeat"
+        elif all({k: v for k, v in row.items() if k != "points"} ==
+                 {k: v for k, v in first.items() if k != "points"} for row in rows[1:]):
+            blocked[key] = "unbound_adjustment_conflict"
+        else:
+            blocked[key] = "unbound_adjustment_coeffects"
+    held_games = {game for game, _ in blocked}
     for a in adj:
         why = validate_adjustment(a)
         if not why and a["game"] not in pts:
             why = "adjustment_game_not_projected"
+        if not why and a["game"] in held_games:
+            why = blocked.get((a["game"], a["side"]), "adjustment_event_held")
         if why:
             audit["rejected"].append({"adjustment": a, "reason": why})
             continue
         i = 0 if a["side"] == "away" else 1
         pts[a["game"]][i] = max(0.0, pts[a["game"]][i] + a["points"])
         audit["applied"].append(dict(a))
+    audit["held_games"] = sorted(held_games)
+    for gm in held_games:
+        del pts[gm]
     forecasts = {gm: (v[0], v[1]) for gm, v in pts.items()}
     audit["final"] = {gm: {"away_pts": v[0], "home_pts": v[1], "margin_home": v[1] - v[0],
                            "total": v[0] + v[1]} for gm, v in forecasts.items()}
@@ -680,7 +713,11 @@ def run(board, base, adjustments=(), providers=(), abbr=None, config=None, asof_
     gk = {f"{g['away']}@{g['home']}": g for _, g in games if isinstance(g, dict)}
     extra, bad_extra = split_book(board.get("extra", []), cfg["book"])
     priced = {r["game"] for r in rows if r.get("model_p") is not None and r["market"] in ("Spread", "Total")}
-    rows += XM.extra_rows([x for _, x in extra], {k: g for k, g in gk.items() if k in priced}, forecasts)
+    # Never price quarantined games, but keep their independently identifiable
+    # extra offer sides (and no-price placeholders) in the attempted slate.
+    held_for_extra = {k: gk[k] for k in faudit["held_games"] if k in gk}
+    rows += XM.extra_rows([x for _, x in extra], {k: g for k, g in gk.items() if k in priced},
+                          forecasts, adjustment_held_games=held_for_extra)
     for i, x in bad_extra:
         rows.append(dict(game=x.get("game") if isinstance(x, dict) else "?", kind="game", market="ALL",
                          selection=f"extra input #{i}", odds=None, status="rejected_input",
@@ -740,22 +777,53 @@ def code_hashes():
     return out
 
 
+def pricing_dependency_hashes():
+    """Verify the loaded pricing JSON bytes and local price-scope file pin.
+
+    This versioned census supplements (does not redefine) code_sha256.
+    Hashes do not authenticate providers or prove point-in-time provenance.
+    """
+    expected = {
+        "game_model_r2/dist.json": _R2_DIST_SHA256,
+        "team_totals/ttk_1h_weights.json": XM.TTK_1H_SHA256,
+        "owner_price_scope.py": _OWNER_SCOPE_SHA256,
+    }
+    paths = {
+        "game_model_r2/dist.json": _R2_DIST_FILE,
+        "team_totals/ttk_1h_weights.json": XM.TTK_1H_FILE,
+        "owner_price_scope.py": _OWNER_SCOPE_FILE,
+    }
+    if XM.R2_DIST_SHA256 != _R2_DIST_SHA256:
+        raise ValueError("NFL_PRICING_DEPENDENCY_DRIFT:game_model_r2/dist.json")
+    for name, path in paths.items():
+        try:
+            observed = _sha(path.read_bytes())
+        except OSError:
+            raise ValueError(f"NFL_PRICING_DEPENDENCY_DRIFT:{name}") from None
+        if observed != expected[name]:
+            raise ValueError(f"NFL_PRICING_DEPENDENCY_DRIFT:{name}")
+    return expected
+
+
 def write_outputs(out_dir, result, input_files):
     out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=False)  # create-only: never overwrite a prior run
     manifest = {
         "runner_version": RUNNER_VERSION, "status": "PAPER / 0u / NON_COUNTED",
         "run_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "asof_utc": result["asof_utc"], "config": result["config"], "code_sha256": code_hashes(),
+        "pricing_dependencies_schema": "nfl_pricing_dependency_bytes_v1",
+        "pricing_dependencies_sha256": pricing_dependency_hashes(),
         "inputs_sha256": {k: _sha(Path(v).read_bytes()) for k, v in input_files.items() if v},
         "forecast_audit": result["forecast_audit"], "ledger_summary": result["ledger_summary"],
         "card_count": len(result["card"]), "second_opinion_count": len(result["second_opinion"]),
         "experimental_card_count": len(result["experimental_card"]),
         "ledger_rows": len(result["rows"]),
-        "independence": {"forecast": "INDEPENDENT_OF_MARKET_INPUTS",
+        "independence": {"forecast": "UNVERIFIED_SOURCE_PROVENANCE",
+                         "forecast_reason": "this runner does not authenticate forecast inputs or their publication vintage",
                          "props": PROP_FORECAST_BASIS + " (DK-implied mean x game-total ratio; not independent)",
                          "nfl_ranking_policy": P.NFL_V22["label"]},
     }
+    out.mkdir(parents=True, exist_ok=False)  # create-only, after dependency checks
     with open(out / "ledger.jsonl", "x") as f:
         for r in result["rows"]:
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")

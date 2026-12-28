@@ -36,6 +36,17 @@ def census(attempts=None, events=None):
 
 
 class SevenSportMarketTests(unittest.TestCase):
+    def test_signed_zero_lines_cannot_duplicate_or_erase_a_real_attempt(self):
+        original = offer(family="SPREAD", line="0")
+        for value in ("-0", "-0.00", "-0E+3"):
+            other = dict(original, offer_id="second_offer", line=value)
+            for attempts in ([original, other], [other, original]):
+                with self.subTest(value=value, reverse=attempts[0] is other):
+                    with self.assertRaisesRegex(ValueError, "DUPLICATE_EXACT_OUTCOME"):
+                        m.assess(census(attempts))
+        different = dict(original, offer_id="third_offer", line="0.5")
+        self.assertEqual(m.assess(census([original, different]))["attempted_outcomes"], 2)
+
     def test_every_sport_and_family_visible_with_no_supplied_offers(self):
         rep = m.assess(census())
         self.assertEqual({r["sport"] for r in rep["matrix"]}, set(m.SPORTS))
@@ -45,6 +56,26 @@ class SevenSportMarketTests(unittest.TestCase):
                             for r in rep["matrix"]))
         self.assertFalse(rep["market_universe_complete"])
         self.assertEqual(rep["approved_stake_u"], 0)
+
+    def test_quote_clock_rejects_submicrosecond_data_loss(self):
+        for sep in (".", ","):
+            for tail in ("0000001", "1234569"):
+                clock = "2026-12-01T14:00:00" + sep + tail + "Z"
+                row = offer(source_observed_utc=clock, source_captured_utc=clock)
+                with self.subTest(sep=sep, tail=tail):
+                    self.assertIn("INVALID_QUOTE_CLOCK",
+                                  m.assess(census([row]))["attempts"][0]["reasons"])
+        reversed_row = offer(source_observed_utc="2026-12-01T14:00:00.0000009Z",
+                             source_captured_utc="2026-12-01T14:00:00.0000001Z")
+        self.assertIn("INVALID_QUOTE_CLOCK",
+                      m.assess(census([reversed_row]))["attempts"][0]["reasons"])
+
+    def test_lossless_fractional_precision_remains_accepted(self):
+        row = offer(source_observed_utc="2026-12-01T14:00:00.123456000Z",
+                    source_captured_utc="2026-12-01T14:00:00.123456Z")
+        reasons = m.assess(census([row]))["attempts"][0]["reasons"]
+        self.assertNotIn("INVALID_QUOTE_CLOCK", reasons)
+        self.assertNotIn("QUOTE_CLOCK_NOT_PREGAME", reasons)
 
     def test_missing_sport_schedule_never_means_not_offered(self):
         rep = m.assess(census(events=seven_events()[:1]))
@@ -108,6 +139,65 @@ class SevenSportMarketTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"INVALID_JOINT_LEG_IDENTITIES"):
             m.assess(census([offer(family="SGP",
                                    joint_leg_ids=["TD_A","TD_A"])]))
+
+    def test_joint_sgp_reordered_legs_cannot_inflate_outcome_denominator(self):
+        from itertools import permutations
+        legs = ["TOTAL:FG:OVER:48.5", "TEAM:FG:HOME", "PLAYER1:FG:OVER:3.5"]
+        for sport in sorted(m.FIVE_SPORT_RESEARCH_PRICER):
+            a = offer(sport, "SGP", suffix="a", selection_id="YES", joint_leg_ids=legs)
+            for order in permutations(legs):
+                b = copy.deepcopy(a)
+                b["offer_id"] = "different_provider_offer"
+                b["joint_leg_ids"] = list(order)
+                with self.subTest(sport=sport, order=order):
+                    with self.assertRaisesRegex(ValueError, "DUPLICATE_EXACT_OUTCOME"):
+                        m.assess(census([a, b]))
+
+    def test_sgp_leg_identity_dimensions_and_original_order_retained(self):
+        # These are opaque exact IDs, not a parser that infers line/side/period.
+        first = "PLAYER1:FG:OVER:3.5"
+        original = ["TEAM:FG:HOME", first]
+        a = offer("NFL", "SGP", suffix="a", selection_id="YES", joint_leg_ids=original)
+        for changed in ("PLAYER1:FG:UNDER:3.5", "PLAYER1:1H:OVER:3.5",
+                        "PLAYER1:FG:OVER:4.5", "PLAYER2:FG:OVER:3.5"):
+            b = copy.deepcopy(a)
+            b["offer_id"] = "different_provider_offer"
+            b["joint_leg_ids"] = [changed, "TEAM:FG:HOME"]
+            with self.subTest(changed=changed):
+                report = m.assess(census([a, b]))
+                self.assertEqual(report["attempted_outcomes"], 2)
+                self.assertEqual(report["attempts"][0]["joint_leg_ids"], original)
+                self.assertEqual(report["attempts"][1]["joint_leg_ids"], b["joint_leg_ids"])
+                self.assertEqual(report["approved_stake_u"], 0)
+
+    def test_sgp_other_identity_dimensions_never_collapsed(self):
+        original = ["TOTAL:FG:OVER:48.5", "TEAM:FG:HOME"]
+        a = offer(family="SGP", suffix="a", selection_id="YES", joint_leg_ids=original)
+        for field, value in (("selection_id", "NO"), ("period", "1H"),
+                             ("line", "1"), ("settlement_rule", "REGULATION")):
+            b = copy.deepcopy(a)
+            b["offer_id"] = "different_provider_offer"
+            b["joint_leg_ids"] = list(reversed(original))
+            b[field] = value
+            with self.subTest(field=field):
+                self.assertEqual(m.assess(census([a, b]))["attempted_outcomes"], 2)
+
+    def test_joint_order_outside_supported_sgp_contract_unchanged(self):
+        # No inference about the participant ordering of golf matchups/3-balls
+        # or an unsupported joint pricing model.
+        for sport, family, legs in (
+                ("PGA", "MATCHUP", ["golfer_A", "golfer_B"]),
+                ("PGA", "THREE_BALL", ["golfer_A", "golfer_B", "golfer_C"]),
+                ("NHL", "SGP", ["TEAM:FG:HOME", "TOTAL:FG:OVER:5.5"])):
+            a = offer(sport, family, suffix="a", selection_id="YES", joint_leg_ids=legs)
+            b = copy.deepcopy(a)
+            b["offer_id"] = "different_provider_offer"
+            b["joint_leg_ids"] = list(reversed(legs))
+            with self.subTest(sport=sport, family=family):
+                report = m.assess(census([a, b]))
+                self.assertEqual(report["attempted_outcomes"], 2)
+                self.assertEqual(report["attempts"][1]["joint_leg_ids"], b["joint_leg_ids"])
+                self.assertFalse(report["attempts"][1]["source_authenticated"])
 
     def test_non_joint_market_with_unrelated_legs_is_blocked(self):
         r = m.assess(census([offer(joint_leg_ids=["x","y"])]))

@@ -216,11 +216,17 @@ def game_rows(g, proj, legacy_note_rounding=True, include_h1=True):
 def game_offers(g):
     """The 12 original offers of a well-formed game input, in game_rows order,
     without pricing: used to keep each known offer when the game is rejected."""
-    a, h, sp, s1 = g["away"], g["home"], g["spread"], g["h1_spread"]
-    return [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
+    a, h, sp = g["away"], g["home"], g["spread"]
+    offers = [("Spread", f"{h} {sp:+g}", g["sp_h"]), ("Spread", f"{a} {-sp:+g}", g["sp_a"]),
             ("Total", f"Over {g['total']}", g["o"]), ("Total", f"Under {g['total']}", g["u"]),
-            ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"]),
-            ("1H Spread", f"{h} 1H {s1:+g}", g["h1_h"]), ("1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"]),
+            ("Moneyline", f"{h} ML", g["ml_h"]), ("Moneyline", f"{a} ML", g["ml_a"])]
+    if _h1_absent(g):
+        # Keep the six explicit no-half-price placeholders; no synthetic odds.
+        return offers + [("1H Spread", f"{h} 1H spread", None), ("1H Spread", f"{a} 1H spread", None),
+                         ("1H Total", "1H Over", None), ("1H Total", "1H Under", None),
+                         ("1H ML", f"{h} 1H ML", None), ("1H ML", f"{a} 1H ML", None)]
+    s1 = g["h1_spread"]
+    return offers + [("1H Spread", f"{h} 1H {s1:+g}", g["h1_h"]), ("1H Spread", f"{a} 1H {-s1:+g}", g["h1_a"]),
             ("1H Total", f"1H Over {g['h1_total']}", g["h1_o"]), ("1H Total", f"1H Under {g['h1_total']}", g["h1_u"]),
             ("1H ML", f"{h} 1H ML", g["h1_ml_h"]), ("1H ML", f"{a} 1H ML", g["h1_ml_a"])]
 
@@ -319,7 +325,8 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
         if reason and well_formed:
             for mkt, sel, odds in game_offers(g):
                 rows.append(dict(game=gm, kind="game", market=mkt, selection=sel, odds=odds,
-                                 status="rejected_input", reject_reason=reason, input_index=i,
+                                 status="rejected_input", reject_reason=(H1_NO_PRICE if h1_absent and
+                                 mkt.startswith("1H ") else reason), input_index=i,
                                  qualifies=False, on_image=False, display_rank=None))
             rejected_offer_rows += 12
             continue
@@ -354,7 +361,9 @@ def build_ledger(games, props, projections, abbr, legacy_note_rounding=True):
             rows.append(dict(base, reject_reason="duplicate_offer")); continue
         seen_props.add(key)
         if gm not in proj:
-            rows.append(dict(base, reject_reason="game_not_on_slate")); continue
+            # This well-formed offer still has its original market/player identity.
+            rows.append(dict(base, selection=f"{xd['player']} {xd['line']}+ {base['market']}",
+                             reject_reason="game_not_on_slate")); continue
         try:
             rows.append(prop_row(x, gm, proj[gm], mtot[gm]))
         except (ArithmeticError, ValueError, TypeError) as exc:
