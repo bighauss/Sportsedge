@@ -13,7 +13,7 @@ _TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _REGISTRY_COLUMNS = ("game_id", "neutral", "source", "source_sha256",
                      "published_utc", "captured_utc", "tipoff_utc")
-_SOURCES = frozenset(("ESPN", "CFBD"))
+_SOURCES = frozenset(("ESPN", "CFBD", "CBBD"))
 
 
 def _utc(value: str) -> datetime:
