@@ -79,6 +79,16 @@ class ConflictingAliases(unittest.TestCase):
         self.assertIsNone(g)
         self.assertTrue(why.startswith("EVENT_ID_ALIAS_CONFLICT"), why)
 
+    def test_conflicting_event_ids_never_get_a_screenshot_key_and_do_not_crash(self):
+        board = [dict(b, dk_event_id="A", event_id="B") for b in game()]
+        out, audit = R.bind_screenshot_events(board)
+        self.assertEqual(out, board)
+        self.assertEqual(audit, [])
+        with tempfile.TemporaryDirectory() as d:
+            _, _, extra = T.run(d, board_rows=board)
+        self.assertFalse(any(str(R.board_event_id(b) or "").startswith("SCREENSHOT-") for b in board))
+        self.assertTrue(all(not a["status"] == "BOUND" for a in extra["screenshot_bindings"]))
+
     def test_agreeing_aliases_still_bind(self):
         row = dict(DATED, start_utc="2026-12-30T11:00:00-06:00", event_id="e1")
         g, why = R._match(MICH, "Michigan Wolverines", "Toledo Rockets", row)

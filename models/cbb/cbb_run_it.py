@@ -242,8 +242,17 @@ def board_event_id(row):
     vals = _alias_values(row, ("dk_event_id", "event_id"))
     if not vals: return None
     if any(v != vals[0][1] for _, v in vals[1:]):
-        raise BoardAliasConflict("EVENT_ID_ALIAS_CONFLICT")
+        # Callers outside _match use the id only for grouping; returning None keeps them from
+        # crashing, and _match refuses the row itself (EVENT_ID_ALIAS_CONFLICT).
+        return None
     return vals[0][1]
+
+def board_event_id_conflict(row):
+    try:
+        vals = _alias_values(row, ("dk_event_id", "event_id"))
+    except (TypeError, AttributeError):
+        return True
+    return any(v != vals[0][1] for _, v in vals[1:])
 
 def _crosswalk_named(name):
     return CW.lookup_board_name(name) is not None
@@ -268,6 +277,8 @@ def _match(slate_rows, home, away, row=None):
         return None, "TIP_ALIAS_CONFLICT: tip_utc and start_utc disagree"
     except (ValueError, TypeError, AttributeError):
         return None, "board tip time unparsable"
+    if board_event_id_conflict(row):
+        return None, "EVENT_ID_ALIAS_CONFLICT: dk_event_id and event_id disagree"
     try:
         event = board_event_id(row)
     except BoardAliasConflict:
@@ -541,7 +552,7 @@ def bind_screenshot_events(board_rows):
     groups = {}
     for i, b in enumerate(board_rows):
         if (b.get("sport") != "CBB" or str(b.get("source") or "").strip().lower() != "screenshot"
-                or board_event_id(b) or not PR.full_game_period(b)):
+                or board_event_id(b) or board_event_id_conflict(b) or not PR.full_game_period(b)):
             continue
         try:
             tip = board_tip(b)
