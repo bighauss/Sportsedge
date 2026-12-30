@@ -1,5 +1,6 @@
 """Invented prices, in the shape of the provider's documented examples."""
 import json, os, sys, tempfile, unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
 from io import StringIO
@@ -103,35 +104,44 @@ class Feed(unittest.TestCase):
         self.assertIn("PAPER / 0u", s.getvalue())
 
     def test_fetch_saves_the_original_and_stays_in_budget(self):
-        body, calls = json.dumps([board([spread(108, -130)], [spread(-110, -110)])]).encode(), []
+        ev = board([spread(108, -130)], [spread(-110, -110)])
+        def fetch(*a, **k):
+            return F.fetch(*a, **k, owner_request="run it")
+
+        body, calls = json.dumps([ev]).encode(), []
 
         def service(remaining=438, used=62, last=3):
             def get(path, params, key):
-                calls.append((path, params)); return body, dict(remaining=remaining, used=used, last=last if params else 0)
+                calls.append((path, params))
+                answer = json.dumps(dict(ev, id="abc123")).encode() if "/events/abc123/" in path else body
+                return answer, dict(remaining=remaining, used=used, last=last if params else 0)
             return get
+        env = mock.patch.dict(os.environ, {"ODDS_API_KEY": "test-only-key", "GITHUB_ACTIONS": "false"})
+        env.start(); self.addCleanup(env.stop)
         with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
-            self.assertEqual(F.main(["--fetch", "CBB", d + "/a"], get=service()), 0)
-            saved = os.listdir(d + "/a"); self.assertEqual(len(saved), 1)
+            self.assertEqual(F.main(["--fetch", "CBB", d + "/a", "--owner-says", "run it"], get=service()), 0)
+            saved = sorted(n for n in os.listdir(d + "/a") if not n.endswith(".board.json")); self.assertEqual(len(saved), 1)
+            self.assertEqual(len(os.listdir(d + "/a")), 2)
             with open(f"{d}/a/{saved[0]}", "rb") as f:
                 self.assertEqual(f.read(), body)
             self.assertEqual(os.stat(f"{d}/a/{saved[0]}").st_mode & 0o777, 0o600)
             self.assertEqual((calls[1][0], calls[1][1]["markets"]), ("/sports/basketball_ncaab/odds", "h2h,spreads,totals"))
             self.assertLessEqual(len(calls[1][1]["bookmakers"].split(",")), 10)    # more would double the cost
             for sport, n in (("CFB", 9), ("NFL", 15)):    # no college player props
-                calls.clear(); F.fetch(sport, f"{d}/{sport}", "abc123", get=service())
+                calls.clear(); fetch(sport, f"{d}/{sport}", "abc123", get=service())
                 self.assertEqual((len(calls[1][1]["markets"].split(",")), calls[1][0].endswith("/events/abc123/odds")), (n, True))
             for bad in (dict(remaining=102), dict(used=398), dict(remaining=None)):
                 calls.clear()
                 with self.assertRaises(F.QuotaStop):
-                    F.fetch("CBB", d + "/b", get=service(**bad))
+                    fetch("CBB", d + "/b", get=service(**bad))
                 self.assertEqual([c[1] for c in calls], [None])    # stopped before the paid call
             with self.assertRaisesRegex(F.QuotaStop, "saved in"):
-                F.fetch("CBB", d + "/c", get=service(last=9))
+                fetch("CBB", d + "/c", get=service(last=9))
             calls.clear()
             with self.assertRaisesRegex(ValueError, "OUTSIDE_PUBLIC_REPO"):
-                F.fetch("CBB", os.path.dirname(os.path.abspath(F.__file__)), get=service())
+                fetch("CBB", os.path.dirname(os.path.abspath(F.__file__)), get=service())
             with self.assertRaisesRegex(ValueError, "GAME_ID"):
-                F.fetch("CBB", d, "../x", get=service())
+                fetch("CBB", d, "../x", get=service())
             self.assertEqual(calls, [])
 
 
