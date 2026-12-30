@@ -57,16 +57,28 @@ class Feed(unittest.TestCase):
         r, _ = answers(board([spread(108, -130)], [spread(-110, -110, key="spreads_h1")]))
         self.assertEqual({x["status"] for x in r}, {"NO_PRICE"})
 
-    def test_an_alternate_line_is_the_same_bet_as_a_main_line(self):
+    def test_an_alternate_line_is_never_admitted_even_when_it_repeats_the_main_line(self):
+        # Owner rule: NO ALTS. An alternate market is left out by name, never read as the main line.
         alt = market("alternate_spreads", *spread(-110, -110)["outcomes"], *spread(150, -180, 1.5)["outcomes"])
         r, left = answers(board([spread(108, -130), market("alternate_spreads", *spread(108, -130)["outcomes"])], [alt]))
-        self.assertEqual((len(r), r[0]["status"], left), (2, "CANDIDATE", []))    # listed twice at one price: counted once
+        self.assertEqual((len(r), {x["status"] for x in r}), (2, {"NO_PRICE"}))
+        self.assertEqual(len(left), 4)
+        self.assertTrue(all("NO_ALTS" in why for _, why in left), left)
+        r, left = answers(board([spread(108, -130)], [spread(-110, -110)]))
+        self.assertEqual((len(r), r[0]["status"], left), (2, "CANDIDATE", []))
 
     def test_opposite_signs_are_two_different_lines(self):
-        m = market("alternate_spreads", *spread(-110, -110, 3.5)["outcomes"], *spread(-400, 300, -3.5)["outcomes"])
+        m = market("spreads", *spread(-110, -110, 3.5)["outcomes"], *spread(-400, 300, -3.5)["outcomes"])
         dk, _, left = F.rows([event({"draftkings": [m]})], "x")
         self.assertEqual(sorted((r["side_a"], r["line_a"], r["line_b"], r["price_a"]) for r in dk),
                          [("Red Hawks", "+3.5", "-3.5", "-110"), ("Red Hawks", "-3.5", "+3.5", "-400")])
+        self.assertEqual(left, [])
+
+    def test_alternate_markets_are_left_out_by_name(self):
+        for key in ("alternate_spreads", "alternate_totals", "alternate_team_totals_h1", "player_points_alternate"):
+            dk, others, left = F.rows([event({"draftkings": [market(key, *spread(-110, -110)["outcomes"])],
+                                             "fanduel": [market(key, *spread(-110, -110)["outcomes"])]})], "x")
+            self.assertEqual((dk, others, [w for _, w in left]), ([], [], ["NO_ALTS: alternate lines are never admitted (owner rule)"] * 2), key)
 
     def test_touchdown_price_with_no_other_side(self):
         dk, _, _ = F.rows([event({"draftkings": [market("player_anytime_td", out("Yes", 340, who="B. Jones"))]}, sport="americanfootball_nfl")], "x")
@@ -127,7 +139,7 @@ class Feed(unittest.TestCase):
             self.assertEqual(os.stat(f"{d}/a/{saved[0]}").st_mode & 0o777, 0o600)
             self.assertEqual((calls[1][0], calls[1][1]["markets"]), ("/sports/basketball_ncaab/odds", "h2h,spreads,totals"))
             self.assertLessEqual(len(calls[1][1]["bookmakers"].split(",")), 10)    # more would double the cost
-            for sport, n in (("CFB", 9), ("NFL", 15)):    # no college player props
+            for sport, n in (("CFB", 7), ("NFL", 13)):    # no college player props, and no alternates (NO ALTS)
                 calls.clear(); fetch(sport, f"{d}/{sport}", "abc123", get=service())
                 self.assertEqual((len(calls[1][1]["markets"].split(",")), calls[1][0].endswith("/events/abc123/odds")), (n, True))
             for bad in (dict(remaining=102), dict(used=398), dict(remaining=None)):

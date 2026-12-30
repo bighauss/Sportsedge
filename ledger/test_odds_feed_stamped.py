@@ -11,15 +11,22 @@ import odds_feed as F
 KEY = "test-only-odds-key"
 
 
+def _recent():
+    """A provider time a minute ago, so the fixture stays inside the freshness window whenever the test runs."""
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def fixture():
+    seen = _recent()
     def book(name):
-        return {"key": name, "last_update": "2026-12-30T12:00:00Z", "markets": [
-            {"key": "h2h", "last_update": "2026-12-30T12:00:00Z", "outcomes": [
+        return {"key": name, "last_update": seen, "markets": [
+            {"key": "h2h", "last_update": seen, "outcomes": [
                 {"name": "Example Home Hawks", "price": -120}, {"name": "Example Away Owls", "price": 100}]},
-            {"key": "spreads", "last_update": "2026-12-30T12:01:00Z", "outcomes": [
+            {"key": "spreads", "last_update": seen, "outcomes": [
                 {"name": "Example Home Hawks", "price": -110, "point": -3.5},
                 {"name": "Example Away Owls", "price": -110, "point": 3.5}]},
-            {"key": "totals", "last_update": "2026-12-30T12:02:00Z", "outcomes": [
+            {"key": "totals", "last_update": seen, "outcomes": [
                 {"name": "Over", "price": -105, "point": 140.5}, {"name": "Under", "price": -115, "point": 140.5}]}]}
     return [{"id": "abc123", "sport_key": "basketball_ncaab", "commence_time": "2099-01-02T00:00:00Z",
              "home_team": "Example Home Hawks", "away_team": "Example Away Owls",
@@ -116,8 +123,10 @@ def test_cli_pull_writes_a_private_stamped_board(http, tmp_path):
         assert (r["mode"], r["units"], r["source"]) == ("PAPER", 0, "TheOddsAPI")
         assert r["home_team"] == "Example Home Hawks" and r["away_team"] == "Example Away Owls"
         assert r["timing"] == "PREGAME"
-    assert [r["observed_utc"] for r in b["rows"][:6:2]] == [
-        "2026-12-30T12:00:00.000000Z", "2026-12-30T12:01:00.000000Z", "2026-12-30T12:02:00.000000Z"]
+    fixture_seen = {m["last_update"] for bk in http.doc[0]["bookmakers"] for m in bk["markets"]}
+    assert len(fixture_seen) == 1
+    assert {r["observed_utc"] for r in b["rows"]} == {t.replace("Z", ".000000Z") for t in fixture_seen}
+    assert all(r["evaluated_utc"] == b["captured_utc"] for r in b["rows"])
     assert b["left_out"] == [] and b["price_of_record"] == "draftkings"
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     for p in folder.iterdir():
@@ -209,7 +218,7 @@ def test_redirects_are_refused():
 
 def test_single_game_uses_current_event_endpoint(http, tmp_path):
     http.doc = http.doc[0]
-    http.after = {"x-requests-remaining": "429", "x-requests-used": "71", "x-requests-last": "9"}
+    http.after = {"x-requests-remaining": "431", "x-requests-used": "69", "x-requests-last": "7"}    # 7 markets: no alternates
     raw, _ = F.fetch("CBB", tmp_path / "p", "abc123", owner_request="run it")
     b = F.verify_board(F.board_path(raw))
     assert b["request"]["url"].endswith("/v4/sports/basketball_ncaab/events/abc123/odds")

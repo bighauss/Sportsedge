@@ -3,7 +3,8 @@
     python ledger/odds_feed.py --fetch CBB PRIVATE_DIR --owner-says "run it"
         every game: moneyline, spread, total (3 credits)
     python ledger/odds_feed.py --fetch CBB PRIVATE_DIR GAME_ID --owner-says "run it"
-        one game: main lines, team totals, first half, alternates (up to 9 credits), and player props in the NFL (up to 15)
+        one game: main lines, team totals, first half (up to 7 credits), and player props in the NFL (up to 13).
+        Alternate lines are never requested or admitted (owner rule: NO ALTS).
     python ledger/odds_feed.py SAVED.board.json                    verify a stamped board (offline)
     python ledger/odds_feed.py SAVED_RESPONSE.json                 read a saved response again (offline)
 
@@ -16,7 +17,7 @@ Owner rulings (Dec 23 and 24, 2026): free plan only; current odds only, never hi
 Each pull writes the unchanged response and a separate create-only .board.json with provenance, both outside the repository.
 """
 import hashlib, json, math, os, re, sys, urllib.error, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
@@ -28,7 +29,7 @@ from sportsedge.odds.free_odds_aggregator_intake import private_archive_root, st
 SPORTS = {"americanfootball_nfl": "NFL", "americanfootball_ncaaf": "CFB", "basketball_ncaab": "CBB"}
 BOOKS = ("draftkings", "fanduel", "betmgm", "betrivers", "betonlineag", "bovada", "espnbet", "hardrockbet")    # up to 10 cost the same as 1
 MAIN = ("h2h", "spreads", "totals")
-ONE_GAME = MAIN + ("team_totals", "h2h_h1", "spreads_h1", "totals_h1", "alternate_spreads", "alternate_totals")
+ONE_GAME = MAIN + ("team_totals", "h2h_h1", "spreads_h1", "totals_h1")    # NO ALTS: alternate markets are never requested
 NFL_PROPS = ("player_pass_yds", "player_pass_tds", "player_rush_yds", "player_reception_yds", "player_receptions", "player_anytime_td")
 PERIODS = {"h1": "1H ", "h2": "2H ", "q1": "1Q ", "q2": "2Q ", "q3": "3Q ", "q4": "4Q "}
 KINDS = {"h2h": "Moneyline", "spreads": "Spread", "totals": "Total", "team_totals": "Team Total", "player_anytime_td": "Anytime TD"}
@@ -52,12 +53,16 @@ def _team(name, sport):
     return name
 
 
+def _is_alt(key):
+    """Owner rule: NO ALTS. True for any alternate market key, e.g. alternate_spreads or player_points_alternate."""
+    return isinstance(key, str) and bool(re.search(r"(?:^|_)alt(?:ernate)?(?:_|$)", key.lower()))
+
+
 def _market(key):
-    """'alternate_team_totals_h1' -> ('1H Team Total', 'team_totals'). An alternate line is the same bet as a main line."""
+    """'team_totals_h1' -> ('1H Team Total', 'team_totals'). Alternate markets are refused (owner rule: NO ALTS)."""
+    if _is_alt(key):
+        raise ValueError("NO_ALTS: alternate lines are never admitted (owner rule)")
     base, period = (key[:-3], PERIODS[key[-2:]]) if key[-3:-2] == "_" and key[-2:] in PERIODS else (key, "")
-    base = base.removeprefix("alternate_")
-    if base.startswith("player_"):
-        base = base.removesuffix("_alternate")
     if base not in KINDS and not base.startswith("player_"):
         raise ValueError("MARKET_NOT_SUPPORTED")
     return period + KINDS.get(base, base.replace("_", " ")), base
@@ -101,10 +106,12 @@ def rows(events, source):
                     name, base = _market(m["key"])
                     if _utc(m.get("last_update")) is None:
                         raise ValueError("NO_TIME_SEEN")
+                    if not isinstance(ev.get("id"), str) or not ev["id"].strip():
+                        raise ValueError("NO_EVENT_ID: comparisons need the exact event ID")
                     for sa, la, pa, sb, lb, pb in _pairs(ev, base, m["outcomes"]):
                         r = dict(sport=sport, event_id=ev["id"], game=game, start_utc=ev["commence_time"], market=name, side_a=sa, line_a=la,
                                  price_a=str(pa), side_b=sb, line_b=lb, price_b=str(pb), seen_utc=m["last_update"], screenshot=source)
-                        # the main line is listed again among the alternates: keep one copy if the prices agree
+                        # the same bet listed twice at one price is kept once
                         made.setdefault((name, sa, la, str(pa), str(pb)), r)
                 except (KeyError, ValueError, TypeError) as exc:
                     out.append((f"{game}, {book.get('key')}, {m.get('key')}", str(exc) or type(exc).__name__))
@@ -146,6 +153,8 @@ def guarded_http_get(path, params, key):
         raise ValueError("ENDPOINT_NOT_ALLOWED")
     if current and (not isinstance(params, dict) or set(params) != {"bookmakers", "markets", "oddsFormat", "dateFormat"}):
         raise ValueError("REQUEST_PARAMS_NOT_ALLOWED")
+    if current and any(_is_alt(m.strip()) for m in str(params["markets"]).split(",")):
+        raise ValueError("NO_ALTS: alternate markets are never requested (owner rule)")
     opener = urllib.request.build_opener(_NoRedirect())
     return http_get(path, params, key, opener=opener.open)
 
@@ -170,6 +179,17 @@ def _private_root(folder):
 
 def _number(v):
     return type(v) in (int, float) and math.isfinite(v)
+
+
+def _timing(seen, book_seen, captured, start):
+    """PREGAME only when observed and captured before tip and not stale at the capture/evaluation clock."""
+    if captured >= start or seen >= start or (book_seen is not None and book_seen >= start):
+        return "NOT_PREGAME"
+    if seen > captured or (book_seen is not None and book_seen > captured):
+        return "NOT_PREGAME"
+    if captured - seen > timedelta(minutes=K.MAX_AGE_MIN):
+        return "STALE"
+    return "PREGAME"
 
 
 def stamped_rows(events, sport, captured_utc, raw_sha):
@@ -212,9 +232,21 @@ def stamped_rows(events, sport, captured_utc, raw_sha):
                     if not isinstance(key, str) or not isinstance(m.get("outcomes"), list):
                         raise ValueError("MARKET_NOT_RECOGNIZED")
                     _market(key)
+                    if _is_alt(key):
+                        raise ValueError("NO_ALTS: alternate lines are never admitted (owner rule)")
                     seen = _utc(m.get("last_update")) if isinstance(m.get("last_update"), str) else None
                     if seen is None:
                         raise ValueError("NO_TIME_SEEN")
+                    book_seen = None
+                    if book.get("last_update") is not None:
+                        book_seen = _utc(book["last_update"]) if isinstance(book["last_update"], str) else None
+                        if book_seen is None:
+                            raise ValueError("BOOK_TIME_NOT_RECOGNIZED")
+                    captured = _utc(captured_utc)
+                    if captured is None:
+                        raise ValueError("NO_CAPTURE_TIME")
+                    if seen > captured or (book_seen is not None and book_seen > captured):
+                        raise ValueError("OBSERVED_AFTER_CAPTURE")
                     made = []
                     for o in m["outcomes"]:
                         if not isinstance(o, dict) or not isinstance(o.get("name"), str) or not o["name"].strip():
@@ -231,7 +263,8 @@ def stamped_rows(events, sport, captured_utc, raw_sha):
                             selection=o["name"], description=o.get("description"), point=point, price=price,
                             observed_utc=_stamp(seen), book_last_update=book.get("last_update"),
                             market_last_update=m["last_update"], captured_utc=captured_utc,
-                            timing="PREGAME" if _utc(captured_utc) < start and seen < start else "NOT_PREGAME",
+                            evaluated_utc=captured_utc,
+                            timing=_timing(seen, book_seen, captured, start),
                             source=SOURCE, payload_sha256=raw_sha, mode="PAPER", units=0))
                     result.extend(made)
                 except (KeyError, ValueError, TypeError, AttributeError) as exc:
@@ -249,6 +282,8 @@ def fetch(sport, folder, game_id=None, get=None, *, owner_request=None):
         raise PermissionError("LOCAL_PULLS_ONLY: The Odds API key is a local secret")
     code = {v: k for k, v in SPORTS.items()}[sport]
     markets = ONE_GAME + (NFL_PROPS if sport == "NFL" else ()) if game_id else MAIN
+    if any(_is_alt(m) for m in markets):
+        raise ValueError("NO_ALTS: alternate markets are never requested (owner rule)")
     if game_id is not None and (not isinstance(game_id, str) or not game_id.isascii() or not game_id.isalnum()):
         raise ValueError("GAME_ID_INVALID")
     root = _private_root(folder)

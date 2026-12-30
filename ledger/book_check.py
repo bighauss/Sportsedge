@@ -18,7 +18,7 @@ line (ledger/line_move.py) and the result says so.
 The five limits below are starting guesses, set before any real comparison was made. Nothing here has been graded: see
 ledger/BOOK_CHECK_PLAN.md. A CANDIDATE is a paper note, not a bet.
 """
-import csv, os, statistics, sys
+import csv, os, re, statistics, sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +27,9 @@ from boost_check import SCOPE, dec, fair  # noqa: E402
 from prediction_log import _american, _utc  # noqa: E402
 
 MIN_BOOKS, MAX_AGE_MIN, MAX_SPREAD, MIN_EV, MAX_EV = 3, 10, 0.04, 0.02, 0.10
+# Owner rule: NO ALTS EVER. An alternate line is never compared, even when it repeats the main line.
+ALT_RE = re.compile(r"(?<![a-z])alt(?:ernate|\.)?(?=[^a-z]|$|spread|total|line|tt|ml)", re.I)
+ALT_FLAG_KEYS = ("alt", "is_alt", "alternate", "is_alternate", "alternate_line", "is_alternate_line")
 # Brands that share one odds feed or owner count once: two logos are not two opinions.
 SAME_SOURCE = {"betrivers": "kambi", "sugarhouse": "kambi", "unibet": "kambi", "borgata": "betmgm", "williamhill": "caesars",
                "williamhillus": "caesars", "thescorebet": "espnbet", "lowvig": "betonlineag", "betonline": "betonlineag"}
@@ -37,9 +40,32 @@ def _source(book):
     return SAME_SOURCE.get(name, name)
 
 
+def _event_id(r):
+    """The provider event ID. Comparisons need the exact same ID on both sides; a missing ID fails closed."""
+    value = r.get("event_id")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("NO_EVENT_ID: comparisons need the exact event ID")
+    return value.strip()
+
+
+def _refuse_alt(r):
+    """Owner rule: NO ALTS. Refuse any row whose market is labelled or flagged as an alternate line."""
+    if ALT_RE.search(str(r.get("market", ""))) or \
+            any(r.get(k) not in (None, False, 0, "", "false", "False") for k in ALT_FLAG_KEYS):
+        raise ValueError("NO_ALTS: alternate lines are never admitted (owner rule)")
+
+
+def _clock(seen, now):
+    """Fail closed on an observation after the evaluation time or older than MAX_AGE_MIN at evaluation."""
+    if seen > now:
+        raise ValueError("OBSERVED_AFTER_EVALUATION")
+    if now - seen > timedelta(minutes=MAX_AGE_MIN):
+        raise ValueError(f"STALE_AT_EVALUATION: more than {MAX_AGE_MIN} minutes before evaluation")
+
+
 def _bet(r, side):
     line = (r["line_" + side] or "").strip()
-    return (r["sport"].strip(), r["game"].strip(), _utc(r["start_utc"]), r["market"].strip().lower(),
+    return (_event_id(r), r["sport"].strip(), r["game"].strip(), _utc(r["start_utc"]), r["market"].strip().lower(),
             r["side_" + side].strip().lower(), float(line) if line else None)
 
 
@@ -49,6 +75,8 @@ def _others(rows):
     for r in rows:
         tag = f"{r.get('book')}: {r.get('game')} | {r.get('market')} | {r.get('side_a')} {r.get('line_a')}".strip()
         try:
+            _refuse_alt(r)
+            _event_id(r)
             source, seen, start = _source(r["book"]), _utc(r["seen_utc"]), _utc(r["start_utc"])
             if source in ("", "draftkings", "dk"):
                 raise ValueError("NOT_ANOTHER_BOOK")
@@ -67,31 +95,37 @@ def _others(rows):
 
 def _near(bet, others):
     """Prices for the same side at another line, read at this one. The nearest line of each book is used."""
-    sport, game, start, market, who, line = bet
+    event_id, sport, game, start, market, who, line = bet
     if line is None or not L.known(sport, market):
         return []
     near = {}
     for b, quotes in others.items():
-        if b[:5] == bet[:5] and b[5] is not None and abs(b[5] - line) <= L.MAX_MOVE:
+        if b[:6] == bet[:6] and b[6] is not None and abs(b[6] - line) <= L.MAX_MOVE:
             for source, chance, t in quotes:
-                if source not in near or abs(b[5] - line) < abs(near[source][0] - line):
-                    near[source] = (b[5], chance, t)
+                if source not in near or abs(b[6] - line) < abs(near[source][0] - line):
+                    near[source] = (b[6], chance, t)
     side = who.split()[0] if market == "total" else who
     return [(s, L.moved(sport, market, side, x, c, line), t) for s, (x, c, t) in near.items()]
 
 
 def _judge(r, side, others, now):
     """(status, reason, fair chance, value per $1, books used) for one DraftKings side."""
+    _refuse_alt(r)
+    _event_id(r)
     seen, start = _utc(r["seen_utc"]), _utc(r["start_utc"])
     if seen is None or start is None or seen >= start or start <= now:
         return "SKIPPED", "STARTED_OR_BAD_TIME", None, None, 0
+    try:
+        _clock(seen, now)
+    except ValueError as exc:
+        return "SKIPPED", str(exc), None, None, 0
     if any(SCOPE.excluded(t.strip()) for t in r["game"].split("@")):
         return "SKIPPED", SCOPE.EXCLUSION_REASON, None, None, 0
     price = _american(r["price_" + side])
     def voices(quotes):
         by = {}
         for source, chance, t in quotes:
-            if abs(t - seen) <= timedelta(minutes=MAX_AGE_MIN):
+            if t <= now and now - t <= timedelta(minutes=MAX_AGE_MIN) and abs(t - seen) <= timedelta(minutes=MAX_AGE_MIN):
                 by.setdefault(source, []).append(chance)
         return {k: min(v) for k, v in by.items()}    # one voice per source, its least generous
     bet, moved = _bet(r, side), ""
