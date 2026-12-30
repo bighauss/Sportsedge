@@ -1,0 +1,86 @@
+{
+  "source": "nflverse/nflverse-data public GitHub release assets (CC-BY 4.0, free, no odds, no DraftKings)",
+  "user_agent": "sportsedge-research",
+  "captured_utc_start": "2026-12-30T13:20:19Z",
+  "captured_utc_end": "2026-12-30T13:20:23Z",
+  "note": "Raw files are NOT committed; place them in one directory and pass it to v3.py, which refuses any file whose sha256 differs.",
+  "files": [
+    {
+      "file": "games.csv",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv",
+      "bytes": 2197383,
+      "sha256": "0062674ef020f8d2bce5add53148ad7f1d2ed635406f870217038d6b5c0da82c",
+      "captured_utc": "2026-12-30T13:20:19Z"
+    },
+    {
+      "file": "play_by_play_2017.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2017.parquet",
+      "bytes": 20822225,
+      "sha256": "0d7f3508ce655da12672c92341159e058640f80b3d8f0c8b1b649b77e4b520e2",
+      "captured_utc": "2026-12-30T13:20:19Z"
+    },
+    {
+      "file": "play_by_play_2018.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2018.parquet",
+      "bytes": 20807683,
+      "sha256": "f7094b6b7e823a7fbd77702200a96596ca8ae838764eb43237df2b4f2f3006dc",
+      "captured_utc": "2026-12-30T13:20:19Z"
+    },
+    {
+      "file": "play_by_play_2019.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2019.parquet",
+      "bytes": 20903448,
+      "sha256": "c336c366cdbc64eed18ada671a8dbe916051ea975f87ca2c454827633ed5353d",
+      "captured_utc": "2026-12-30T13:20:20Z"
+    },
+    {
+      "file": "play_by_play_2020.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2020.parquet",
+      "bytes": 21057106,
+      "sha256": "05542194fdf3eed4b99d52847bba784bea3bea77448efa3b3acd6b640b5ab554",
+      "captured_utc": "2026-12-30T13:20:20Z"
+    },
+    {
+      "file": "play_by_play_2021.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2021.parquet",
+      "bytes": 22101570,
+      "sha256": "4fa691f7e5db3c4ddb61b244f221e993779380166ed6cd20da7673a5bf3cc176",
+      "captured_utc": "2026-12-30T13:20:20Z"
+    },
+    {
+      "file": "play_by_play_2022.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2022.parquet",
+      "bytes": 22234869,
+      "sha256": "0016adff5a7aa07463042cabea026fd2e002d2fa013f54ee7a4650b90181e59f",
+      "captured_utc": "2026-12-30T13:20:21Z"
+    },
+    {
+      "file": "play_by_play_2023.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2023.parquet",
+      "bytes": 22380539,
+      "sha256": "9e829a9dc15d240de5254e4c1dc965507a980bc30db59ec80293505c09c0005f",
+      "captured_utc": "2026-12-30T13:20:22Z"
+    },
+    {
+      "file": "play_by_play_2024.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2024.parquet",
+      "bytes": 22221637,
+      "sha256": "21965d501d33380e2f20a0b3330be18317c0111eb22e0b58e06f58c8dbc628d9",
+      "captured_utc": "2026-12-30T13:20:22Z"
+    },
+    {
+      "file": "play_by_play_2025.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2025.parquet",
+      "bytes": 22156343,
+      "sha256": "2630195f81ef6ddbcc163fd9167eff2ea7a6a0a2bfc38fefbaaa59e7f5897321",
+      "captured_utc": "2026-12-30T13:20:23Z"
+    },
+    {
+      "file": "play_by_play_2026.parquet",
+      "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "bytes": 19044327,
+      "sha256": "4a91413ae0260de2cd3b40ddbe369207aadd519440bfa4042548a7a67cb79c45",
+      "captured_utc": "2026-12-30T13:20:23Z"
+    }
+  ]
+}
