@@ -42,8 +42,11 @@ class CrosswalkTableInvariants(unittest.TestCase):
         # 91 verified games * 2 teams = 182 (Florida Gators is 0 because its only game is Jan 2)
         self.assertEqual(sum(int(r["verified_game_count"]) for r in rows), 182)
         cw = CW.load_crosswalk()
-        self.assertEqual(len(cw), 169)
-        self.assertEqual(len(set(cw.values())), 169)  # zero target collisions
+        # Florida Gators has verified_game_count 0 (no game attestation): excluded from binding.
+        self.assertEqual(CW.unattested_board_names(), frozenset({"Florida Gators"}))
+        self.assertEqual(len(cw), 168)
+        self.assertNotIn("Florida Gators", cw)
+        self.assertEqual(len(set(cw.values())), 168)  # zero target collisions
 
     def test_loader_rejects_duplicate_keys_and_target_collisions(self):
         with tempfile.TemporaryDirectory() as td:
@@ -235,10 +238,13 @@ class Dec30SavedFixtureReplay(unittest.TestCase):
         res = CW.verify_game_pairing(board_raw, cbbd_games)
         self.assertEqual(len(res["verified"]), 65)
         self.assertEqual(len(res["flipped"]), 0)
-        self.assertEqual(len(res["failed"]), 0)
-        self.assertEqual(len(res["outside_window"]), 1)
-        self.assertEqual(res["outside_window"][0]["away"], "Florida Gators")
-        self.assertEqual(res["outside_window"][0]["home"], "Texas Longhorns")
+        # Florida Gators is unattested and excluded, so its Jan 2 game is refused as UNMAPPED_TEAM
+        # instead of being reported OUTSIDE_CBBD_CAPTURE_WINDOW.
+        self.assertEqual(len(res["failed"]), 1)
+        self.assertEqual(res["failed"][0]["reason"], "UNMAPPED_TEAM")
+        self.assertEqual(res["failed"][0]["away"], "Florida Gators")
+        self.assertEqual(len(res["outside_window"]), 0)
+        self.assertEqual(res["failed"][0]["home"], "Texas Longhorns")
         self.assertLessEqual(res["max_tip_delta_s"], 900.0)
 
     def test_dec30_board_dk_engine_binds_every_projected_game_spread_and_total(self):

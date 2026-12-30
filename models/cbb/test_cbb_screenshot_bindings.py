@@ -133,5 +133,67 @@ class NeutralResolution(unittest.TestCase):
             self.assertEqual(audit, [])
 
 
+class NonfiniteScreenshotLines(unittest.TestCase):
+    """Audit #687 comment 8221765031: NaN/inf source lines must not be bound (fail closed)."""
+    NONFINITE = ("nan", "NaN", "-nan", "inf", "-inf", "Infinity", float("nan"), float("inf"))
+
+    def test_each_nonfinite_source_line_is_not_bound(self):
+        for field in ("spread", "total", "tth", "tta"):
+            for bad in self.NONFINITE:
+                with self.subTest(field=field, line=bad):
+                    board = game(**{field: bad})
+                    out, audit = R.bind_screenshot_events(board)
+                    self.assertTrue(all(R.board_event_id(b) is None for b in out))
+                    self.assertEqual(audit[0]["status"], "NOT_BOUND:LINE_NONFINITE")
+                    self.assertIsNone(audit[0]["key"])
+
+    def test_cancelling_infinities_are_not_bound(self):
+        for kw in ({ "spread": "inf", "total": "inf", "tth": "inf", "tta": "inf"},
+                   {"spread": "-inf", "tth": "inf", "tta": "inf"},
+                   {"total": "inf", "tth": "inf", "tta": "inf"}):
+            with self.subTest(**kw):
+                out, audit = R.bind_screenshot_events(game(**kw))
+                self.assertTrue(all(R.board_event_id(b) is None for b in out))
+                self.assertEqual(audit[0]["status"], "NOT_BOUND:LINE_NONFINITE")
+
+    def test_finite_controls_still_bind_and_unrelated_valid_game_is_kept(self):
+        out, audit = R.bind_screenshot_events(game())
+        self.assertEqual(audit[0]["status"], "BOUND")
+        bad = game(home="Synthetic 4", away="Synthetic 3", spread="nan")
+        good = game()
+        out, audit = R.bind_screenshot_events(bad + good)
+        status = {a["game"]: a["status"] for a in audit}
+        self.assertEqual(status["Synthetic 3 @ Synthetic 4"], "NOT_BOUND:LINE_NONFINITE")
+        self.assertEqual(status["Synthetic 2 @ Synthetic 1"], "BOUND")
+        for b in out:
+            if b["home"] == "Synthetic 1":
+                self.assertTrue(R.board_event_id(b).startswith("SCREENSHOT-"))
+            else:
+                self.assertIsNone(R.board_event_id(b))
+
+    def test_reversed_neutral_game_with_nonfinite_line_does_not_admit_its_ml(self):
+        def board(spread):
+            rows = game(home="Synthetic 4", away="Synthetic 3", spread=spread)
+            for x in rows:
+                if x["market"] == "ML":
+                    x["price_a"], x["price_b"] = "-150", "+130"
+            return rows
+        def ml_status(spread):
+            with __import__("tempfile").TemporaryDirectory() as d:
+                card, _, extra = T.run(d, board_rows=board(spread), totals_order_verified=True)
+            g = next(r for r in card["rows"] if r["game_id"] == "9002")
+            ml = next(m for m in g["markets"] if m["market"] == "moneyline")
+            return extra, ml["status"]
+        extra, status = ml_status("-5.5")
+        self.assertEqual(extra["screenshot_bindings"][0]["status"], "BOUND")
+        self.assertEqual(status, "PRICED_PAPER")          # finite control: reversal admits the ML
+        for bad in ("nan", "inf"):
+            with self.subTest(line=bad):
+                extra, status = ml_status(bad)
+                self.assertEqual(extra["screenshot_bindings"][0]["status"], "NOT_BOUND:LINE_NONFINITE")
+                self.assertEqual(extra["neutral_side_realignments"], [])
+                self.assertNotEqual(status, "PRICED_PAPER")
+
+
 if __name__ == "__main__":
     unittest.main()

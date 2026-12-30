@@ -224,8 +224,28 @@ def load_crosswalk_rows(path: Path = CROSSWALK_CSV) -> list[dict[str, str]]:
 
 @lru_cache(maxsize=8)
 def load_crosswalk(path: Path = CROSSWALK_CSV) -> dict[str, str]:
-    """Return validated exact mapping `{oddsapi_name: cbbd_name}`."""
-    return {r["oddsapi_name"].strip(): r["cbbd_name"].strip() for r in load_crosswalk_rows(path)}
+    """Return validated exact mapping `{oddsapi_name: cbbd_name}` for runtime binding.
+
+    Only rows with game-level attestation (`verified_game_count` >= 1) are bindable.
+    A row with no verified game (Florida Gators, whose only board appearance is a
+    Jan 2 game outside the CBBD capture window) is excluded: it resolves to None and
+    fails closed until a captured game attests it.
+    """
+    return {
+        r["oddsapi_name"].strip(): r["cbbd_name"].strip()
+        for r in load_crosswalk_rows(path)
+        if int(r["verified_game_count"].strip()) >= 1
+    }
+
+
+@lru_cache(maxsize=8)
+def unattested_board_names(path: Path = CROSSWALK_CSV) -> frozenset[str]:
+    """Board names present in the versioned table but excluded for lack of game attestation."""
+    return frozenset(
+        r["oddsapi_name"].strip()
+        for r in load_crosswalk_rows(path)
+        if int(r["verified_game_count"].strip()) < 1
+    )
 
 
 def lookup_board_name(
@@ -252,6 +272,44 @@ def _parse_utc(ts: str) -> datetime:
     return d.astimezone(timezone.utc)
 
 
+def _cbbd_id(value: object) -> str | None:
+    """Canonical CBBD game id as non-empty text, or None when absent/invalid."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else None
+    if isinstance(value, str):
+        return value.strip() or None
+    return None
+
+
+def _board_identity(bg: Mapping[str, object]) -> tuple[str | None, str | None, str]:
+    """Typed board (home, away, tip). Conflicting aliases or non-text values give None."""
+    if not isinstance(bg, Mapping):
+        return None, None, ""
+
+    def pick(keys):
+        vals = []
+        for k in keys:
+            v = bg.get(k)
+            if v is None:
+                continue
+            if not isinstance(v, str):
+                return None, False
+            if v.strip():
+                vals.append(v.strip())
+        if any(v != vals[0] for v in vals[1:]):
+            return None, False
+        return (vals[0] if vals else ""), True
+
+    home, ok_h = pick(("home_team", "home"))
+    away, ok_a = pick(("away_team", "away"))
+    tip, ok_t = pick(("commence_time", "tip_utc"))
+    return (home if ok_h and home else None), (away if ok_a and away else None), (tip if ok_t else "")
+
+
 def verify_game_pairing(
     board_games: Iterable[Mapping[str, str]],
     cbbd_games: Iterable[Mapping[str, object]],
@@ -266,17 +324,29 @@ def verify_game_pairing(
     Each CBBD game mapping must carry `homeTeam`, `awayTeam`, and `startDate`.
     """
     table = load_crosswalk() if crosswalk is None else crosswalk
-    cbbd_index: list[tuple[str, str, datetime, object]] = []
+    cbbd_index: list[tuple[str, str, datetime, str]] = []
     cbbd_tips: list[datetime] = []
+    unidentified: list[tuple[str, str, datetime]] = []
     for g in cbbd_games:
-        h = str(g.get("homeTeam") or "").strip()
-        a = str(g.get("awayTeam") or "").strip()
-        sd = g.get("startDate")
-        if not h or not a or not sd:
+        if not isinstance(g, Mapping):
             continue
-        tip = _parse_utc(str(sd))
-        cbbd_index.append((h, a, tip, g.get("id")))
+        h = g.get("homeTeam")
+        a = g.get("awayTeam")
+        sd = g.get("startDate")
+        if not isinstance(h, str) or not isinstance(a, str) or not h.strip() or not a.strip() or not sd:
+            continue
+        h, a = h.strip(), a.strip()
+        try:
+            tip = _parse_utc(str(sd))
+        except (ValueError, TypeError):
+            continue
+        cid = _cbbd_id(g.get("id"))
         cbbd_tips.append(tip)
+        if cid is None:
+            # A CBBD game without an id cannot attest a pairing.
+            unidentified.append((h, a, tip))
+            continue
+        cbbd_index.append((h, a, tip, cid))
 
     max_cbbd_tip = max(cbbd_tips) if cbbd_tips else None
     min_cbbd_tip = min(cbbd_tips) if cbbd_tips else None
@@ -287,10 +357,18 @@ def verify_game_pairing(
     outside_window: list[dict[str, object]] = []
 
     for bg in board_games:
-        raw_home = str(bg.get("home_team") or bg.get("home") or "").strip()
-        raw_away = str(bg.get("away_team") or bg.get("away") or "").strip()
-        raw_tip = str(bg.get("commence_time") or bg.get("tip_utc") or "").strip()
-        tip = _parse_utc(raw_tip)
+        raw_home, raw_away, raw_tip = _board_identity(bg)
+        try:
+            if raw_home is None or raw_away is None or not raw_tip:
+                raise ValueError("BOARD_IDENTITY_INCOMPLETE")
+            tip = _parse_utc(raw_tip)
+        except (ValueError, TypeError):
+            failed.append({
+                "away": raw_away, "home": raw_home, "tip_utc": raw_tip,
+                "mapped_away": None, "mapped_home": None,
+                "reason": "BOARD_TIP_OR_TEAMS_MISSING_OR_INVALID",
+            })
+            continue
 
         mapped_home = lookup_board_name(raw_home, table)
         mapped_away = lookup_board_name(raw_away, table)
@@ -331,6 +409,16 @@ def verify_game_pairing(
                 "away": raw_away, "home": raw_home, "tip_utc": raw_tip,
                 "mapped_away": mapped_away, "mapped_home": mapped_home,
                 "reason": "AMBIGUOUS_CBBD_GAME",
+            })
+        elif any(
+            ((ch == mapped_home and ca == mapped_away) or (ch == mapped_away and ca == mapped_home))
+            and abs((ctip - tip).total_seconds()) <= tip_window_s
+            for ch, ca, ctip in unidentified
+        ):
+            failed.append({
+                "away": raw_away, "home": raw_home, "tip_utc": raw_tip,
+                "mapped_away": mapped_away, "mapped_home": mapped_home,
+                "reason": "CBBD_GAME_ID_MISSING",
             })
         elif max_cbbd_tip is not None and (tip > max_cbbd_tip or (min_cbbd_tip is not None and tip < min_cbbd_tip)):
             outside_window.append({
