@@ -32,6 +32,7 @@ from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
 import cbb_r1_challenger as R1                     # noqa: E402
+import cbb_name_crosswalk as CW                    # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -64,6 +65,9 @@ DATED_BOARD_ALIASES = {
 }
 
 def cands(name, *, dated=False):
+    mapped = CW.lookup_board_name(name)
+    if mapped is not None:
+        return [norm(mapped)]
     n = norm(name)
     out = [n] + [a for a in ALIASES.get(n, []) if a != n]
     if dated and n in DATED_BOARD_ALIASES:
