@@ -1,6 +1,6 @@
 # Preregistration V3 (draft): CPOE and fourth-down terms (research only, PAPER / 0u)
 
-**Status: DRAFT, nothing fitted.** It was written on 2026-12-26 before any CPOE or fourth-down feature was computed or evaluated in this folder. No grep hit for `cpoe`, `fourth` or `4th` in `research/nfl_pbp_features` before this file. The draft becomes binding when it is committed *with* its runner and its dev choice, and before the confirmation run. Asked for on #687 (8099369187).
+**Status: BINDING (Dev committed 2026-12-30 before confirmation run).** It was written on 2026-12-26 before any CPOE or fourth-down feature was computed or evaluated in this folder. No grep hit for `cpoe`, `fourth` or `4th` in `research/nfl_pbp_features` before this file. The draft becomes binding when it is committed *with* its runner and its dev choice, and before the confirmation run. Asked for on #687 (8099369187).
 
 ## Why these two
 - V1 and V2 tested early-down SR, PROE, explosive rates and red-zone TD rate. V2 **failed** its 2026 holdout.
@@ -31,3 +31,14 @@ Each is a z-scored team-offense term added to R2 unchanged, through `v2.TermMode
 - **Inference:** Δ = MAE(R2) − MAE(spec). Game-clustered bootstrap, B = 2000, seed 20261226. Holm correction across the at most 4 confirmation specs (C1, F1, F2, combined).
 - **Adopt-candidate** only if Δ > 0, the raw 95% CI is above 0, and Holm p < 0.05. Even then it needs owner approval and the RISK_POLICY / Issue #10 gates. **R2 and `runit_nfl.py` are frozen through Week 18 and are not changed by this study.**
 - **Power:** with n ≈ 496, the CI half-width is about ±0.035. A fail is the expected outcome and will be reported plainly, with no retry on these games.
+
+## Binding Dev choice (committed before confirmation run, 2026-12-30)
+- **Runner:** `research/nfl_pbp_features/v3.py`
+- **Pinned input manifest:** `research/nfl_pbp_features/MANIFEST_V3.json` (nflverse PBP 2017–2026 + `games.csv`, CC-BY 4.0)
+- **Dev artifact:** `research/nfl_pbp_features/results_dev_v3.json` (n = 1,675 games, 2019–2024, 100.0% coverage)
+- **Chosen settings (max team-score MAE Δ on 2019–2024 Dev):**
+  - `C1` (`cpoe_off`): window = 32, k = 300 (Dev team Δ = +0.0207, 95% CI [+0.0052, +0.0366])
+  - `F1` (`go_rate_off`): window = 32, k = 30 (Dev team Δ = +0.0003, 95% CI [-0.0076, +0.0091])
+  - `F2` (`fourth_conv_off`): window = 32, k = 15 (Dev team Δ = +0.0077, 95% CI [-0.0034, +0.0187])
+  - `COMBINED` (`C1+F1+F2`): Dev team Δ = +0.0227, 95% CI [+0.0020, +0.0434]
+- **Confirmation scope (one run):** 2025 REG + 2026 REG weeks 1–15, Holm-Bonferroni across 4 specs (`C1`, `F1`, `F2`, `COMBINED`), B = 2000, seed 20261226.
