@@ -13,7 +13,9 @@ _TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _REGISTRY_COLUMNS = ("game_id", "neutral", "source", "source_sha256",
                      "published_utc", "captured_utc", "tipoff_utc")
-_SOURCES = frozenset(("ESPN", "CFBD"))
+_SOURCES = frozenset(("ESPN", "CFBD", "CBBD"))
+_CBBD_REGISTRY_COLUMNS = _REGISTRY_COLUMNS + ("publication_status", "local_observed_utc")
+_CBBD_LOCAL_CLOCK = "LOCAL_OBSERVATION_UNVERIFIED_PRE_PUBLICATION"
 
 
 def _utc(value: str) -> datetime:
@@ -37,7 +39,7 @@ def _rows(source: str, *, kind: str) -> list[dict]:
         if not fields or len(fields) != len(set(fields)) or any(
                 not isinstance(v,str) or not v or v != v.strip() for v in fields):
             raise ValueError("CBB_VENUE_HEADER_INVALID:" + kind)
-        if kind == "registry" and tuple(fields) != _REGISTRY_COLUMNS:
+        if kind == "registry" and tuple(fields) not in (_REGISTRY_COLUMNS, _CBBD_REGISTRY_COLUMNS):
             raise ValueError("CBB_VENUE_REGISTRY_SCHEMA_INVALID")
         if kind == "games" and not {"game_id", "neutral"}.issubset(fields):
             raise ValueError("CBB_VENUE_GAMES_SCHEMA_INVALID")
@@ -76,6 +78,22 @@ def verify_cbb_venue(games_path: str, registry_path: str, game_id: str,
         raise ValueError("CBB_VENUE_SOURCE_UNSUPPORTED")
     if not _SHA256.fullmatch(r["source_sha256"]):
         raise ValueError("CBB_VENUE_DECLARED_SOURCE_SHA_INVALID")
+    if r["source"] == "CBBD":
+        # CBBD supplies no publication timestamp. Verify only that the local
+        # capture predates the freeze; never treat it as supplier publication.
+        if ("publication_status" not in r or r["published_utc"] != ""
+                or r["publication_status"] != _CBBD_LOCAL_CLOCK
+                or r["local_observed_utc"] != r["captured_utc"]):
+            raise ValueError("CBB_VENUE_CBBD_SOURCE_CLOCK_INVALID")
+        cap = _utc(r["captured_utc"])
+        tip = _utc(r["tipoff_utc"])
+        if "tipoff_utc" in g and _utc(g["tipoff_utc"]) != tip:
+            raise ValueError("CBB_VENUE_CBBD_TIPOFF_MISMATCH")
+        if not (cap <= asof_utc < tip):
+            raise ValueError("CBB_VENUE_NOT_FROZEN_BEFORE_TIP")
+        return r["neutral"] == "1"
+    if "publication_status" in r:
+        raise ValueError("CBB_VENUE_REGISTRY_SCHEMA_INVALID")
     pub = _utc(r["published_utc"])
     cap = _utc(r["captured_utc"])
     tip = _utc(r["tipoff_utc"])

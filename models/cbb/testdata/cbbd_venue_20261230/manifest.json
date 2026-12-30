@@ -1,0 +1,14 @@
+{
+  "description": "Dec 30, 2026 CBBD schedule subset for offline venue-registry tests. Field values are unchanged; unused fields are omitted.",
+  "source": "https://api.collegebasketballdata.com/games",
+  "original_cbbd_games_sha256": "d327e57e8e66b34fcd0ae8e38bbf9d89eb3a9069616f1fc2b98d4fe6a54f8234",
+  "original_cbbd_games_observed_utc": "2026-12-30T03:09:57.072947Z",
+  "original_espn_sha256": "5ba9580c36e539a0eb6661c043824733bb1aff9d22d161809ea103d3276560ec",
+  "files": {
+    "espn_venue.json": "28a4df047483a38431646dac8decb6ef7fc728b5cfcd4699930cc9e0c66f6514",
+    "games.json": "947c75982697290b762d758fb14199fb7fd703a15612e27a2408a1de609920de",
+    "history.json.gz": "1e1acf95711f30e9b5246c4dfe3d2c2823996359833113fdde366333d64cdec8",
+    "ratings.json": "74aa34129af265142d0f5b0417896580b99937921b7df8da1fb37999c7790623",
+    "receipt.json": "a016ae041809f72bcbb72d84cf200de567d7f1ec61127586657e5a177a8309d0"
+  }
+}

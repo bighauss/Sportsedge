@@ -1,0 +1,73 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 882,
+  "base_commit": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+  "protected_paths": [
+    "models/cbb/cbb_run_it.py",
+    "models/cbb/test_cbb_cbbd_venue_registry.py",
+    "models/cbb/test_cbb_cbbd_venue_review.py",
+    "models/cbb/testdata/cbbd_venue_20261230/espn_venue.json",
+    "models/cbb/testdata/cbbd_venue_20261230/games.json",
+    "models/cbb/testdata/cbbd_venue_20261230/history.json.gz",
+    "models/cbb/testdata/cbbd_venue_20261230/manifest.json",
+    "models/cbb/testdata/cbbd_venue_20261230/ratings.json",
+    "models/cbb/testdata/cbbd_venue_20261230/receipt.json",
+    "sportsedge/validation/cbb_venue_registry.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CBB Defect 2: add opt-in CBBD schedule data as a fail-closed venue registry source with typed venue and team identity validation, honest local-only source-clock evidence, and per-row rejection of wrong-season, unscheduled and malformed games. ESPN remains the default. PAPER/0u.",
+  "assumptions": [
+    "No frozen model, model weight, risk limit, workflow or schedule changed; PAPER/0u.",
+    "CBBD /games supplies no supplier publication time; only the local capture time is verified, and supplier publication remains unknown.",
+    "In CBBD mode the venue registry and slate come from the same provider and are not independent sources.",
+    "Saved Dec 30 fixtures are used offline; no CBBD, ESPN, DraftKings or odds API calls are made.",
+    "Merge requires independent review of the exact head and the owner's explicit go."
+  ],
+  "agent_identity": "Grok Build",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "Dec 30 venue-verified games from the saved ESPN capture",
+    "before": "50",
+    "unit": "games",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cbb -p test_cbb_cbbd_venue_*.py",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s tests -p test_cbb_venue_registry.py"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

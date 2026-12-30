@@ -1,0 +1,15 @@
+{
+ "bytes": 67610,
+ "file": "cbbd_ratings_adjusted.json",
+ "http_status": 200,
+ "observation_basis": "HTTPS_RETRIEVAL",
+ "observed_utc": "2026-12-30T03:09:54.954852Z",
+ "provider_published_utc": null,
+ "request_started_utc": "2026-12-30T03:09:53.970397Z",
+ "row_count": 365,
+ "season": 2027,
+ "sha256": "sha256:74aa34129af265142d0f5b0417896580b99937921b7df8da1fb37999c7790623",
+ "source": "cbbd_ratings_adjusted",
+ "state": "CAPTURED",
+ "url": "https://api.collegebasketballdata.com/ratings/adjusted?season=2027"
+}

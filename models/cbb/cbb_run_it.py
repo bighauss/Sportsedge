@@ -305,6 +305,205 @@ def registry(slate_rows, espn, espn_sha, captured_utc):
     return rows, miss
 
 
+VENUE_SOURCES = ("espn", "cbbd")
+CBBD_LOCAL_CLOCK = "LOCAL_OBSERVATION_UNVERIFIED_PRE_PUBLICATION"
+
+
+def _cbbd_id(value):
+    return type(value) is int and value > 0
+
+
+def _slate_id(value):
+    return type(value) is str and re.fullmatch(r"[1-9][0-9]*", value) is not None
+
+
+def _cbbd_tip(value):
+    if type(value) is not str or not value or value != value.strip():
+        raise ValueError("CBBD tip must be a timestamp string")
+    tip = parse_z(value)
+    if tip.utcoffset() is None:
+        raise ValueError("CBBD tip has no timezone")
+    return tip.astimezone(timezone.utc)
+
+
+def _cbbd_name(value):
+    return type(value) is str and bool(norm(value))
+
+
+def _cbbd_match_identity(g, r):
+    if not _cbbd_id(g.get("id")) or not _slate_id(r.get("game_id")) or str(g["id"]) != r["game_id"]:
+        return False
+    home, away = g.get("homeTeamId"), g.get("awayTeamId")
+    if not _cbbd_id(home) or not _cbbd_id(away) or home == away:
+        return False
+    if (not _slate_id(r.get("home_team_id")) or not _slate_id(r.get("away_team_id"))
+            or str(home) != r["home_team_id"] or str(away) != r["away_team_id"]):
+        return False
+    for gk, rk in (("homeTeam", "_home"), ("awayTeam", "_away")):
+        if not _cbbd_name(g.get(gk)) or not _cbbd_name(r.get(rk)) or norm(g[gk]) != norm(r[rk]):
+            return False
+    return norm(g["homeTeam"]) != norm(g["awayTeam"])
+
+
+def _cbbd_schedule_problem(g, tip, season):
+    if (type(season) is not int or type(g.get("season")) is not int
+            or g["season"] != season):
+        return "CBBD schedule season missing or different from requested season"
+    utc_tip = tip.astimezone(timezone.utc)
+    if utc_tip.year + int(utc_tip.month >= 8) != season:
+        return "CBBD schedule tip does not belong to the requested season"
+    if type(g.get("status")) is not str or g["status"] != "scheduled":
+        return "CBBD schedule game is not scheduled (postponed, cancelled, started or unknown)"
+    return None
+
+
+def slate_cbbd(games, day_ct, now_utc, season, misses=None):
+    """CBBD-mode slate. Each invalid row is recorded and excluded without affecting its siblings."""
+    rows = []
+
+    def hold(gid, why):
+        if misses is not None:
+            misses.append((gid, why))
+
+    for index, g in enumerate(games):
+        if not isinstance(g, dict):
+            hold(f"input-row-{index}", "CBBD schedule row is not an object")
+            continue
+        gid = str(g.get("id")) if _cbbd_id(g.get("id")) else f"input-row-{index}"
+        try:
+            tip = _cbbd_tip(g.get("startDate"))
+            local_day = tip.astimezone(CT).date()
+            tip_utc = utcz(tip)
+        except (ValueError, TypeError, AttributeError, OverflowError):
+            hold(gid, "CBBD schedule tip missing or malformed")
+            continue
+        if local_day != day_ct or tip <= now_utc:
+            continue
+        if not _cbbd_id(g.get("id")):
+            hold(gid, "CBBD schedule game id missing or invalid")
+            continue
+        problem = _cbbd_schedule_problem(g, tip, season)
+        if problem:
+            hold(gid, problem)
+            continue
+        if g.get("startTimeTbd") is not False:
+            continue
+        if type(g.get("neutralSite")) is not bool:
+            hold(gid, "CBBD neutral-site flag unknown")
+            continue
+        if (not _cbbd_id(g.get("homeTeamId")) or not _cbbd_id(g.get("awayTeamId"))
+                or g["homeTeamId"] == g["awayTeamId"]
+                or not _cbbd_name(g.get("homeTeam")) or not _cbbd_name(g.get("awayTeam"))
+                or norm(g["homeTeam"]) == norm(g["awayTeam"])):
+            hold(gid, "CBBD schedule teams disagree with required team identity")
+            continue
+        rows.append({"game_id": gid, "season": str(season), "tipoff_utc": tip_utc,
+                     "home_team_id": str(g["homeTeamId"]), "away_team_id": str(g["awayTeamId"]),
+                     "neutral": "1" if g["neutralSite"] else "0",
+                     "_home": g["homeTeam"], "_away": g["awayTeam"]})
+    return rows
+
+
+def _cbbd_prior_input(games):
+    """Exclude malformed rows from prior-finals processing while preserving duplicate id counts."""
+    out = []
+    for g in games:
+        if not isinstance(g, dict):
+            continue
+        if g.get("status") == "final" and g.get("startTimeTbd") is False:
+            try:
+                _cbbd_tip(g.get("startDate"))
+                if type(g.get("neutralSite")) is bool and any(
+                        k not in g for k in ("homeTeamId", "awayTeamId", "homePoints", "awayPoints")):
+                    raise KeyError("incomplete final")
+            except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+                out.append({"id": g.get("id"), "status": "invalid"})
+                continue
+        out.append(g)
+    return out
+
+
+def _merge_cbbd_schedule(season_rows, today_rows):
+    """Today's rows win on overlap; non-object rows remain visible for per-row rejection."""
+    by_id, malformed = {}, []
+    for source in (season_rows, today_rows):
+        for g in source:
+            if isinstance(g, dict):
+                by_id[str(g.get("id"))] = g
+            else:
+                malformed.append(g)
+    return list(by_id.values()) + malformed
+
+
+def registry_cbbd(slate_rows, games, games_sha, captured_utc):
+    """Venue registry from the CBBD schedule capture alone (no ESPN).
+
+    A slate game gets a row only when exactly one CBBD schedule row carries its game id, that row
+    names the same typed home and away teams and tip, its neutralSite flag is boolean and equals the
+    slate flag, and a non-neutral game names its venue as a string. Anything missing, duplicated or
+    inconsistent is held and listed, never guessed. CBBD /games gives no supplier publication time:
+    published_utc stays empty and captured_utc records only the local observation.
+    """
+    rows, miss = [], []
+    by_id = {}
+    for g in games if isinstance(games, list) else []:
+        if isinstance(g, dict) and g.get("id") is not None:
+            by_id.setdefault(str(g["id"]), []).append(g)
+    slate_ids = Counter(r.get("game_id") for r in slate_rows
+                        if isinstance(r, dict) and type(r.get("game_id")) is str)
+    for r in slate_rows:
+        if not isinstance(r, dict) or not _slate_id(r.get("game_id")):
+            miss.append(("", "CBBD slate game id missing or invalid"))
+            continue
+        gid = r["game_id"]
+        if slate_ids[gid] != 1:
+            miss.append((gid, "CBBD schedule game id duplicated on slate"))
+            continue
+        hits = by_id.get(gid, [])
+        if len(hits) != 1:
+            miss.append((gid, "CBBD schedule row missing or duplicated for game id"))
+            continue
+        g = hits[0]
+        if type(g.get("neutralSite")) is not bool:
+            miss.append((gid, "CBBD neutral-site flag missing or not boolean"))
+            continue
+        flag = "1" if g["neutralSite"] else "0"
+        if r.get("neutral") not in ("0", "1") or flag != r.get("neutral"):
+            miss.append((gid, "CBBD neutral-site flag disagrees with slate"))
+            continue
+        if not _cbbd_match_identity(g, r):
+            miss.append((gid, "CBBD schedule teams disagree with slate or identity is invalid"))
+            continue
+        try:
+            tip = _cbbd_tip(g["startDate"])
+            same_tip = utcz(tip) == r["tipoff_utc"]
+        except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+            same_tip = False
+        if not same_tip or g.get("startTimeTbd") is not False:
+            miss.append((gid, "CBBD schedule tip disagrees with slate or is TBD"))
+            continue
+        slate_season = r.get("season")
+        season = (int(slate_season) if type(slate_season) is str
+                  and re.fullmatch(r"[0-9]{4}", slate_season) else None)
+        problem = _cbbd_schedule_problem(g, tip, season)
+        if problem:
+            miss.append((gid, problem))
+            continue
+        venue = g.get("venue")
+        if flag == "0" and (venue is None or (type(venue) is str and not venue.strip())):
+            miss.append((gid, "CBBD venue missing for non-neutral game"))
+            continue
+        if venue is not None and (type(venue) is not str or any(ord(c) < 32 or ord(c) == 127 for c in venue)):
+            miss.append((gid, "CBBD venue must be a text name"))
+            continue
+        rows.append({"game_id": gid, "neutral": flag, "source": "CBBD",
+                     "source_sha256": games_sha, "published_utc": "",
+                     "captured_utc": captured_utc, "tipoff_utc": r["tipoff_utc"],
+                     "publication_status": CBBD_LOCAL_CLOCK,
+                     "local_observed_utc": captured_utc})
+    return rows, miss
+
+
 MK = {"SPREAD": "spread", "TOTAL": "total", "ML": "moneyline"}
 
 # Spread/ML price_a = home was verified 43/43 (spread sign vs moneyline favourite) on the
@@ -711,17 +910,44 @@ def coverage_inventory(board_rows):
 
 def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ratings_receipt,
           espn, espn_sha, espn_captured, board_rows, board_captured_utc, ledger_path=None,
-          totals_order_verified=False, config=None, diagnostic_repeat=False):
+          totals_order_verified=False, config=None, diagnostic_repeat=False,
+          venue_source="espn", games_sha=None, games_captured=None, venue_games=None):
+    if venue_source not in VENUE_SOURCES:
+        raise Hold("VENUE_SOURCE_UNSUPPORTED")
+    if venue_source == "cbbd" and not games_sha:
+        raise Hold("CBBD_GAMES_SHA_REQUIRED_FOR_VENUE_REGISTRY")
     cfg = PR.make_config(**(config or {}))
     work = Path(work); work.mkdir(parents=True, exist_ok=True)
     day = now_utc.astimezone(CT).date()
     slate_miss = []
-    s = slate(games, day, now_utc, season, slate_miss)
-    pg, pcensus = prior_games(games, boxes, observed_utc, season)
-    reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
-    s, neutral_resolved = resolve_cbbd_neutral(s, games, reg)
+    if venue_source == "cbbd":
+        s = slate_cbbd(games, day, now_utc, season, slate_miss)
+        # A rejected copy must not let another copy of the same game through.
+        counts = Counter(str(g["id"]) for g in games if isinstance(g, dict) and _cbbd_id(g.get("id")))
+        reported = {gid for gid, _ in slate_miss}
+        duplicates = sorted({r["game_id"] for r in s if counts[r["game_id"]] > 1 and r["game_id"] in reported})
+        for gid in duplicates:
+            slate_miss.append((gid, "CBBD schedule game id duplicated; all copies withheld"))
+        s = [r for r in s if r["game_id"] not in duplicates]
+        pg, pcensus = prior_games(_cbbd_prior_input(games), boxes, observed_utc, season)
+    else:
+        s = slate(games, day, now_utc, season, slate_miss)
+        pg, pcensus = prior_games(games, boxes, observed_utc, season)
+    if venue_source == "cbbd":
+        # CBBD schedule is the registry source; the ESPN capture is not read.
+        _registry = lambda rows: registry_cbbd(rows, games if venue_games is None else venue_games,
+                                               games_sha, games_captured or observed_utc)
+    else:
+        _registry = lambda rows: registry(rows, espn, espn_sha, espn_captured)
+    reg, reg_miss = _registry(s)
+    if venue_source == "espn":
+        # The CBBD-neutral correction needs ESPN's independent neutral flag; with CBBD as the
+        # registry source there is no second provider, so no correction is attempted.
+        s, neutral_resolved = resolve_cbbd_neutral(s, games, reg)
+    else:
+        neutral_resolved = []
     if neutral_resolved:
-        reg, reg_miss = registry(s, espn, espn_sha, espn_captured)
+        reg, reg_miss = _registry(s)
     reg_miss = slate_miss + reg_miss
     bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
     aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
@@ -732,15 +958,19 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
                                      totals_order_verified=totals_order_verified)
     unmatched = scope_refused + list(unmatched)
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
-    write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
-                                      "captured_utc", "tipoff_utc"], reg)
+    registry_columns = ["game_id", "neutral", "source", "source_sha256", "published_utc",
+                        "captured_utc", "tipoff_utc"]
+    if venue_source == "cbbd":
+        registry_columns += ["publication_status", "local_observed_utc"]
+    write_csv(work / "registry.csv", registry_columns, reg)
     freeze = stamp(now_utc)
     with PR.patched_card(cfg):
         card = PC.build_card(freeze_utc=freeze, built_utc=freeze, season=season,
                              slate_path=work / "slate.csv", registry_path=work / "registry.csv",
                              ratings_body=ratings_body, ratings_receipt=ratings_receipt,
                              prior_games=pg, quotes=[(q, "OPERATOR") for q in quotes],
-                             input_sha256={"espn_scoreboard": espn_sha})
+                             input_sha256=({"cbbd_games_venue_registry": games_sha} if venue_source == "cbbd"
+                                                    else {"espn_scoreboard": espn_sha}))
     ladder_board, alts_refused = (aligned_board, []) if PRICE_CBB_ALTS else exclude_cbb_alts(aligned_board)
     ladders, ladders_skipped = PR.price_ladders(
         ladder_board, _match, s, card, cfg, board_captured_utc, event_id=board_event_id,
@@ -781,6 +1011,14 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "challenger_r1": R1.reprice(card, ladders, cfg),
              "c1h_shadow": {"status": C1H.STATUS, "fit_sha256": C1H.FIT_SHA256,
                             "rows": c1h_rows, "skipped": c1h_skipped}}
+    if venue_source == "cbbd":
+        extra["venue_source_clock"] = {
+            "source": "CBBD", "source_sha256": games_sha,
+            "supplier_published_utc": None,
+            "local_observed_utc": games_captured or observed_utc,
+            "publication_status": CBBD_LOCAL_CLOCK,
+            "verification_basis": "LOCAL_CAPTURE_BEFORE_FREEZE_AND_TIP",
+        }
     return card, names, extra
 
 NO_ALTS_REASON = "OWNER_RULE_NO_CBB_ALTS: owner ruling Dec 8 2026, CBB alternate lines are not priced"
@@ -1202,22 +1440,38 @@ def replay(evidence_dir, season, out_dir):
     today_raw = [p for p in cap.rglob("cbbd_games_*.raw.json") if not p.name.startswith(("cbbd_games_season", "cbbd_games_teams"))]
     if len(today_raw) != 1: raise Hold("REPLAY_SOURCE_TODAY_GAMES")
     man = json.loads(today_raw[0].with_name(today_raw[0].name.replace(".raw.json", ".manifest.json")).read_text())
+    cbbd_venue = "cbbd_games_venue_registry" in (original.get("input_sha256") or {})
     raws = {"today": today_raw[0].read_bytes(), "season": one("cbbd_games_season.raw.json").read_bytes(),
-            "boxes": one("cbbd_games_teams.raw.json").read_bytes(), "espn": one("espn_scoreboard.raw.json").read_bytes(),
+            "boxes": one("cbbd_games_teams.raw.json").read_bytes(),
             "board": (ev / "board.csv").read_bytes()}
+    if not cbbd_venue:
+        raws["espn"] = one("espn_scoreboard.raw.json").read_bytes()
     checks = {"today": man.get("source_sha256"), "season": receipts.get("cbbd_games_season", {}).get("sha256"),
-              "boxes": receipts.get("cbbd_games_teams", {}).get("sha256"), "espn": receipts.get("espn_scoreboard", {}).get("sha256"),
+              "boxes": receipts.get("cbbd_games_teams", {}).get("sha256"),
               "board": receipts.get("dk_board", {}).get("sha256")}
+    if cbbd_venue:
+        if sha(raws["today"]) != str(original["input_sha256"]["cbbd_games_venue_registry"]).replace("sha256:", ""):
+            raise Hold("REPLAY_SOURCE_HASH_MISMATCH_CBBD_VENUE")
+    else:
+        checks["espn"] = receipts.get("espn_scoreboard", {}).get("sha256")
     for k, want in checks.items():
         if sha(raws[k]) != str(want).replace("sha256:", ""): raise Hold(f"REPLAY_SOURCE_HASH_MISMATCH_{k.upper()}")
-    by_id = {str(g.get("id")): g for g in json.loads(raws["season"])}
-    by_id.update({str(g.get("id")): g for g in json.loads(raws["today"])})
+    if cbbd_venue:
+        merged = _merge_cbbd_schedule(json.loads(raws["season"]), json.loads(raws["today"]))
+        by_id = dict(enumerate(merged))
+    else:
+        by_id = {str(g.get("id")): g for g in json.loads(raws["season"])}
+        by_id.update({str(g.get("id")): g for g in json.loads(raws["today"])})
     freeze = parse_z(original["freeze_utc"])
     card, names, extra = build(work=Path(out_dir) / "work", season=season, now_utc=freeze, games=list(by_id.values()),
                                boxes=json.loads(raws["boxes"]), observed_utc=man["local_observed_utc"],
                                ratings_body=ratings, ratings_receipt=rec[0] if len(rec) == 1 else None,
-                               espn=json.loads(raws["espn"]), espn_sha=receipts["espn_scoreboard"]["sha256"],
-                               espn_captured=receipts["espn_scoreboard"]["observed_utc"],
+                               espn=None if cbbd_venue else json.loads(raws["espn"]),
+                               espn_sha=None if cbbd_venue else receipts["espn_scoreboard"]["sha256"],
+                               espn_captured=None if cbbd_venue else receipts["espn_scoreboard"]["observed_utc"],
+                               **({"venue_source": "cbbd", "games_sha": sha(raws["today"]),
+                                   "games_captured": man["local_observed_utc"],
+                                   "venue_games": json.loads(raws["today"])} if cbbd_venue else {}),
                                board_rows=list(csv.DictReader(io.StringIO(raws["board"].decode("utf-8-sig")))),
                                board_captured_utc=receipts["dk_board"]["observed_utc"], ledger_path=None)
     strip = lambda c: [{k: v for k, v in r.items()} for r in c["rows"]]
@@ -1274,6 +1528,8 @@ def main(argv=None):
     a.add_argument("--diagnostic-repeat", action="store_true",
                    help="retain previous game freezes; append unseen games only; report full current diagnostic")
     a.add_argument("--season-start-utc", help="UTC Z start of the prior-finals window; default Nov 1 of the season's start year (2026-11-01 for season 2027)")
+    a.add_argument("--venue-source", choices=VENUE_SOURCES, default="espn",
+                   help="venue registry source: espn (default, unchanged) or cbbd (CBBD schedule capture, no ESPN pull)")
     a.add_argument("--fixture-dir", help="offline captures (tests only): ratings.json receipt.json games.json boxes.json espn.json")
     a.add_argument("--now", help="ISO UTC override (tests only)")
     a.add_argument("--totals-order-verified", action="store_true",
@@ -1323,14 +1579,21 @@ def main(argv=None):
         if x.fixture_dir:
             fx = Path(x.fixture_dir); now = clock()
             ratings = (fx / "ratings.json").read_bytes(); rec = [json.loads((fx / "receipt.json").read_text())]
-            graw, braw, eraw = (fx / "games.json").read_bytes(), (fx / "boxes.json").read_bytes(), (fx / "espn.json").read_bytes()
-            for n, b in (("cbbd_ratings_adjusted", ratings), ("cbbd_games", graw), ("cbbd_games_teams", braw), ("espn_scoreboard", eraw)):
+            graw, braw = (fx / "games.json").read_bytes(), (fx / "boxes.json").read_bytes()
+            # With --venue-source cbbd the fixture needs no espn.json and ESPN bytes are never read.
+            eraw = None if x.venue_source == "cbbd" else (fx / "espn.json").read_bytes()
+            archived = [("cbbd_ratings_adjusted", ratings), ("cbbd_games", graw), ("cbbd_games_teams", braw)]
+            if eraw is not None:
+                archived.append(("espn_scoreboard", eraw))
+            for n, b in archived:
                 _archive(priv, n, b)
-            games, boxes, espn = json.loads(graw), json.loads(braw), json.loads(eraw)
+            games, boxes = json.loads(graw), json.loads(braw)
+            espn = json.loads(eraw) if eraw is not None else None
             obs = utcz(now - timedelta(minutes=30))
             gcap = {"sha256": sha(graw), "observed_utc": obs}
             brec = {"source": "cbbd_games_teams", "bytes": len(braw), "sha256": sha(braw), "observed_utc": obs}
-            erec = {"source": "espn_scoreboard", "bytes": len(eraw), "sha256": sha(eraw), "observed_utc": obs}
+            erec = ({"source": "espn_scoreboard", "bytes": len(eraw), "sha256": sha(eraw), "observed_utc": obs}
+                    if eraw is not None else {"sha256": None, "observed_utc": None})
         else:
             from sportsedge.validation import daily_ratings_capture as DR
             rc = DR.capture(priv / "ratings", [DR.cbbd_source(x.season)])
@@ -1347,14 +1610,21 @@ def main(argv=None):
             today = json.loads(Path(gcap["raw_path"]).read_bytes())
             season_rows, srec = capture_chunked("cbbd_games_season", CAP.BASE, {"season": x.season},
                                                 season_start, utcz(day0), priv / "games", key)
-            by_id = {str(g.get("id")): g for g in season_rows}
-            by_id.update({str(g.get("id")): g for g in today})
+            if x.venue_source == "cbbd":
+                by_id = dict(enumerate(_merge_cbbd_schedule(season_rows, today)))
+            else:
+                by_id = {str(g.get("id")): g for g in season_rows}
+                by_id.update({str(g.get("id")): g for g in today})
             games = list(by_id.values())
             boxes, brec = capture_chunked("cbbd_games_teams", BOX_URL, {"season": x.season},
                                           season_start, utcz(now), priv / "games", key)
-            espn_url = f"{ESPN_URL}?" + urllib.parse.urlencode({"dates": now.astimezone(CT).strftime("%Y%m%d"),
-                                                                 "groups": 50, "limit": 500})
-            espn, erec = capture_raw("espn_scoreboard", espn_url, priv / "games")
+            if x.venue_source == "cbbd":
+                # ESPN pulls are barred; the CBBD schedule capture is the venue registry source.
+                espn, erec = None, {"sha256": None, "observed_utc": None}
+            else:
+                espn_url = f"{ESPN_URL}?" + urllib.parse.urlencode({"dates": now.astimezone(CT).strftime("%Y%m%d"),
+                                                                     "groups": 50, "limit": 500})
+                espn, erec = capture_raw("espn_scoreboard", espn_url, priv / "games")
             # At most four schedule-density bounded source calls, kept private.
             # Historical participation is not confirmed game-day availability.
             try:
@@ -1391,6 +1661,12 @@ def main(argv=None):
                                    boxes=boxes, observed_utc=gcap["observed_utc"], ratings_body=ratings,
                                    ratings_receipt=rec[0], espn=espn, espn_sha=erec["sha256"],
                                    espn_captured=erec["observed_utc"], board_rows=board,
+                                   **({"venue_source": "cbbd", "games_sha": gcap["sha256"],
+                                       "games_captured": gcap["observed_utc"],
+                                       # Live runs verify against the unmerged capture of today's games, so the
+                                       # recorded hash names the exact bytes and duplicate rows stay visible.
+                                       **({} if x.fixture_dir else {"venue_games": today})}
+                                      if x.venue_source == "cbbd" else {}),
                                    board_captured_utc=x.board_captured_utc, ledger_path=x.ledger,
                                    totals_order_verified=x.totals_order_verified,
                                    diagnostic_repeat=x.diagnostic_repeat,
@@ -1402,8 +1678,10 @@ def main(argv=None):
         _write_receipt(x.out, x.run_id, clock(), None, None, [_err_code(e)], x.ledger)
         return 2
     receipts = [{"source": "cbbd_ratings_adjusted", **{k: rec[0].get(k) for k in ("bytes", "sha256", "observed_utc")}},
-                {"source": "cbbd_games", "sha256": gcap["sha256"], "observed_utc": gcap["observed_utc"]},
-                brec, erec, *([srec] if not x.fixture_dir else []), {"source": "dk_board", "bytes": len(board_raw), "sha256": sha(board_raw),
+                {"source": "cbbd_games", "sha256": gcap["sha256"], "observed_utc": gcap["observed_utc"],
+                 **({"supplier_published_utc": None, "publication_status": CBBD_LOCAL_CLOCK}
+                    if x.venue_source == "cbbd" else {})},
+                brec, *([erec] if x.venue_source != "cbbd" else []), *([srec] if not x.fixture_dir else []), {"source": "dk_board", "bytes": len(board_raw), "sha256": sha(board_raw),
                              "observed_utc": x.board_captured_utc}]
     out = Path(x.out); out.mkdir(parents=True, exist_ok=True)
     (out / "c1h_shadow.json").write_text(json.dumps({"label": "PAPER_0U_C1H_ON_CARD_UNVALIDATED", **extra["c1h_shadow"]},
