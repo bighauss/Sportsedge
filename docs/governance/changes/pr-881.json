@@ -1,0 +1,68 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 881,
+  "base_commit": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+  "protected_paths": [
+    "models/cbb/cbb_name_crosswalk.py",
+    "models/cbb/cbb_name_crosswalk_v1.csv",
+    "models/cbb/cbb_run_it.py",
+    "models/cbb/test_cbb_binding_admission.py",
+    "models/cbb/test_cbb_name_crosswalk.py",
+    "models/cbb/test_cbb_screenshot_bindings.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "CBB Defect 1: versioned TheOddsAPI to CBBD name crosswalk (exact table lookup, deterministic mascot strip plus hand-checked exceptions, no fuzzy matching) wired into the cbb_run_it matcher, plus fail-closed binding admission from the #881 review: crosswalk-mapped rows need both tip and event id, conflicting tip or event-id aliases refused, nonfinite screenshot lines refused, verify_game_pairing refuses an absent CBBD id and is called by the native runner at the bind point, the unattested Florida Gators mapping is excluded, and owner exclusions are re-checked on canonical CBBD names after bind. No weight, constant, threshold, frozen model file or stake changed. PAPER/0u.",
+  "assumptions": [
+    "No model weight, EV limit, risk cap, frozen model file, workflow or schedule changed; PAPER/0u.",
+    "Legacy school-only names-only boards (no crosswalk name) keep their existing behaviour; the stricter tip and event-id admission applies to rows whose team is a crosswalk board name.",
+    "Florida Gators had verified_game_count 0 because its only board game (Jan 2) is outside the CBBD capture window; it is excluded from runtime binding until a captured game attests it.",
+    "Dec 30 replay uses saved captures only; no CBBD, ESPN, DraftKings or odds API calls."
+  ],
+  "agent_identity": "Grok Build",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "Dec 30 board rows failing team-name binding",
+    "before": null,
+    "unit": "rows",
+    "source_state": "UNKNOWN"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cbb -p 'test_cbb_*.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cbb -p 'test_cbb_*.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "UNKNOWN",
+    "usd": null,
+    "receipt_sha256": null,
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}

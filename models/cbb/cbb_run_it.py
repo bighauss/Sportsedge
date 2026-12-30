@@ -17,7 +17,7 @@ New here (adapters only, no model code):
 """
 from __future__ import annotations
 from collections import Counter
-import argparse, csv, hashlib, io, json, os, re, sys, unicodedata, urllib.parse, urllib.request
+import argparse, csv, hashlib, io, json, math, os, re, sys, unicodedata, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -32,6 +32,7 @@ from cbbd_native_score_model import stamp          # noqa: E402
 sys.path.insert(0, str(HERE.parent / "common"))
 import owner_price_scope as OS                     # noqa: E402
 import cbb_r1_challenger as R1                     # noqa: E402
+import cbb_name_crosswalk as CW                    # noqa: E402
 
 CT = ZoneInfo("America/Chicago")
 BOX_URL = "https://api.collegebasketballdata.com/games/teams"
@@ -64,6 +65,9 @@ DATED_BOARD_ALIASES = {
 }
 
 def cands(name, *, dated=False):
+    mapped = CW.lookup_board_name(name)
+    if mapped is not None:
+        return [norm(mapped)]
     n = norm(name)
     out = [n] + [a for a in ALIASES.get(n, []) if a != n]
     if dated and n in DATED_BOARD_ALIASES:
@@ -202,25 +206,88 @@ def slate(games, day_ct, now_utc, season, misses=None):
 
 TIP_WINDOW_S = 900
 
+class BoardAliasConflict(ValueError):
+    """Two alias columns on one board row disagree (tip_utc/start_utc or dk_event_id/event_id)."""
+
+def _alias_values(row, keys):
+    out = []
+    for k in keys:
+        v = row.get(k) if row else None
+        if v is None:
+            continue
+        if not isinstance(v, str):
+            if isinstance(v, bool) or not isinstance(v, (int,)):
+                raise TypeError(f"{k} is not text")
+        t = str(v).strip()
+        if t:
+            out.append((k, t))
+    return out
+
 def board_tip(row):
-    """Board tip time (UTC) from optional columns, None if absent; ValueError if present but bad."""
-    raw = next((str(row[k]).strip() for k in ("tip_utc", "start_utc") if row and str(row.get(k) or "").strip()), "")
-    if not raw: return None
-    d = parse_z(raw)
-    if d.tzinfo is None: raise ValueError("TIP_NOT_UTC")
-    return d
+    """Board tip time (UTC) from optional columns, None if absent; ValueError if present but bad.
+    If both tip_utc and start_utc are present they must name the same instant, else BoardAliasConflict."""
+    vals = _alias_values(row, ("tip_utc", "start_utc"))
+    if not vals: return None
+    parsed = []
+    for _, raw in vals:
+        d = parse_z(raw)
+        if d.tzinfo is None: raise ValueError("TIP_NOT_UTC")
+        parsed.append(d)
+    if any(d != parsed[0] for d in parsed[1:]):
+        raise BoardAliasConflict("TIP_ALIAS_CONFLICT")
+    return parsed[0]
 
 def board_event_id(row):
-    return next((str(row[k]).strip() for k in ("dk_event_id", "event_id") if row and str(row.get(k) or "").strip()), None)
+    """Event id from dk_event_id or event_id; BoardAliasConflict if both are present and differ."""
+    vals = _alias_values(row, ("dk_event_id", "event_id"))
+    if not vals: return None
+    if any(v != vals[0][1] for _, v in vals[1:]):
+        # Callers outside _match use the id only for grouping; returning None keeps them from
+        # crashing, and _match refuses the row itself (EVENT_ID_ALIAS_CONFLICT).
+        return None
+    return vals[0][1]
+
+def board_event_id_conflict(row):
+    try:
+        vals = _alias_values(row, ("dk_event_id", "event_id"))
+    except (TypeError, AttributeError):
+        return True
+    return any(v != vals[0][1] for _, v in vals[1:])
+
+def _crosswalk_named(name):
+    return CW.lookup_board_name(name) is not None
 
 def _match(slate_rows, home, away, row=None):
     """Names must match exactly; when the board carries a tip time it must be within 15 min of the
-    CBBD tip (this also separates same-name doubleheaders). DK event IDs are bound in board_quotes."""
+    CBBD tip (this also separates same-name doubleheaders). DK event IDs are bound in board_quotes.
+
+    Typed admission (fail closed): conflicting tip or event-id aliases are refused; a non-text
+    source or team name is refused; a row whose team came through the OddsAPI crosswalk must carry
+    both a tip time and an event id (game-level pairing is both teams + tip, and the id binds the
+    game's rows together). School-only names-only boards keep their existing behaviour."""
+    if row is not None and row.get("_bind_refused"):
+        return None, row["_bind_refused"]
+    if not isinstance(home, str) or not isinstance(away, str):
+        return None, "TEAM_NOT_TEXT: board team name is not text"
+    if row is not None and row.get("source") is not None and not isinstance(row.get("source"), str):
+        return None, "SOURCE_NOT_TEXT: board source is not text"
     try:
         tip = board_tip(row)
+    except BoardAliasConflict:
+        return None, "TIP_ALIAS_CONFLICT: tip_utc and start_utc disagree"
     except (ValueError, TypeError, AttributeError):
         return None, "board tip time unparsable"
-    dated = tip is not None and bool(board_event_id(row))
+    if board_event_id_conflict(row):
+        return None, "EVENT_ID_ALIAS_CONFLICT: dk_event_id and event_id disagree"
+    try:
+        event = board_event_id(row)
+    except BoardAliasConflict:
+        return None, "EVENT_ID_ALIAS_CONFLICT: dk_event_id and event_id disagree"
+    except (ValueError, TypeError, AttributeError):
+        return None, "EVENT_ID_UNREADABLE: board event id unreadable"
+    if (_crosswalk_named(home) or _crosswalk_named(away)) and (tip is None or not event):
+        return None, "MISSING_TIP_OR_ID: crosswalk-mapped board row needs both a tip time and an event id"
+    dated = tip is not None and bool(event)
     hs, as_ = set(cands(home, dated=dated)), set(cands(away, dated=dated))
     if not norm(home) or not norm(away) or hs & as_:
         return None, "invalid or overlapping board team identities"
@@ -373,6 +440,106 @@ def align_neutral_totals(board_rows, slate_rows, registry_rows, freeze_utc):
     return out, audit
 
 
+def _pairing_name(name, slate_rows, dated):
+    """Board name -> canonical CBBD school for the pairing check, or None.
+
+    Crosswalk first. Otherwise the legacy school-only path is accepted only when the name (or an
+    explicit listed alias) is exactly a CBBD school on this slate; anything else is unknown and
+    is refused."""
+    mapped = CW.lookup_board_name(name)
+    if mapped is not None:
+        return mapped
+    if not isinstance(name, str):
+        return None
+    schools = {}
+    for r in slate_rows:
+        for k in ("_home", "_away"):
+            if isinstance(r.get(k), str):
+                schools.setdefault(norm(r[k]), r[k])
+    for c in cands(name, dated=dated):
+        if c in schools:
+            return schools[c]
+    return None
+
+
+def gate_game_pairing(board_rows, slate_rows, cbbd_games):
+    """Game-level pairing gate at the bind point: every board row that binds to a CBBD slate game
+    must also pass verify_game_pairing (both mapped teams, CBBD orientation, tip within 15 min,
+    and a present CBBD game id equal to the matched slate game). Rows that fail are marked
+    `_bind_refused` so every later _match call (quotes, ladders, 1H shadow) refuses them.
+    Rows that do not bind at all are left for board_quotes to report. Input rows are not mutated."""
+    out, audit = [], []
+    cache = {}
+    for b in board_rows:
+        if not isinstance(b, dict) or b.get("sport") != "CBB" or b.get("_bind_refused"):
+            out.append(b); continue
+        g, _ = _match(slate_rows, b.get("home"), b.get("away"), b)
+        if not g:
+            out.append(b); continue
+        try:
+            tip = board_tip(b)
+        except (ValueError, TypeError, AttributeError):
+            tip = None
+        if tip is None:
+            # Legacy school-only names-only rows carry no tip; crosswalk rows without a tip
+            # were already refused in _match, so they never reach here.
+            out.append(b); continue
+        try:
+            dated = bool(board_event_id(b))
+        except (ValueError, TypeError, AttributeError):
+            dated = False
+        ph = _pairing_name(b.get("home"), slate_rows, dated)
+        pa = _pairing_name(b.get("away"), slate_rows, dated)
+        key = (ph, pa, utcz(tip))
+        if key not in cache:
+            table = dict(CW.load_crosswalk())
+            board_game = {"home": b.get("home"), "away": b.get("away"), "tip_utc": utcz(tip)}
+            if ph is not None and CW.lookup_board_name(b.get("home")) is None:
+                table[b["home"].strip()] = ph
+            if pa is not None and CW.lookup_board_name(b.get("away")) is None:
+                table[b["away"].strip()] = pa
+            cache[key] = CW.verify_game_pairing([board_game], cbbd_games, crosswalk=table)
+        res = cache[key]
+        ok = (ph is not None and pa is not None and len(res["verified"]) == 1
+              and str(res["verified"][0]["cbbd_game_id"]) == str(g["game_id"])
+              and CW._cbbd_id(g.get("game_id")) is not None)
+        if ok:
+            out.append(b)
+            audit.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                          "game_id": g["game_id"], "status": "PAIRING_VERIFIED"})
+            continue
+        if res["verified"]:
+            why = "PAIRING_GAME_ID_MISMATCH"
+        elif res["flipped"]:
+            why = "PAIRING_ORIENTATION_FLIPPED"
+        elif res["outside_window"]:
+            why = "PAIRING_OUTSIDE_CBBD_WINDOW"
+        elif res["failed"]:
+            why = "PAIRING_" + str(res["failed"][0]["reason"])
+        else:
+            why = "PAIRING_NOT_VERIFIED"
+        reason = "GAME_PAIRING_REFUSED: " + why
+        out.append(dict(b, _bind_refused=reason))
+        audit.append({"game": f"{b.get('away')} @ {b.get('home')}", "market": b.get("market"),
+                      "game_id": g["game_id"], "status": reason})
+    return out, audit
+
+
+def canonical_scope_refusals(board_rows, slate_rows):
+    """Post-bind owner scope on canonical CBBD team names: a bound row whose matched CBBD game
+    involves an owner-excluded school is refused even if the board spelling was not recognised."""
+    out, refused = [], []
+    for b in board_rows:
+        if isinstance(b, dict) and b.get("sport") == "CBB" and not b.get("_bind_refused"):
+            g, _ = _match(slate_rows, b.get("home"), b.get("away"), b)
+            if g and (OS.excluded(g.get("_home")) or OS.excluded(g.get("_away"))):
+                out.append(dict(b, _bind_refused=OS.EXCLUSION_REASON))
+                refused.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), OS.EXCLUSION_REASON))
+                continue
+        out.append(b)
+    return out, refused
+
+
 SCREENSHOT_TT_TOLERANCE = 2.0   # points; DK team totals sit within ~1.5 of DK's own spread/total
 
 
@@ -385,7 +552,7 @@ def bind_screenshot_events(board_rows):
     groups = {}
     for i, b in enumerate(board_rows):
         if (b.get("sport") != "CBB" or str(b.get("source") or "").strip().lower() != "screenshot"
-                or board_event_id(b) or not PR.full_game_period(b)):
+                or board_event_id(b) or board_event_id_conflict(b) or not PR.full_game_period(b)):
             continue
         try:
             tip = board_tip(b)
@@ -414,8 +581,14 @@ def bind_screenshot_events(board_rows):
             except (TypeError, ValueError):
                 status = "NOT_BOUND:LINE_UNPARSABLE"
             else:
+                # float() accepts nan/inf. A NaN difference compares False against the
+                # tolerance, and inf - inf is NaN, so a nonfinite source line could be
+                # BOUND and then carry the game's other rows (e.g. a reversed neutral ML)
+                # through admission. Require every source line finite before identity.
+                if not all(math.isfinite(v) for v in (sp, tot, th, ta)):
+                    status = "NOT_BOUND:LINE_NONFINITE"
                 d_margin, d_total = abs((th - ta) + sp), abs((th + ta) - tot)
-                if max(d_margin, d_total) > SCREENSHOT_TT_TOLERANCE:
+                if status is None and max(d_margin, d_total) > SCREENSHOT_TT_TOLERANCE:
                     status = f"NOT_BOUND:TT_INCONSISTENT(margin {d_margin:.1f}, total {d_total:.1f})"
         key = None
         if status is None:
@@ -726,11 +899,17 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     bound_board, screenshot_bindings = bind_screenshot_events(board_rows)
     aligned_board, neutral_total_audit = align_neutral_totals(bound_board, s, reg, now_utc)
     aligned_board, neutral_side_audit = align_neutral_sides(aligned_board, s, reg, now_utc)
+    aligned_board, pairing_audit = gate_game_pairing(aligned_board, s, games)
+    aligned_board, canonical_scope_refused = canonical_scope_refusals(aligned_board, s)
     aligned_board, scope_refused = (apply_owner_price_scope(aligned_board) if APPLY_OWNER_PRICE_SCOPE
                                     else (aligned_board, []))
     quotes, unmatched = board_quotes(aligned_board, s, board_captured_utc,
                                      totals_order_verified=totals_order_verified)
     unmatched = scope_refused + list(unmatched)
+    refused_rows = {}
+    for b in aligned_board:
+        if isinstance(b, dict) and str(b.get("_bind_refused") or "").startswith("GAME_PAIRING_REFUSED"):
+            unmatched.append((f"{b.get('away')} @ {b.get('home')}", b.get("market"), b["_bind_refused"]))
     write_csv(work / "slate.csv", list(PC.SLATE_COLUMNS), s)
     write_csv(work / "registry.csv", ["game_id", "neutral", "source", "source_sha256", "published_utc",
                                       "captured_utc", "tipoff_utc"], reg)
@@ -749,6 +928,8 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
     # C1H shadow (not card): priced in the board's own orientation (FG anchor and 1H rows together),
     # so it reads the bound board before neutral realignment, after the owner price scope.
     c1h_board = apply_owner_price_scope(bound_board)[0] if APPLY_OWNER_PRICE_SCOPE else bound_board
+    c1h_board, _ = gate_game_pairing(c1h_board, s, games)
+    c1h_board, _ = canonical_scope_refusals(c1h_board, s)
     c1h_board = [dict(b, captured_utc=str(b.get("captured_utc") or board_captured_utc)) for b in c1h_board]
     c1h_why = {}
     for b in c1h_board:
@@ -778,6 +959,7 @@ def build(*, work, season, now_utc, games, boxes, observed_utc, ratings_body, ra
              "coverage_inventory": coverage_inventory(board_rows), "neutral_total_realignments": neutral_total_audit,
              "neutral_side_realignments": neutral_side_audit, "neutral_resolved": neutral_resolved,
              "screenshot_bindings": screenshot_bindings,
+             "game_pairing_gate": pairing_audit, "canonical_scope_refused": canonical_scope_refused,
              "challenger_r1": R1.reprice(card, ladders, cfg),
              "c1h_shadow": {"status": C1H.STATUS, "fit_sha256": C1H.FIT_SHA256,
                             "rows": c1h_rows, "skipped": c1h_skipped}}
