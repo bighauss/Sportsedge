@@ -1,0 +1,1 @@
+PR 884 cost receipt (2026-12-30 UTC). Public repository. Code, tests and an audit document only: standalone CFB injury/opt-out feed ingester reading free public sportsdataverse/ESPN files. No workflow, schedule, runner, paid API, Codespaces or storage change. USD 0.

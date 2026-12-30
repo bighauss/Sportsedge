@@ -1,0 +1,63 @@
+{
+  "schema": "sportsedge-high-risk-agent-change-v1",
+  "pr_number": 884,
+  "base_commit": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+  "protected_paths": [
+    "models/cfb/cfb_injury_feed.py",
+    "models/cfb/test_cfb_injury_feed.py"
+  ],
+  "ticket_url": "https://github.com/bighauss/Sportsedge/issues/687",
+  "change_summary": "Adds a standalone CFB injury/opt-out feed ingester for the free sportsdataverse ESPN CFB injury snapshots and the ESPN league-wide CFB injuries JSON. It receipts URL, download time, raw SHA-256 and as-of dates, rejects snapshots dated on or after a game's kickoff UTC date, maps rows to sportsedge-cfb-injuries-v1, merges with the manual file (manual wins), and marks COVERED/STALE/MISSING per team. Feed rows never create coverage. Not imported by the runner.",
+  "assumptions": [
+    "No frozen file, runner, model weight, risk cap, workflow or schedule changed.",
+    "The sportsdataverse and ESPN CFB injury feeds currently hold only 3 stale rows, so feed rows are listed only unless the operator opts in.",
+    "Only the manual file's teams_reviewed can mark a team COVERED; MISSING and STALE are HOLD flags."
+  ],
+  "agent_identity": "grok-engineering-cfb-injury-feed-20261230",
+  "permissions": {
+    "role": "CODING_AGENT",
+    "repo_write": "BRANCH_ONLY",
+    "secrets_read": false,
+    "production_deploy": false,
+    "market_release": false,
+    "merge_rights": "REPO_RULES_ONLY"
+  },
+  "baseline": {
+    "metric": "local pass count models/cfb 470 (base)",
+    "before": "470",
+    "unit": "pass_count",
+    "source_state": "SELF_REPORTED"
+  },
+  "golden": {
+    "sha256": "sha256:c09d93c207f122be752f0860cc844af99568eeed73766681f3ce6ba82652b6e0",
+    "cases": 9,
+    "suite": "SYNTHETIC_AGENT_SAFETY"
+  },
+  "evaluation": {
+    "method": "DETERMINISTIC_REGRESSION",
+    "test_command": "python -m unittest discover -s models/cfb -p 'test_cfb_injury_feed.py'",
+    "external_review_state": "NOT_VERIFIED",
+    "unseen_data_verified": false
+  },
+  "rollback": {
+    "target_base_sha": "fe7286bcd03f9d5dee2aedf1aa6052def822f326",
+    "strategy": "REVIEWED_REVERT_PR",
+    "verification_command": "python -m unittest discover -s models/cfb -p 'test_*.py'"
+  },
+  "cost": {
+    "currency": "USD",
+    "measurement": "SELF_REPORTED",
+    "usd": "0",
+    "receipt_sha256": "sha256:aacb60f44feabc6e6a7acb95444f69e48d2ef435ae87bbc9a1f58734d070d617",
+    "outcome_per_dollar": null
+  },
+  "release_claims": {
+    "policy_id": "SPORTSEDGE_STRICT_V21_V22_20261115_R1",
+    "production_ready": false,
+    "external_owner_approval_verified": false,
+    "source_authenticated": false,
+    "model_release_certified": false,
+    "official_counted": 0,
+    "approved_stake_u": 0
+  }
+}
