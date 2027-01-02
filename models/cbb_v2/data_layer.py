@@ -234,6 +234,35 @@ def _box_path(season: int) -> Path:
     raise FileNotFoundError(f"Missing team_box_{season}.parquet")
 
 
+
+D1_MIN_PRIOR_SEASON_GAMES = 12
+
+
+def assign_d1_membership_asof(df: pd.DataFrame, min_games: int = D1_MIN_PRIOR_SEASON_GAMES) -> pd.DataFrame:
+    """Point-in-time D1 membership (correction to 3592a176 whole-season count).
+
+    A team is D1 for season s only if it completed >= min_games games in season s-1.
+    Season s-1 ends before season s tips off, so membership for any game is fixed
+    before that game and appending later games (in season s) can never change an
+    earlier game's flag. Teams with no loaded prior season fail closed (not D1);
+    basis is recorded per game in d1_membership_basis.
+    """
+    out = df.copy()
+    counts = pd.concat([
+        out[["season", "home_id"]].rename(columns={"home_id": "tid"}),
+        out[["season", "away_id"]].rename(columns={"away_id": "tid"}),
+    ]).groupby(["season", "tid"]).size()
+    loaded = set(int(s) for s in out["season"].unique())
+    qualified = set((int(s) + 1, int(t)) for (s, t), n in counts.items() if n >= min_games)
+    out["home_is_d1"] = [(int(s), int(t)) in qualified for s, t in zip(out["season"], out["home_id"])]
+    out["away_is_d1"] = [(int(s), int(t)) in qualified for s, t in zip(out["season"], out["away_id"])]
+    out["is_d1_game"] = out["home_is_d1"] & out["away_is_d1"]
+    out["d1_membership_basis"] = [
+        "prior_season_count" if (int(s) - 1) in loaded else "no_prior_season_fail_closed"
+        for s in out["season"]
+    ]
+    return out
+
 def load_games_and_boxes(seasons: Iterable[int] = range(2018, 2028)) -> pd.DataFrame:
     """Load completed MBB games joined with both teams' box scores, 1H/2H splits, and historical odds."""
     sched_frames = []
@@ -314,15 +343,7 @@ def load_games_and_boxes(seasons: Iterable[int] = range(2018, 2028)) -> pd.DataF
     df["neutral_site"] = df["neutral_site"].fillna(False).astype(bool)
     df["conference_competition"] = df["conference_competition"].fillna(False).astype(bool)
 
-    # Identify D1 teams: teams with a valid conference_id or >= 15 games in a season
-    counts = pd.concat([
-        df[["season", "home_id"]].rename(columns={"home_id": "tid"}),
-        df[["season", "away_id"]].rename(columns={"away_id": "tid"}),
-    ]).groupby(["season", "tid"]).size()
-    d1_set = set(counts[counts >= 12].index)
-    df["home_is_d1"] = [(int(s), int(t)) in d1_set for s, t in zip(df["season"], df["home_id"])]
-    df["away_is_d1"] = [(int(s), int(t)) in d1_set for s, t in zip(df["season"], df["away_id"])]
-    df["is_d1_game"] = df["home_is_d1"] & df["away_is_d1"]
+    df = assign_d1_membership_asof(df)
 
     # Strict chronological sort
     df = df.sort_values(["tipoff_utc", "game_id"]).reset_index(drop=True)

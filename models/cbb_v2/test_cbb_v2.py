@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from models.cbb_v2.data_layer import (
+    assign_d1_membership_asof,
     parse_linescore_halves,
     validate_external_ratings_no_leakage,
 )
@@ -116,6 +117,61 @@ class TestCBBv2(unittest.TestCase):
         p = estimate_possessions(60, 10, 12, 20, ft_coeff=0.475)
         self.assertAlmostEqual(p, 71.5, places=5)
 
+
+
+class TestD1MembershipAsOf(unittest.TestCase):
+    """Dot NOT PASS 8309669085: whole-season >=12 count let future games change earlier eligibility."""
+
+    @staticmethod
+    def _games(rows):
+        return pd.DataFrame(rows, columns=["season", "home_id", "away_id", "tipoff_utc"])
+
+    def _base(self):
+        rows = []
+        # Team 1 and 2 play 12 games in 2025 -> D1 for 2026. Team 3 plays 11 in 2025.
+        for k in range(12):
+            rows.append((2025, 1, 2, pd.Timestamp("2024-11-05", tz="UTC") + pd.Timedelta(days=k)))
+        for k in range(11):
+            rows.append((2025, 3, 9 + k, pd.Timestamp("2024-11-05", tz="UTC") + pd.Timedelta(days=k)))
+        # 2026: team 3 plays 11 games so far (would cross 12 with one more)
+        for k in range(11):
+            rows.append((2026, 3, 1, pd.Timestamp("2025-11-05", tz="UTC") + pd.Timedelta(days=k)))
+        rows.append((2026, 1, 2, pd.Timestamp("2025-12-01", tz="UTC")))
+        return rows
+
+    def test_future_append_cannot_change_earlier_flags(self):
+        base = self._base()
+        a = assign_d1_membership_asof(self._games(base))
+        future = base + [(2026, 3, 2, pd.Timestamp("2026-03-01", tz="UTC")),
+                         (2026, 3, 2, pd.Timestamp("2026-03-02", tz="UTC"))]
+        b = assign_d1_membership_asof(self._games(future))
+        n = len(base)
+        for col in ["home_is_d1", "away_is_d1", "is_d1_game", "d1_membership_basis"]:
+            self.assertEqual(list(a[col]), list(b[col].iloc[:n]), col)
+
+    def test_membership_uses_prior_season_only(self):
+        a = assign_d1_membership_asof(self._games(self._base()))
+        s26 = a[a["season"] == 2026]
+        # team 3 had 11 games in 2025 -> not D1 in 2026 even after 11+ games in 2026
+        self.assertFalse(s26[s26["home_id"] == 3]["home_is_d1"].any())
+        self.assertTrue(bool(s26[(s26["home_id"] == 1) & (s26["away_id"] == 2)]["is_d1_game"].iloc[0]))
+
+    def test_first_loaded_season_fails_closed(self):
+        a = assign_d1_membership_asof(self._games(self._base()))
+        s25 = a[a["season"] == 2025]
+        self.assertFalse(s25["is_d1_game"].any())
+        self.assertEqual(set(s25["d1_membership_basis"]), {"no_prior_season_fail_closed"})
+
+    def test_mutation_whole_season_count_is_detected(self):
+        """The 3592a176 rule (same-season count) must fail the invariance check."""
+        def old_rule(df):
+            c = pd.concat([df[["season", "home_id"]].rename(columns={"home_id": "tid"}),
+                           df[["season", "away_id"]].rename(columns={"away_id": "tid"})]).groupby(["season", "tid"]).size()
+            d1 = set(c[c >= 12].index)
+            return [(s, h) in d1 for s, h in zip(df["season"], df["home_id"])]
+        base = self._base()
+        future = base + [(2026, 3, 2, pd.Timestamp("2026-03-01", tz="UTC"))]
+        self.assertNotEqual(old_rule(self._games(base)), old_rule(self._games(future))[: len(base)])
 
 if __name__ == "__main__":
     unittest.main()
